@@ -8,7 +8,7 @@ Objective: Build a professional, modular, all-in-one creative platform powered b
 
 Current Project Status
 
-Overall status: Phase 1 (foundation) is complete under its ROADMAP.md criterion: the application starts and communicates with the backend. The Next.js frontend calls the FastAPI backend over real HTTP, and the backend verifies real PostgreSQL and Redis connections. No creative or AI engine is implemented. Next phase: phase 2 (design system and dashboard).
+Overall status: Phase 1 (foundation) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test on 2026-12-06 (npm run verify:phase1, 13/13 checks): real processes, real HTTP from the browser to FastAPI, and the backend stopped and restarted. One verification remains open: building the backend Docker image from the unmodified Dockerfile outside this sandbox (see Known Blockers). No creative or AI engine is implemented. Phase 2 has not started.
 
 Last updated: 2026-12-06.
 
@@ -172,9 +172,21 @@ Verification log
 * Manual checks against the production build with docker compose: Connected with both checks OK; PostgreSQL container stopped → Degraded with PostgreSQL error; backend stopped → Unreachable; services restarted → Connected; frontend served from an origin not listed in CORS_ORIGINS (port 3001) → blocked by the browser's CORS policy and shown as Unreachable.
 * Docker image: in this verification environment, pip inside docker build needed the sandbox proxy's CA certificate. The image was built with a temporary copy of the Dockerfile that only adds that certificate to the pip step. The committed Dockerfile was not built unmodified here.
 
+2026-12-06 (phase 1 technical validation):
+* New reproducible integration check: npm run verify:phase1 (scripts/verify-phase1.mjs). It starts FastAPI with uvicorn and builds and starts the Next.js production server with NEXT_PUBLIC_API_URL=http://127.0.0.1:8123 (deliberately not the default 8000), then drives Chromium. There are no mocks, and no response is fabricated.
+* Run 1, without PostgreSQL/Redis: 13/13 passed (/health reports "degraded", not_configured).
+* Run 2, with PostgreSQL 17 and Redis 7 containers: 13/13 passed (/health reports "ok", both checks ok, UI shows "Connected").
+* Checks covered: B1 FastAPI starts (ready in about 0.5–0.8 s); B2 /health 200 JSON, Cache-Control no-store, fields present, status consistent with checks; B3 404 not_found and 405 method_not_allowed in JSON; B4 CORS echoes the frontend origin, refuses a foreign origin (preflight 400); F1 the configured URL is inlined in the client bundle; F2 next start serves 200; I1 the browser sends GET <NEXT_PUBLIC_API_URL>/health with Origin http://localhost:3123 and receives 200 with the CORS header; I2 the dashboard shows the status, version and environment from that response; F3 loading state (with 1.5 s browser-emulated latency: "Checking", aria-busy=true, button disabled, then settled); F4 client timeout (6 s latency, more than the 5 s timeout: "No response within 5 s."); I3 backend process stopped → retry shows "Unreachable", browser logs net::ERR_CONNECTION_REFUSED; I4 first page load with the backend stopped → "Unreachable"; I5 backend restarted → retry gets 200 and the error clears.
+* Also re-run: backend pytest 15 passed (with real PostgreSQL/Redis); ruff OK; npm run check OK; Playwright e2e 8 passed against the containerized backend.
+* Docker, two distinct kinds of test:
+  - Standard Docker (no modification): the postgres:17-alpine and redis:7-alpine images run unmodified with docker-compose.yml and report healthy.
+  - Sandbox-only build: the backend image was built from a temporary copy of the Dockerfile that adds one read-only CA mount to the pip step (BuildKit --build-context). That image ran in docker compose: container healthy, /health "ok" with both checks ok, e2e 8 passed. The committed Dockerfile was not modified, and no certificate verification was disabled.
+  - Not executed: a build from the unmodified Dockerfile with plain docker compose build.
+* TLS diagnosis: this sandbox routes outbound HTTPS through an egress gateway that re-terminates TLS with its own CA ("sandbox-egress-gateway-production Egress Gateway CA"). The host trust store contains that CA; the python:3.13-slim trust store does not. An unmodified python:3.13-slim container fails with "certificate verify failed: self-signed certificate in certificate chain" on https://pypi.org, without any project file involved. The same container succeeds, with verification still on, when the sandbox CA bundle is mounted read-only (SSL_CERT_FILE). The failure is caused by the environment, not by the Dockerfile.
+
 Known Blockers
 
-No blockers have been formally recorded yet.
+* The standard Docker build of the backend image (unmodified Dockerfile) cannot be executed in this sandbox, because of the TLS interception described above. It must be run once on a normal machine or in CI (docker compose up --build, then curl http://localhost:8000/health). The GitHub Actions API is not reachable from this session, so CI results could not be read here.
 
 Phase 1 known limitations
 
@@ -185,6 +197,7 @@ Phase 1 known limitations
 
 Next Priority
 
-Phase 2: design system and dashboard (ROADMAP.md). Then phase 3: authentication and project management, with the database schema and migrations.
+1. Close the open phase 1 item: standard Docker build of the backend outside this sandbox (or add a CI workflow that runs it, if authorized).
+2. Then phase 2: design system and dashboard (ROADMAP.md).
 
 The actual implementation status must always take precedence over this planned roadmap.

@@ -62,7 +62,9 @@ npm run dev
 
 Open http://localhost:3000. The **Backend API** card on the dashboard calls `GET /health` from the browser. It shows **Connected**, **Degraded** (a dependency is down or not configured) or **Unreachable**, together with the measured latencies. Interactive API docs are at http://localhost:8000/docs; they are turned off when `APP_ENV=production`.
 
-Stop the services with `docker compose down`. Add `-v` to also delete the database volume.
+Stop the services with `docker compose down`.
+
+**Behind a TLS-intercepting proxy** (corporate networks, some sandboxes), `pip install` inside `docker build` can fail with `certificate verify failed`, because the container does not trust the proxy's CA. Do not disable verification and do not edit the Dockerfile. Provide the CA to the build instead, for example by building from a local copy of the Dockerfile that mounts the CA file read-only into the pip step through a BuildKit `--build-context` and sets `PIP_CERT`. Add `-v` to also delete the database volume.
 
 ## Commands
 
@@ -77,8 +79,19 @@ Stop the services with `docker compose down`. Add `-v` to also delete the databa
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
 | `npm run check` | Type check, lint, then production build |
 | `npm run test:e2e` | Playwright end-to-end tests against the real backend and frontend |
+| `npm run verify:phase1` | Full integration check: starts FastAPI, builds and starts Next.js with `NEXT_PUBLIC_API_URL`, drives Chromium, stops and restarts the backend. Writes `test-results/phase1-verification.json`. It overwrites `.next`, so run `npm run build` again before `npm start`. |
 
 The end-to-end tests start the backend (`backend/.venv`) and the frontend dev server, or reuse ones already running on ports 8000 and 3000. Before the first run, install the browser with `npx playwright install chromium`. With PostgreSQL and Redis running, the dashboard reports **Connected**; otherwise it reports **Degraded**, and the tests accept both.
+
+To reproduce the phase 1 validation with real PostgreSQL and Redis:
+
+```bash
+docker compose up -d postgres redis
+DATABASE_URL=postgresql://cas:<POSTGRES_PASSWORD>@127.0.0.1:5432/creative_ai_studio \
+REDIS_URL=redis://127.0.0.1:6379/0 npm run verify:phase1
+```
+
+Without those two variables, the script expects `/health` to report `degraded`.
 
 ### Backend (`backend/`)
 

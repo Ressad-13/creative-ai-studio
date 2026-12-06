@@ -46,6 +46,14 @@ Completion criteria
 
 The application must start correctly and communicate with the backend.
 
+Verified status (2026-12-06)
+
+Completion criterion met: real integration test passed (npm run verify:phase1, 13/13). See PROJECT_STATUS.md for details.
+
+* Done and verified: Next.js, TypeScript (strict), Tailwind CSS, frontend architecture, FastAPI backend, PostgreSQL and Redis connectivity, environment variables, error handling, application routing, automated tests (Pytest, Playwright).
+* Partially verified: Docker. The PostgreSQL and Redis services run with docker-compose.yml. The backend image from the unmodified Dockerfile has not yet been built outside the verification sandbox.
+* Shared types: maintained by hand (no generation from OpenAPI yet).
+
 ⸻
 
 PHASE 2 — DESIGN SYSTEM AND DASHBOARD

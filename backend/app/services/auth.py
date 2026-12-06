@@ -26,10 +26,10 @@ from app.services.accounts_email import EmailSender, password_reset_email
 from app.services.accounts_passwords import PasswordHasher
 
 # Brute-force protection per email address (ACC-014), on top of the per-IP
-# limit of the route: at most SIGN_IN_EMAIL_LIMIT sign-in attempts per window
-# for one address, counted before the password is checked, so a locked address
-# is not tested at all. The shared limiter only counts (it cannot be read
-# without counting), so every attempt counts, successful or not.
+# limit of the route: after SIGN_IN_EMAIL_LIMIT failed sign-ins for one address in
+# the window, the address is locked until the window ends; a locked address is
+# not tested at all. Only failures count, so successful sign-ins never lock an
+# account.
 SIGN_IN_EMAIL_LIMIT = 10
 SIGN_IN_EMAIL_WINDOW_SECONDS = 15 * 60
 # Reset emails per address and window; more requests still answer 202.
@@ -48,9 +48,8 @@ def sign_in(
     settings: Settings,
 ) -> tuple[User, IssuedTokens]:
     email = normalize_email(email)
-    result = limiter.hit(
-        f"auth_sign_in_email:{email}", SIGN_IN_EMAIL_LIMIT, SIGN_IN_EMAIL_WINDOW_SECONDS
-    )
+    lockout_key = f"auth_sign_in_email:{email}"
+    result = limiter.peek(lockout_key, SIGN_IN_EMAIL_LIMIT, SIGN_IN_EMAIL_WINDOW_SECONDS)
     if not result.allowed:
         raise ApiError(
             429,
@@ -62,6 +61,7 @@ def sign_in(
     encoded = password_hash_of(db, user.id) if user is not None else None
     # Unknown user: a dummy hash is checked so the answer takes as long.
     if not hasher.verify(password, encoded) or user is None or not user.is_active:
+        limiter.hit(lockout_key, SIGN_IN_EMAIL_LIMIT, SIGN_IN_EMAIL_WINDOW_SECONDS)
         raise invalid_credentials()
     assert encoded is not None
     if hasher.needs_rehash(encoded):

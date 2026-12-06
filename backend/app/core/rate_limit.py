@@ -33,7 +33,17 @@ class RateLimitResult:
 
 
 class RateLimiter(Protocol):
-    def hit(self, key: str, limit: int, window_seconds: int) -> RateLimitResult: ...
+    def hit(self, key: str, limit: int, window_seconds: int) -> RateLimitResult:
+        """Count one request and say whether it is within the limit."""
+        ...
+
+    def peek(self, key: str, limit: int, window_seconds: int) -> RateLimitResult:
+        """Say whether one more request would be allowed, without counting it.
+
+        Used to count failures only (e.g. failed sign-ins): peek before the
+        attempt, hit after a failure.
+        """
+        ...
 
 
 def _window(window_seconds: int, now: float) -> tuple[int, int]:
@@ -58,6 +68,13 @@ class MemoryRateLimiter:
             self._counts[key] = (index, count)
         return RateLimitResult(count <= limit, max(0, limit - count), retry_after)
 
+    def peek(self, key: str, limit: int, window_seconds: int) -> RateLimitResult:
+        index, retry_after = _window(window_seconds, self._clock())
+        with self._lock:
+            start, count = self._counts.get(key, (index, 0))
+        count = count if start == index else 0
+        return RateLimitResult(count < limit, max(0, limit - count), retry_after)
+
 
 class RedisRateLimiter:
     def __init__(self, redis_url: str, fallback: RateLimiter | None = None) -> None:
@@ -78,3 +95,13 @@ class RedisRateLimiter:
             logger.warning("Redis unavailable for rate limiting; counting in memory")
             return self._fallback.hit(key, limit, window_seconds)
         return RateLimitResult(count <= limit, max(0, limit - count), retry_after)
+
+    def peek(self, key: str, limit: int, window_seconds: int) -> RateLimitResult:
+        index, retry_after = _window(window_seconds, time.time())
+        try:
+            raw = self._redis.get(f"rate_limit:{key}:{index}")
+        except Exception:
+            logger.warning("Redis unavailable for rate limiting; reading memory counts")
+            return self._fallback.peek(key, limit, window_seconds)
+        count = int(raw or 0)
+        return RateLimitResult(count < limit, max(0, limit - count), retry_after)

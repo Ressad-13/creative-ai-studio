@@ -128,6 +128,15 @@ def test_sign_in_locks_an_email_after_repeated_failures(accounts, sign_up) -> No
     assert response.status_code == 201
 
 
+def test_successful_sign_ins_never_lock_an_address(accounts, sign_up) -> None:
+    # Only failures count: a user signing in often (or an attacker replaying the
+    # right password) cannot lock the account.
+    sign_up("ada@example.com")
+    for _ in range(12):
+        response = accounts.post(SESSIONS, json={"email": "ada@example.com", "password": PASSWORD})
+        assert response.status_code == 201
+
+
 def test_unknown_emails_are_locked_too(accounts) -> None:
     for _ in range(10):
         accounts.post(SESSIONS, json={"email": "nobody@example.com", "password": "wrong pass"})

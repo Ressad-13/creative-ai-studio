@@ -23,6 +23,16 @@ def test_memory_limiter_counts_per_window() -> None:
     assert limiter.hit("other", 3, 60).remaining == 2
 
 
+def test_peek_does_not_count() -> None:
+    limiter = MemoryRateLimiter(clock=lambda: 1000.0)
+    for _ in range(5):
+        assert limiter.peek("k", 2, 60).allowed
+    limiter.hit("k", 2, 60)
+    assert limiter.peek("k", 2, 60).remaining == 1
+    limiter.hit("k", 2, 60)
+    assert not limiter.peek("k", 2, 60).allowed
+
+
 def test_redis_failure_falls_back_to_memory() -> None:
     # Port 9 (discard) refuses connections: the limiter must still limit.
     limiter = RedisRateLimiter("redis://127.0.0.1:9/0")
@@ -50,5 +60,7 @@ def test_dependency_answers_429_with_retry_after(client: TestClient) -> None:
 def test_redis_limiter_with_real_redis() -> None:
     limiter = RedisRateLimiter(os.environ["TEST_REDIS_URL"])
     key = f"test:{uuid.uuid4()}"
+    assert limiter.peek(key, 2, 60).allowed
     results = [limiter.hit(key, 2, 60) for _ in range(3)]
     assert [r.allowed for r in results] == [True, True, False]
+    assert not limiter.peek(key, 2, 60).allowed

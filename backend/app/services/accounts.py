@@ -75,10 +75,9 @@ def set_password(db: Session, user: User, password: str, hasher: PasswordHasher)
 def check_password_of_signed_in_user(
     db: Session, user: User, password: str, hasher: PasswordHasher, limiter: RateLimiter
 ) -> None:
-    """Raise 429 after too many checks for this user, 401 when the password is wrong."""
-    result = limiter.hit(
-        f"accounts_password_check:{user.id}", PASSWORD_CHECK_LIMIT, PASSWORD_CHECK_WINDOW_SECONDS
-    )
+    """Raise 429 after too many failed checks for this user, 401 when the password is wrong."""
+    key = f"accounts_password_check:{user.id}"
+    result = limiter.peek(key, PASSWORD_CHECK_LIMIT, PASSWORD_CHECK_WINDOW_SECONDS)
     if not result.allowed:
         raise ApiError(
             429,
@@ -87,6 +86,7 @@ def check_password_of_signed_in_user(
             headers={"Retry-After": str(result.retry_after_seconds)},
         )
     if not hasher.verify(password, password_hash_of(db, user.id)):
+        limiter.hit(key, PASSWORD_CHECK_LIMIT, PASSWORD_CHECK_WINDOW_SECONDS)
         raise invalid_credentials()
 
 

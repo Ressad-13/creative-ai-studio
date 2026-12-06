@@ -258,6 +258,15 @@ Verification log
 * New check: python3 scripts/check_docs.py (catalog structure, unique IDs, dependencies, phases defined in ROADMAP.md, evidence for COMPLETED and IN_PROGRESS rows, decision references, feature ID references, totals quoted in the other documents, dated sources in the benchmark). Results are in the PR #1 description.
 * Benchmark limitation: direct access to most vendor sites was blocked in the documentation environment; their official pages were read through a web search restricted to their domains. developer.apple.com and github.com pages were read directly.
 
+2026-12-06 (phase 0 of the parallelization plan: preparation only, no product feature):
+* API contract: backend/scripts/export_openapi.py exports contracts/openapi.json from the FastAPI code with fixed settings; backend/tests/test_openapi_contract.py fails on drift. Response models extend app.schemas.base.ResponseModel (fields always returned are required in the contract; no behavior change).
+* TypeScript types generated from the contract: openapi-typescript 7.13.0 (MIT, devDependency pinned exactly, 0 vulnerabilities reported by npm audit), npm run api:types and api:types:check (CI job Frontend). src/types/health.ts now derives its types from src/types/api.generated.ts; runtime validation unchanged.
+* Backend routes are discovered automatically from app/api/routes (backend/app/api/router.py); backend/scripts/new_module.py creates the files of a new module and its first test. Tests: test_route_discovery.py, test_new_module_script.py.
+* Parallel development rules: PARALLEL_DEVELOPMENT.md, .github/tracks.json (tracks backend-accounts, backend-media, backend-projects, web and quality planned; ios blocked), scripts/check_scope.py and the CI job Scope (pull requests only), changes/ (change notes), .github/pull_request_template.md, a section in AGENTS.md. No track branch has been created.
+* API_CONTRACTS.md: current contract and error format (implemented), conventions, shared interface, resources, data and operation model v0 (PROPOSED, not implemented).
+* CI: pull requests to claude/** branches also run the CI; all jobs stay on standard ubuntu-24.04 runners, free for this public repository. No macOS job.
+* Dependency licenses (inventory of the installed packages, 2026-12-06): 463 npm packages and 29 Python distributions, all open source, none with a paid tier. Licenses outside the permissive group, used unmodified: LGPL-3.0 (sharp's libvips binaries, psycopg), MPL-2.0 (lightningcss, axe-core), CC-BY-4.0 (caniuse-lite data). Compatible with the project as used (dynamic linking, no modification); to be kept in the license inventory before any distribution.
+
 Known Blockers
 
 * No open blocker. The standard Docker build, which cannot run in the development sandbox (TLS interception), was verified in GitHub Actions CI (PR #1, 2026-12-06).
@@ -275,6 +284,7 @@ Stage 1A (formerly phase 1) known limitations
 Next Priority
 
 1. Review and merge PR #1 (requires the owner's decision).
-2. Then stage 1B (shared backend services: accounts, projects, media storage) and phase 2 (web application, starting with the design system and dashboard), as in the revised ROADMAP.md. Phase 3 (native iOS application) can start in parallel once stage 1B is done.
+2. Owner decisions listed in PARALLEL_DEVELOPMENT.md section 9 (integration option, first track branches, pytest-cov, iOS build route without cost, DEC-014 open points 3, 6, 8 and 10, DEC-005, free GitHub security features).
+3. Then stage 1B (shared backend services: accounts, projects, media storage) and phase 2 (web application, starting with the design system and dashboard), as in the revised ROADMAP.md. Phase 3 (native iOS application) can start in parallel once stage 1B is done.
 
 The actual implementation status must always take precedence over this planned roadmap.

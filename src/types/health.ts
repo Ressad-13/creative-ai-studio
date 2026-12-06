@@ -1,25 +1,16 @@
 /**
  * Contract of GET /health.
- * Mirrors backend/app/schemas/health.py; keep both in sync (checked at
- * runtime by parseHealthResponse and covered by backend tests).
+ *
+ * These names are derived from the generated API types (api.generated.ts),
+ * which come from the backend's OpenAPI contract (contracts/openapi.json).
+ * Responses are still validated at runtime by parseHealthResponse.
  */
-export type DependencyCheckStatus = "ok" | "error" | "not_configured";
+import type { components } from "./api.generated";
 
-export interface DependencyCheck {
-  status: DependencyCheckStatus;
-  latency_ms: number | null;
-  detail: string | null;
-}
+type Schemas = components["schemas"];
 
-export interface HealthResponse {
-  status: "ok" | "degraded";
-  service: string;
-  version: string;
-  environment: string;
-  /** When the backend ran the dependency checks (results are cached for a few seconds). */
-  timestamp: string;
-  checks: {
-    database: DependencyCheck;
-    redis: DependencyCheck;
-  };
-}
+export type DependencyCheck = Schemas["DependencyCheck"];
+
+export type DependencyCheckStatus = DependencyCheck["status"];
+
+export type HealthResponse = Schemas["HealthResponse"];

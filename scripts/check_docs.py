@@ -91,7 +91,7 @@ def parse_features(text: str, c: Checker) -> list[dict[str, str]]:
             "phase",
             "status",
         )
-        row = dict(zip(keys, cells))
+        row = dict(zip(keys, cells, strict=True))
         row["line"] = str(number)
         rows.append(row)
     return rows
@@ -134,9 +134,7 @@ def main() -> int:
             bool(platforms) and set(platforms) <= PLATFORMS,
             f"{where}: invalid platforms {r['platforms']!r}",
         )
-        c.check(
-            r["priority"] in PRIORITIES, f"{where}: invalid priority {r['priority']!r}"
-        )
+        c.check(r["priority"] in PRIORITIES, f"{where}: invalid priority {r['priority']!r}")
         c.check(
             r["complexity"] in COMPLEXITIES,
             f"{where}: invalid complexity {r['complexity']!r}",
@@ -162,9 +160,7 @@ def main() -> int:
 
     # Evidence for every COMPLETED and IN_PROGRESS row.
     evidence = set(
-        re.findall(
-            r"^\| ([A-Z]{3}-\d{3}) \| [^|]+ \|\s*$", features_text, flags=re.MULTILINE
-        )
+        re.findall(r"^\| ([A-Z]{3}-\d{3}) \| [^|]+ \|\s*$", features_text, flags=re.MULTILINE)
     )
     for r in rows:
         if r["status"] != "NOT_STARTED":
@@ -233,15 +229,12 @@ def main() -> int:
     # Stages cited as "stage XX" in the documents must exist in ROADMAP.md.
     for name, text in docs.items():
         for stage in re.findall(r"\bstages? (\d[A-Z])\b", text):
-            c.check(
-                stage in stages, f"{name}: reference to unknown roadmap stage {stage}"
-            )
+            c.check(stage in stages, f"{name}: reference to unknown roadmap stage {stage}")
 
     # Benchmark sources: official URL and consultation date.
     bench = docs["COMPETITIVE_BENCHMARK.md"]
     c.check(
-        re.search(r"Date of consultation of every source: \d{4}-\d{2}-\d{2}", bench)
-        is not None,
+        re.search(r"Date of consultation of every source: \d{4}-\d{2}-\d{2}", bench) is not None,
         "COMPETITIVE_BENCHMARK.md: missing consultation date",
     )
     source_rows = re.findall(r"^\| ([A-Z]\d+) \| (.+)$", bench, flags=re.MULTILINE)

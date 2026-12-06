@@ -99,6 +99,8 @@ PostgreSQL applies `POSTGRES_PASSWORD` only when the volume is first created. If
 | `npm start` | Serve the production build (run `npm run build` first) |
 | `npm run typecheck` | Generate route types, then run `tsc --noEmit` (strict mode) |
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
+| `npm run api:types` | Regenerate `src/types/api.generated.ts` from `contracts/openapi.json` (openapi-typescript) |
+| `npm run api:types:check` | Fail if the generated API types are out of date |
 | `npm run test:unit` | Unit tests with the Node.js test runner (`tests/unit/`; Node.js 22.18 or later, which runs TypeScript directly) |
 | `npm run check` | Type check, lint, then production build (needs `NEXT_PUBLIC_API_URL`) |
 | `npm run test:e2e` | Playwright end-to-end tests against the real backend and frontend |
@@ -124,17 +126,22 @@ Without those two variables, the script expects `/health` to report `degraded`.
 | `.venv/bin/pytest` | Unit tests. The integration test is skipped unless its environment variables are set. |
 | `TEST_DATABASE_URL=… TEST_REDIS_URL=… .venv/bin/pytest -m integration` | Health checks against real PostgreSQL and Redis |
 | `.venv/bin/ruff check . && .venv/bin/ruff format --check .` | Lint and formatting check |
+| `.venv/bin/python scripts/export_openapi.py` | Regenerate `contracts/openapi.json` from the code (then run `npm run api:types` at the root) |
+| `.venv/bin/python scripts/new_module.py <name>` | Create a backend module (route, schemas, service, first test); routes are registered automatically |
+
+From the repository root, `python3 scripts/check_docs.py` checks the specification documents and `python3 scripts/check_scope.py` checks that a `claude/<track>-<topic>` branch stays within its track ([PARALLEL_DEVELOPMENT.md](PARALLEL_DEVELOPMENT.md)).
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pull requests to `main` and on pushes to `main`. It has three jobs:
+`.github/workflows/ci.yml` runs on pull requests to `main` or to a `claude/**` branch, and on pushes to `main`. Every job uses standard GitHub-hosted Ubuntu runners, free for this public repository; there is no macOS job. Jobs:
 
 | Job | What it runs |
 | --- | --- |
-| `frontend` | `npm ci`, `npm run test:unit`, `npm run check` with a placeholder `NEXT_PUBLIC_API_URL`, then a check that the client bundle contains no `localhost:8000` |
+| `frontend` | `npm ci`, `npm run api:types:check`, `npm run test:unit`, `npm run check` with a placeholder `NEXT_PUBLIC_API_URL`, then a check that the client bundle contains no `localhost:8000` |
 | `node-minimum` | On Node.js 20.9.0 (the `engines` minimum): `npm ci`, `verify-phase1.mjs --self-check`, production build |
 | `dependency-audit` | `npm audit --audit-level=high`; `pip-audit` (hash-locked, `backend/requirements-audit.lock`) on every Python lock file |
-| `backend` | Hash-verified install from `requirements-dev.lock`, Ruff lint and format check, `pytest -m "not integration"` (includes the lock file consistency check) |
+| `scope` (pull requests) | `scripts/check_scope.py`: a track branch changes only its paths (`.github/tracks.json`) |
+| `backend` | `scripts/check_docs.py`, hash-verified install from `requirements-dev.lock`, Ruff lint and format check, `pytest -m "not integration"` (includes the lock file consistency check) |
 | `integration` (after both) | `docker compose build --pull` with the committed Dockerfile; `docker compose up --wait` (PostgreSQL, Redis, backend); `scripts/check_backend_endpoints.py`, including 200 concurrent `/health` requests; `pytest -m integration` against the real services (fails, rather than skips, when not configured); Playwright e2e against the containerized backend; `npm run verify:phase1` |
 
 `.github/dependabot.yml` opens weekly update pull requests for npm, pip (`backend/pyproject.toml`; regenerate the lock files afterwards), the GitHub Actions and the backend base image. Dependabot only reads this file on the default branch, so it takes effect after the merge.
@@ -272,3 +279,5 @@ Folders such as `stores/` are not created yet. They will be added together with 
 - [CONTRIBUTING.md](CONTRIBUTING.md): workflow
 - [DEVELOPMENT_RULES.md](DEVELOPMENT_RULES.md): development rules
 - [PROJECT_STATUS.md](PROJECT_STATUS.md): verified implementation status
+- [API_CONTRACTS.md](API_CONTRACTS.md): API contract, conventions and proposed v0 resources
+- [PARALLEL_DEVELOPMENT.md](PARALLEL_DEVELOPMENT.md): tracks, branches, ownership, tests and zero-cost rules for parallel work

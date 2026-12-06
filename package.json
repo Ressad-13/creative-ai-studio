@@ -11,7 +11,9 @@
     "check": "npm run typecheck && npm run lint && npm run build",
     "test:e2e": "playwright test",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
-    "verify:phase1": "node scripts/verify-phase1.mjs"
+    "verify:phase1": "node scripts/verify-phase1.mjs",
+    "api:types": "node scripts/api-types.mjs",
+    "api:types:check": "node scripts/api-types.mjs --check"
   },
   "dependencies": {
     "next": "16.5.0",
@@ -26,6 +28,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "openapi-typescript": "7.13.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   },

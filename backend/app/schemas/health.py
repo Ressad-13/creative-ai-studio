@@ -1,12 +1,14 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from app.schemas.base import ResponseModel
 
 CheckStatus = Literal["ok", "error", "not_configured"]
 
 
-class DependencyCheck(BaseModel):
+class DependencyCheck(ResponseModel):
     status: CheckStatus
     latency_ms: float | None = Field(
         default=None, description="Measured round-trip time of the check, when it was run."
@@ -16,12 +18,12 @@ class DependencyCheck(BaseModel):
     )
 
 
-class HealthChecks(BaseModel):
+class HealthChecks(ResponseModel):
     database: DependencyCheck
     redis: DependencyCheck
 
 
-class HealthResponse(BaseModel):
+class HealthResponse(ResponseModel):
     status: Literal["ok", "degraded"] = Field(
         description='"ok" when every dependency check passed, otherwise "degraded".'
     )
@@ -34,15 +36,15 @@ class HealthResponse(BaseModel):
     checks: HealthChecks
 
 
-class LivenessResponse(BaseModel):
+class LivenessResponse(ResponseModel):
     status: Literal["ok"]
 
 
-class ReadinessChecks(BaseModel):
+class ReadinessChecks(ResponseModel):
     database: CheckStatus
     redis: CheckStatus
 
 
-class ReadinessResponse(BaseModel):
+class ReadinessResponse(ResponseModel):
     status: Literal["ready", "not_ready"]
     checks: ReadinessChecks

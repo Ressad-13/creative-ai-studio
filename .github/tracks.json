@@ -1,0 +1,149 @@
+{
+  "$comment": "Parallel development tracks (PARALLEL_DEVELOPMENT.md). A branch named claude/<track>-<topic> may only change the paths of its track, plus the generated files and its change note. Patterns use fnmatch syntax, where * also matches '/'. Checked by scripts/check_scope.py.",
+  "coordinator_branches": [
+    "claude/zealous-einstein-abv3hh",
+    "claude/integration-*"
+  ],
+  "coordinator_only": [
+    "*.md",
+    "contracts/README.md",
+    ".github/*",
+    "scripts/*",
+    "backend/scripts/*",
+    "package.json",
+    "package-lock.json",
+    "backend/pyproject.toml",
+    "backend/requirements*",
+    "backend/Dockerfile",
+    "docker-compose.yml",
+    "next.config.ts",
+    "tsconfig.json",
+    "eslint.config.mjs",
+    "playwright.config.ts",
+    "src/config/*",
+    "src/proxy.ts",
+    "backend/app/main.py",
+    "backend/app/api/router.py",
+    "backend/app/api/deps.py",
+    "backend/app/core/*",
+    "backend/app/schemas/base.py",
+    "backend/tests/conftest.py"
+  ],
+  "generated": [
+    "contracts/openapi.json",
+    "src/types/api.generated.ts"
+  ],
+  "change_notes": "changes/*.md",
+  "tracks": {
+    "backend-accounts": {
+      "status": "planned",
+      "phase": "1B",
+      "catalog": [
+        "ACC"
+      ],
+      "paths": [
+        "backend/app/api/routes/accounts*.py",
+        "backend/app/api/routes/auth*.py",
+        "backend/app/schemas/accounts*.py",
+        "backend/app/schemas/auth*.py",
+        "backend/app/services/accounts*.py",
+        "backend/app/services/auth*.py",
+        "backend/app/infrastructure/accounts*",
+        "backend/migrations/*accounts*",
+        "backend/tests/test_accounts*.py",
+        "backend/tests/test_auth*.py"
+      ]
+    },
+    "backend-media": {
+      "status": "planned",
+      "phase": "1B",
+      "catalog": [
+        "MED",
+        "CLD"
+      ],
+      "paths": [
+        "backend/app/api/routes/media*.py",
+        "backend/app/api/routes/jobs*.py",
+        "backend/app/schemas/media*.py",
+        "backend/app/schemas/jobs*.py",
+        "backend/app/services/media*.py",
+        "backend/app/services/jobs*.py",
+        "backend/app/services/storage*.py",
+        "backend/app/services/previews*.py",
+        "backend/app/infrastructure/storage*",
+        "backend/app/infrastructure/jobs*",
+        "backend/migrations/*media*",
+        "backend/tests/test_media*.py",
+        "backend/tests/test_jobs*.py",
+        "backend/tests/test_storage*.py",
+        "backend/tests/test_previews*.py"
+      ]
+    },
+    "backend-projects": {
+      "status": "planned",
+      "phase": "1B",
+      "catalog": [
+        "PRJ"
+      ],
+      "paths": [
+        "backend/app/api/routes/projects*.py",
+        "backend/app/schemas/projects*.py",
+        "backend/app/schemas/operations*.py",
+        "backend/app/services/projects*.py",
+        "backend/app/services/operations*.py",
+        "backend/migrations/*projects*",
+        "backend/tests/test_projects*.py",
+        "backend/tests/test_operations*.py"
+      ]
+    },
+    "web": {
+      "status": "planned",
+      "phase": "2A",
+      "catalog": [
+        "DSH",
+        "UIX",
+        "PRJ",
+        "MED"
+      ],
+      "paths": [
+        "src/app/*",
+        "src/components/*",
+        "src/modules/*",
+        "src/hooks/*",
+        "src/lib/*",
+        "src/services/*",
+        "src/types/*",
+        "public/*",
+        "e2e/*",
+        "tests/unit/*"
+      ]
+    },
+    "ios": {
+      "status": "blocked",
+      "phase": "3",
+      "catalog": [
+        "UIX",
+        "ACC",
+        "PRJ",
+        "MED"
+      ],
+      "blocked_by": "No macOS build environment without cost decision; DEC-014 open points 1, 2, 4 and 5.",
+      "paths": [
+        "ios/*"
+      ]
+    },
+    "quality": {
+      "status": "planned",
+      "phase": "1B",
+      "catalog": [
+        "SEC",
+        "PRF"
+      ],
+      "paths": [
+        "e2e/cross-*.spec.ts",
+        "backend/tests/test_integration*.py",
+        "backend/tests/test_security*.py"
+      ]
+    }
+  }
+}

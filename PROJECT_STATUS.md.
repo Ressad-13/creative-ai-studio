@@ -8,7 +8,7 @@ Objective: Build a professional, modular, all-in-one creative platform powered b
 
 Current Project Status
 
-Overall status: Phase 1 (foundation) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test on 2026-12-06 (npm run verify:phase1, 13/13 checks): real processes, real HTTP from the browser to FastAPI, and the backend stopped and restarted. One verification remains open: building the backend Docker image from the unmodified Dockerfile outside this sandbox (see Known Blockers). No creative or AI engine is implemented. Phase 2 has not started.
+Overall status: Phase 1 (foundation) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test (npm run verify:phase1, 13/13 checks) in the development sandbox and again in GitHub Actions CI on standard runners, where the backend Docker image is built from the unmodified Dockerfile. No creative or AI engine is implemented. Phase 2 has not started.
 
 Last updated: 2026-12-06.
 
@@ -47,7 +47,7 @@ Export Center	NOT_STARTED	Media rendering and export
 Local Processing	NOT_STARTED	Browser and local engines
 Backend Infrastructure	IN_PROGRESS	FastAPI app (modular: core, api, schemas, services, infrastructure), GET /health with real PostgreSQL and Redis checks, CORS, JSON errors, Dockerfile. No database schema, migrations, auth or processing services yet
 Security	NOT_STARTED	Authentication and data protection
-Automated Testing	IN_PROGRESS	Pytest (15 backend tests including 1 integration test) and Playwright (8 end-to-end runs: 4 tests × desktop and mobile). No Vitest unit tests and no CI pipeline yet
+Automated Testing	IN_PROGRESS	Pytest (15 backend tests including 1 integration test) and Playwright (8 end-to-end runs: 4 tests × desktop and mobile). GitHub Actions CI runs all of them plus the Docker build. No Vitest unit tests yet
 Deployment	NOT_STARTED	Production environment
 
 Current Milestones
@@ -188,22 +188,22 @@ Verification log
 * Added .github/workflows/ci.yml (jobs: frontend, backend, integration). It is validated with actionlint 1.7.12.
 * Local replay of every workflow step in a fresh clone: frontend and backend jobs pass. The integration job's "docker compose build --pull" fails in this sandbox with CERTIFICATE_VERIFY_FAILED (the TLS interception described above), as expected. With a sandbox-only image (CA mount) instead, the remaining steps pass: endpoint checks 10/10, pytest integration 1 passed, e2e 8 passed, verify:phase1 13/13.
 * The replay also found a local pitfall: a Postgres volume kept from an earlier run keeps its original password, so a new POSTGRES_PASSWORD gives database=error. CI is not affected, because volumes are fresh on each run. The README now documents docker compose down -v.
-* Results on GitHub-hosted runners: see the pull request checks. They are recorded here only once observed.
+* Observed on GitHub-hosted runners (ubuntu-24.04), PR #1, head 0337d44, 2026-12-06: all three check runs completed with conclusion "success". Backend 15:46:51→15:47:07Z; frontend 15:46:51→15:47:27Z; integration 15:47:28→15:49:43Z. No step uses continue-on-error, so the success of the integration job means that every step passed, including docker compose build --pull from the unmodified Dockerfile. Read through the GitHub check-runs API; per-step logs could not be read from this session, because the Actions API is blocked by its proxy.
 
 Known Blockers
 
-* The standard Docker build of the backend image (unmodified Dockerfile) cannot be executed in this sandbox, because of the TLS interception described above. It must be run once on a normal machine or in CI (docker compose up --build, then curl http://localhost:8000/health). The GitHub Actions API is not reachable from this session, so CI results could not be read here.
+* No open blocker. The standard Docker build, which cannot run in the development sandbox (TLS interception), was verified in GitHub Actions CI (PR #1, 2026-12-06).
 
 Phase 1 known limitations
 
 * No database schema or migrations yet; only connectivity is verified. A migration tool will be chosen in phase 3 with the first persisted data.
 * The frontend is not containerized; it runs with npm.
-* No CI pipeline and no Vitest unit tests yet.
+* No Vitest unit tests yet. CI: GitHub Actions (.github/workflows/ci.yml).
 * The light theme is defined in tokens but not exposed.
 
 Next Priority
 
-1. Close the open phase 1 item: standard Docker build of the backend outside this sandbox (or add a CI workflow that runs it, if authorized).
+1. Review and merge PR #1 (requires the owner's decision).
 2. Then phase 2: design system and dashboard (ROADMAP.md).
 
 The actual implementation status must always take precedence over this planned roadmap.

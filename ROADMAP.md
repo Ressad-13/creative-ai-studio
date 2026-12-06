@@ -48,10 +48,10 @@ The application must start correctly and communicate with the backend.
 
 Verified status (2026-12-06)
 
-Completion criterion met: real integration test passed (npm run verify:phase1, 13/13). See PROJECT_STATUS.md for details.
+Completion criterion met: real integration test passed (npm run verify:phase1, 13/13), locally and in GitHub Actions CI. See PROJECT_STATUS.md for details.
 
 * Done and verified: Next.js, TypeScript (strict), Tailwind CSS, frontend architecture, FastAPI backend, PostgreSQL and Redis connectivity, environment variables, error handling, application routing, automated tests (Pytest, Playwright).
-* Partially verified: Docker. The PostgreSQL and Redis services run with docker-compose.yml. The backend image from the unmodified Dockerfile has not yet been built outside the verification sandbox.
+* Docker: verified. docker-compose.yml runs PostgreSQL, Redis and the backend; the backend image is built from the unmodified Dockerfile in GitHub Actions CI (PR #1, all checks green on 2026-12-06).
 * Shared types: maintained by hand (no generation from OpenAPI yet).
 
 ⸻

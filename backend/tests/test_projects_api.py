@@ -103,6 +103,7 @@ def test_every_endpoint_requires_authentication(api, headers):
         ("post", f"{BASE}/{pid}/operations"),
         ("get", f"{BASE}/{pid}/operations"),
         ("post", f"{BASE}/{pid}/operations/undo"),
+        ("post", f"{BASE}/{pid}/operations/redo"),
         ("post", f"{BASE}/{pid}/versions"),
         ("get", f"{BASE}/{pid}/versions"),
         ("post", f"{BASE}/{pid}/versions/{vid}/restore"),
@@ -154,6 +155,7 @@ def test_another_users_project_is_not_found_everywhere(api, headers, other_heade
         ),
         ("get", f"{BASE}/{pid}/operations", None),
         ("post", f"{BASE}/{pid}/operations/undo", revert),
+        ("post", f"{BASE}/{pid}/operations/redo", revert),
         ("post", f"{BASE}/{pid}/versions", {"name": "v2"}),
         ("get", f"{BASE}/{pid}/versions", None),
         ("post", f"{BASE}/{pid}/versions/{version['id']}/restore", revert),
@@ -332,6 +334,7 @@ def test_a_trashed_project_is_read_only(api, headers):
     assert_error(api.post(f"{BASE}/{pid}/duplicate", headers=headers), 409, "project_in_trash")
     for url, body in [
         (f"{BASE}/{pid}/operations/undo", revert),
+        (f"{BASE}/{pid}/operations/redo", revert),
         (f"{BASE}/{pid}/versions", {"name": "v2"}),
         (f"{BASE}/{pid}/versions/{version['id']}/restore", revert),
     ]:

@@ -1,4 +1,4 @@
-"""Append-only operation log of a project (PRJ-013), undo and version restore.
+"""Append-only operation log of a project (PRJ-013), undo, redo and version restore.
 
 Concurrency: an operation is appended with a conditional UPDATE of the
 project (``head_sequence = base_sequence``), which moves the head, the version
@@ -9,14 +9,17 @@ so it gets 409 sequence_conflict. The unique constraint on
 (project_id, sequence) is the last safety net, and the one on
 (project_id, client_operation_id) makes retries idempotent even when they race.
 
-History is never rewritten: undo and version restore append an operation of
-type ``history.revert`` whose ``to_sequence`` names the state to return to.
+History is never rewritten: undo, redo and version restore append an
+operation of type ``history.revert`` whose ``to_sequence`` names the state to
+return to (``analyze_history`` defines how a log resolves).
 """
 
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from typing import Any, Protocol
 
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
@@ -28,6 +31,20 @@ from app.models.projects import Project, ProjectOperation, ProjectVersion
 from app.services.projects import decode_cursor, encode_cursor, ensure_not_in_trash
 
 REVERT_TYPE = "history.revert"
+RESERVED_NAMESPACE = "history."
+
+
+def is_reserved_type(type: str) -> bool:
+    return type.startswith(RESERVED_NAMESPACE)
+
+
+def reserved_type() -> ApiError:
+    return ApiError(
+        422,
+        "reserved_operation_type",
+        'Operation types in the "history." namespace are created by undo, redo and '
+        "version restore only.",
+    )
 
 
 def sequence_conflict(head_sequence: int) -> ApiError:
@@ -72,12 +89,16 @@ def append_operation(
     base_sequence: int,
     client_operation_id: uuid.UUID,
     author_device: str | None = None,
+    allow_reserved: bool = False,
 ) -> tuple[ProjectOperation, bool]:
     """Append an operation at ``base_sequence + 1``.
 
     Returns ``(operation, created)``: ``created`` is False when the
     client_operation_id was already stored (idempotent retry). The caller commits.
+    Types in the ``history.`` namespace are written by the server only.
     """
+    if not allow_reserved and is_reserved_type(type):
+        raise reserved_type()
     existing = find_by_client_id(db, project, client_operation_id)
     if existing is not None:
         return existing, False
@@ -120,6 +141,47 @@ def append_operation(
     return operation, True
 
 
+def _history_up_to(db: Session, project: Project, sequence: int) -> HistoryState:
+    rows = db.execute(
+        select(ProjectOperation.sequence, ProjectOperation.type, ProjectOperation.parameters)
+        .where(ProjectOperation.project_id == project.id, ProjectOperation.sequence <= sequence)
+        .order_by(ProjectOperation.sequence)
+    ).all()
+    return analyze_history(rows)
+
+
+def _append_revert(
+    db: Session,
+    project: Project,
+    *,
+    base_sequence: int,
+    client_operation_id: uuid.UUID,
+    author_device: str | None,
+    target: Callable[[HistoryState], int | None],
+    nothing: ApiError,
+) -> tuple[ProjectOperation, bool]:
+    existing = find_by_client_id(db, project, client_operation_id)
+    if existing is not None:
+        return existing, False
+    ensure_not_in_trash(project)
+    if base_sequence != project.head_sequence:
+        raise sequence_conflict(project.head_sequence)
+    # The history up to base_sequence: the append below only succeeds if it is still the head.
+    to_sequence = target(_history_up_to(db, project, base_sequence))
+    if to_sequence is None:
+        raise nothing
+    return append_operation(
+        db,
+        project,
+        type=REVERT_TYPE,
+        parameters={"to_sequence": to_sequence},
+        base_sequence=base_sequence,
+        client_operation_id=client_operation_id,
+        author_device=author_device,
+        allow_reserved=True,
+    )
+
+
 def undo(
     db: Session,
     project: Project,
@@ -128,22 +190,39 @@ def undo(
     client_operation_id: uuid.UUID,
     author_device: str | None = None,
 ) -> tuple[ProjectOperation, bool]:
-    """Append history.revert to the state before the head (to_sequence = head - 1)."""
-    existing = find_by_client_id(db, project, client_operation_id)
-    if existing is not None:
-        return existing, False
-    ensure_not_in_trash(project)
-    if base_sequence == 0 and project.head_sequence == 0:
-        raise ApiError(409, "nothing_to_undo", "The project has no operation to undo.")
-    return append_operation(
+    """Append history.revert to the state before the most recent effective edit."""
+    return _append_revert(
         db,
         project,
-        type=REVERT_TYPE,
-        # base_sequence is the head once the append succeeds.
-        parameters={"to_sequence": base_sequence - 1},
         base_sequence=base_sequence,
         client_operation_id=client_operation_id,
         author_device=author_device,
+        target=lambda history: history.undo_target,
+        nothing=ApiError(409, "nothing_to_undo", "The project has no edit left to undo."),
+    )
+
+
+def redo(
+    db: Session,
+    project: Project,
+    *,
+    base_sequence: int,
+    client_operation_id: uuid.UUID,
+    author_device: str | None = None,
+) -> tuple[ProjectOperation, bool]:
+    """Append history.revert to the most recently undone state."""
+    return _append_revert(
+        db,
+        project,
+        base_sequence=base_sequence,
+        client_operation_id=client_operation_id,
+        author_device=author_device,
+        target=lambda history: history.redo_target,
+        nothing=ApiError(
+            409,
+            "nothing_to_redo",
+            "There is nothing to redo (no undo, or a new edit was made after it).",
+        ),
     )
 
 
@@ -165,6 +244,7 @@ def restore_version(
         base_sequence=base_sequence,
         client_operation_id=client_operation_id,
         author_device=author_device,
+        allow_reserved=True,
     )
 
 
@@ -194,23 +274,84 @@ def list_operations(
     return rows, encode_cursor({"s": rows[-1].sequence})
 
 
-def effective_sequences(operations: list[ProjectOperation]) -> list[int]:
-    """Sequences of the edits that make up the state at the last operation.
+class LogEntry(Protocol):
+    sequence: int
+    type: str
+    parameters: dict[str, Any]
 
-    Reference semantics of the log for clients: the state at sequence n is the
-    state at n - 1 plus operation n, except that a history.revert operation
-    makes the state at n equal to the state at its ``to_sequence``.
-    ``operations`` must be the complete log, ordered by sequence from 1.
+
+@dataclass
+class HistoryState:
+    """What a log resolves to.
+
+    A state is identified by its *tip*: the sequence of its most recent
+    effective edit (0 for the empty state). Every non-empty state equals the
+    state at its tip, so ``to_sequence = tip`` returns to it, and the state
+    before an edit e is the state at e - 1.
     """
-    states: list[list[int]] = [[]]
+
+    tip: int = 0
+    # Tip of the state each regular edit was applied to.
+    parent: dict[int, int] = field(default_factory=dict)
+    # Tips of the undone states, most recent last.
+    redo_stack: list[int] = field(default_factory=list)
+
+    @property
+    def undo_target(self) -> int | None:
+        return self.tip - 1 if self.tip else None
+
+    @property
+    def redo_target(self) -> int | None:
+        return self.redo_stack[-1] if self.redo_stack else None
+
+    def effective(self) -> list[int]:
+        chain, tip = [], self.tip
+        while tip:
+            chain.append(tip)
+            tip = self.parent[tip]
+        return chain[::-1]
+
+
+def analyze_history(operations: Iterable[LogEntry]) -> HistoryState:
+    """Resolve a complete log, ordered by sequence from 1 (reference semantics for clients).
+
+    * A regular operation n applies on top of the current state; it clears redo.
+    * A history.revert operation makes the state equal to the state at its
+      to_sequence. Going back to the state before the current tip is an undo
+      (the current state can be redone); going to the most recently undone
+      state is a redo; any other revert (a version restore) clears redo.
+    """
+    history = HistoryState()
+    tips = [0]  # tips[n]: tip of the state at sequence n
     for operation in operations:
-        if operation.sequence != len(states):
+        sequence = operation.sequence
+        if sequence != len(tips):
             raise ValueError("operations must be complete and ordered by sequence")
         if operation.type == REVERT_TYPE:
             target = operation.parameters.get("to_sequence")
-            if not isinstance(target, int) or not 0 <= target < operation.sequence:
-                raise ValueError(f"invalid to_sequence in operation {operation.sequence}")
-            states.append(states[target])
+            if isinstance(target, bool) or not isinstance(target, int):
+                raise ValueError(f"invalid to_sequence in operation {sequence}")
+            if not 0 <= target < sequence:
+                raise ValueError(f"invalid to_sequence in operation {sequence}")
+            new_tip = tips[target]
+            current = history.tip
+            if new_tip == current:
+                pass
+            elif current and new_tip == history.parent[current]:
+                history.redo_stack.append(current)
+            elif history.redo_stack and new_tip == history.redo_stack[-1]:
+                history.redo_stack.pop()
+            else:
+                history.redo_stack.clear()
+            history.tip = new_tip
         else:
-            states.append([*states[-1], operation.sequence])
-    return states[-1]
+            history.parent[sequence] = history.tip
+            history.tip = sequence
+            history.redo_stack.clear()
+        tips.append(history.tip)
+    return history
+
+
+def effective_sequences(operations: Iterable[LogEntry]) -> list[int]:
+    """Sequences of the edits that make up the state at the last operation."""
+    return analyze_history(operations).effective()

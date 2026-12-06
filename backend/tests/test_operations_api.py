@@ -100,10 +100,17 @@ def test_client_operation_ids_are_scoped_to_a_project(api, headers, project):
 
 @pytest.mark.parametrize(
     "type_",
-    ["photo.adjust_exposure", "video.trim", "audio.fx.reverb_2", "history.revert", "a.b"],
+    ["photo.adjust_exposure", "video.trim", "audio.fx.reverb_2", "historyx.revert", "a.b"],
 )
 def test_valid_operation_types(api, headers, project, type_):
     assert append(api, headers, project["id"], 0, type=type_).status_code == 201
+
+
+@pytest.mark.parametrize("type_", ["history.revert", "history.anything"])
+def test_history_types_are_reserved_for_the_server(api, headers, project, type_):
+    response = append(api, headers, project["id"], 0, type=type_, parameters={"to_sequence": 0})
+    assert_error(response, 422, "reserved_operation_type")
+    assert get_project(api, headers, project)["head_sequence"] == 0
 
 
 @pytest.mark.parametrize(

@@ -1,9 +1,9 @@
 """Projects API (/api/v1/projects): projects, trash, duplication, operations and versions.
 
 Features PRJ-001 (create), PRJ-002 (rename), PRJ-003 (duplicate), PRJ-004
-(delete), PRJ-013 (non-destructive operation log), PRJ-016 (named versions),
-PRJ-017 (trash). Every endpoint is limited to the signed-in user's projects:
-anything else answers 404.
+(delete), PRJ-007 (undo and redo), PRJ-013 (non-destructive operation log),
+PRJ-016 (named versions), PRJ-017 (trash). Every endpoint is limited to the
+signed-in user's projects: anything else answers 404.
 """
 
 import uuid
@@ -285,8 +285,9 @@ def list_operations(
     response_model=ProjectOperation,
     responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409)},
     summary="Undo the last operation",
-    description='Appends a "history.revert" operation with {"to_sequence": head - 1}; '
-    "history is never rewritten. 409 nothing_to_undo when the project has no operation.",
+    description='Appends a "history.revert" operation whose to_sequence is the state before '
+    "the most recent effective edit; repeated undos walk further back. History is never "
+    "rewritten. 409 nothing_to_undo when no effective edit remains.",
 )
 def undo_operation(
     project_id: uuid.UUID,
@@ -297,6 +298,37 @@ def undo_operation(
 ) -> ProjectOperation:
     project = projects_service.get_owned_project(db, user, project_id)
     operation, created = operations_service.undo(
+        db,
+        project,
+        base_sequence=body.base_sequence,
+        client_operation_id=body.client_operation_id,
+        author_device=body.author_device,
+    )
+    db.commit()
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return ProjectOperation.model_validate(operation)
+
+
+@router.post(
+    "/{project_id}/operations/redo",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ProjectOperation,
+    responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409)},
+    summary="Redo the last undone edit",
+    description='Appends a "history.revert" operation back to the most recently undone state. '
+    "Possible only while no new edit (or version restore) followed the undos, otherwise 409 "
+    "nothing_to_redo.",
+)
+def redo_operation(
+    project_id: uuid.UUID,
+    body: ProjectHistoryRevert,
+    user: CurrentUser,
+    db: DbSession,
+    response: Response,
+) -> ProjectOperation:
+    project = projects_service.get_owned_project(db, user, project_id)
+    operation, created = operations_service.redo(
         db,
         project,
         base_sequence=body.base_sequence,

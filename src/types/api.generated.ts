@@ -179,9 +179,29 @@ export interface paths {
         put?: never;
         /**
          * Undo the last operation
-         * @description Appends a "history.revert" operation with {"to_sequence": head - 1}; history is never rewritten. 409 nothing_to_undo when the project has no operation.
+         * @description Appends a "history.revert" operation whose to_sequence is the state before the most recent effective edit; repeated undos walk further back. History is never rewritten. 409 nothing_to_undo when no effective edit remains.
          */
         post: operations["undo_operation_api_v1_projects__project_id__operations_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/operations/redo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redo the last undone edit
+         * @description Appends a "history.revert" operation back to the most recently undone state. Possible only while no new edit (or version restore) followed the undos, otherwise 409 nothing_to_redo.
+         */
+        post: operations["redo_operation_api_v1_projects__project_id__operations_redo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1258,6 +1278,86 @@ export interface operations {
         };
     };
     undo_operation_api_v1_projects__project_id__operations_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectHistoryRevert"];
+            };
+        };
+        responses: {
+            /** @description Retry: the operation with this client_operation_id already exists. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOperation"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOperation"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (or owned by another user) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict (for example an outdated version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    redo_operation_api_v1_projects__project_id__operations_redo_post: {
         parameters: {
             query?: never;
             header?: never;

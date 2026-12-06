@@ -5,7 +5,7 @@ import uuid
 import pytest
 
 from app.models.projects import ProjectOperation
-from app.services.operations import effective_sequences
+from app.services.operations import analyze_history, effective_sequences
 from tests.test_projects_support import BASE, append_ok, create_project
 
 
@@ -29,9 +29,43 @@ def test_revert_returns_to_an_earlier_state_and_edits_continue():
     assert effective_sequences(log) == [1, 5]
 
 
-def test_undo_of_an_undo_restores_the_undone_edit():
-    # Undo (to head - 1) twice in a row: the second reverts to the state before the first.
-    assert effective_sequences([op(1), op(2), revert(3, 2 - 1), revert(4, 3 - 1)]) == [1, 2]
+def test_undo_targets_walk_back_and_redo_targets_walk_forward():
+    log = [op(1), op(2), op(3)]
+    history = analyze_history(log)
+    assert (history.undo_target, history.redo_target) == (2, None)
+    log.append(revert(4, 2))  # undo 3
+    history = analyze_history(log)
+    assert history.effective() == [1, 2]
+    assert (history.undo_target, history.redo_target) == (1, 3)
+    log.append(revert(5, 1))  # undo 2
+    history = analyze_history(log)
+    assert history.effective() == [1]
+    assert (history.undo_target, history.redo_target) == (0, 2)
+    log.append(revert(6, 2))  # redo 2
+    history = analyze_history(log)
+    assert history.effective() == [1, 2]
+    assert (history.undo_target, history.redo_target) == (1, 3)
+    log.append(op(7))  # a new edit: nothing to redo any more
+    history = analyze_history(log)
+    assert history.effective() == [1, 2, 7]
+    assert (history.undo_target, history.redo_target) == (6, None)
+
+
+def test_undo_of_everything_and_a_version_restore_clears_redo():
+    history = analyze_history([op(1), revert(2, 0)])
+    assert history.effective() == []
+    assert (history.undo_target, history.redo_target) == (None, 1)
+    # Restoring an unrelated state (a version) is not a redo: redo is cleared.
+    history = analyze_history([op(1), op(2), op(3), revert(4, 2), revert(5, 1), revert(6, 3)])
+    assert history.effective() == [1, 2, 3]
+    assert history.redo_target is None
+    assert history.undo_target == 2
+
+
+def test_a_revert_to_the_current_state_changes_nothing():
+    history = analyze_history([op(1), op(2), revert(3, 1), revert(4, 3)])
+    assert history.effective() == [1]
+    assert history.redo_target == 2
 
 
 def test_revert_to_the_empty_state():
@@ -45,6 +79,7 @@ def test_revert_to_the_empty_state():
         [op(1), op(1)],
         [op(1), revert(2, 2)],
         [op(1), revert(2, -1)],
+        [op(1), revert(2, True)],
         [op(1), op(2, "history.revert")],
     ],
 )

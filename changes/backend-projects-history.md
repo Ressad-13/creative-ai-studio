@@ -37,7 +37,7 @@ Status proposed for each feature:
 - cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check . : all checks passed, 61 files formatted.
 - cd backend && .venv/bin/pytest -q -m "not integration" : 195 passed, 2 failed (both expected, see Requests), 3 deselected.
 - cd backend && TEST_POSTGRES_URL=postgresql://cas@127.0.0.1:55432/cas_projects .venv/bin/pytest -q -m "not integration" : 195 passed, 2 failed (same two), 3 deselected.
-- Track tests alone: 114 tests in test_projects*.py and test_operations*.py pass on SQLite and PostgreSQL; the concurrency file was run 5 times on SQLite and 3 times on PostgreSQL without failure.
+- Track tests alone: 109 tests in test_projects*.py and test_operations*.py pass on SQLite and PostgreSQL; the concurrency file was run 5 times on SQLite and 3 times on PostgreSQL without failure.
 - npm run api:types:check: up to date. npm run test:unit: 9 passed.
 
 ## Requests to the coordinator

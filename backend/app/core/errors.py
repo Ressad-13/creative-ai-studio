@@ -24,6 +24,38 @@ def error_response(status_code: int, code: str, message: str, **extra: object) -
     )
 
 
+class ApiError(Exception):
+    """An error with a specific code, e.g. ``raise ApiError(409, "email_taken", "...")``.
+
+    Use it when clients must distinguish errors of the same status; otherwise
+    HTTPException is enough (its code is derived from the status).
+    """
+
+    def __init__(
+        self,
+        status_code: int,
+        code: str,
+        message: str,
+        *,
+        headers: dict[str, str] | None = None,
+        **extra: object,
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+        self.headers = headers
+        self.extra = extra
+
+
+async def _api_error_handler(_: Request, exc: Exception) -> Response:
+    assert isinstance(exc, ApiError)
+    response = error_response(exc.status_code, exc.code, exc.message, **exc.extra)
+    if exc.headers:
+        response.headers.update(exc.headers)
+    return response
+
+
 def _code_for(status_code: int) -> str:
     try:
         return HTTPStatus(status_code).phrase.lower().replace(" ", "_").replace("-", "_")
@@ -65,5 +97,6 @@ async def catch_unhandled_exceptions(
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(ApiError, _api_error_handler)
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_exception_handler)

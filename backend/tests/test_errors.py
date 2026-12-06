@@ -32,3 +32,23 @@ def test_unhandled_exception_is_generic_and_keeps_cors_headers() -> None:
     }
     assert "internal secret detail" not in response.text
     assert response.headers["access-control-allow-origin"] == FRONTEND_ORIGIN
+
+
+def test_api_error_has_its_own_code_and_headers(client) -> None:
+    from fastapi import APIRouter
+
+    from app.core.errors import ApiError
+
+    router = APIRouter()
+
+    @router.get("/test/api-error")
+    def fail() -> None:
+        raise ApiError(409, "email_taken", "This email is already used.", headers={"X-A": "1"})
+
+    client.app.include_router(router)
+    response = client.get("/test/api-error")
+    assert response.status_code == 409
+    assert response.headers["x-a"] == "1"
+    assert response.json() == {
+        "error": {"code": "email_taken", "message": "This email is already used."}
+    }

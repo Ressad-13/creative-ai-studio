@@ -69,8 +69,13 @@ services:
     environment: *backend-environment
     volumes:
       - media-data:/data/media
+    # The worker serves no HTTP: healthy while its process is PID 1 of the container.
     healthcheck:
-      disable: true
+      test: ["CMD", "python", "-c", "import sys; sys.exit(b'app.workers.jobs' not in open('/proc/1/cmdline', 'rb').read())"]
+      interval: 15s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
     depends_on:
       migrate:
         condition: service_completed_successfully

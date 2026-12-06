@@ -26,7 +26,7 @@ export function parseAccountResponse(body: unknown): AccountResponse {
     return {
       id: body.id,
       email: body.email,
-      display_name: (body.display_name as string | null | undefined) ?? null,
+      display_name: (body.display_name as string | null | undefined) ?? "",
       email_verified: body.email_verified,
       created_at: body.created_at,
       version: body.version,

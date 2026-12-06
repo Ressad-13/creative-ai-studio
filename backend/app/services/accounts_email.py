@@ -78,7 +78,7 @@ def _link(base_url: str, path: str, token: str) -> str:
 
 
 def verification_email(to: str, token: str, base_url: str) -> EmailMessage:
-    link = _link(base_url, "/verify-email", token)
+    link = _link(base_url, "/account/verify-email", token)
     return EmailMessage(
         to=to,
         kind=KIND_EMAIL_VERIFICATION,
@@ -92,7 +92,7 @@ def verification_email(to: str, token: str, base_url: str) -> EmailMessage:
 
 
 def password_reset_email(to: str, token: str, base_url: str) -> EmailMessage:
-    link = _link(base_url, "/reset-password", token)
+    link = _link(base_url, "/account/reset-password", token)
     return EmailMessage(
         to=to,
         kind=KIND_PASSWORD_RESET,

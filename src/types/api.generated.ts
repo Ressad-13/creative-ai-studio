@@ -711,7 +711,7 @@ export interface components {
              * Display Name
              * @default
              */
-            display_name: string;
+            display_name?: string;
         };
         /** AccountDeletion */
         AccountDeletion: {

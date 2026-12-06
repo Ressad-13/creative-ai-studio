@@ -42,7 +42,7 @@ def test_complete_account_flow(accounts, outbox, db_session) -> None:
     assert account["version"] == 1
     message = outbox.last("ada@example.com", KIND_EMAIL_VERIFICATION)
     assert message is not None
-    assert f"/verify-email?token={message.token}" in message.body
+    assert f"/account/verify-email?token={message.token}" in message.body
 
     # The password is stored as a scrypt hash, never in clear.
     stored = db_session.scalar(select(PasswordCredential.password_hash))
@@ -126,7 +126,7 @@ def test_complete_account_flow(accounts, outbox, db_session) -> None:
     response = accounts.post("/api/v1/auth/password-reset", json={"email": "ada@example.com"})
     assert response.status_code == 202
     reset = outbox.last("ada@example.com", KIND_PASSWORD_RESET)
-    assert reset is not None and f"/reset-password?token={reset.token}" in reset.body
+    assert reset is not None and f"/account/reset-password?token={reset.token}" in reset.body
     final_password = "a third password, long"
     response = accounts.post(
         "/api/v1/auth/password-reset/confirm",

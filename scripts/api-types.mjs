@@ -23,7 +23,9 @@ const header = [
 ].join("\n");
 
 const schema = JSON.parse(await readFile(contract, "utf8"));
-const ast = await openapiTS(schema, { alphabetize: false });
+// defaultNonNullable: false keeps request fields that have a default optional. Response
+// fields are already required in the contract (backend ResponseModel).
+const ast = await openapiTS(schema, { alphabetize: false, defaultNonNullable: false });
 const generated = header + astToString(ast);
 
 if (process.argv.includes("--check")) {

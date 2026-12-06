@@ -112,12 +112,12 @@ def test_logging_sender_never_logs_the_token_outside_development(caplog) -> None
     caplog.clear()
     with caplog.at_level(logging.INFO, logger="app.accounts.email"):
         LoggingEmailSender(include_body=True).send(message)
-    assert "https://app.test/verify-email?token=secret-token-value" in caplog.text
+    assert "https://app.test/account/verify-email?token=secret-token-value" in caplog.text
 
 
 def test_email_links() -> None:
     reset = password_reset_email("a@example.com", "t/k+n", "http://localhost:3000/")
-    assert "http://localhost:3000/reset-password?token=t/k%2Bn" in reset.body
+    assert "http://localhost:3000/account/reset-password?token=t/k%2Bn" in reset.body
     assert reset.token == "t/k+n"
     outbox = MemoryOutbox()
     outbox.send(reset)

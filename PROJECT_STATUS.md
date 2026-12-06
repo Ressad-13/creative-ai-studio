@@ -14,6 +14,18 @@ Last updated: 2026-12-06.
 
 No production feature should be considered implemented until its code exists and its functionality has been tested.
 
+Target Architecture (planned, not implemented)
+
+The owner's target architecture (stated 2026-12-06) has four parts. It describes the destination of the project, not its current state:
+
+Component	Target	Current state
+Web application	Next.js	Foundation only: shell, dashboard and module status pages, connected to the backend /health endpoint. No creative feature
+iOS application	Native app in Swift / SwiftUI	NOT_STARTED: no Swift code, no Xcode project in this repository
+Shared backend	Python / FastAPI, used by both the web and the iOS application	Foundation only: health endpoints, PostgreSQL and Redis connectivity. No API for accounts, projects or media, no authentication
+Synchronization	Accounts, projects and media shared between the web and iOS applications through the backend	NOT_STARTED: no user accounts, no project or media storage, no sync protocol
+
+Documentation gap: ARCHITECTURE.md describes a web platform, ROADMAP.md has no phase for a native iOS application, and TECHNICAL_DECISIONS.md has no decision record for Swift/SwiftUI or for synchronization (DEC-008 covers the responsive web interface only). Those documents still need to be updated, with a decision record, before iOS or synchronization work starts. Until then, this section is the only place where the target is recorded.
+
 Status Definitions
 
 * NOT_STARTED: No implementation has begun.
@@ -46,9 +58,11 @@ AI Creative Director	NOT_STARTED	Central AI assistant
 Export Center	NOT_STARTED	Media rendering and export
 Local Processing	NOT_STARTED	Browser and local engines
 Backend Infrastructure	IN_PROGRESS	FastAPI app (modular: core, api, schemas, services, infrastructure), GET /health, /health/live and /health/ready with real PostgreSQL and Redis checks (cached, single flight: at most one connection per dependency per cache window), CORS (GET only, Content-Type header only), security headers, JSON errors, application factory (uvicorn --factory), Dockerfile, hash-locked Python dependencies. No database schema, migrations, auth or processing services yet
-Security	NOT_STARTED	Authentication and data protection
+Security	IN_PROGRESS	Baseline only: secrets in server-side environment variables, explicit CORS origins, methods and headers, security headers on frontend and API responses, hash-locked Python dependencies, dependency audit in CI. No authentication, authorization, rate limiting or data protection yet
 Automated Testing	IN_PROGRESS	Pytest (45 backend tests including 2 integration tests), Node unit tests (9), Playwright (18 end-to-end runs: 9 tests × desktop and mobile). CI also builds on Node.js 20.9.0 and audits dependencies (npm audit, pip-audit). GitHub Actions CI runs all of them plus the Docker build. No Vitest unit tests yet
 Deployment	NOT_STARTED	Production environment
+iOS application (Swift/SwiftUI)	NOT_STARTED	Native iOS client of the shared backend (target architecture). No code yet
+Account, project and media synchronization	NOT_STARTED	Between the web and iOS applications through the shared backend (target architecture). Requires authentication, project persistence and the media library first
 
 Current Milestones
 
@@ -70,8 +84,8 @@ Milestone 2 — Application Foundation
 * [x]	Configure Next.js and TypeScript.
 * [x]	Configure Tailwind CSS.
 * [x]	Establish the folder architecture.
-* [ ]	Configure linting and formatting. (ESLint configured and passing; no formatter configured yet)
-* [x]	Configure automated tests. (Pytest and Playwright; Vitest not yet installed)
+* [ ]	Configure linting and formatting. (ESLint for the frontend, Ruff lint and format for the backend; no formatter for the frontend yet)
+* [x]	Configure automated tests. (Pytest, Playwright and Node.js unit tests; Vitest not yet installed)
 * [ ]	Create the shared design system. (Tokens and base components exist; to be completed in phase 2)
 * [x]	Verify the first production build.
 
@@ -149,7 +163,7 @@ Recorded decisions (2026-12-06)
 * Icons: in-house SVG set, to avoid an icon-library dependency.
 * Module registry: src/config/modules.ts is the single source of truth for navigation, the dashboard and module routes. Module statuses must match PROJECT_STATUS.md.
 * Zustand, TanStack Query and Radix UI (TECHNICAL_DECISIONS.md) are not installed yet. They will be added when the first feature needs them.
-* Backend: FastAPI app factory with settings from pydantic-settings; layered as core / api / schemas / services / infrastructure. Operational endpoint /health at the root; feature routes will use /api/v1.
+* Backend: FastAPI app factory with settings from pydantic-settings; layered as core / api / schemas / services / infrastructure. Operational endpoints /health, /health/live and /health/ready at the root; feature routes will use /api/v1. Run with uvicorn --factory app.main:create_app.
 * Data services: PostgreSQL 17 (psycopg 3) and Redis 7 (redis-py), run with Docker Compose for development. Ports are bound to 127.0.0.1; the Postgres password comes from the git-ignored root .env.
 * Frontend to backend: the browser calls the API directly (NEXT_PUBLIC_API_URL), and the backend allows explicit origins only (CORS_ORIGINS; '*' is rejected; no credentials). All calls go through src/services/api, with timeouts, typed errors and runtime response validation.
 * Shared types: maintained by hand for now (src/types/health.ts mirrors backend/app/schemas/health.py). Generating them from the OpenAPI schema is a candidate for later.
@@ -211,7 +225,7 @@ Verification log
 * CORS: Authorization removed from the allowed headers (no route uses it); preflights for DELETE and for Authorization are refused (tests/test_cors.py, check_backend_endpoints.py).
 * L10: .github/dependabot.yml (npm, pip, GitHub Actions, backend Docker image); CI job dependency-audit (npm audit --audit-level=high; pip-audit 2.10.1 from a hash-locked file, on the three Python lock files). Locally: npm audit 0 vulnerabilities; pip-audit "No known vulnerabilities found" on each lock file.
 * L3 reserve: new CI job node-minimum runs npm ci, verify-phase1.mjs --self-check and a production build on Node.js 20.9.0.
-* L11: CHANGELOG.md added. Not changed: the PR branch name (claude/…, imposed by the development environment, instead of feature/…) and the trailing-dot file names, which need the owner's decision.
+* L11: CHANGELOG.md added. The trailing-dot file names were renamed afterwards with the owner's approval: DEVELOPMENT_RULES.md. → DEVELOPMENT_RULES.md and PROJECT_STATUS.md. → PROJECT_STATUS.md (commit 56a944e, 100% rename, content unchanged; GitHub Actions run 47684235565, all five jobs successful). Not changed: the PR branch name (claude/…, imposed by the development environment, instead of feature/… as in CONTRIBUTING.md).
 * Backend tests that are new in this step, run against the previous app code: 10 failed there (factory, per-instance settings, security headers, Authorization preflight); all pass now.
 * Results: backend pytest 45 passed (43 unit + 2 integration against real PostgreSQL 17 and Redis 7); Ruff OK; npm run test:unit 9 passed; npm run check OK; Playwright e2e 18 passed (dev server, and against the containerized backend); check_backend_endpoints.py --concurrency 200: 16/16; verify:phase1 16/16 with and without PostgreSQL/Redis. Docker: sandbox-only image (CA mount, verification on) healthy in Compose with uvicorn --factory and the /health/live healthcheck.
 * GitHub Actions CI, PR #1, head 8bbf00e (run 47679322998), 2026-12-06: all five check runs completed with conclusion "success": frontend (unit tests, check with a placeholder NEXT_PUBLIC_API_URL, no localhost in the client bundle), node-minimum (npm ci, verify-phase1.mjs --self-check and production build on Node.js 20.9.0, which resolves the L3 reserve), backend, dependency-audit (npm audit, pip-audit on the three lock files) and integration (standard Docker build from the committed Dockerfile, uvicorn --factory, endpoint checks with security headers and 200 concurrent requests, pytest integration, e2e, verify:phase1). Read through the check-runs API.

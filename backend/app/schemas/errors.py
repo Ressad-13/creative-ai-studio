@@ -17,6 +17,7 @@ ERROR_DESCRIPTIONS = {
     409: "Conflict (for example an outdated version)",
     413: "Payload too large",
     415: "Unsupported media type",
+    416: "Range not satisfiable",
     422: "Validation error",
     429: "Too many requests; retry after the Retry-After header",
     500: "Internal error",

@@ -34,18 +34,47 @@ services:
 
   backend:
     build: ./backend
-    environment:
+    environment: &backend-environment
       APP_ENV: development
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       DATABASE_URL: postgresql://${POSTGRES_USER:-cas}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-creative_ai_studio}
       REDIS_URL: redis://redis:6379/0
+      MEDIA_STORAGE_PATH: /data/media
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    volumes:
+      - media-data:/data/media
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
 
+  # One-shot schema migration (Alembic) before the API and the worker start.
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-environment
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Background jobs (thumbnails): same image, settings and media volume as the API.
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.workers.jobs"]
+    environment: *backend-environment
+    volumes:
+      - media-data:/data/media
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   postgres-data:
+  media-data:

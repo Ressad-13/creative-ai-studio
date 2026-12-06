@@ -134,9 +134,19 @@ def main() -> int:
     status, _, _ = request(
         f"{base}/health",
         method="OPTIONS",
-        headers={"Origin": origin, "Access-Control-Request-Method": "DELETE"},
+        headers={"Origin": origin, "Access-Control-Request-Method": "TRACE"},
     )
-    check("CORS refuses methods without routes", status == 400, f"DELETE preflight {status}")
+    check("CORS refuses methods outside the policy", status == 400, f"TRACE preflight {status}")
+    status, _, _ = request(
+        f"{base}/health",
+        method="OPTIONS",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "DELETE",
+            "Access-Control-Request-Headers": "Authorization",
+        },
+    )
+    check("CORS allows authenticated write requests", status == 200, f"DELETE preflight {status}")
 
     if args.concurrency:
         # Regression for the /health connection storm: before the fix, 200

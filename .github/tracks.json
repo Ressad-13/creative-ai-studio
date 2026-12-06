@@ -1,6 +1,6 @@
 {
   "$comment": "Parallel development tracks (PARALLEL_DEVELOPMENT.md). A branch named claude/<track>-<topic> may only change the paths of its track, plus the generated files and its change note. Patterns use fnmatch syntax, where * also matches '/'. Checked by scripts/check_scope.py. Track branches start from base_branch and are integrated by the coordinator after review; nothing is merged automatically.",
-  "base_branch": "claude/zealous-einstein-abv3hh",
+  "base_branch": "claude/integration-1b",
   "coordinator_branches": [
     "claude/zealous-einstein-abv3hh",
     "claude/integration-*"

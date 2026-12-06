@@ -141,6 +141,9 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-dev.lock
 
+      - name: Documentation consistency (feature catalog and specification)
+        run: python ../scripts/check_docs.py
+
       - name: Install dependencies (locked, hash-verified)
         run: |
           python -m venv .venv

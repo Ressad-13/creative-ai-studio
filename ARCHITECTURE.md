@@ -13,6 +13,8 @@ Both applications use the same user accounts, projects and media libraries, sync
 
 This document describes the target architecture. It is not a statement of what exists. The implemented state is recorded in PROJECT_STATUS.md: today only the web foundation and the backend foundation exist, and the iOS application and synchronization have not started.
 
+The features this architecture must support are catalogued in FEATURES.md (unique IDs, platforms, priorities, phases and real status, DEC-015). The product goals, scope and economic model are in PRODUCT_REQUIREMENTS.md.
+
 The application must provide professional creative tools through a unified product experience.
 
 The architecture must prioritize:
@@ -157,6 +159,67 @@ An edit must give the same result whichever client displays it. Final renders an
 
 Model integrations stay behind adapters on each platform and on the backend, independent of the user interface.
 
+2.8 Multi-Model AI Execution: Local and Cloud
+
+Decision: DEC-016. Catalog: FEATURES.md, domain MDL. Model inventory and licenses: AI_MODELS.md.
+
+The product uses several AI models, each chosen per task, and runs each task in one of four execution environments:
+
+Environment	Typical use	Technologies (candidates)	Data leaves the device
+iPhone (on-device)	Light, latency-sensitive tasks: segmentation, subject selection, captions, preview-quality enhancement	Core ML, Vision, Core Image, Metal	No
+Browser	Light tasks in the web application when the hardware allows it	ONNX Runtime Web, Transformers.js, WebGPU, WebAssembly	No
+Backend GPU workers	Heavy tasks: generation, restoration at full resolution, video processing, transcription of long media	PyTorch or ONNX Runtime, ComfyUI workflows, FFmpeg, OpenCV	To our backend only
+External providers	Tasks no self-hosted model covers at the required quality	Provider APIs behind server-side adapters	To the provider, with the user's consent
+
+Routing
+
+* A model router on the backend selects the model and the environment for each task, from the registry (capability, quality, hardware requirements, license per platform) and from the request (user plan, privacy setting, media size, device capability reported by the client).
+* Order of preference, when quality is sufficient: on the device or in the browser, then backend GPU workers, then external providers. This minimizes recurring costs and keeps media private by default.
+* A model whose license does not allow the intended use on that platform is never selected (DEC-018).
+* Before a paid or external task, the client shows the cost or credit estimate and asks for confirmation; before media is sent to an external provider, the user's consent is required.
+* Every task reports its real status (queued, running, completed, failed, cancelled) through the job system (DEC-005). A task that did not run is never reported as successful.
+* Usage is metered per user, model and provider, for quotas, billing and cost monitoring (FEATURES.md, BIL and MDL).
+* Provider API keys stay on the backend; clients never call a paid provider directly.
+
+Consistency across platforms
+
+* A model available on several environments is versioned in the registry; a result produced on the device and a result produced on the backend for the same operation are compared in tests (section 13).
+* On-device models are optional accelerators: every AI feature available on iOS must also work through the backend when the device cannot run the model.
+
+2.9 Target Data Model
+
+Planned (stage 1B and later); no table exists today.
+
+Entity	Purpose	Synchronized
+User, Identity	Account, credentials, external identity providers	Yes (profile and preferences)
+Device, Session	Signed-in devices, tokens, push tokens	No (per device)
+Project	Container of an editing work	Yes
+ProjectVersion	Saved or named state of a project	Yes
+Operation	One non-destructive edit, with base version, author and device	Yes (change log)
+Asset	Original media file (immutable) and its metadata	Yes (metadata; file on demand)
+Rendition	Thumbnail, preview, proxy, render or export of an asset	Yes (on demand)
+Job	Background task: render, export, AI processing	Yes (status)
+Membership, ShareLink, Comment	Collaboration (stage 4B)	Yes
+ModelRegistryEntry	AI model, version, capabilities, license status per platform	No (server-side)
+Plan, Entitlement, UsageRecord	Subscriptions, rights and metered usage (stage 7C)	Entitlements only
+
+2.10 Collaboration, Automations and Billing
+
+* Collaboration (FEATURES.md, COL; ROADMAP.md stage 4B) reuses the synchronization change log, the authorization model and the notification channel. Real-time simultaneous co-editing is P3 and may require CRDTs for specific data (DEC-014, open point 6).
+* Automations (AUT; stage 6E) are stored recipes of operations executed by the job system, with the same validation as manual edits and as the AI Creative Director's tool calls.
+* Billing (BIL; stage 7C): entitlements are held by the backend for the account. Purchases on iOS use StoreKit (App Review Guideline 3.1.1); web payments use a payment provider to be chosen. Both grant the same entitlements (DEC-017, PROPOSED).
+
+2.11 Feature Catalog Mapping
+
+Catalog domain	Built by
+FND, CLD	Backend foundation and infrastructure (2.3)
+ACC, SYN, COL	Backend services (2.3, 2.5, 2.10) and both clients
+DSH, PRJ, MED, EXP	Both clients and backend services (2.1, 2.2, 2.3)
+PHO, VID, AUD, CLR, PRO	Photo, video, audio and color engines (sections 4, 5) on each platform (2.6)
+AIG, AIV, MDL	AI generation engine and model infrastructure (sections 6, 2.7, 2.8)
+AGT, AUT	AI Creative Director (section 7) and automations (2.10)
+PRF, UIX, SEC, BIL	Cross-cutting requirements (sections 11, 12) and billing (2.10)
+
 3. MAIN APPLICATION MODULES
 
 Create independent modules:
@@ -174,6 +237,9 @@ Create independent modules:
 11. AI Model Manager
 12. Export Center
 13. Settings
+14. Automations (stage 6E)
+15. Collaboration (stage 4B)
+16. Account, plans and billing
 
 Each module must have independent components, services, types and tests.
 
@@ -355,6 +421,10 @@ Automatically select an appropriate processing environment based on hardware cap
 * Obtain permission before sending media to external AI services.
 * Support secure media deletion.
 * Audit model and codec licenses.
+* Moderate generation prompts and outputs: filtering, reporting and blocking of abusive users (also required by App Review Guideline 1.2 for AI content creation apps).
+* Record provenance metadata on AI-generated media.
+* Account deletion inside each application (App Review Guideline 5.1.1(v)).
+* Privacy manifest and privacy details for the iOS application.
 
 13. TESTING
 

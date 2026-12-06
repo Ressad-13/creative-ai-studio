@@ -262,9 +262,11 @@ Folders such as `stores/` are not created yet. They will be added together with 
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): target architecture
-- [ROADMAP.md](ROADMAP.md): development phases
-- [FEATURES.md](FEATURES.md): functional specification
-- [AI_MODELS.md](AI_MODELS.md): AI model registry requirements
+- [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md): product vision, scope, releases, economics and risks
+- [FEATURES.md](FEATURES.md): functional specification and feature catalog (IDs, priorities, platforms, phases, real status)
+- [COMPETITIVE_BENCHMARK.md](COMPETITIVE_BENCHMARK.md): competitors, from dated official sources
+- [ROADMAP.md](ROADMAP.md): development phases and releases
+- [AI_MODELS.md](AI_MODELS.md): AI model registry requirements, execution environments and license inventory
 - [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md): decision register
 - [SECURITY.md](SECURITY.md): security policy
 - [CONTRIBUTING.md](CONTRIBUTING.md): workflow

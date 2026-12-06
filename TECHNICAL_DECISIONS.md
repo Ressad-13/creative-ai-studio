@@ -289,6 +289,62 @@ Open points to decide before the corresponding phase
 9. Feature scope of each studio on iOS, and where each operation runs (device, browser or backend).
 10. Migration tool for the database schema.
 
+DEC-015 — Feature Catalog as the Scope Reference
+
+Status: APPROVED (2026-12-06). Documentation convention; no code involved.
+
+Decision
+
+* FEATURES.md is the single catalog of the product's features. Every feature has a unique, permanent ID (domain code and number, for example PHO-012), its platforms (WEB, IOS, API), a priority (P0 to P3), an indicative complexity (S, M, L, XL), its dependencies (feature IDs), the ROADMAP.md stage where it is delivered first, and its real status (COMPLETED, IN_PROGRESS, NOT_STARTED).
+* Priority definitions: P0, required for the first public release (MVP) of the web and iOS applications; P1, required for the complete professional product; P2, advanced or differentiating; P3, exploratory or later.
+* A status changes only after real verification; COMPLETED and IN_PROGRESS rows cite their evidence (code and tests). A planned feature is NOT_STARTED.
+* PRODUCT_REQUIREMENTS.md, ROADMAP.md, ARCHITECTURE.md and PROJECT_STATUS.md refer to features by ID and quote the same totals. scripts/check_docs.py checks the catalog's structure, the references between the documents and these totals.
+
+Rationale: one traceable scope for two applications and a backend, and a strict separation between planned and implemented features.
+
+DEC-016 — Multi-Model AI With Local and Cloud Execution
+
+Status: APPROVED as a principle (2026-12-06, owner requirement). Implementation: NOT STARTED. The choice of models and providers stays open and follows AI_MODELS.md and section 5.
+
+Decision
+
+* No single AI model or provider: each task (segmentation, restoration, transcription, image generation, video generation, language understanding) uses the model selected for it in the model registry.
+* Four execution environments: on the iPhone (Core ML, Vision, Core Image, Metal), in the browser (ONNX Runtime Web, Transformers.js, WebGPU), on backend GPU workers, and through optional external providers behind server-side adapters (ARCHITECTURE.md, section 2.8).
+* A backend router selects model and environment from capability, quality, license per platform (DEC-018), privacy setting, user plan, device capability and cost. Local execution is preferred when its quality is sufficient.
+* Paid or external processing requires a cost estimate and the user's confirmation; sending media to an external provider requires the user's consent. Provider keys stay on the backend.
+* Every AI task reports its real execution status; no result is simulated.
+
+Rationale: quality per task, resilience to provider changes, privacy, and control of recurring GPU and API costs.
+
+Consequences: model conversion and validation per platform; a model registry with license status per platform; usage metering; equivalence tests between on-device and backend results; GPU infrastructure or provider contracts before the AI stages (6A to 6E).
+
+DEC-017 — Economic Model
+
+Status: PROPOSED (2026-12-06). Requires the owner's decision before stage 7C. No price is decided.
+
+Proposal
+
+* Freemium: a free plan with real, limited features, so the product competes with free tools identified in COMPETITIVE_BENCHMARK.md.
+* Subscriptions for the professional features and larger storage, with entitlements shared by the web and iOS applications for the same account.
+* Credits or quotas for costly cloud processing (GPU generation, external providers), because these costs grow with use; local processing stays outside credits where possible.
+* On iOS, digital features are sold through in-app purchase (App Review Guideline 3.1.1). Apple's commission applies (15 % under the App Store Small Business Program for developers with proceeds up to 1 million USD, per Apple's page consulted on 2026-12-06). Web payments go through a payment provider to be chosen.
+
+Rationale and open points: PRODUCT_REQUIREMENTS.md, section 10 (economic strategy) and section 11 (costs). Plan contents and prices must be set from measured costs (GPU seconds, storage, egress) and from the benchmark, not from estimates alone.
+
+DEC-018 — License Compliance for Models, Codecs and Dependencies
+
+Status: APPROVED (2026-12-06). Formalizes the licensing requirements already present in AI_MODELS.md and in the dependency policy (section 7).
+
+Decision
+
+* A model, codec or library is used in a commercial product only if its license allows that use on the platform where it runs. Model code and model weights are checked separately.
+* Models under non-commercial licenses (for example FLUX.1 [dev], per its license consulted on 2026-12-06) are not used in production without a commercial license from their owner.
+* FFmpeg is used in an LGPL configuration (no --enable-gpl, no --enable-nonfree) unless a GPL build is explicitly approved for a component that is not distributed (backend only). Its legal page states that optional GPL parts make the whole FFmpeg build GPL.
+* AI_MODELS.md keeps a license inventory with the license name, the source URL, the verification date and the restrictions. An entry whose license could not be verified stays LICENSE_UNKNOWN and cannot be enabled.
+* Restrictions attached to outputs or to use (for example responsible-use clauses) are recorded and enforced where they apply.
+
+Rationale: legal safety of a commercial product distributed on the App Store and on the web.
+
 5. AI Model Selection Policy
 
 Before integrating a model, evaluate:
@@ -369,6 +425,10 @@ DEC-011	Data services (PostgreSQL, Redis)	APPROVED
 DEC-012	Testing and CI (Pytest, Playwright, Ruff, GitHub Actions)	APPROVED
 DEC-013	Hash-locked Python dependencies	APPROVED
 DEC-014	Two complementary applications (native iOS and web) with a shared backend	APPROVED (iOS and synchronization not implemented)
+DEC-015	Feature catalog as the scope reference (FEATURES.md)	APPROVED
+DEC-016	Multi-model AI with local and cloud execution	APPROVED as a principle (not implemented)
+DEC-017	Economic model (freemium, subscriptions, credits)	PROPOSED
+DEC-018	License compliance for models, codecs and dependencies	APPROVED
 
 10. Important Rule
 

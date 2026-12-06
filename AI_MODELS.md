@@ -4,6 +4,8 @@ CREATIVE AI STUDIO — AI MODEL REGISTRY
 
 Create a centralized AI Model Registry for Creative AI Studio.
 
+Status (2026-12-06): this document is a specification. No model is integrated, downloaded or executed in the codebase today; every AI feature of FEATURES.md is NOT_STARTED. The registry serves both applications: the web application, the native iOS application and the shared backend (DEC-014), with several models and local or cloud execution (DEC-016, sections 15 to 18).
+
 The registry must manage all AI models used for image editing, video processing, image generation, video generation, audio processing and computer vision.
 
 The system must prioritize:
@@ -179,6 +181,13 @@ Browser execution
 * ONNX Runtime Web.
 * WebGPU.
 * WebAssembly.
+
+iOS on-device execution (added 2026-12-06, DEC-016)
+
+* Core ML.
+* Vision.
+* Core Image.
+* Metal.
 
 Backend execution
 
@@ -441,3 +450,62 @@ The AI Model Registry must be modular, extensible and independent of specific AI
 It must prioritize local execution, minimize recurring costs, enforce licensing restrictions and provide genuine AI processing.
 
 No model may be marked operational until it has been downloaded or accessed, loaded, executed and tested successfully.
+
+15. EXECUTION ENVIRONMENTS AND ROUTING (DEC-016)
+
+Every AI task runs in one of four environments, selected by the backend model router (ARCHITECTURE.md, section 2.8):
+
+Environment	Candidate uses	Notes
+iPhone	Subject and background segmentation for previews, speech-to-text of short clips, light enhancement	Core ML conversions per model; models must fit the device memory; the license must allow distribution inside an app
+Browser	Same light tasks in the web application	ONNX Runtime Web or Transformers.js; WebGPU when available, CPU or WebAssembly fallback
+Backend GPU workers	Generation, full-resolution restoration and upscaling, video processing, long transcriptions	Self-hosted open models; GPU capacity sized from measured usage
+External providers	Tasks that no self-hosted model covers at the required quality	Server-side adapters only; keys on the backend; user consent before media is sent; cost shown before execution
+
+Routing rules
+
+1. Keep only the models whose capability matches the task.
+2. Remove the models whose license does not allow the use on that environment (section 16, DEC-018).
+3. Apply the user's privacy setting (for example, local only).
+4. Prefer the device or the browser when the quality is sufficient and the hardware allows it; then backend GPU workers; then external providers.
+5. Show the cost or credit estimate and ask for confirmation before paid processing.
+6. Record the real result and the usage (model, environment, duration, cost).
+
+16. LICENSE INVENTORY (VERIFICATION OF 2026-12-06)
+
+Method: model cards, license files and official pages, consulted on 2026-12-06. Pages on github.com were read directly. Pages on huggingface.co, bfl.ai and ffmpeg.org could not be opened from the documentation environment (network restriction); their content was read through a web search restricted to these official domains. Every entry must be checked again by reading the license file itself before the model is enabled. This inventory is not legal advice.
+
+Model or component	License found	Commercial use	Source	Verification status
+Real-ESRGAN (code)	BSD 3-Clause	Permitted by the license terms; weights to check separately	https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE	Read directly; weights NOT VERIFIED
+Demucs (code)	MIT	Permitted by the license terms; weights to check separately; repository archived (read-only) since 2025-01-01	https://github.com/facebookresearch/demucs/blob/main/LICENSE	Read directly; weights NOT VERIFIED
+LaMa (inpainting, code)	Apache 2.0	Permitted by the license terms; weights to check separately	https://github.com/advimman/lama/blob/main/LICENSE	Read directly; weights NOT VERIFIED
+FLUX.1 [schnell]	Apache 2.0	Model card states personal, scientific and commercial use	https://huggingface.co/black-forest-labs/FLUX.1-schnell	Via search on the official domain; to re-read
+FLUX.1 [dev] and variants (Fill, Canny, Depth, Redux, Kontext)	FLUX.1 [dev] Non-Commercial License	Model: non-commercial only without a separate license; outputs usable commercially per the license text	https://huggingface.co/black-forest-labs/FLUX.1-dev/blob/main/LICENSE.md	Via search on the official domain; excluded from production (DEC-018)
+Stable Diffusion XL base 1.0	CreativeML Open RAIL++-M	Use-based restrictions; commercial terms to confirm	https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md	Via search; to re-read
+Wan2.1 (video generation)	Apache 2.0	Permitted by the license terms; user responsible for lawful use per the model card	https://github.com/Wan-Video/Wan2.1/blob/main/LICENSE.txt	Via search; to re-read
+Whisper (OpenAI)	MIT (code and weights, per the official repository)	Permitted by the license terms	https://github.com/openai/whisper	Via search; the Hugging Face card label must be re-checked
+FFmpeg	LGPL 2.1 or later; GPL 2 or later when optional GPL parts are enabled (for example libx264 with --enable-gpl)	Depends on the build configuration (DEC-018)	https://www.ffmpeg.org/legal.html	Via search on the official domain; to re-read
+SAM 2	NOT VERIFIED	Unknown	https://huggingface.co/facebook/sam2-hiera-large	LICENSE_UNKNOWN
+RMBG-2.0 (background removal)	NOT VERIFIED	Unknown	https://huggingface.co/briaai/RMBG-2.0	LICENSE_UNKNOWN
+LTX-Video	NOT VERIFIED	Unknown	https://huggingface.co/Lightricks/LTX-Video	LICENSE_UNKNOWN
+
+Other candidate families listed in section 2 (Qwen Image, GFPGAN, SwinIR, SUPIR, YOLO, BiRefNet, RIFE, HunyuanVideo, CogVideoX, Silero VAD, UVR models) have not been verified and stay LICENSE_UNKNOWN.
+
+17. COST MODEL AND CONTROLS
+
+No cost figure is assumed in this document: costs must be measured.
+
+Cost driver	Depends on	Control
+On-device and browser inference	Free for us; uses the user's battery and memory	Hardware detection; fallback to the backend
+Backend GPU inference	GPU seconds per task × price of the GPU capacity	Queues, batching, model choice per quality level, quotas and credits
+External providers	Price per call, per image, per second of video or per token, as published by each provider	Cost estimate and confirmation before execution; per-user quotas; provider choice in the router
+Storage and transfer of model weights	Size of the weights × storage and egress prices	Download on demand; cache; version cleanup
+
+Measurements to obtain in stage 6A, per model and environment: duration, memory, GPU seconds, quality score, and cost per task. They feed the economic model (DEC-017, PRODUCT_REQUIREMENTS.md, sections 10 and 11).
+
+18. SAFETY AND SECURITY OF AI FEATURES
+
+* Moderation of prompts and generated content, with reporting and blocking of abusive users, before generation features are public (App Review Guideline 1.2 covers AI content creation apps).
+* Provenance metadata on AI-generated media.
+* Identity Lock (FEATURES.md, PHO section 3.8): protected areas are never altered silently.
+* No media is sent to an external provider without consent; disclosure of personal data shared with third-party AI is required for the iOS application (App Review Guideline 5.1.2(i)).
+* Provider keys stay on the backend; clients never call a paid provider directly.

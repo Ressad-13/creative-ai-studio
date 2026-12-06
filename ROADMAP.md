@@ -17,6 +17,32 @@ Development must follow the phases below.
 Do not attempt to build every module simultaneously.
 
 Roadmap revision (2026-12-06): the roadmap was reorganized from 12 phases into 7 phases to add the native iOS application and multi-device synchronization. Every task of the previous phases is kept; each one now sits in a stage that names its former phase. Only stage 1A is complete. The iOS application and synchronization have not started.
+
+Catalog revision (2026-12-06): every feature now has an ID, a priority and a stage in FEATURES.md (DEC-015). Three stages were added for features that had no stage: 4B (collaboration), 6E (automations) and 7C (plans, billing and usage). The phase order is unchanged.
+⸻
+
+FEATURE CATALOG, RELEASES AND REALISM
+
+Feature catalog: 503 features (P0 109, P1 201, P2 148, P3 45). Each stage below delivers the features of FEATURES.md whose Phase column names it; the per-stage counts are in FEATURES.md, section 1.
+
+Releases (scope by priority, not by date)
+
+Release	Scope	Stages involved	Exit criteria
+R0 — Foundation	Stage 1A	1A	COMPLETED (2026-12-06, see PROJECT_STATUS.md)
+R1 — MVP (first public release)	Every P0 feature (including the foundation features delivered in R0): accounts, projects with history and versions, media library and transfers, synchronization between iOS and the web, essential photo editing and export, security, privacy and App Store requirements	1B, 2A, 2B, 3, 4A, 5A, 7A, 7B	All P0 features COMPLETED on their platforms; the phase 4 completion criteria pass; TestFlight then App Store distribution
+R2 — Professional product	P1 features: video and audio studios, color tools, first AI tools and image generation, AI Creative Director, plans and billing	5A to 5D, 6A, 6B, 6D, 7C	All P1 features COMPLETED; paid processing metered and confirmed by the user
+R3 — Advanced	P2 features: collaboration, advanced AI, video generation, automations, professional tools	4B, 5D, 6B, 6C, 6E	Per feature
+Later	P3 features (exploratory)	Several	Decided case by case
+
+The MVP is photo-first: it contains no video editing, audio, generation or AI feature (iPhone videos can be imported, stored and synchronized). Every P0 feature is in a stage that comes before or with stage 5A, so R1 does not wait for phases 5B and later.
+
+Realism
+
+* No calendar date is set: dates require the team size and skills, which are not defined yet. The complexity column of FEATURES.md (S, M, L, XL) is the basis for the first estimate.
+* Critical path of R1: 1B → (2A, 2B in parallel with 3) → 4A → P0 part of 5A → 7A and 7B. Synchronization (4A) and the platform-neutral edit model (PRJ-013) are the largest technical risks of R1 (PRODUCT_REQUIREMENTS.md, section 13).
+* Phase 3 needs a Mac with Xcode, an Apple Developer Program membership (99 USD per year, per Apple's page consulted on 2026-12-06) and macOS CI runners; the current Linux environment cannot build the iOS application.
+* Phase 6 needs GPU infrastructure or provider contracts, and verified model licenses (DEC-016, DEC-018).
+* The catalog is large (503 features). The order inside each stage is P0, then P1, then P2, then P3; a stage can close for a release when its features of that release's priority are completed.
 ⸻
 
 PHASE 1 — COMMON TECHNICAL FOUNDATION
@@ -181,6 +207,8 @@ Objectives
 
 Keep accounts, projects, media libraries, history and versions consistent between the iOS and web applications, including offline work.
 
+Stage 4A — Synchronization
+
 Tasks
 
 * Common user accounts and sessions on several devices.
@@ -197,6 +225,21 @@ Tasks
 Completion criteria
 
 A change made on one device appears on the other; changes made offline are applied after reconnection; simultaneous changes to the same element produce a reported conflict and no data loss. Verified by automated tests across the web client, the iOS client and the backend.
+
+Stage 4B — Collaboration (added 2026-12-06; features COL in FEATURES.md, priorities P2 and P3)
+
+Prerequisites: stage 4A.
+
+Tasks
+
+* Share links and invitations with roles (owner, editor, viewer); revocation.
+* Comments on images and time-coded comments on video and audio; notifications.
+* Activity feed per project.
+* Later (P3): review and approval, presence, team workspaces, shared brand kits, real-time co-editing.
+
+Completion criteria
+
+A collaborator invited with a role can do exactly what that role allows, on the web and on iOS, and nothing more; every shared action appears in the project history.
 ⸻
 
 PHASE 5 — PHOTO, VIDEO AND AUDIO STUDIOS
@@ -492,6 +535,20 @@ Advanced capabilities
 Completion criteria
 
 The assistant must control actual application functions through validated tools.
+
+Stage 6E — Automations (added 2026-12-06; features AUT in FEATURES.md)
+
+Tasks
+
+* Batch processing and saved presets.
+* Reusable recipes, including recipes created from the edit history.
+* Automatic actions on import and automatic tagging.
+* Shortcuts and App Intents on iOS.
+* Later (P3): scheduled jobs, watched folders or albums, webhooks and public API.
+
+Completion criteria
+
+An automation produces the same real results as the same operations run manually, reports its real status, and asks for confirmation before paid processing.
 ⸻
 
 PHASE 7 — TESTS, SECURITY AND DEPLOYMENT
@@ -536,6 +593,19 @@ Tasks
 Completion criteria
 
 The iOS application is distributed through TestFlight, then the App Store, against the production backend.
+
+Stage 7C — Plans, billing and usage (added 2026-12-06; features BIL in FEATURES.md; economic model DEC-017, PROPOSED)
+
+Tasks
+
+* Free plan and subscription plans; entitlements shared by the web and iOS.
+* In-app purchase with StoreKit on iOS; web payments through a provider to be chosen.
+* Quotas and credits for costly processing; usage metering.
+* Receipts and an administration view of usage and costs.
+
+Completion criteria
+
+A purchase on either platform grants the same rights on both; quotas are enforced by the backend; no paid processing starts without the user's confirmation.
 ⸻
 
 DEVELOPMENT PRIORITIES
@@ -549,6 +619,8 @@ The mandatory development order is:
 5. Photo, video and audio studios (Photo Studio, Video Studio, Audio Studio, advanced post-production).
 6. Artificial intelligence and advanced processing (AI infrastructure, image generation, video generation, AI Creative Director).
 7. Tests, security and deployment (release level; tests and security are also required in every phase).
+
+Inside each stage, P0 features come first, then P1, P2 and P3 (FEATURES.md). Stage 4B follows 4A; stage 6E follows 6A; stage 7C must be completed before any paid plan or paid processing is offered.
 
 Phases 2 and 3 can progress in parallel once stage 1B is done. Synchronization (phase 4) requires both clients to reach the shared project and media API.
 ⸻

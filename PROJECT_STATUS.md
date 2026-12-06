@@ -14,6 +14,24 @@ Last updated: 2026-12-06.
 
 No production feature should be considered implemented until its code exists and its functionality has been tested.
 
+Product Specification (2026-12-06)
+
+The product is specified in eight documents. They describe the target product; they do not change the state of the code.
+
+Document	Content	State
+PRODUCT_REQUIREMENTS.md	Vision, users, scope, releases, requirements, economic strategy, costs, licenses, risks	Created 2026-12-06
+FEATURES.md	Feature catalog with ID, platforms, priority, complexity, dependencies, phase and real status (DEC-015)	Rewritten 2026-12-06; every feature of the original specification kept
+COMPETITIVE_BENCHMARK.md	Competitors from official sources consulted on 2026-12-06	Created 2026-12-06; most pages read through a search restricted to official domains (direct access blocked); figures to re-check before use
+ARCHITECTURE.md	Target architecture, including multi-model AI with local and cloud execution and the target data model	Updated 2026-12-06
+ROADMAP.md	7 phases, new stages 4B, 6E and 7C, releases R0 to R3	Updated 2026-12-06
+TECHNICAL_DECISIONS.md	DEC-001 to DEC-018 (DEC-015, DEC-016 and DEC-018 approved; DEC-017 proposed)	Updated 2026-12-06
+AI_MODELS.md	Model registry, execution environments, license inventory, AI cost model	Updated 2026-12-06
+PROJECT_STATUS.md	Real state of the code (this file)	Updated 2026-12-06
+
+Feature catalog: 503 features (P0 109, P1 201, P2 148, P3 45).
+
+Real status of the catalog: 13 COMPLETED and 1 IN_PROGRESS, all in the foundation domain (FND, with evidence in FEATURES.md section 26); 489 NOT_STARTED. No feature of the iOS application, of synchronization, of the studios or of AI is started. scripts/check_docs.py checks the catalog and the consistency of the eight documents.
+
 Target Architecture (planned, not implemented)
 
 The owner's target architecture (stated 2026-12-06) has four parts. It describes the destination of the project, not its current state:
@@ -38,7 +56,7 @@ Status Definitions
 Development Tracking
 
 Module	Status	Notes
-Repository and documentation	IN_PROGRESS	Project documentation; README has real installation and startup instructions
+Repository and documentation	IN_PROGRESS	Project documentation; README has real installation and startup instructions; product specification in eight documents (2026-12-06), checked by scripts/check_docs.py
 Application foundation	COMPLETED	Next.js 16.5 frontend and FastAPI backend communicating over HTTP; PostgreSQL and Redis via Docker Compose; environment configuration; error handling; Pytest and Playwright tests passing
 Design system	IN_PROGRESS	Dark-theme design tokens (CSS variables) and base components (Button, Card, StatusBadge, Icon, Skeleton, ErrorState). Light theme tokens defined but not exposed; no theme switch
 Dashboard	IN_PROGRESS	Entry page with module overview, foundation checklist and empty projects state. No project, media, job or model data yet (requires roadmap stage 1B, phase 2 and phase 6)
@@ -63,6 +81,9 @@ Automated Testing	IN_PROGRESS	Pytest (45 backend tests including 2 integration t
 Deployment	NOT_STARTED	Production environment
 iOS application (Swift/SwiftUI)	NOT_STARTED	Native iOS client of the shared backend (target architecture). No code yet
 Account, project and media synchronization	NOT_STARTED	Between the web and iOS applications through the shared backend (target architecture). Requires authentication, project persistence and the media library first
+Collaboration	NOT_STARTED	Share links, roles, comments (FEATURES.md COL; ROADMAP.md stage 4B)
+Automations	NOT_STARTED	Presets, batch processing, recipes (FEATURES.md AUT; ROADMAP.md stage 6E)
+Plans, billing and usage	NOT_STARTED	Free plan, subscriptions, credits, StoreKit (FEATURES.md BIL; ROADMAP.md stage 7C; DEC-017 PROPOSED)
 
 Current Milestones
 
@@ -75,6 +96,7 @@ Milestone 1 — Project Preparation
 * [x]	Document the roadmap.
 * [x]	Document AI model requirements.
 * [x]	Document functional requirements.
+* [x]	Write the product requirements, the feature catalog with IDs and priorities, and the competitive benchmark (2026-12-06).
 * [ ]	Complete development rules.
 * [ ]	Complete project status documentation.
 
@@ -229,6 +251,12 @@ Verification log
 * Backend tests that are new in this step, run against the previous app code: 10 failed there (factory, per-instance settings, security headers, Authorization preflight); all pass now.
 * Results: backend pytest 45 passed (43 unit + 2 integration against real PostgreSQL 17 and Redis 7); Ruff OK; npm run test:unit 9 passed; npm run check OK; Playwright e2e 18 passed (dev server, and against the containerized backend); check_backend_endpoints.py --concurrency 200: 16/16; verify:phase1 16/16 with and without PostgreSQL/Redis. Docker: sandbox-only image (CA mount, verification on) healthy in Compose with uvicorn --factory and the /health/live healthcheck.
 * GitHub Actions CI, PR #1, head 8bbf00e (run 47679322998), 2026-12-06: all five check runs completed with conclusion "success": frontend (unit tests, check with a placeholder NEXT_PUBLIC_API_URL, no localhost in the client bundle), node-minimum (npm ci, verify-phase1.mjs --self-check and production build on Node.js 20.9.0, which resolves the L3 reserve), backend, dependency-audit (npm audit, pip-audit on the three lock files) and integration (standard Docker build from the committed Dockerfile, uvicorn --factory, endpoint checks with security headers and 200 concurrent requests, pytest integration, e2e, verify:phase1). Read through the check-runs API.
+
+2026-12-06 (product specification, documentation only):
+* Created PRODUCT_REQUIREMENTS.md and COMPETITIVE_BENCHMARK.md; rewrote FEATURES.md as a catalog of 503 features; updated ARCHITECTURE.md, ROADMAP.md, TECHNICAL_DECISIONS.md (DEC-015 to DEC-018) and AI_MODELS.md. No application code changed.
+* Every line of the previous FEATURES.md is kept in the new catalog (checked by comparing both versions line by line; only the section headings changed).
+* New check: python3 scripts/check_docs.py (catalog structure, unique IDs, dependencies, phases defined in ROADMAP.md, evidence for COMPLETED and IN_PROGRESS rows, decision references, feature ID references, totals quoted in the other documents, dated sources in the benchmark). Results are in the PR #1 description.
+* Benchmark limitation: direct access to most vendor sites was blocked in the documentation environment; their official pages were read through a web search restricted to their domains. developer.apple.com and github.com pages were read directly.
 
 Known Blockers
 

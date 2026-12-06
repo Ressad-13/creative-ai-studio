@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 Roadmap stage 1A (project foundation, formerly phase 1), pull request #1. No creative or AI engine is implemented yet.
 
 ### Added
+- Product specification (documentation only, 2026-12-06): `PRODUCT_REQUIREMENTS.md`, `COMPETITIVE_BENCHMARK.md` and a feature catalog in `FEATURES.md` (503 features with ID, platforms, priority, complexity, dependencies, roadmap stage and real status; every feature of the previous specification kept). `scripts/check_docs.py` checks the catalog and the consistency of the specification documents; it runs in the CI backend job.
+- Decisions DEC-015 (feature catalog), DEC-016 (multi-model AI, local and cloud), DEC-017 (economic model, proposed) and DEC-018 (license compliance). ROADMAP.md stages 4B (collaboration), 6E (automations) and 7C (plans and billing), and releases R0 to R3.
 - Next.js 16.5 frontend (App Router, strict TypeScript, Tailwind CSS 4): responsive application shell, dashboard, a status page for each planned module, design tokens, loading, error and 404 pages.
 - FastAPI backend with environment-based settings, JSON errors and an application factory (`uvicorn --factory app.main:create_app`).
 - Health endpoints: `/health` (dashboard report), `/health/live` (liveness, Docker healthcheck) and `/health/ready` (readiness, 200 or 503), with real PostgreSQL and Redis checks.

@@ -214,6 +214,7 @@ Verification log
 * L11: CHANGELOG.md added. Not changed: the PR branch name (claude/…, imposed by the development environment, instead of feature/…) and the trailing-dot file names, which need the owner's decision.
 * Backend tests that are new in this step, run against the previous app code: 10 failed there (factory, per-instance settings, security headers, Authorization preflight); all pass now.
 * Results: backend pytest 45 passed (43 unit + 2 integration against real PostgreSQL 17 and Redis 7); Ruff OK; npm run test:unit 9 passed; npm run check OK; Playwright e2e 18 passed (dev server, and against the containerized backend); check_backend_endpoints.py --concurrency 200: 16/16; verify:phase1 16/16 with and without PostgreSQL/Redis. Docker: sandbox-only image (CA mount, verification on) healthy in Compose with uvicorn --factory and the /health/live healthcheck.
+* GitHub Actions CI, PR #1, head 8bbf00e (run 47679322998), 2026-12-06: all five check runs completed with conclusion "success": frontend (unit tests, check with a placeholder NEXT_PUBLIC_API_URL, no localhost in the client bundle), node-minimum (npm ci, verify-phase1.mjs --self-check and production build on Node.js 20.9.0, which resolves the L3 reserve), backend, dependency-audit (npm audit, pip-audit on the three lock files) and integration (standard Docker build from the committed Dockerfile, uvicorn --factory, endpoint checks with security headers and 200 concurrent requests, pytest integration, e2e, verify:phase1). Read through the check-runs API.
 
 Known Blockers
 

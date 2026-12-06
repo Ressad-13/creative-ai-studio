@@ -7,6 +7,8 @@ import type { ModuleDefinition, ModuleGroup, ModuleStatus } from "@/types/module
  * routes. Statuses must reflect the real state of the codebase: every creative
  * module below is "not_started" because no processing engine exists yet.
  * Capability lists describe planned scope (FEATURES.md), not working features.
+ * roadmapPhase follows the 7-phase ROADMAP.md (revised 2026-12-06): 2 web
+ * application, 5 photo/video/audio studios, 6 AI and advanced processing.
  */
 export const modules = [
   {
@@ -16,7 +18,7 @@ export const modules = [
     group: "create",
     icon: "photo",
     status: "not_started",
-    roadmapPhase: 4,
+    roadmapPhase: 5,
     plannedCapabilities: [
       "Crop, rotate, resize and transformations",
       "Exposure, white balance, curves and HSL",
@@ -47,7 +49,7 @@ export const modules = [
     group: "create",
     icon: "audio",
     status: "not_started",
-    roadmapPhase: 6,
+    roadmapPhase: 5,
     plannedCapabilities: [
       "Waveform visualization and multitrack editing",
       "Equalizer, compression and limiter",
@@ -62,7 +64,7 @@ export const modules = [
     group: "create",
     icon: "color",
     status: "not_started",
-    roadmapPhase: 11,
+    roadmapPhase: 5,
     plannedCapabilities: [
       "RGB curves and color wheels",
       "LUT management",
@@ -77,7 +79,7 @@ export const modules = [
     group: "generate",
     icon: "sparkles",
     status: "not_started",
-    roadmapPhase: 8,
+    roadmapPhase: 6,
     plannedCapabilities: [
       "Text-to-image and image-to-image",
       "Inpainting and outpainting",
@@ -92,7 +94,7 @@ export const modules = [
     group: "generate",
     icon: "clapper",
     status: "not_started",
-    roadmapPhase: 9,
+    roadmapPhase: 6,
     plannedCapabilities: [
       "Text-to-video and image-to-video",
       "First and last frame controls",
@@ -107,7 +109,7 @@ export const modules = [
     group: "generate",
     icon: "assistant",
     status: "not_started",
-    roadmapPhase: 10,
+    roadmapPhase: 6,
     plannedCapabilities: [
       "Instruction interpretation and media analysis",
       "Execution plans with parameter validation",
@@ -122,7 +124,7 @@ export const modules = [
     group: "manage",
     icon: "library",
     status: "not_started",
-    roadmapPhase: 3,
+    roadmapPhase: 2,
     plannedCapabilities: [
       "Media import with validation",
       "Metadata, thumbnails and previews",
@@ -136,7 +138,7 @@ export const modules = [
     group: "manage",
     icon: "projects",
     status: "not_started",
-    roadmapPhase: 3,
+    roadmapPhase: 2,
     plannedCapabilities: [
       "Project creation, duplication and deletion",
       "Automatic saving and version history",
@@ -164,7 +166,7 @@ export const modules = [
     group: "system",
     icon: "chip",
     status: "not_started",
-    roadmapPhase: 7,
+    roadmapPhase: 6,
     plannedCapabilities: [
       "Model registry with versions and licenses",
       "Model download and installation",

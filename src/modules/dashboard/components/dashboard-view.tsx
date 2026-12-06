@@ -47,7 +47,7 @@ export function DashboardView() {
               <div>
                 <p className="font-medium text-fg">No projects yet</p>
                 <p className="mt-1 max-w-sm text-fg-muted">
-                  Project creation, saving and reopening are scheduled for roadmap phase 3.
+                  Project creation, saving and reopening are scheduled for roadmap stage 1B (shared backend) and phase 2 (web application).
                 </p>
               </div>
             </div>

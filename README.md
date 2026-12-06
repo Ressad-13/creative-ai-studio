@@ -1,7 +1,7 @@
 # creative-ai-studio
 Professional AI-powered photo editing, video creation, generation and post-production platform.
 
-> **Current state:** roadmap phase 1 (foundation) is complete. The Next.js frontend talks to a FastAPI backend over real HTTP, and the backend checks PostgreSQL and Redis. **No creative or AI engine is implemented yet.** Every module page only describes its planned scope. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified status.
+> **Current state:** roadmap stage 1A (project foundation) is complete. The target product is a native iOS application and a web application sharing one backend (ARCHITECTURE.md, DEC-014); only the web and backend foundations exist, and the iOS application has not started. The Next.js frontend talks to a FastAPI backend over real HTTP, and the backend checks PostgreSQL and Redis. **No creative or AI engine is implemented yet.** Every module page only describes its planned scope. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified status.
 
 ## Requirements
 

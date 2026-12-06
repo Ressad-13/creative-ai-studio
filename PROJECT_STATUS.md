@@ -8,7 +8,7 @@ Objective: Build a professional, modular, all-in-one creative platform powered b
 
 Current Project Status
 
-Overall status: Phase 1 (foundation) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test (npm run verify:phase1; 13/13 checks at the time, 16/16 in its current version) in the development sandbox and again in GitHub Actions CI on standard runners, where the backend Docker image is built from the unmodified Dockerfile. No creative or AI engine is implemented. Phase 2 has not started.
+Overall status: roadmap stage 1A (project foundation, formerly phase 1) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test (npm run verify:phase1; 13/13 checks at the time, 16/16 in its current version) in the development sandbox and again in GitHub Actions CI on standard runners, where the backend Docker image is built from the unmodified Dockerfile. No creative or AI engine is implemented. Stage 1B (shared backend services) and the later phases have not started; the iOS application and synchronization have not started (ROADMAP.md was reorganized into 7 phases on 2026-12-06, DEC-014).
 
 Last updated: 2026-12-06.
 
@@ -24,7 +24,7 @@ iOS application	Native app in Swift / SwiftUI	NOT_STARTED: no Swift code, no Xco
 Shared backend	Python / FastAPI, used by both the web and the iOS application	Foundation only: health endpoints, PostgreSQL and Redis connectivity. No API for accounts, projects or media, no authentication
 Synchronization	Accounts, projects and media shared between the web and iOS applications through the backend	NOT_STARTED: no user accounts, no project or media storage, no sync protocol
 
-Documentation gap: ARCHITECTURE.md describes a web platform, ROADMAP.md has no phase for a native iOS application, and TECHNICAL_DECISIONS.md has no decision record for Swift/SwiftUI or for synchronization (DEC-008 covers the responsive web interface only). Those documents still need to be updated, with a decision record, before iOS or synchronization work starts. Until then, this section is the only place where the target is recorded.
+This target is the official decision DEC-014 (TECHNICAL_DECISIONS.md, 2026-12-06). It is described in ARCHITECTURE.md (section 2) and planned in ROADMAP.md (phase 3: native iOS application; phase 4: multi-device synchronization). DEC-014 lists the technical incompatibilities and the open points to decide before those phases.
 
 Status Definitions
 
@@ -41,7 +41,7 @@ Module	Status	Notes
 Repository and documentation	IN_PROGRESS	Project documentation; README has real installation and startup instructions
 Application foundation	COMPLETED	Next.js 16.5 frontend and FastAPI backend communicating over HTTP; PostgreSQL and Redis via Docker Compose; environment configuration; error handling; Pytest and Playwright tests passing
 Design system	IN_PROGRESS	Dark-theme design tokens (CSS variables) and base components (Button, Card, StatusBadge, Icon, Skeleton, ErrorState). Light theme tokens defined but not exposed; no theme switch
-Dashboard	IN_PROGRESS	Entry page with module overview, foundation checklist and empty projects state. No project, media, job or model data yet (requires phases 3 and 7)
+Dashboard	IN_PROGRESS	Entry page with module overview, foundation checklist and empty projects state. No project, media, job or model data yet (requires roadmap stage 1B, phase 2 and phase 6)
 Authentication	NOT_STARTED	Secure user accounts
 Project management	NOT_STARTED	Create, save and manage projects
 Media library	NOT_STARTED	Import and organize media
@@ -86,7 +86,7 @@ Milestone 2 — Application Foundation
 * [x]	Establish the folder architecture.
 * [ ]	Configure linting and formatting. (ESLint for the frontend, Ruff lint and format for the backend; no formatter for the frontend yet)
 * [x]	Configure automated tests. (Pytest, Playwright and Node.js unit tests; Vitest not yet installed)
-* [ ]	Create the shared design system. (Tokens and base components exist; to be completed in phase 2)
+* [ ]	Create the shared design system. (Tokens and base components exist; to be completed in phase 2, web application, stage 2A)
 * [x]	Verify the first production build.
 
 Milestone 3 — Core Application
@@ -234,9 +234,9 @@ Known Blockers
 
 * No open blocker. The standard Docker build, which cannot run in the development sandbox (TLS interception), was verified in GitHub Actions CI (PR #1, 2026-12-06).
 
-Phase 1 known limitations
+Stage 1A (formerly phase 1) known limitations
 
-* No database schema or migrations yet; only connectivity is verified. A migration tool will be chosen in phase 3 with the first persisted data.
+* No database schema or migrations yet; only connectivity is verified. A migration tool will be chosen in stage 1B with the first persisted data.
 * The frontend is not containerized; it runs with npm.
 * The health endpoints are not rate-limited and need no authentication. The connection storm is fixed, but a rate-limiting proxy is still needed before any public exposure.
 * Base images (python:3.13-slim, postgres:17-alpine, redis:7-alpine) are pinned by tag, not by digest. Dependabot (configured, active after the merge) covers the backend base image but not the Compose images.
@@ -247,6 +247,6 @@ Phase 1 known limitations
 Next Priority
 
 1. Review and merge PR #1 (requires the owner's decision).
-2. Then phase 2: design system and dashboard (ROADMAP.md).
+2. Then stage 1B (shared backend services: accounts, projects, media storage) and phase 2 (web application, starting with the design system and dashboard), as in the revised ROADMAP.md. Phase 3 (native iOS application) can start in parallel once stage 1B is done.
 
 The actual implementation status must always take precedence over this planned roadmap.

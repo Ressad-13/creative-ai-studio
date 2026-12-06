@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
-Roadmap phase 1 (foundation), pull request #1. No creative or AI engine is implemented yet.
+Roadmap stage 1A (project foundation, formerly phase 1), pull request #1. No creative or AI engine is implemented yet.
 
 ### Added
 - Next.js 16.5 frontend (App Router, strict TypeScript, Tailwind CSS 4): responsive application shell, dashboard, a status page for each planned module, design tokens, loading, error and 404 pages.
@@ -19,6 +19,8 @@ Roadmap phase 1 (foundation), pull request #1. No creative or AI engine is imple
 - GitHub Actions CI: frontend, minimum Node.js version, backend, dependency audit (npm audit, pip-audit) and integration jobs; Dependabot configuration.
 
 ### Changed
+- Architecture decision DEC-014: the product is developed as two complementary applications, a native iOS application (Swift/SwiftUI) and a web application (Next.js), with a shared FastAPI backend and synchronization of accounts, projects and media. ARCHITECTURE.md, ROADMAP.md (reorganized from 12 into 7 phases, every former task kept) and TECHNICAL_DECISIONS.md updated. Documentation only: the iOS application and synchronization are not implemented.
+- Module roadmap phases shown in the interface follow the new roadmap numbering.
 - Renamed `DEVELOPMENT_RULES.md.` to `DEVELOPMENT_RULES.md` and `PROJECT_STATUS.md.` to `PROJECT_STATUS.md` (content unchanged). Windows file systems drop a trailing dot from file names, so these files were not handled reliably on Windows.
 
 ### Security

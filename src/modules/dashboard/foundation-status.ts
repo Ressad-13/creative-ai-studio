@@ -19,5 +19,5 @@ export const foundationStatus: readonly FoundationItem[] = [
   { label: "PostgreSQL and Redis connectivity checks", done: true },
   { label: "Docker Compose development services", done: true },
   { label: "Automated tests (Pytest, Playwright end-to-end)", done: true },
-  { label: "Authentication (roadmap phase 3)", done: false },
+  { label: "Authentication (roadmap stage 1B)", done: false },
 ];

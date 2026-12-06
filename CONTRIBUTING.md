@@ -31,6 +31,7 @@ Use the following branch conventions:
 * refactor/: internal code improvements.
 * docs/: documentation changes.
 * test/: testing improvements.
+* claude/<track>-<topic>: parallel work by AI agents, limited to the paths of one track (PARALLEL_DEVELOPMENT.md, .github/tracks.json, checked by scripts/check_scope.py). Never merged automatically.
 
 Do not introduce experimental changes directly into production code.
 

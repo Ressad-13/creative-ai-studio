@@ -1,0 +1,3 @@
+# Tooling for the CI dependency audit (not installed in the application).
+# Regenerate requirements-audit.lock from this file (see README).
+pip-audit~=2.10

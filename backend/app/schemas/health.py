@@ -28,6 +28,21 @@ class HealthResponse(BaseModel):
     service: str
     version: str
     environment: str
-    timestamp: datetime
-    uptime_seconds: float
+    timestamp: datetime = Field(
+        description="When the dependency checks were run (results are cached briefly)."
+    )
     checks: HealthChecks
+
+
+class LivenessResponse(BaseModel):
+    status: Literal["ok"]
+
+
+class ReadinessChecks(BaseModel):
+    database: CheckStatus
+    redis: CheckStatus
+
+
+class ReadinessResponse(BaseModel):
+    status: Literal["ready", "not_ready"]
+    checks: ReadinessChecks

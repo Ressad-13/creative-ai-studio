@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     redis_url: str | None = None
 
     health_check_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
+    # How long dependency check results are reused by /health and /health/ready.
+    # 0 disables caching; concurrent requests still share one in-flight check.
+    health_cache_ttl_seconds: float = Field(default=5.0, ge=0, le=300)
 
     @field_validator("cors_origins", mode="before")
     @classmethod

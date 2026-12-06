@@ -16,8 +16,8 @@ export interface HealthResponse {
   service: string;
   version: string;
   environment: string;
+  /** When the backend ran the dependency checks (results are cached for a few seconds). */
   timestamp: string;
-  uptime_seconds: number;
   checks: {
     database: DependencyCheck;
     redis: DependencyCheck;

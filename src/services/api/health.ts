@@ -23,7 +23,6 @@ export function parseHealthResponse(body: unknown): HealthResponse {
     typeof body.version === "string" &&
     typeof body.environment === "string" &&
     typeof body.timestamp === "string" &&
-    typeof body.uptime_seconds === "number" &&
     isRecord(body.checks) &&
     isDependencyCheck(body.checks.database) &&
     isDependencyCheck(body.checks.redis)

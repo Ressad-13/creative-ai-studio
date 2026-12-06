@@ -24,7 +24,8 @@ def test_health_reports_service_identity(client: TestClient) -> None:
     assert body["service"] == SERVICE_NAME
     assert body["version"] == API_VERSION
     assert body["environment"] == "test"
-    assert body["uptime_seconds"] >= 0
+    # Process uptime is no longer published (it reveals restart times).
+    assert "uptime_seconds" not in body
     datetime.fromisoformat(body["timestamp"])
 
 

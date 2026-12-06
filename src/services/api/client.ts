@@ -84,6 +84,18 @@ export async function apiGet<T>(path: string, options: RequestOptions<T>): Promi
       throw new ApiError("network", "The backend could not be reached.");
     }
 
+    if (!response.ok) {
+      // Classify by status first: an error page from a proxy or gateway (often
+      // HTML) is still an HTTP error, not an "invalid response". The backend's
+      // JSON error body, when present, only refines the message.
+      const backendError = readBackendError(await response.json().catch(() => undefined));
+      throw new ApiError(
+        "http",
+        backendError.message ?? `The backend responded with HTTP ${response.status}.`,
+        { status: response.status, code: backendError.code },
+      );
+    }
+
     let body: unknown;
     try {
       body = await response.json();
@@ -91,15 +103,6 @@ export async function apiGet<T>(path: string, options: RequestOptions<T>): Promi
       throw new ApiError("invalid_response", "The backend returned a non-JSON response.", {
         status: response.status,
       });
-    }
-
-    if (!response.ok) {
-      const backendError = readBackendError(body);
-      throw new ApiError(
-        "http",
-        backendError.message ?? `The backend responded with HTTP ${response.status}.`,
-        { status: response.status, code: backendError.code },
-      );
     }
 
     let data: T;

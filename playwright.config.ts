@@ -34,7 +34,7 @@ export default defineConfig({
         process.env.E2E_BACKEND_COMMAND ??
         ".venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000",
       cwd: "backend",
-      url: `${backendUrl}/health`,
+      url: `${backendUrl}/health/live`,
       reuseExistingServer,
       timeout: 60_000,
     },

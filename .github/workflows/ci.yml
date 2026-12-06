@@ -59,12 +59,12 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: backend/pyproject.toml
+          cache-dependency-path: backend/requirements-dev.lock
 
-      - name: Install dependencies
+      - name: Install dependencies (locked, hash-verified)
         run: |
           python -m venv .venv
-          .venv/bin/pip install -e ".[dev]"
+          .venv/bin/pip install --require-hashes --no-deps -r requirements-dev.lock
 
       - name: Ruff lint
         run: .venv/bin/ruff check .
@@ -102,7 +102,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: backend/pyproject.toml
+          cache-dependency-path: backend/requirements-dev.lock
 
       - name: Generate ephemeral database password
         run: |
@@ -123,14 +123,14 @@ jobs:
       - name: Show service status
         run: docker compose ps
 
-      - name: Verify backend endpoints (containerized backend)
-        run: python3 scripts/check_backend_endpoints.py http://localhost:8000 --expect-status ok
+      - name: Verify backend endpoints, including 200 concurrent /health requests
+        run: python3 scripts/check_backend_endpoints.py http://localhost:8000 --expect-status ok --concurrency 200
 
-      - name: Install backend dependencies
+      - name: Install backend dependencies (locked, hash-verified)
         working-directory: backend
         run: |
           python -m venv .venv
-          .venv/bin/pip install -e ".[dev]"
+          .venv/bin/pip install --require-hashes --no-deps -r requirements-dev.lock
 
       - name: Backend integration tests against PostgreSQL and Redis
         working-directory: backend

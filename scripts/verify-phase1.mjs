@@ -22,9 +22,12 @@
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
-const root = path.resolve(import.meta.dirname, "..");
+// fileURLToPath rather than import.meta.dirname (Node >= 20.11), so the script
+// runs on every Node version allowed by package.json "engines" (>= 20.9).
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8123").replace(/\/+$/, "");
 const apiPort = new URL(apiUrl).port || "80";
 const frontendPort = process.env.FRONTEND_PORT ?? "3123";
@@ -133,9 +136,10 @@ async function main() {
     assert(response.headers.get("content-type")?.includes("application/json"), "not JSON");
     assert(response.headers.get("cache-control") === "no-store", "missing Cache-Control: no-store");
     const body = await response.json();
-    for (const key of ["status", "service", "version", "environment", "timestamp", "uptime_seconds", "checks"]) {
+    for (const key of ["status", "service", "version", "environment", "timestamp", "checks"]) {
       assert(key in body, `missing field ${key}`);
     }
+    assert(!("uptime_seconds" in body), "process uptime must not be published");
     const allOk = body.checks.database.status === "ok" && body.checks.redis.status === "ok";
     assert(body.status === (allOk ? "ok" : "degraded"), "status inconsistent with checks");
     if (expectFullStack) assert(body.status === "ok", `expected ok, got ${body.status}`);
@@ -167,7 +171,27 @@ async function main() {
       headers: { Origin: "https://evil.example", "Access-Control-Request-Method": "GET" },
     });
     assert(foreignPreflight.status === 400, `foreign preflight status ${foreignPreflight.status}`);
-    return "allowed origin echoed, foreign origin refused (preflight 400)";
+    const writePreflight = await fetch(`${apiUrl}/health`, {
+      method: "OPTIONS",
+      headers: { Origin: frontendOrigin, "Access-Control-Request-Method": "POST" },
+    });
+    assert(writePreflight.status === 400, `POST preflight status ${writePreflight.status}`);
+    return "allowed origin echoed, foreign origin and unused methods refused (preflight 400)";
+  });
+
+  await check("B5", "Liveness and readiness probes", async () => {
+    const live = await fetch(`${apiUrl}/health/live`);
+    assert(live.status === 200, `live status ${live.status}`);
+    assert(JSON.stringify(await live.json()) === '{"status":"ok"}', "unexpected live body");
+    const ready = await fetch(`${apiUrl}/health/ready`);
+    const readyBody = await ready.json();
+    const expected = expectFullStack ? [200, "ready"] : [503, "not_ready"];
+    assert(
+      ready.status === expected[0] && readyBody.status === expected[1],
+      `ready ${ready.status} ${readyBody.status}, expected ${expected.join(" ")}`,
+    );
+    assert(!JSON.stringify(readyBody).includes("latency"), "readiness must not expose latency");
+    return `live 200; ready ${ready.status} ${readyBody.status}`;
   });
 
   // --------------------------------------------------------------- frontend

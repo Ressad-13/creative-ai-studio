@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.core.config import API_VERSION, Settings, get_settings
 from app.core.errors import catch_unhandled_exceptions, register_exception_handlers
+from app.services.health import DependencyHealth
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,6 +25,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if is_production else "/openapi.json",
     )
     app.dependency_overrides[get_settings] = lambda: settings
+    # One cache per application instance (see app/services/health.py).
+    app.state.dependency_health = DependencyHealth(settings)
 
     register_exception_handlers(app)
 
@@ -34,7 +37,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        # Only GET routes exist today; widen this list when a route needs it.
+        allow_methods=["GET"],
         allow_headers=["Content-Type", "Authorization"],
         max_age=600,
     )

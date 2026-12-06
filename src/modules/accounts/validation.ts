@@ -1,0 +1,80 @@
+import { PASSWORD_POLICY } from "@/types/accounts";
+import { accountRoutes } from "./routes";
+
+/**
+ * Client-side validation of the account forms. It mirrors the API rules so
+ * that users get immediate feedback; the API remains the authority and its
+ * 422 details are shown as well. Each function returns an error message, or
+ * null when the value is valid.
+ */
+
+/** Length in characters (code points), as counted by the API. */
+export function characterCount(value: string): number {
+  return [...value].length;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function validateEmail(value: string): string | null {
+  const email = value.trim();
+  if (email === "") return "Enter your email address.";
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) return "Enter a valid email address, like name@example.com.";
+  return null;
+}
+
+/** Policy for a new password (sign-up, change, reset). */
+export function validateNewPassword(value: string): string | null {
+  const length = characterCount(value);
+  if (length === 0) return "Enter a password.";
+  if (length < PASSWORD_POLICY.minLength) {
+    return `Use at least ${PASSWORD_POLICY.minLength} characters (${length} so far).`;
+  }
+  if (length > PASSWORD_POLICY.maxLength) return `Use at most ${PASSWORD_POLICY.maxLength} characters.`;
+  return null;
+}
+
+export function validatePasswordConfirmation(password: string, confirmation: string): string | null {
+  if (confirmation === "") return "Confirm the password.";
+  if (password !== confirmation) return "The passwords do not match.";
+  return null;
+}
+
+/** An existing password (sign-in, confirmations): only required, never checked against the policy. */
+export function validateRequired(value: string, message: string): string | null {
+  return value === "" ? message : null;
+}
+
+export const passwordPolicyHint = `${PASSWORD_POLICY.minLength} to ${PASSWORD_POLICY.maxLength} characters.`;
+
+/** Normalizes an optional display name: trimmed, null when empty. */
+export function normalizeDisplayName(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+export type FieldErrors<Field extends string> = Partial<Record<Field, string>>;
+
+/** Keeps only the fields with an error, in the given order (first = first to focus). */
+export function collectErrors<Field extends string>(
+  checks: ReadonlyArray<readonly [Field, string | null]>,
+): FieldErrors<Field> {
+  const errors: FieldErrors<Field> = {};
+  for (const [field, message] of checks) if (message) errors[field] = message;
+  return errors;
+}
+
+export function hasErrors(errors: Record<string, string | undefined>): boolean {
+  return Object.values(errors).some(Boolean);
+}
+
+/**
+ * Accepts only same-origin relative paths for post-sign-in redirects
+ * (prevents open redirects such as //evil.example or /\evil.example).
+ */
+export function safeRedirectPath(
+  value: string | null | undefined,
+  fallback: string = accountRoutes.settings,
+): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
+  return value;
+}

@@ -8,7 +8,7 @@ Objective: Build a professional, modular, all-in-one creative platform powered b
 
 Current Project Status
 
-Overall status: Phase 1 (foundation) in progress. The frontend foundation is implemented and verified (type check, lint, production build). The backend, database, Docker and automated tests do not exist yet. No creative or AI engine is implemented.
+Overall status: Phase 1 (foundation) is complete under its ROADMAP.md criterion: the application starts and communicates with the backend. The Next.js frontend calls the FastAPI backend over real HTTP, and the backend verifies real PostgreSQL and Redis connections. No creative or AI engine is implemented. Next phase: phase 2 (design system and dashboard).
 
 Last updated: 2026-12-06.
 
@@ -27,7 +27,7 @@ Development Tracking
 
 Module	Status	Notes
 Repository and documentation	IN_PROGRESS	Project documentation; README has real installation and startup instructions
-Application foundation	IN_PROGRESS	Frontend done and verified: Next.js 16.5 App Router, React 19.3, strict TypeScript, Tailwind CSS 4.3, ESLint 10, module structure, central configuration, loading/error/404 boundaries. Backend, database and Docker not started
+Application foundation	COMPLETED	Next.js 16.5 frontend and FastAPI backend communicating over HTTP; PostgreSQL and Redis via Docker Compose; environment configuration; error handling; Pytest and Playwright tests passing
 Design system	IN_PROGRESS	Dark-theme design tokens (CSS variables) and base components (Button, Card, StatusBadge, Icon, Skeleton, ErrorState). Light theme tokens defined but not exposed; no theme switch
 Dashboard	IN_PROGRESS	Entry page with module overview, foundation checklist and empty projects state. No project, media, job or model data yet (requires phases 3 and 7)
 Authentication	NOT_STARTED	Secure user accounts
@@ -45,9 +45,9 @@ AI Model Manager	NOT_STARTED	Model discovery and management
 AI Creative Director	NOT_STARTED	Central AI assistant
 Export Center	NOT_STARTED	Media rendering and export
 Local Processing	NOT_STARTED	Browser and local engines
-Backend Infrastructure	NOT_STARTED	API and processing services
+Backend Infrastructure	IN_PROGRESS	FastAPI app (modular: core, api, schemas, services, infrastructure), GET /health with real PostgreSQL and Redis checks, CORS, JSON errors, Dockerfile. No database schema, migrations, auth or processing services yet
 Security	NOT_STARTED	Authentication and data protection
-Automated Testing	NOT_STARTED	Unit and end-to-end tests
+Automated Testing	IN_PROGRESS	Pytest (15 backend tests including 1 integration test) and Playwright (8 end-to-end runs: 4 tests × desktop and mobile). No Vitest unit tests and no CI pipeline yet
 Deployment	NOT_STARTED	Production environment
 
 Current Milestones
@@ -71,7 +71,7 @@ Milestone 2 — Application Foundation
 * [x]	Configure Tailwind CSS.
 * [x]	Establish the folder architecture.
 * [ ]	Configure linting and formatting. (ESLint configured and passing; no formatter configured yet)
-* [ ]	Configure automated tests. (Vitest and Playwright not yet installed)
+* [x]	Configure automated tests. (Pytest and Playwright; Vitest not yet installed)
 * [ ]	Create the shared design system. (Tokens and base components exist; to be completed in phase 2)
 * [x]	Verify the first production build.
 
@@ -149,6 +149,10 @@ Recorded decisions (2026-12-06)
 * Icons: in-house SVG set, to avoid an icon-library dependency.
 * Module registry: src/config/modules.ts is the single source of truth for navigation, the dashboard and module routes. Module statuses must match PROJECT_STATUS.md.
 * Zustand, TanStack Query and Radix UI (TECHNICAL_DECISIONS.md) are not installed yet. They will be added when the first feature needs them.
+* Backend: FastAPI app factory with settings from pydantic-settings; layered as core / api / schemas / services / infrastructure. Operational endpoint /health at the root; feature routes will use /api/v1.
+* Data services: PostgreSQL 17 (psycopg 3) and Redis 7 (redis-py), run with Docker Compose for development. Ports are bound to 127.0.0.1; the Postgres password comes from the git-ignored root .env.
+* Frontend to backend: the browser calls the API directly (NEXT_PUBLIC_API_URL), and the backend allows explicit origins only (CORS_ORIGINS; '*' is rejected; no credentials). All calls go through src/services/api, with timeouts, typed errors and runtime response validation.
+* Shared types: maintained by hand for now (src/types/health.ts mirrors backend/app/schemas/health.py). Generating them from the OpenAPI schema is a candidate for later.
 
 Verification log
 
@@ -158,14 +162,29 @@ Verification log
 * npm run lint (ESLint): OK, 0 problems.
 * npm run build: OK; /, /_not-found and all 11 module routes prerendered.
 * Manual browser check (Playwright/Chromium, production server): dashboard and module pages render; active link marked with aria-current; mobile drawer opens, closes after navigation and closes with Escape; unknown routes show the 404 page; no console errors except the expected 404.
-* No automated test suite exists yet.
+* No automated test suite existed at that point.
+
+2026-12-06 (backend and communication), Python 3.13.18, Docker 29.9.3, Compose 5.7.1:
+* Backend pytest: 15 passed (14 unit tests + 1 integration test against real PostgreSQL 17 and Redis 7 containers).
+* Backend ruff check and ruff format --check: OK.
+* Frontend typecheck, lint and production build: OK.
+* Playwright end-to-end tests (npm run test:e2e): 8 passed (desktop and mobile). They cover the live /health response displayed on the dashboard, the CORS header, the "Check again" button, the error state when the connection fails (the request is aborted in the browser; no fake response), recovery, and navigation.
+* Manual checks against the production build with docker compose: Connected with both checks OK; PostgreSQL container stopped → Degraded with PostgreSQL error; backend stopped → Unreachable; services restarted → Connected; frontend served from an origin not listed in CORS_ORIGINS (port 3001) → blocked by the browser's CORS policy and shown as Unreachable.
+* Docker image: in this verification environment, pip inside docker build needed the sandbox proxy's CA certificate. The image was built with a temporary copy of the Dockerfile that only adds that certificate to the pip step. The committed Dockerfile was not built unmodified here.
 
 Known Blockers
 
 No blockers have been formally recorded yet.
 
+Phase 1 known limitations
+
+* No database schema or migrations yet; only connectivity is verified. A migration tool will be chosen in phase 3 with the first persisted data.
+* The frontend is not containerized; it runs with npm.
+* No CI pipeline and no Vitest unit tests yet.
+* The light theme is defined in tokens but not exposed.
+
 Next Priority
 
-Complete phase 1: FastAPI backend, PostgreSQL, Redis, Docker development environment, shared API types and an automated test setup (Vitest, Playwright, Pytest). Phase 1 is complete only when the frontend communicates with the backend (ROADMAP.md).
+Phase 2: design system and dashboard (ROADMAP.md). Then phase 3: authentication and project management, with the database schema and migrations.
 
 The actual implementation status must always take precedence over this planned roadmap.

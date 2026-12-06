@@ -1,24 +1,72 @@
 # creative-ai-studio
 Professional AI-powered photo editing, video creation, generation and post-production platform.
 
-> **Current state:** roadmap phase 1 (foundation). The web application shell, navigation, dashboard and design system exist. **No creative or AI engine is implemented yet.** Every module page only describes its planned scope. See [PROJECT_STATUS.md.](PROJECT_STATUS.md.) for the verified status.
+> **Current state:** roadmap phase 1 (foundation) is complete. The Next.js frontend talks to a FastAPI backend over real HTTP, and the backend checks PostgreSQL and Redis. **No creative or AI engine is implemented yet.** Every module page only describes its planned scope. See [PROJECT_STATUS.md.](PROJECT_STATUS.md.) for the verified status.
 
 ## Requirements
 
-- Node.js **20.9 or later** (developed and verified with Node.js 22.23)
+- Node.js **20.9 or later** (verified with Node.js 22.23)
 - npm 10 or later
+- Python **3.12 or later** (verified with Python 3.13)
+- Docker with Docker Compose, for PostgreSQL and Redis (verified with Docker 29.9 and Compose 5.7)
 
 ## Installation
 
 ```bash
 git clone https://github.com/Ressad-13/creative-ai-studio.git
 cd creative-ai-studio
+
+# Frontend
 npm install
+
+# Backend (virtual environment in backend/.venv)
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"      # Windows: .venv\Scripts\pip install -e ".[dev]"
+cd ..
 ```
 
-Optional: copy `.env.example` to `.env.local`. The frontend currently reads only `NEXT_PUBLIC_APP_NAME`, and it falls back to "Creative AI Studio" if that variable is not set. The other variables are reserved for the future backend. Never put secrets in `NEXT_PUBLIC_*` variables, because those variables are sent to the browser.
+## Configuration
+
+| File | Read by | Purpose |
+| --- | --- | --- |
+| `.env` (copy of `.env.example`) | Docker Compose | `POSTGRES_PASSWORD` is required. Choose your own local value. |
+| `.env.local` (optional) | Next.js | `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`), `NEXT_PUBLIC_APP_NAME` |
+| `backend/.env` (copy of `backend/.env.example`) | FastAPI | `APP_ENV`, `CORS_ORIGINS`, `DATABASE_URL`, `REDIS_URL`, `HEALTH_CHECK_TIMEOUT_SECONDS`, `LOG_LEVEL` |
+
+- `.env*` files are git-ignored. Only the `.example` files are committed.
+- `NEXT_PUBLIC_*` values are sent to the browser and baked in at build time. Never put secrets in them, and rebuild after changing them.
+- `CORS_ORIGINS` must list the exact origin of the frontend (default `http://localhost:3000`). `*` is rejected at startup.
+- `DATABASE_URL` must use the same user, password and database as the root `.env`.
+
+## Starting the application
+
+**Option A: everything in Docker except the frontend**
+
+```bash
+cp .env.example .env              # then set POSTGRES_PASSWORD
+docker compose up -d --build      # PostgreSQL, Redis and the backend on http://localhost:8000
+npm run dev                       # frontend on http://localhost:3000
+```
+
+**Option B: backend on the host (hot reload)**
+
+```bash
+cp .env.example .env              # then set POSTGRES_PASSWORD
+cp backend/.env.example backend/.env   # then put the same password in DATABASE_URL
+docker compose up -d postgres redis
+cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000
+# in another terminal, from the repository root:
+npm run dev
+```
+
+Open http://localhost:3000. The **Backend API** card on the dashboard calls `GET /health` from the browser. It shows **Connected**, **Degraded** (a dependency is down or not configured) or **Unreachable**, together with the measured latencies. Interactive API docs are at http://localhost:8000/docs; they are turned off when `APP_ENV=production`.
+
+Stop the services with `docker compose down`. Add `-v` to also delete the database volume.
 
 ## Commands
+
+### Frontend (repository root)
 
 | Command | Purpose |
 | --- | --- |
@@ -28,6 +76,41 @@ Optional: copy `.env.example` to `.env.local`. The frontend currently reads only
 | `npm run typecheck` | Generate route types, then run `tsc --noEmit` (strict mode) |
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
 | `npm run check` | Type check, lint, then production build |
+| `npm run test:e2e` | Playwright end-to-end tests against the real backend and frontend |
+
+The end-to-end tests start the backend (`backend/.venv`) and the frontend dev server, or reuse ones already running on ports 8000 and 3000. Before the first run, install the browser with `npx playwright install chromium`. With PostgreSQL and Redis running, the dashboard reports **Connected**; otherwise it reports **Degraded**, and the tests accept both.
+
+### Backend (`backend/`)
+
+| Command | Purpose |
+| --- | --- |
+| `.venv/bin/uvicorn app.main:app --reload` | Development server on http://localhost:8000 |
+| `.venv/bin/pytest` | Unit tests. The integration test is skipped unless its environment variables are set. |
+| `TEST_DATABASE_URL=… TEST_REDIS_URL=… .venv/bin/pytest -m integration` | Health checks against real PostgreSQL and Redis |
+| `.venv/bin/ruff check . && .venv/bin/ruff format --check .` | Lint and formatting check |
+
+## API
+
+`GET /health` always returns HTTP 200 while the API process is running:
+
+```json
+{
+  "status": "ok",
+  "service": "creative-ai-studio-api",
+  "version": "0.1.0",
+  "environment": "development",
+  "timestamp": "2026-12-06T15:11:46.871979Z",
+  "uptime_seconds": 14.278,
+  "checks": {
+    "database": { "status": "ok", "latency_ms": 9.08, "detail": null },
+    "redis": { "status": "ok", "latency_ms": 3.77, "detail": null }
+  }
+}
+```
+
+`status` is `"degraded"` when a check is `"error"` or `"not_configured"`. Each check performs a real `SELECT 1` or `PING`, with a timeout. Connection URLs and credentials never appear in responses or logs.
+
+All errors share one JSON shape: `{"error": {"code": "not_found", "message": "Not Found"}}`. Unexpected exceptions return a generic `500 internal_error`, keep their CORS headers, and are logged on the server with a stack trace.
 
 ## Technology
 
@@ -38,12 +121,30 @@ Optional: copy `.env.example` to `.env.local`. The frontend currently reads only
 | Language | TypeScript 5, `strict: true` |
 | Styling | Tailwind CSS 4.3 with CSS-variable design tokens |
 | Linting | ESLint 10 with `eslint-config-next` |
+| E2E tests | Playwright 1.63 (`@playwright/test`) |
+| Backend | Python, FastAPI 0.165, Uvicorn 0.55, pydantic-settings 2.16 |
+| Data services | PostgreSQL 17 (psycopg 3.3), Redis 7 (redis-py 8.2) |
+| Backend tooling | Pytest 9.2, httpx2 2.18 (FastAPI test client), Ruff 0.17 |
 
-There are no runtime dependencies besides `next`, `react` and `react-dom`. Icons are an in-house SVG set (`src/components/ui/icon.tsx`). The Geist fonts come from `next/font`, which downloads them at build time and serves them from the app. The browser makes no request to Google.
+The frontend has no runtime dependencies besides `next`, `react` and `react-dom`. Icons are an in-house SVG set (`src/components/ui/icon.tsx`). The Geist fonts come from `next/font`, which downloads them at build time and serves them from the app. The browser makes no request to Google.
 
 ## Project structure
 
 ```
+backend/
+  app/
+    main.py               App factory: CORS, error handling, routers
+    core/config.py        Settings from environment variables (validated)
+    core/errors.py        JSON error responses, catch-all 500 handler
+    api/router.py         Root router; feature routers will mount under /api/v1
+    api/routes/health.py  GET /health
+    schemas/              Pydantic response models (API contract)
+    services/             Application logic (health report)
+    infrastructure/       External service probes (PostgreSQL, Redis)
+  tests/                  Pytest suite (unit + integration)
+  Dockerfile, pyproject.toml, .env.example
+e2e/                      Playwright end-to-end tests
+docker-compose.yml        PostgreSQL, Redis and backend for development
 src/
   app/                    Routes (App Router)
     layout.tsx            Root layout: fonts, metadata, AppShell
@@ -66,16 +167,20 @@ src/
     app.ts                Non-secret application configuration
     modules.ts            Module registry (single source of truth)
     navigation.ts         Navigation derived from the registry
+  services/api/           HTTP client (timeouts, typed errors) and endpoint functions
+  hooks/                  React hooks (useBackendHealth)
   lib/                    Small utilities
-  types/                  Shared types
+  types/                  Shared types, including the /health contract
 ```
 
-Folders such as `services/`, `hooks/` and `stores/` are not created yet. They will be added together with the code that needs them, so the tree holds no empty placeholders.
+Folders such as `stores/` are not created yet. They will be added together with the code that needs them, so the tree holds no empty placeholders.
 
 ### Conventions
 
 - **Module registry:** to add a module, add an entry to `src/config/modules.ts`. The navigation, the dashboard and the route at `/<module-id>` update automatically. The `status` field must match reality: only set `completed` once the module's processing engine works and its tests pass.
 - **Design tokens:** colors, shadows and animations are CSS variables in `globals.css`. Tailwind exposes them as semantic utilities (`bg-surface`, `text-fg-muted`, `border-line`, `bg-accent`…). Do not use raw color values in components. Dark is the default theme. A light token set exists under `[data-theme="light"]` but is not exposed in the UI yet.
+- **API calls:** components never call `fetch` directly. They go through `src/services/api`, which turns every failure into an `ApiError` (`network`, `timeout`, `http`, `invalid_response`) and validates response shapes at runtime. There is no fallback or fake data: when the backend fails, the UI shows the error.
+- **Shared types:** `src/types/health.ts` mirrors `backend/app/schemas/health.py`. Update both together.
 - **Errors:** route errors render `ErrorState` inside the shell, so navigation keeps working. Raw error messages are never displayed (SECURITY.md §4). Only the server digest is shown.
 - **Loading:** `loading.tsx` provides a skeleton. `Skeleton` respects `prefers-reduced-motion`.
 - **Accessibility:** skip link, landmarks, `aria-current` on the active link, visible focus rings, 44 px minimum touch targets, and a mobile drawer based on the native `<dialog>` element (focus trap, Escape to close).

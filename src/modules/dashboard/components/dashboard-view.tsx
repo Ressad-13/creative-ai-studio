@@ -6,6 +6,7 @@ import { moduleGroupLabels, modules } from "@/config/modules";
 import { cn } from "@/lib/cn";
 import type { ModuleGroup } from "@/types/module";
 import { foundationStatus } from "../foundation-status";
+import { BackendStatus } from "./backend-status";
 import { ModuleCard } from "./module-card";
 
 const groups: ModuleGroup[] = ["create", "generate", "manage", "system"];
@@ -34,7 +35,7 @@ export function DashboardView() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 lg:self-start">
           <CardHeader>
             <CardTitle>Projects</CardTitle>
           </CardHeader>
@@ -53,34 +54,37 @@ export function DashboardView() {
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Foundation</CardTitle>
-            <span className="font-mono text-xs text-fg-subtle">
-              {completedFoundation}/{foundationStatus.length}
-            </span>
-          </CardHeader>
-          <CardBody>
-            <ul className="flex flex-col gap-2.5">
-              {foundationStatus.map((item) => (
-                <li key={item.label} className="flex items-start gap-2.5">
-                  <span
-                    className={cn(
-                      "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border",
-                      item.done ? "border-success/40 bg-success/15 text-success" : "border-line",
-                    )}
-                  >
-                    {item.done && <Icon name="check" size={10} strokeWidth={3} />}
-                  </span>
-                  <span className={item.done ? "text-fg" : "text-fg-subtle"}>
-                    {item.label}
-                    <span className="sr-only">{item.done ? " (done)" : " (not started)"}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </CardBody>
-        </Card>
+        <div className="flex flex-col gap-6">
+          <BackendStatus />
+          <Card>
+            <CardHeader>
+              <CardTitle>Foundation</CardTitle>
+              <span className="font-mono text-xs text-fg-subtle">
+                {completedFoundation}/{foundationStatus.length}
+              </span>
+            </CardHeader>
+            <CardBody>
+              <ul className="flex flex-col gap-2.5">
+                {foundationStatus.map((item) => (
+                  <li key={item.label} className="flex items-start gap-2.5">
+                    <span
+                      className={cn(
+                        "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border",
+                        item.done ? "border-success/40 bg-success/15 text-success" : "border-line",
+                      )}
+                    >
+                      {item.done && <Icon name="check" size={10} strokeWidth={3} />}
+                    </span>
+                    <span className={item.done ? "text-fg" : "text-fg-subtle"}>
+                      {item.label}
+                      <span className="sr-only">{item.done ? " (done)" : " (not started)"}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </CardBody>
+          </Card>
+        </div>
       </div>
 
       {groups.map((group) => {

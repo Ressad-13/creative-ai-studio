@@ -5,9 +5,10 @@ never logged and never returned by any endpoint.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 SERVICE_NAME = "creative-ai-studio-api"
@@ -32,6 +33,22 @@ class Settings(BaseSettings):
     # 0 disables caching; concurrent requests still share one in-flight check.
     health_cache_ttl_seconds: float = Field(default=5.0, ge=0, le=300)
 
+    # Signing key for short-lived URLs and other server-side secrets. Required in
+    # production (at least 32 characters); in development and tests a random key
+    # is generated for each process when it is not set.
+    secret_key: SecretStr | None = None
+
+    # Sessions (app/core/auth.py): opaque bearer tokens, stored hashed.
+    access_token_ttl_minutes: int = Field(default=30, ge=1, le=24 * 60)
+    refresh_token_ttl_days: int = Field(default=30, ge=1, le=365)
+
+    # Media storage (local filesystem backend; S3-compatible storage is a pending decision).
+    media_storage_path: Path = Path("var/media")
+    media_max_upload_bytes: int = Field(default=5 * 1024**3, gt=0)
+    signed_url_ttl_seconds: int = Field(default=900, ge=30, le=24 * 3600)
+    # Public base URL of this API, used to build signed upload and download URLs.
+    public_api_url: str = "http://localhost:8000"
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
@@ -45,6 +62,14 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip():
             return None
         return value
+
+    @model_validator(mode="after")
+    def _validate_secret_key(self) -> "Settings":
+        if self.secret_key is not None and len(self.secret_key.get_secret_value()) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters long.")
+        if self.app_env == "production" and self.secret_key is None:
+            raise ValueError("SECRET_KEY is required when APP_ENV=production.")
+        return self
 
     @model_validator(mode="after")
     def _validate_cors(self) -> "Settings":

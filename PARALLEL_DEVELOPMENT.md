@@ -1,7 +1,9 @@
 PARALLEL DEVELOPMENT
 
-Status: PHASE 0 rules, prepared 2026-12-06. No track branch exists yet. Opening any track
-(phase 1 and later) requires the owner's explicit authorization.
+Status: in force since 2026-12-06. Phase 1 authorized by the owner on 2026-12-06. PR #1 stays
+unmerged, so integration option B applies: track branches start from base_branch
+(.github/tracks.json) and are integrated by the coordinator after review; nothing is merged
+automatically and main is never modified.
 
 1. Purpose
 
@@ -95,6 +97,14 @@ authorizes their phase.
 5. The change note lists the features, the evidence, the limits and what needs manual
    validation. No feature is declared COMPLETED without evidence.
 6. No paid service, paid dependency, trial or non-standard runner (section 8).
+
+6b. Database work in a track
+
+* A track adds its tables in backend/app/models/<track resource>.py, with foreign keys to
+  users.id (ON DELETE CASCADE). It never writes a migration: the coordinator generates it.
+* Tests use the shared fixtures of tests/conftest.py (app, api, db_session, user_factory,
+  login, auth_headers). They must pass on SQLite and on PostgreSQL
+  (TEST_POSTGRES_URL=postgresql://... .venv/bin/pytest).
 
 7. Test strategy
 

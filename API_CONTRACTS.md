@@ -28,15 +28,15 @@ GET     /health         HealthResponse       status of the API and its dependenc
 GET     /health/live    LivenessResponse     process liveness
 GET     /health/ready   ReadinessResponse    readiness (dependencies reachable)
 
-3. Errors (implemented, not yet in the contract)
+3. Errors (implemented, in the contract since phase 1 wave A)
 
 Every error response has the body {"error": {"code": string, "message": string, ...}}
 (backend/app/core/errors.py): code is a snake_case word (not_found, validation_error,
 internal_error, ...), message is safe to show, validation errors add
 details: [{location: [...], message}]. Internal details are never sent.
-Phase 1 task for the coordinator: publish this shape as an ErrorResponse schema in the
-contract and declare it on every route (the default FastAPI 422 schema does not match
-the real body), so the generated clients handle errors with types.
+The contract publishes it as ErrorResponse (app/schemas/errors.py): every 422 and a 500
+on every operation refer to it (app/core/openapi.py, tests/test_openapi_errors.py).
+Routes declare their other errors with responses=error_responses(401, 404, ...).
 
 4. Conventions (PROPOSED v0)
 
@@ -56,15 +56,27 @@ the real body), so the generated clients handle errors with types.
   (object storage, DEC-014 open point 8) and the client confirms the upload.
 * Long tasks: 202 Accepted with a job resource, never a blocking request (DEC-005).
 
-5. Shared backend interface (PROPOSED, coordinator-owned)
+5. Shared backend interface (IMPLEMENTED in phase 1 wave A, coordinator-owned)
 
-backend/app/api/deps.py will expose, before any track needs it:
-
-* CurrentUser = Annotated[User, Depends(current_user)]: the authenticated user, or 401.
-  Tracks depend on this type only, not on how authentication works, so backend-media
-  and backend-projects can be developed while backend-accounts builds authentication
-  (tests override current_user with dependency_overrides).
-* A database session dependency and the migration tool (DEC-014 open point 10).
+* app/api/deps.py: DbSession (SQLAlchemy session; the route commits), CurrentUser and
+  CurrentSession (bearer access token, or 401 with WWW-Authenticate: Bearer), and
+  rate_limit(name, limit=, window_seconds=) answering 429 with Retry-After.
+* app/core/auth.py: opaque bearer tokens stored as SHA-256 hashes; issue_session,
+  authenticate, rotate_refresh_token (single use), revoke_session, revoke_all_sessions.
+  Access tokens live 30 minutes, refresh tokens 30 days (settings).
+* app/models/users.py: tables users and auth_sessions. Track tables reference users.id
+  with ON DELETE CASCADE, so deleting an account deletes its data.
+* app/core/database.py: Base, UUIDPrimaryKey and Timestamps mixins, UTC datetimes on
+  every database. Models live in app/models/<name>.py and are discovered automatically.
+* Migrations: Alembic (backend/migrations, coordinator-only). Tracks change models only;
+  the coordinator generates the migration at integration; tests/test_migrations.py
+  checks that the migrations produce exactly the models' schema and can be undone.
+* Test fixtures (tests/conftest.py): app, api, db_session, settings, user_factory,
+  login, auth_headers. Tests use SQLite by default and real PostgreSQL when
+  TEST_POSTGRES_URL is set (CI integration job).
+* Choices made for phase 1, recorded as PROPOSED and reversible (owner validation pending):
+  SQLAlchemy 2.1 and Alembic 1.20 (MIT) for DEC-014 open point 10; opaque bearer tokens
+  for DEC-014 open point 3 (Sign in with Apple stays a later decision).
 
 6. Resources v0 (PROPOSED)
 

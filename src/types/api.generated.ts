@@ -143,6 +143,38 @@ export interface components {
             status: "ready" | "not_ready";
             checks: components["schemas"]["ReadinessChecks"];
         };
+        /** ErrorBody */
+        ErrorBody: {
+            /**
+             * Code
+             * @description Stable snake_case error code, e.g. not_found.
+             */
+            code: string;
+            /**
+             * Message
+             * @description Human-readable message, safe to display.
+             */
+            message: string;
+            /**
+             * Details
+             * @description Validation errors (code validation_error).
+             * @default null
+             */
+            details: components["schemas"]["ErrorDetail"][] | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ErrorDetail */
+        ErrorDetail: {
+            /** Location */
+            location: (string | number)[];
+            /** Message */
+            message: string;
+        };
+        /** ErrorResponse */
+        ErrorResponse: {
+            error: components["schemas"]["ErrorBody"];
+        };
     };
     responses: never;
     parameters: never;
@@ -170,6 +202,15 @@ export interface operations {
                     "application/json": components["schemas"]["HealthResponse"];
                 };
             };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     live_health_live_get: {
@@ -190,6 +231,15 @@ export interface operations {
                     "application/json": components["schemas"]["LivenessResponse"];
                 };
             };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     ready_health_ready_get: {
@@ -208,6 +258,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadinessResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description A dependency is unavailable. */

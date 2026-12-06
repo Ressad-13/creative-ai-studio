@@ -6,7 +6,9 @@ on:
     # Standard GitHub-hosted runners are free for public repositories.
     branches: [main, "claude/**"]
   push:
-    branches: [main]
+    # main, and the track branches of parallel development (claude/<track>-<topic>),
+    # which have no pull request. The coordinator branch is covered by PR #1.
+    branches: [main, "claude/**", "!claude/zealous-einstein-abv3hh"]
 
 # Least privilege: the jobs only need to read the repository.
 permissions:
@@ -164,11 +166,11 @@ jobs:
         run: .venv/bin/pytest -m "not integration" -rs
 
   scope:
-    # Pull requests only: a claude/<track>-<topic> branch may change only its
-    # track's paths (.github/tracks.json, PARALLEL_DEVELOPMENT.md). Standard
-    # runner, standard library only, no dependency installed.
+    # A claude/<track>-<topic> branch may change only its track's paths
+    # (.github/tracks.json, PARALLEL_DEVELOPMENT.md). Pull requests compare with
+    # their base; pushes with base_branch of tracks.json. Standard runner,
+    # standard library only, no dependency installed.
     name: Scope · track branch stays within its paths
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -181,7 +183,12 @@ jobs:
       - name: Changed files are within the track (scripts/check_scope.py)
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: python3 scripts/check_scope.py --base "origin/$BASE_REF"
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            python3 scripts/check_scope.py --base "origin/$BASE_REF"
+          else
+            python3 scripts/check_scope.py
+          fi
 
   integration:
     name: Integration · Docker, PostgreSQL, Redis, end-to-end
@@ -247,6 +254,16 @@ jobs:
           TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
           TEST_REDIS_URL: ${{ env.REDIS_URL }}
         run: .venv/bin/pytest -m integration -rs
+
+      - name: Backend test suite against real PostgreSQL (separate test database)
+        working-directory: backend
+        run: |
+          docker compose exec -T postgres createdb -U "$POSTGRES_USER" cas_tests
+          TEST_POSTGRES_URL="${DATABASE_URL%/*}/cas_tests" .venv/bin/pytest -m "not integration" -q
+
+      - name: Database migrations apply to the Compose database (alembic upgrade head)
+        working-directory: backend
+        run: .venv/bin/alembic upgrade head && .venv/bin/alembic check
 
       - name: Install frontend dependencies
         run: npm ci

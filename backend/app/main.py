@@ -1,11 +1,16 @@
 import logging
+import secrets
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import SecretStr
 
 from app.api.router import api_router
 from app.core.config import API_VERSION, Settings, get_settings
+from app.core.database import Database
 from app.core.errors import catch_unhandled_exceptions, register_exception_handlers
+from app.core.openapi import install_openapi
+from app.core.rate_limit import MemoryRateLimiter, RateLimiter, RedisRateLimiter
 from app.core.security import add_security_headers
 from app.services.health import DependencyHealth
 
@@ -34,6 +39,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     # One cache per application instance (see app/services/health.py).
     app.state.dependency_health = DependencyHealth(settings)
+    # Database sessions for route handlers (app/api/deps.py); None without DATABASE_URL.
+    app.state.database = Database(settings.database_url) if settings.database_url else None
+    limiter: RateLimiter = (
+        RedisRateLimiter(settings.redis_url) if settings.redis_url else MemoryRateLimiter()
+    )
+    app.state.rate_limiter = limiter
+    # Production requires SECRET_KEY (Settings); elsewhere a per-process key is generated.
+    app.state.secret_key = settings.secret_key or SecretStr(secrets.token_urlsafe(48))
 
     register_exception_handlers(app)
 
@@ -45,15 +58,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
+        # Bearer tokens, not cookies: no credentials mode.
         allow_credentials=False,
-        # Only GET routes without custom headers exist today; widen these
-        # lists when a route needs it.
-        allow_methods=["GET"],
-        allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "Content-Range", "If-Match"],
+        expose_headers=["ETag", "Location", "Retry-After"],
         max_age=600,
     )
 
     app.include_router(api_router)
+    install_openapi(app)
     return app
 
 

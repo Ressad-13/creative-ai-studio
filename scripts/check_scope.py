@@ -8,7 +8,7 @@ Branches named claude/<track>-<topic> (tracks in .github/tracks.json) may change
 Anything else, in particular the coordinator-only files, is refused.
 
 Usage: python3 scripts/check_scope.py [--base REF] [--branch NAME] [--files F ...]
-  --base    git ref to diff against (default: origin/main)
+  --base    git ref to diff against (default: origin/<base_branch of tracks.json>)
   --branch  branch name (default: $GITHUB_HEAD_REF, else the current branch)
   --files   check this list instead of the git diff (used by tests)
 """
@@ -93,7 +93,7 @@ def check(branch: str, files: list[str], config: dict) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base", default="origin/main")
+    parser.add_argument("--base")
     parser.add_argument("--branch")
     parser.add_argument("--files", nargs="*")
     args = parser.parse_args(argv)
@@ -101,12 +101,16 @@ def main(argv: list[str] | None = None) -> int:
     branch = (
         args.branch
         or os.environ.get("GITHUB_HEAD_REF")
+        or os.environ.get("GITHUB_REF_NAME")
         or git("rev-parse", "--abbrev-ref", "HEAD").strip()
     )
     if args.files is not None:
         files = args.files
+    elif resolve_track(branch, config)[0] != "track":
+        files = []  # coordinator, external or unknown branch: no diff needed
     else:
-        files = [f for f in git("diff", "--name-only", f"{args.base}...HEAD").splitlines() if f]
+        base = args.base or f"origin/{config['base_branch']}"
+        files = [f for f in git("diff", "--name-only", f"{base}...HEAD").splitlines() if f]
     errors = check(branch, files, config)
     for error in errors:
         print(f"FAIL {error}")

@@ -201,6 +201,7 @@ Verification log
 * Production server (next start): /nope2 → 404 on the first and second request; /photo-studio, / and /icon.svg → 200; /a/b → 404.
 * Docker: in this sandbox the unmodified Dockerfile still fails at pip with CERTIFICATE_VERIFY_FAILED (TLS interception, see above). The sandbox-only image (temporary Dockerfile copy with a read-only CA mount for pip; verification on) installs from the hash-locked file, runs healthy in Compose with the healthcheck on /health/live, and passed every check above.
 * L3: verify-phase1.mjs no longer uses import.meta.dirname (Node >= 20.11); it uses fileURLToPath, available in every Node version allowed by "engines" (>= 20.9). Executed with Node 22.23.5 only; not executed on Node 20.9 in this session.
+* GitHub Actions CI, PR #1, head 05df57b (run 47676479738), 2026-12-06: all three check runs completed with conclusion "success". Backend 17:00:48→17:01:08Z (hash-verified install from requirements-dev.lock, Ruff, unit tests including the lock file checks); frontend 17:00:48→17:01:19Z; integration 17:01:21→17:03:26Z (docker compose build --pull from the committed Dockerfile with the hash-locked install, healthcheck on /health/live, endpoint checks including 200 concurrent /health requests, pytest integration including the PostgreSQL concurrency test, e2e, verify:phase1). Read through the check-runs API; per-step logs could not be read from this session.
 
 Known Blockers
 

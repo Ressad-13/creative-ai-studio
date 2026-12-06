@@ -41,6 +41,13 @@ Frontend
 * Zustand
 * TanStack Query
 
+iOS Application [APPROVED by DEC-014, NOT IMPLEMENTED]
+
+* Swift
+* SwiftUI
+* Native iOS frameworks (PhotosUI, AVFoundation, Core Image, Metal, Core ML)
+* XCTest or Swift Testing, XCUITest
+
 Browser Processing
 
 * Canvas API
@@ -94,7 +101,7 @@ Deployment
 
 DEC-001 — Modular Architecture
 
-Status: APPROVED (2026-12-06, implemented in the phase 1 foundation)
+Status: APPROVED (2026-12-06, implemented in the foundation, roadmap stage 1A)
 
 Implementation: one backend application (modular monolith, no microservices) layered as core / api / schemas / services / infrastructure; a frontend organized by module (src/modules) with a single module registry (src/config/modules.ts). Media processing and AI integration layers do not exist yet.
 
@@ -181,6 +188,8 @@ DEC-008 — Responsive Platform
 
 Status: APPROVED (2026-12-06, implemented in the application shell)
 
+Scope: this decision covers the web application, which stays usable in mobile browsers. The native iPhone experience is provided by the separate iOS application (DEC-014).
+
 Implementation: responsive shell with a desktop sidebar and a mobile navigation drawer; the end-to-end tests run on a desktop and a mobile (Pixel 7) profile. It applies to the screens that exist today (dashboard and module status pages).
 
 Support desktop and mobile web interfaces.
@@ -222,6 +231,63 @@ Status: APPROVED (2026-12-06)
 Direct dependencies are declared in backend/pyproject.toml. backend/requirements.lock and backend/requirements-dev.lock pin every package, transitive ones included, with SHA-256 hashes; they are generated with uv (universal resolution, Python 3.12+). Docker and CI install only from them, with pip --require-hashes --no-deps.
 
 Rationale: reproducible builds and protection against modified or substituted packages (technical review finding M1).
+
+DEC-014 — Two Complementary Applications With a Shared Backend
+
+Status: APPROVED (2026-12-06, owner decision). Implementation: web application and backend at foundation level (roadmap stage 1A); iOS application and synchronization NOT STARTED.
+
+Decision
+
+Creative AI Studio is developed as two complementary applications that share one backend:
+
+1. A native iOS application in Swift and SwiftUI, designed first for iPhone: modular architecture, native iOS interface, media management and access to the iPhone's native capabilities, synchronized with the user's account and web projects.
+2. A complete web application in Next.js, React and strict TypeScript, for desktop and mobile browsers: professional responsive interface and creative studios adapted to large screens.
+3. A shared backend in Python and FastAPI with PostgreSQL, Redis and media storage suited to large files, exposing one secure API to both applications.
+4. Synchronization of common user accounts, projects and media libraries, project history and versions, changes between iOS and the web, conflict handling and recovery after disconnection, with data protection and access control.
+
+Rationale
+
+* A native application gives the best access to the iPhone camera, photo library, media frameworks (AVFoundation, Core Image, Metal, Core ML), background transfers and iOS interface conventions.
+* The web application remains the place for complete studios on large screens and needs no installation.
+* One backend keeps a single source of truth for accounts, projects, media and AI tasks.
+
+What does not change
+
+* DEC-009 (web stack), DEC-010 (backend stack), DEC-011 (PostgreSQL and Redis) and DEC-001 (modular monolith) stay in force. No existing technology is removed.
+* The Next.js application is not turned into an iOS application (no web view wrapper as a substitute for the native application).
+* DEC-008 stays in force for the web application in mobile browsers.
+
+Consequences
+
+* Two client codebases (TypeScript and Swift) with no shared user interface code. They share the API contract (OpenAPI), the data model and the non-destructive operation model.
+* The API must be versioned (/api/v1) with a deprecation policy, because published iOS versions cannot be updated instantly.
+* DEC-006 (separate media storage) and DEC-005 (background processing) become prerequisites of the iOS application and of synchronization.
+* Testing extends to XCTest or Swift Testing and XCUITest, and to cross-platform synchronization tests.
+* CI needs macOS runners to build and test the iOS application.
+
+Technical incompatibilities and constraints identified
+
+* No code sharing between Next.js/React and SwiftUI: every screen exists twice. Only the API contract, the data model and the operation specification are shared.
+* Rendering equivalence: the web (Canvas, WebGL/WebGPU, WebAssembly), iOS (Core Image, Metal, AVFoundation) and backend (FFmpeg, OpenCV) engines do not produce identical results by default (color management, resampling, codecs). Edits need a platform-neutral operation specification, reference renders and equivalence tests, or authoritative final renders on the backend.
+* AI models: Transformers.js and ONNX Runtime (web) and Core ML (iOS) need converted models per platform; licenses must allow each platform where a model runs.
+* Authentication: the current CORS policy targets browser calls without credentials and does not allow the Authorization header. Accounts need a mechanism that works for a browser (cookie session with CSRF protection, or tokens) and for a native client (tokens stored in the Keychain); the CORS policy will be widened only for what that mechanism needs.
+* Large media: the API process must not stream large files. Direct, resumable uploads and downloads to object storage through short-lived URLs are required (iOS background transfers). The frontend Content-Security-Policy connect-src will have to include the storage origin.
+* Offline work on iOS requires a local database and an ordered, idempotent change queue; the web application is online-first.
+* App Store rules apply to the iOS application: account deletion in the app, Sign in with Apple if third-party sign-in is offered, privacy manifest and permission texts, review of generative AI content.
+* The development environment used so far is Linux: it cannot build or test the iOS application, which requires macOS and Xcode.
+
+Open points to decide before the corresponding phase
+
+1. Repository layout: an ios/ folder in this repository, or a separate repository.
+2. Minimum iOS version and iPad support.
+3. Authentication mechanism and identity providers (including Sign in with Apple).
+4. Local persistence on iOS (SwiftData, Core Data or SQLite).
+5. Generation of the Swift and TypeScript API clients from OpenAPI.
+6. Synchronization model and conflict policy per object type (operation log with optimistic concurrency, or CRDTs for specific data).
+7. Real-time channel (WebSocket or server-sent events) and push notifications (APNs).
+8. Object storage provider and media formats accepted on each platform (for example HEIC, HEVC, ProRes).
+9. Feature scope of each studio on iOS, and where each operation runs (device, browser or backend).
+10. Migration tool for the database schema.
 
 5. AI Model Selection Policy
 
@@ -302,6 +368,7 @@ DEC-010	Backend stack (Python, FastAPI)	APPROVED
 DEC-011	Data services (PostgreSQL, Redis)	APPROVED
 DEC-012	Testing and CI (Pytest, Playwright, Ruff, GitHub Actions)	APPROVED
 DEC-013	Hash-locked Python dependencies	APPROVED
+DEC-014	Two complementary applications (native iOS and web) with a shared backend	APPROVED (iOS and synchronization not implemented)
 
 10. Important Rule
 

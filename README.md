@@ -1,7 +1,7 @@
 # creative-ai-studio
 Professional AI-powered photo editing, video creation, generation and post-production platform.
 
-> **Current state:** roadmap phase 1 (foundation) is complete. The Next.js frontend talks to a FastAPI backend over real HTTP, and the backend checks PostgreSQL and Redis. **No creative or AI engine is implemented yet.** Every module page only describes its planned scope. See [PROJECT_STATUS.md.](PROJECT_STATUS.md.) for the verified status.
+> **Current state:** roadmap phase 1 (foundation) is complete. The Next.js frontend talks to a FastAPI backend over real HTTP, and the backend checks PostgreSQL and Redis. **No creative or AI engine is implemented yet.** Every module page only describes its planned scope. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified status.
 
 ## Requirements
 
@@ -268,5 +268,5 @@ Folders such as `stores/` are not created yet. They will be added together with 
 - [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md): decision register
 - [SECURITY.md](SECURITY.md): security policy
 - [CONTRIBUTING.md](CONTRIBUTING.md): workflow
-- [DEVELOPMENT_RULES.md.](DEVELOPMENT_RULES.md.): development rules
-- [PROJECT_STATUS.md.](PROJECT_STATUS.md.): verified implementation status
+- [DEVELOPMENT_RULES.md](DEVELOPMENT_RULES.md): development rules
+- [PROJECT_STATUS.md](PROJECT_STATUS.md): verified implementation status

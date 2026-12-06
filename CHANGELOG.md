@@ -18,6 +18,9 @@ Roadmap phase 1 (foundation), pull request #1. No creative or AI engine is imple
 - Tests: pytest (unit and integration), Node unit tests, Playwright end-to-end tests (desktop and mobile), `npm run verify:phase1`, `scripts/check_backend_endpoints.py`.
 - GitHub Actions CI: frontend, minimum Node.js version, backend, dependency audit (npm audit, pip-audit) and integration jobs; Dependabot configuration.
 
+### Changed
+- Renamed `DEVELOPMENT_RULES.md.` to `DEVELOPMENT_RULES.md` and `PROJECT_STATUS.md.` to `PROJECT_STATUS.md` (content unchanged). Windows file systems drop a trailing dot from file names, so these files were not handled reliably on Windows.
+
 ### Security
 - Dependency checks are cached and run once at a time, so `/health` can no longer exhaust PostgreSQL connections.
 - CORS allows explicit origins only, the GET method and the `Content-Type` header.

@@ -8,7 +8,7 @@ Objective: Build a professional, modular, all-in-one creative platform powered b
 
 Current Project Status
 
-Overall status: Phase 1 (foundation) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test (npm run verify:phase1, 13/13 checks) in the development sandbox and again in GitHub Actions CI on standard runners, where the backend Docker image is built from the unmodified Dockerfile. No creative or AI engine is implemented. Phase 2 has not started.
+Overall status: Phase 1 (foundation) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test (npm run verify:phase1; 13/13 checks at the time, 14/14 since the technical review fixes) in the development sandbox and again in GitHub Actions CI on standard runners, where the backend Docker image is built from the unmodified Dockerfile. No creative or AI engine is implemented. Phase 2 has not started.
 
 Last updated: 2026-12-06.
 
@@ -45,9 +45,9 @@ AI Model Manager	NOT_STARTED	Model discovery and management
 AI Creative Director	NOT_STARTED	Central AI assistant
 Export Center	NOT_STARTED	Media rendering and export
 Local Processing	NOT_STARTED	Browser and local engines
-Backend Infrastructure	IN_PROGRESS	FastAPI app (modular: core, api, schemas, services, infrastructure), GET /health with real PostgreSQL and Redis checks, CORS, JSON errors, Dockerfile. No database schema, migrations, auth or processing services yet
+Backend Infrastructure	IN_PROGRESS	FastAPI app (modular: core, api, schemas, services, infrastructure), GET /health, /health/live and /health/ready with real PostgreSQL and Redis checks (cached, single flight: at most one connection per dependency per cache window), CORS (GET only), JSON errors, Dockerfile, hash-locked Python dependencies. No database schema, migrations, auth or processing services yet
 Security	NOT_STARTED	Authentication and data protection
-Automated Testing	IN_PROGRESS	Pytest (15 backend tests including 1 integration test) and Playwright (8 end-to-end runs: 4 tests × desktop and mobile). GitHub Actions CI runs all of them plus the Docker build. No Vitest unit tests yet
+Automated Testing	IN_PROGRESS	Pytest (31 backend tests including 2 integration tests) and Playwright (12 end-to-end runs: 6 tests × desktop and mobile). GitHub Actions CI runs all of them plus the Docker build. No Vitest unit tests yet
 Deployment	NOT_STARTED	Production environment
 
 Current Milestones
@@ -153,6 +153,9 @@ Recorded decisions (2026-12-06)
 * Data services: PostgreSQL 17 (psycopg 3) and Redis 7 (redis-py), run with Docker Compose for development. Ports are bound to 127.0.0.1; the Postgres password comes from the git-ignored root .env.
 * Frontend to backend: the browser calls the API directly (NEXT_PUBLIC_API_URL), and the backend allows explicit origins only (CORS_ORIGINS; '*' is rejected; no credentials). All calls go through src/services/api, with timeouts, typed errors and runtime response validation.
 * Shared types: maintained by hand for now (src/types/health.ts mirrors backend/app/schemas/health.py). Generating them from the OpenAPI schema is a candidate for later.
+* Health endpoints (technical review, finding H1): /health/live (no dependency, Docker healthcheck), /health/ready (200/503, status only) and /health (dashboard). Dependency checks are cached for HEALTH_CACHE_TTL_SECONDS (default 5 s) and concurrent requests share one in-flight check. Process uptime is no longer published.
+* Python dependencies (finding M1): backend/requirements.lock and requirements-dev.lock, generated with uv from pyproject.toml, pin every package (transitive included) with SHA-256 hashes. Docker and CI install them with pip --require-hashes --no-deps; tests/test_lock_files.py checks that they still satisfy pyproject.toml.
+* Unknown module paths (finding L1): src/proxy.ts answers 404 before rendering starts, as the Next.js documentation recommends for streamed routes.
 
 Verification log
 
@@ -190,6 +193,15 @@ Verification log
 * The replay also found a local pitfall: a Postgres volume kept from an earlier run keeps its original password, so a new POSTGRES_PASSWORD gives database=error. CI is not affected, because volumes are fresh on each run. The README now documents docker compose down -v.
 * Observed on GitHub-hosted runners (ubuntu-24.04), PR #1, head 0337d44, 2026-12-06: all three check runs completed with conclusion "success". Backend 15:46:51→15:47:07Z; frontend 15:46:51→15:47:27Z; integration 15:47:28→15:49:43Z. No step uses continue-on-error, so the success of the integration job means that every step passed, including docker compose build --pull from the unmodified Dockerfile. The same three jobs passed again on 7f6bfe9 (documentation-only commit). The current results are in the PR #1 checks. Read through the GitHub check-runs API; per-step logs could not be read from this session, because the Actions API is blocked by its proxy.
 
+2026-12-06 (technical review fixes: H1, M1, M2, L1, L2, L3, L8, L9), local verification:
+* H1 reproduced on the real stack (PostgreSQL 17.12, max_connections 100) with the pre-fix backend image (9f4bb2a): 3 bursts of 200 concurrent GET /health gave 141/140/149 ok and 59/60/51 errors, and PostgreSQL logged "FATAL: sorry, too many clients already" 171 times. Fixed image, same bursts: 200/200 ok each time, with the cache disabled (HEALTH_CACHE_TTL_SECONDS=0, single flight only, peak 1 backend connection) and with the default 5 s cache (no new connection during the bursts); no "too many clients" error.
+* New regression tests, each confirmed to fail on the pre-fix code: tests/test_health_cache.py (7 tests: shared check under 200 concurrent requests, single flight with TTL 0, TTL expiry, cancelled caller, liveness never touches dependencies, readiness 200/503 with status only); test_integration.py, 200 concurrent requests against real PostgreSQL with TTL 0; test_cors.py, preflights for POST/PUT/PATCH/DELETE refused; test_check_backend_endpoints_script.py, HTML 404/405 bodies reported as FAIL instead of crashing; e2e, an HTML 502 from a real local HTTP server is reported as "HTTP 502" (it was "non-JSON response"), and an unknown page returns 404 on the first request (it returned 200).
+* Backend pytest: 29 unit tests passed, plus 2 integration tests passed against real PostgreSQL and Redis containers; also passed in a fresh virtual environment installed only from requirements-dev.lock. Ruff check and format: OK. pip check: OK.
+* npm run check: OK. Playwright e2e: 12 passed (dev server, and again against the containerized backend). npm run verify:phase1: 14/14 with PostgreSQL and Redis (B5 ready 200) and 14/14 without them (B5 ready 503). scripts/check_backend_endpoints.py --concurrency 200 against the Compose stack: 14/14.
+* Production server (next start): /nope2 → 404 on the first and second request; /photo-studio, / and /icon.svg → 200; /a/b → 404.
+* Docker: in this sandbox the unmodified Dockerfile still fails at pip with CERTIFICATE_VERIFY_FAILED (TLS interception, see above). The sandbox-only image (temporary Dockerfile copy with a read-only CA mount for pip; verification on) installs from the hash-locked file, runs healthy in Compose with the healthcheck on /health/live, and passed every check above.
+* L3: verify-phase1.mjs no longer uses import.meta.dirname (Node >= 20.11); it uses fileURLToPath, available in every Node version allowed by "engines" (>= 20.9). Executed with Node 22.23.5 only; not executed on Node 20.9 in this session.
+
 Known Blockers
 
 * No open blocker. The standard Docker build, which cannot run in the development sandbox (TLS interception), was verified in GitHub Actions CI (PR #1, 2026-12-06).
@@ -198,6 +210,8 @@ Phase 1 known limitations
 
 * No database schema or migrations yet; only connectivity is verified. A migration tool will be chosen in phase 3 with the first persisted data.
 * The frontend is not containerized; it runs with npm.
+* The health endpoints are not rate-limited and need no authentication. The connection storm is fixed, but a rate-limiting proxy is still needed before any public exposure.
+* Base images (python:3.13-slim, postgres:17-alpine, redis:7-alpine) are pinned by tag, not by digest, and no automated dependency update (Dependabot) or vulnerability scan runs in CI yet.
 * No Vitest unit tests yet. CI: GitHub Actions (.github/workflows/ci.yml).
 * The light theme is defined in tokens but not exposed.
 

@@ -29,12 +29,14 @@ Evaluate its real suitability for the project.
 
 The following technologies are proposed, not yet confirmed as implemented.
 
+Update (2026-12-06): the technologies marked [IMPLEMENTED] below are now used in the code and covered by passing tests and CI (see DEC-009 to DEC-013 and PROJECT_STATUS.md). Every unmarked item is still a proposal.
+
 Frontend
 
-* Next.js
-* React
-* TypeScript
-* Tailwind CSS
+* Next.js [IMPLEMENTED: 16.5.0]
+* React [IMPLEMENTED: 19.3.1]
+* TypeScript [IMPLEMENTED: 5.9.3, strict]
+* Tailwind CSS [IMPLEMENTED: 4.3.3]
 * Radix UI
 * Zustand
 * TanStack Query
@@ -49,10 +51,10 @@ Browser Processing
 
 Backend
 
-* Python
-* FastAPI
-* PostgreSQL
-* Redis
+* Python [IMPLEMENTED: 3.13 in Docker and CI; 3.12 minimum]
+* FastAPI [IMPLEMENTED: 0.165.2]
+* PostgreSQL [IMPLEMENTED: 17, connectivity check only; no schema yet]
+* Redis [IMPLEMENTED: 7, connectivity check only; no use yet]
 * Celery or an equivalent background job system
 
 Media Processing
@@ -79,20 +81,22 @@ Storage
 Testing
 
 * Vitest
-* Playwright
-* Pytest
+* Playwright [IMPLEMENTED: 1.63.0]
+* Pytest [IMPLEMENTED: 9.2.0]
 
 Deployment
 
-* Docker
-* Environment-based configuration
-* CI/CD pipeline when appropriate
+* Docker [IMPLEMENTED: backend image and Docker Compose for development services]
+* Environment-based configuration [IMPLEMENTED]
+* CI/CD pipeline when appropriate [CI IMPLEMENTED: GitHub Actions; no deployment pipeline]
 
 4. Architecture Decisions
 
 DEC-001 — Modular Architecture
 
-Status: PROPOSED
+Status: APPROVED (2026-12-06, implemented in the phase 1 foundation)
+
+Implementation: one backend application (modular monolith, no microservices) layered as core / api / schemas / services / infrastructure; a frontend organized by module (src/modules) with a single module registry (src/config/modules.ts). Media processing and AI integration layers do not exist yet.
 
 Use a modular monolith initially.
 
@@ -167,7 +171,7 @@ Support large files and avoid storing large binary assets directly in ordinary d
 
 DEC-007 — Security
 
-Status: PROPOSED
+Status: PROPOSED (partially implemented: credentials only in server-side environment variables, explicit CORS origins, generic error messages. Authentication, authorization and access controls do not exist yet.)
 
 Keep credentials and API keys on secure server-side systems.
 
@@ -175,11 +179,49 @@ Apply authentication, authorization, input validation and access controls.
 
 DEC-008 — Responsive Platform
 
-Status: PROPOSED
+Status: APPROVED (2026-12-06, implemented in the application shell)
+
+Implementation: responsive shell with a desktop sidebar and a mobile navigation drawer; the end-to-end tests run on a desktop and a mobile (Pixel 7) profile. It applies to the screens that exist today (dashboard and module status pages).
 
 Support desktop and mobile web interfaces.
 
 Prioritize professional desktop workflows while ensuring that essential functions remain usable on mobile devices.
+
+DEC-009 — Frontend Stack
+
+Status: APPROVED (2026-12-06)
+
+Next.js 16.5.0 (App Router, Turbopack, Cache Components), React 19.3.1, TypeScript 5.9.3 in strict mode, Tailwind CSS 4.3.3, ESLint 10 with eslint-config-next 16.5.0. Node.js 22 in CI (minimum 20.9, from Next.js).
+
+Rationale: matches the proposed direction in section 3; current stable releases. Radix UI, Zustand and TanStack Query are not installed and remain proposals until a feature needs them.
+
+DEC-010 — Backend Stack
+
+Status: APPROVED (2026-12-06)
+
+Python 3.13 (3.12 minimum), FastAPI 0.165.2, Uvicorn 0.55.0, pydantic-settings 2.16.4 for environment-based configuration.
+
+Rationale: matches the proposed direction in section 3. Celery or another job system is not installed and remains a proposal (DEC-005).
+
+DEC-011 — Data Services
+
+Status: APPROVED (2026-12-06) for the services themselves; their usage is still to be designed.
+
+PostgreSQL 17 (psycopg 3.3.9) and Redis 7 (redis 8.2.0), run with Docker Compose for development. Only connectivity is implemented (health checks). No schema, migration tool, cache or queue usage exists yet.
+
+DEC-012 — Testing and Continuous Integration
+
+Status: APPROVED (2026-12-06)
+
+Pytest 9.2.0 (backend unit and integration tests), Playwright 1.63.0 (end-to-end, desktop and mobile), Ruff 0.17.6 (lint and format), GitHub Actions CI with least-privilege permissions and actions pinned to commit SHAs. Vitest is not installed yet.
+
+DEC-013 — Reproducible Python Dependencies
+
+Status: APPROVED (2026-12-06)
+
+Direct dependencies are declared in backend/pyproject.toml. backend/requirements.lock and backend/requirements-dev.lock pin every package, transitive ones included, with SHA-256 hashes; they are generated with uv (universal resolution, Python 3.12+). Docker and CI install only from them, with pip --require-hashes --no-deps.
+
+Rationale: reproducible builds and protection against modified or substituted packages (technical review finding M1).
 
 5. AI Model Selection Policy
 
@@ -247,14 +289,19 @@ Wait for explicit authorization before making major architectural replacements.
 9. Decision Register
 
 ID	Decision	Status
-DEC-001	Modular architecture	PROPOSED
+DEC-001	Modular architecture	APPROVED
 DEC-002	Multiple processing modes	PROPOSED
 DEC-003	Non-destructive editing	PROPOSED
 DEC-004	AI model abstraction	PROPOSED
 DEC-005	Background processing	PROPOSED
 DEC-006	Separate media storage	PROPOSED
-DEC-007	Secure backend architecture	PROPOSED
-DEC-008	Responsive platform	PROPOSED
+DEC-007	Secure backend architecture	PROPOSED (partially implemented)
+DEC-008	Responsive platform	APPROVED
+DEC-009	Frontend stack (Next.js, React, TypeScript, Tailwind CSS)	APPROVED
+DEC-010	Backend stack (Python, FastAPI)	APPROVED
+DEC-011	Data services (PostgreSQL, Redis)	APPROVED
+DEC-012	Testing and CI (Pytest, Playwright, Ruff, GitHub Actions)	APPROVED
+DEC-013	Hash-locked Python dependencies	APPROVED
 
 10. Important Rule
 

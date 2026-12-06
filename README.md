@@ -22,9 +22,22 @@ npm install
 # Backend (virtual environment in backend/.venv)
 cd backend
 python3 -m venv .venv
-.venv/bin/pip install -e ".[dev]"      # Windows: .venv\Scripts\pip install -e ".[dev]"
+.venv/bin/pip install --require-hashes --no-deps -r requirements-dev.lock   # Windows: .venv\Scripts\pip …
 cd ..
 ```
+
+### Python dependencies
+
+`backend/pyproject.toml` declares the direct dependencies. `backend/requirements.lock` (runtime) and `backend/requirements-dev.lock` (runtime + dev tools) pin **every** package, transitive ones included, with SHA-256 hashes. The Dockerfile and CI install only from these files, with `pip install --require-hashes --no-deps`: pip refuses any file whose hash differs and installs nothing that is not listed.
+
+After changing a dependency in `pyproject.toml`, regenerate both files with [uv](https://docs.astral.sh/uv/), from `backend/`:
+
+```bash
+uv pip compile pyproject.toml --universal --python-version 3.12 --generate-hashes -o requirements.lock
+uv pip compile pyproject.toml --extra dev -c requirements.lock --universal --python-version 3.12 --generate-hashes -o requirements-dev.lock
+```
+
+`tests/test_lock_files.py` fails if the lock files no longer satisfy `pyproject.toml`.
 
 ## Configuration
 
@@ -32,7 +45,7 @@ cd ..
 | --- | --- | --- |
 | `.env` (copy of `.env.example`) | Docker Compose | `POSTGRES_PASSWORD` is required. Choose your own local value. |
 | `.env.local` (optional) | Next.js | `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`), `NEXT_PUBLIC_APP_NAME` |
-| `backend/.env` (copy of `backend/.env.example`) | FastAPI | `APP_ENV`, `CORS_ORIGINS`, `DATABASE_URL`, `REDIS_URL`, `HEALTH_CHECK_TIMEOUT_SECONDS`, `LOG_LEVEL` |
+| `backend/.env` (copy of `backend/.env.example`) | FastAPI | `APP_ENV`, `CORS_ORIGINS`, `DATABASE_URL`, `REDIS_URL`, `HEALTH_CHECK_TIMEOUT_SECONDS`, `HEALTH_CACHE_TTL_SECONDS`, `LOG_LEVEL` |
 
 - `.env*` files are git-ignored. Only the `.example` files are committed.
 - `NEXT_PUBLIC_*` values are sent to the browser and baked in at build time. Never put secrets in them, and rebuild after changing them.
@@ -111,14 +124,18 @@ Without those two variables, the script expects `/health` to report `degraded`.
 | Job | What it runs |
 | --- | --- |
 | `frontend` | `npm ci`, then `npm run check` (typecheck, ESLint, production build) |
-| `backend` | Ruff lint and format check, `pytest -m "not integration"` |
-| `integration` (after both) | `docker compose build --pull` with the committed Dockerfile; `docker compose up --wait` (PostgreSQL, Redis, backend); `scripts/check_backend_endpoints.py`; `pytest -m integration` against the real services (fails, rather than skips, when not configured); Playwright e2e against the containerized backend; `npm run verify:phase1` |
+| `backend` | Hash-verified install from `requirements-dev.lock`, Ruff lint and format check, `pytest -m "not integration"` (includes the lock file consistency check) |
+| `integration` (after both) | `docker compose build --pull` with the committed Dockerfile; `docker compose up --wait` (PostgreSQL, Redis, backend); `scripts/check_backend_endpoints.py`, including 200 concurrent `/health` requests; `pytest -m integration` against the real services (fails, rather than skips, when not configured); Playwright e2e against the containerized backend; `npm run verify:phase1` |
 
 The workflow stores no secret: the PostgreSQL password is generated for each run and masked in the logs. The token is read-only (`contents: read`), and every action is pinned to the commit SHA of a release.
 
 ## API
 
-`GET /health` always returns HTTP 200 while the API process is running:
+| Endpoint | Purpose | Touches PostgreSQL / Redis |
+| --- | --- | --- |
+| `GET /health/live` | Liveness: the process answers. Always `200 {"status": "ok"}`. Used by the Docker healthcheck. | Never |
+| `GET /health/ready` | Readiness: `200 {"status": "ready", …}` when both dependencies answer, otherwise `503 {"status": "not_ready", …}`. Returns the status of each check only (no latency, version or environment). | Cached check |
+| `GET /health` | Detailed report shown on the dashboard. Always `200` while the process runs. | Cached check |
 
 ```json
 {
@@ -127,7 +144,6 @@ The workflow stores no secret: the PostgreSQL password is generated for each run
   "version": "0.1.0",
   "environment": "development",
   "timestamp": "2026-12-06T15:11:46.871979Z",
-  "uptime_seconds": 14.278,
   "checks": {
     "database": { "status": "ok", "latency_ms": 9.08, "detail": null },
     "redis": { "status": "ok", "latency_ms": 3.77, "detail": null }
@@ -135,7 +151,9 @@ The workflow stores no secret: the PostgreSQL password is generated for each run
 }
 ```
 
-`status` is `"degraded"` when a check is `"error"` or `"not_configured"`. Each check performs a real `SELECT 1` or `PING`, with a timeout. Connection URLs and credentials never appear in responses or logs.
+`status` is `"degraded"` when a check is `"error"` or `"not_configured"`. Each check performs a real `SELECT 1` or `PING`, with a timeout. `timestamp` is the time the checks ran. Connection URLs and credentials never appear in responses or logs, and process uptime is not published.
+
+**Connection budget.** Check results are cached for `HEALTH_CACHE_TTL_SECONDS` (default 5 s), and concurrent requests share one in-flight check. Whatever the request rate, `/health` and `/health/ready` open at most one connection per dependency per cache window and per worker process; with the cache disabled (`0`), concurrent requests still share a single check. Before this, every request opened its own PostgreSQL connection, and 200 concurrent requests exhausted `max_connections`. These endpoints are not rate-limited yet; put the API behind a rate-limiting proxy before exposing it publicly.
 
 All errors share one JSON shape: `{"error": {"code": "not_found", "message": "Not Found"}}`. Unexpected exceptions return a generic `500 internal_error`, keep their CORS headers, and are logged on the server with a stack trace.
 
@@ -164,15 +182,20 @@ backend/
     core/config.py        Settings from environment variables (validated)
     core/errors.py        JSON error responses, catch-all 500 handler
     api/router.py         Root router; feature routers will mount under /api/v1
-    api/routes/health.py  GET /health
+    api/routes/health.py  GET /health, /health/live, /health/ready
     schemas/              Pydantic response models (API contract)
-    services/             Application logic (health report)
+    services/             Application logic (cached, single-flight health checks)
     infrastructure/       External service probes (PostgreSQL, Redis)
   tests/                  Pytest suite (unit + integration)
   Dockerfile, pyproject.toml, .env.example
+  requirements.lock       Hash-pinned runtime dependencies (Docker)
+  requirements-dev.lock   Hash-pinned runtime + dev dependencies (local, CI)
 e2e/                      Playwright end-to-end tests
+scripts/                  verify-phase1.mjs (full integration check), check_backend_endpoints.py (HTTP smoke checks)
+.github/workflows/ci.yml  Continuous integration
 docker-compose.yml        PostgreSQL, Redis and backend for development
 src/
+  proxy.ts                Returns a real 404 for unknown module paths, before rendering starts
   app/                    Routes (App Router)
     layout.tsx            Root layout: fonts, metadata, AppShell
     page.tsx              Dashboard

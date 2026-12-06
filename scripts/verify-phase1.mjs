@@ -28,6 +28,19 @@ import { chromium } from "@playwright/test";
 // fileURLToPath rather than import.meta.dirname (Node >= 20.11), so the script
 // runs on every Node version allowed by package.json "engines" (>= 20.9).
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// --self-check: load the script and its dependencies, resolve the repository
+// root, then exit without starting anything. CI runs it on the minimum Node.js
+// version allowed by package.json "engines".
+if (process.argv.includes("--self-check")) {
+  const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+  if (pkg.name !== "creative-ai-studio" || typeof chromium?.launch !== "function") {
+    console.error("self-check failed");
+    process.exit(1);
+  }
+  console.log(`self-check OK: Node ${process.version}, root ${root}, engines ${pkg.engines.node}`);
+  process.exit(0);
+}
 const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8123").replace(/\/+$/, "");
 const apiPort = new URL(apiUrl).port || "80";
 const frontendPort = process.env.FRONTEND_PORT ?? "3123";
@@ -103,7 +116,7 @@ function startBackend() {
   return start(
     "backend",
     path.join(root, "backend/.venv/bin/uvicorn"),
-    ["app.main:app", "--host", "127.0.0.1", "--port", apiPort],
+    ["--factory", "app.main:create_app", "--host", "127.0.0.1", "--port", apiPort],
     {
       cwd: path.join(root, "backend"),
       env: { ...process.env, APP_ENV: "development", CORS_ORIGINS: frontendOrigin },
@@ -195,6 +208,17 @@ async function main() {
   });
 
   // --------------------------------------------------------------- frontend
+  await check("F0", "Production build refuses a missing NEXT_PUBLIC_API_URL", async () => {
+    // Empty rather than unset: Next.js never overrides a variable that is already
+    // defined, so a NEXT_PUBLIC_API_URL from a local .env file cannot mask the test.
+    const env = { ...process.env, NEXT_PUBLIC_API_URL: "" };
+    const build = spawnSync("npx", ["next", "build"], { cwd: root, env, encoding: "utf8" });
+    const output = `${build.stdout}\n${build.stderr}`;
+    assert(build.status !== 0, "next build succeeded without NEXT_PUBLIC_API_URL");
+    assert(output.includes("NEXT_PUBLIC_API_URL must be set"), "unexpected failure message");
+    return `next build exited with ${build.status}: "NEXT_PUBLIC_API_URL must be set…"`;
+  });
+
   await check("F1", "Frontend builds with NEXT_PUBLIC_API_URL inlined", async () => {
     const build = spawnSync("npx", ["next", "build"], {
       cwd: root,
@@ -205,7 +229,9 @@ async function main() {
     const chunks = filesUnder(path.join(root, ".next/static")).filter((file) => file.endsWith(".js"));
     const withUrl = chunks.filter((file) => readFileSync(file, "utf8").includes(apiUrl));
     assert(withUrl.length > 0, `${apiUrl} not found in client bundles`);
-    return `${apiUrl} found in ${withUrl.length} client chunk(s)`;
+    const withLocalhost = chunks.filter((file) => readFileSync(file, "utf8").includes("localhost:8000"));
+    assert(withLocalhost.length === 0, `development URL localhost:8000 found in ${withLocalhost.join(", ")}`);
+    return `${apiUrl} found in ${withUrl.length} client chunk(s); localhost:8000 in none`;
   });
 
   const frontend = start("frontend", "npx", ["next", "start", "--port", frontendPort], { cwd: root });
@@ -214,6 +240,19 @@ async function main() {
     const response = await fetch(frontendOrigin);
     assert(response.status === 200, `status ${response.status}`);
     return `200 after ${ms} ms`;
+  });
+
+  await check("F5", "Security headers on frontend responses", async () => {
+    const response = await fetch(frontendOrigin);
+    const headers = response.headers;
+    assert(!headers.has("x-powered-by"), `X-Powered-By: ${headers.get("x-powered-by")}`);
+    assert(headers.get("x-content-type-options") === "nosniff", "missing nosniff");
+    assert(headers.get("x-frame-options") === "DENY", "missing X-Frame-Options");
+    const csp = headers.get("content-security-policy") ?? "";
+    assert(csp.includes("frame-ancestors 'none'"), "CSP without frame-ancestors");
+    const connect = csp.split("; ").find((d) => d.startsWith("connect-src")) ?? "";
+    assert(connect === `connect-src 'self' ${new URL(apiUrl).origin}`, `unexpected ${connect}`);
+    return `CSP ${connect}; nosniff; DENY; no X-Powered-By`;
   });
 
   const browser = await chromium.launch();
@@ -249,7 +288,9 @@ async function main() {
       await card.getByText(body.environment, { exact: true }).waitFor({ timeout: 2000 });
       const text = (await card.innerText()).replace(/\s+/g, " ");
       assert(text.includes(`GET ${apiUrl}/health`), "configured URL not displayed");
-      return `"${label}", version ${body.version}, environment ${body.environment}`;
+      const cspErrors = consoleErrors.filter((text) => /Content Security Policy/i.test(text));
+      assert(cspErrors.length === 0, `CSP violations: ${cspErrors.join(" | ")}`);
+      return `"${label}", version ${body.version}, environment ${body.environment}; no CSP violation`;
     });
 
     await check("F3", "Loading state is shown while the request is pending", async () => {

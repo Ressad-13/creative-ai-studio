@@ -171,7 +171,7 @@ Support large files and avoid storing large binary assets directly in ordinary d
 
 DEC-007 — Security
 
-Status: PROPOSED (partially implemented: credentials only in server-side environment variables, explicit CORS origins, generic error messages. Authentication, authorization and access controls do not exist yet.)
+Status: PROPOSED (partially implemented: credentials only in server-side environment variables, explicit CORS origins, methods and headers, generic error messages, security headers on frontend and API responses, automated dependency audit. Authentication, authorization and access controls do not exist yet.)
 
 Keep credentials and API keys on secure server-side systems.
 
@@ -213,7 +213,7 @@ DEC-012 — Testing and Continuous Integration
 
 Status: APPROVED (2026-12-06)
 
-Pytest 9.2.0 (backend unit and integration tests), Playwright 1.63.0 (end-to-end, desktop and mobile), Ruff 0.17.6 (lint and format), GitHub Actions CI with least-privilege permissions and actions pinned to commit SHAs. Vitest is not installed yet.
+Pytest 9.2.0 (backend unit and integration tests), Playwright 1.63.0 (end-to-end, desktop and mobile), Ruff 0.17.6 (lint and format), GitHub Actions CI with least-privilege permissions and actions pinned to commit SHAs, a build on the minimum Node.js version (20.9.0), a dependency audit (npm audit, pip-audit) and Dependabot. Frontend unit tests use the built-in Node.js test runner; Vitest is not installed yet.
 
 DEC-013 — Reproducible Python Dependencies
 

@@ -8,7 +8,7 @@ Objective: Build a professional, modular, all-in-one creative platform powered b
 
 Current Project Status
 
-Overall status: Phase 1 (foundation) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test (npm run verify:phase1; 13/13 checks at the time, 14/14 since the technical review fixes) in the development sandbox and again in GitHub Actions CI on standard runners, where the backend Docker image is built from the unmodified Dockerfile. No creative or AI engine is implemented. Phase 2 has not started.
+Overall status: Phase 1 (foundation) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test (npm run verify:phase1; 13/13 checks at the time, 16/16 in its current version) in the development sandbox and again in GitHub Actions CI on standard runners, where the backend Docker image is built from the unmodified Dockerfile. No creative or AI engine is implemented. Phase 2 has not started.
 
 Last updated: 2026-12-06.
 
@@ -45,9 +45,9 @@ AI Model Manager	NOT_STARTED	Model discovery and management
 AI Creative Director	NOT_STARTED	Central AI assistant
 Export Center	NOT_STARTED	Media rendering and export
 Local Processing	NOT_STARTED	Browser and local engines
-Backend Infrastructure	IN_PROGRESS	FastAPI app (modular: core, api, schemas, services, infrastructure), GET /health, /health/live and /health/ready with real PostgreSQL and Redis checks (cached, single flight: at most one connection per dependency per cache window), CORS (GET only), JSON errors, Dockerfile, hash-locked Python dependencies. No database schema, migrations, auth or processing services yet
+Backend Infrastructure	IN_PROGRESS	FastAPI app (modular: core, api, schemas, services, infrastructure), GET /health, /health/live and /health/ready with real PostgreSQL and Redis checks (cached, single flight: at most one connection per dependency per cache window), CORS (GET only, Content-Type header only), security headers, JSON errors, application factory (uvicorn --factory), Dockerfile, hash-locked Python dependencies. No database schema, migrations, auth or processing services yet
 Security	NOT_STARTED	Authentication and data protection
-Automated Testing	IN_PROGRESS	Pytest (31 backend tests including 2 integration tests) and Playwright (12 end-to-end runs: 6 tests × desktop and mobile). GitHub Actions CI runs all of them plus the Docker build. No Vitest unit tests yet
+Automated Testing	IN_PROGRESS	Pytest (45 backend tests including 2 integration tests), Node unit tests (9), Playwright (18 end-to-end runs: 9 tests × desktop and mobile). CI also builds on Node.js 20.9.0 and audits dependencies (npm audit, pip-audit). GitHub Actions CI runs all of them plus the Docker build. No Vitest unit tests yet
 Deployment	NOT_STARTED	Production environment
 
 Current Milestones
@@ -203,6 +203,18 @@ Verification log
 * L3: verify-phase1.mjs no longer uses import.meta.dirname (Node >= 20.11); it uses fileURLToPath, available in every Node version allowed by "engines" (>= 20.9). Executed with Node 22.23.5 only; not executed on Node 20.9 in this session.
 * GitHub Actions CI, PR #1, head 05df57b (run 47676479738), 2026-12-06: all three check runs completed with conclusion "success". Backend 17:00:48→17:01:08Z (hash-verified install from requirements-dev.lock, Ruff, unit tests including the lock file checks); frontend 17:00:48→17:01:19Z; integration 17:01:21→17:03:26Z (docker compose build --pull from the committed Dockerfile with the hash-locked install, healthcheck on /health/live, endpoint checks including 200 concurrent /health requests, pytest integration including the PostgreSQL concurrency test, e2e, verify:phase1). Read through the check-runs API; per-step logs could not be read from this session.
 
+2026-12-06 (finalization: review findings L4, L5, L6, L7, L10, L11), local verification:
+* L4: a production build without NEXT_PUBLIC_API_URL now fails ("NEXT_PUBLIC_API_URL must be set for a production build"); before, it silently used http://localhost:8000. With NEXT_PUBLIC_API_URL=https://api.example.test, the client bundle contains that URL and no "localhost:8000" (the only remaining occurrences are server-side source maps, which are not executed or served). Covered by tests/unit/api-url.test.mjs, verify:phase1 F0 and F1, and a CI step.
+* L5: frontend responses (pages, 404, static files) carry Content-Security-Policy (connect-src limited to the app and the backend origin), nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy; X-Powered-By is gone. Checked with curl on next start, in e2e/security-headers.spec.ts (including a real CSP violation for a script from another origin and no violation during normal use) and in verify:phase1 F5 and I2. API responses, errors and 500 included, carry nosniff, DENY, no-referrer and a strict CSP (tests/test_security_headers.py, check_backend_endpoints.py).
+* L6: settings live in app.state (app/api/deps.py) instead of dependency_overrides (tests/test_app_factory.py).
+* L7: app.main no longer builds the app at import; uvicorn runs with --factory app.main:create_app (Dockerfile, Playwright, verify:phase1), and `uvicorn app.main:app` still works through a lazy module attribute (tests/test_app_factory.py).
+* CORS: Authorization removed from the allowed headers (no route uses it); preflights for DELETE and for Authorization are refused (tests/test_cors.py, check_backend_endpoints.py).
+* L10: .github/dependabot.yml (npm, pip, GitHub Actions, backend Docker image); CI job dependency-audit (npm audit --audit-level=high; pip-audit 2.10.1 from a hash-locked file, on the three Python lock files). Locally: npm audit 0 vulnerabilities; pip-audit "No known vulnerabilities found" on each lock file.
+* L3 reserve: new CI job node-minimum runs npm ci, verify-phase1.mjs --self-check and a production build on Node.js 20.9.0.
+* L11: CHANGELOG.md added. Not changed: the PR branch name (claude/…, imposed by the development environment, instead of feature/…) and the trailing-dot file names, which need the owner's decision.
+* Backend tests that are new in this step, run against the previous app code: 10 failed there (factory, per-instance settings, security headers, Authorization preflight); all pass now.
+* Results: backend pytest 45 passed (43 unit + 2 integration against real PostgreSQL 17 and Redis 7); Ruff OK; npm run test:unit 9 passed; npm run check OK; Playwright e2e 18 passed (dev server, and against the containerized backend); check_backend_endpoints.py --concurrency 200: 16/16; verify:phase1 16/16 with and without PostgreSQL/Redis. Docker: sandbox-only image (CA mount, verification on) healthy in Compose with uvicorn --factory and the /health/live healthcheck.
+
 Known Blockers
 
 * No open blocker. The standard Docker build, which cannot run in the development sandbox (TLS interception), was verified in GitHub Actions CI (PR #1, 2026-12-06).
@@ -212,7 +224,8 @@ Phase 1 known limitations
 * No database schema or migrations yet; only connectivity is verified. A migration tool will be chosen in phase 3 with the first persisted data.
 * The frontend is not containerized; it runs with npm.
 * The health endpoints are not rate-limited and need no authentication. The connection storm is fixed, but a rate-limiting proxy is still needed before any public exposure.
-* Base images (python:3.13-slim, postgres:17-alpine, redis:7-alpine) are pinned by tag, not by digest, and no automated dependency update (Dependabot) or vulnerability scan runs in CI yet.
+* Base images (python:3.13-slim, postgres:17-alpine, redis:7-alpine) are pinned by tag, not by digest. Dependabot (configured, active after the merge) covers the backend base image but not the Compose images.
+* The frontend CSP keeps 'unsafe-inline' in script-src (inline hydration scripts of prerendered pages). Strict-Transport-Security must be set by the HTTPS reverse proxy.
 * No Vitest unit tests yet. CI: GitHub Actions (.github/workflows/ci.yml).
 * The light theme is defined in tokens but not exposed.
 

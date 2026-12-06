@@ -75,6 +75,12 @@ def main() -> int:
         "application/json" in (header(headers, "content-type") or ""),
     )
     check("GET /health is not cached", header(headers, "cache-control") == "no-store")
+    check(
+        "Security headers (nosniff, DENY, CSP)",
+        header(headers, "x-content-type-options") == "nosniff"
+        and header(headers, "x-frame-options") == "DENY"
+        and "frame-ancestors 'none'" in (header(headers, "content-security-policy") or ""),
+    )
     health = parse_json(body)
     checks = health.get("checks") if isinstance(health.get("checks"), dict) else {}
     check(
@@ -125,6 +131,12 @@ def main() -> int:
         status == 400 and header(headers, "access-control-allow-origin") is None,
         f"preflight {status}",
     )
+    status, _, _ = request(
+        f"{base}/health",
+        method="OPTIONS",
+        headers={"Origin": origin, "Access-Control-Request-Method": "DELETE"},
+    )
+    check("CORS refuses methods without routes", status == 400, f"DELETE preflight {status}")
 
     if args.concurrency:
         # Regression for the /health connection storm: before the fix, 200

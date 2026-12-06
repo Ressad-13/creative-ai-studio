@@ -1,24 +1,15 @@
-from typing import Annotated
+from fastapi import APIRouter, Response, status
 
-from fastapi import APIRouter, Depends, Request, Response, status
-
-from app.core.config import Settings, get_settings
+from app.api.deps import DependencyHealthDep, SettingsDep
 from app.schemas.health import (
     HealthResponse,
     LivenessResponse,
     ReadinessChecks,
     ReadinessResponse,
 )
-from app.services.health import DependencyHealth, get_health
+from app.services.health import get_health
 
 router = APIRouter(tags=["health"])
-
-
-def get_dependency_health(request: Request) -> DependencyHealth:
-    return request.app.state.dependency_health
-
-
-DependencyHealthDep = Annotated[DependencyHealth, Depends(get_dependency_health)]
 
 
 @router.get(
@@ -35,7 +26,7 @@ DependencyHealthDep = Annotated[DependencyHealth, Depends(get_dependency_health)
 )
 async def health(
     response: Response,
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
     dependencies: DependencyHealthDep,
 ) -> HealthResponse:
     response.headers["Cache-Control"] = "no-store"

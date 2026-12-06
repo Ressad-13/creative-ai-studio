@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to Creative AI Studio are recorded here (ROADMAP.md: "Maintain a changelog").
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/) once releases begin.
+
+## [Unreleased]
+
+Roadmap phase 1 (foundation), pull request #1. No creative or AI engine is implemented yet.
+
+### Added
+- Next.js 16.5 frontend (App Router, strict TypeScript, Tailwind CSS 4): responsive application shell, dashboard, a status page for each planned module, design tokens, loading, error and 404 pages.
+- FastAPI backend with environment-based settings, JSON errors and an application factory (`uvicorn --factory app.main:create_app`).
+- Health endpoints: `/health` (dashboard report), `/health/live` (liveness, Docker healthcheck) and `/health/ready` (readiness, 200 or 503), with real PostgreSQL and Redis checks.
+- Real frontend-to-backend communication: the dashboard calls `/health` from the browser, with loading, timeout and error states.
+- Docker Compose for PostgreSQL 17, Redis 7 and the backend; non-root backend image.
+- Hash-locked Python dependencies (`backend/requirements*.lock`).
+- Security headers on frontend responses (Content-Security-Policy, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) and on API responses.
+- Tests: pytest (unit and integration), Node unit tests, Playwright end-to-end tests (desktop and mobile), `npm run verify:phase1`, `scripts/check_backend_endpoints.py`.
+- GitHub Actions CI: frontend, minimum Node.js version, backend, dependency audit (npm audit, pip-audit) and integration jobs; Dependabot configuration.
+
+### Security
+- Dependency checks are cached and run once at a time, so `/health` can no longer exhaust PostgreSQL connections.
+- CORS allows explicit origins only, the GET method and the `Content-Type` header.
+- A production frontend build fails when `NEXT_PUBLIC_API_URL` is missing, instead of pointing browsers at `localhost`.
+- The frontend no longer sends `X-Powered-By`; the API no longer publishes its process uptime.

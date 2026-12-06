@@ -39,3 +39,16 @@ def test_preflight_refuses_methods_without_routes(client: TestClient) -> None:
         )
         assert preflight.status_code == 400, method
         assert "POST" not in preflight.headers.get("access-control-allow-methods", "")
+
+
+def test_preflight_refuses_headers_without_use(client: TestClient) -> None:
+    # No route reads Authorization (there is no authentication yet).
+    preflight = client.options(
+        "/health",
+        headers={
+            "Origin": FRONTEND_ORIGIN,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "Authorization",
+        },
+    )
+    assert preflight.status_code == 400

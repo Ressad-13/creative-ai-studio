@@ -1,17 +1,36 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
+import { DEVELOPMENT_API_URL, apiOrigin, resolveApiBaseUrl } from "./src/config/api-url";
+import { securityHeaders } from "./src/config/security-headers";
 
-const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+export default function config(phase: string): NextConfig {
+  // Fails a production build when NEXT_PUBLIC_API_URL is missing or invalid.
+  // Other phases (e.g. `next start`) only need a value for the header
+  // definitions, which are already compiled into the build output.
+  const apiBaseUrl = resolveApiBaseUrl(
+    process.env.NEXT_PUBLIC_API_URL,
+    phase === PHASE_PRODUCTION_BUILD ? undefined : DEVELOPMENT_API_URL,
+  );
+  const headers = securityHeaders({
+    apiOrigin: apiOrigin(apiBaseUrl),
+    development: phase === PHASE_DEVELOPMENT_SERVER,
+  });
+
+  return {
+    cacheComponents: true,
+    partialPrefetching: true,
+    // Do not advertise the framework (X-Powered-By: Next.js).
+    poweredByHeader: false,
+    async headers() {
+      return [{ source: "/:path*", headers }];
+    },
+    turbopack: {
+      rules: {
+        "*.css": {
+          loaders: ["@tailwindcss/turbopack"],
+          as: "*.css",
+        },
       },
     },
-  },
-};
-
-export default nextConfig;
+  };
+}

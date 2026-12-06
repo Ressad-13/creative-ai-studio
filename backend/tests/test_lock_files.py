@@ -59,7 +59,9 @@ def test_lock_satisfies_pyproject(lock: str, requirements: list[Requirement]) ->
         )
 
 
-@pytest.mark.parametrize("lock", ["requirements.lock", "requirements-dev.lock"])
+@pytest.mark.parametrize(
+    "lock", ["requirements.lock", "requirements-dev.lock", "requirements-audit.lock"]
+)
 def test_every_pinned_package_has_hashes(lock: str) -> None:
     blocks = _block_hashes(lock)
     assert blocks

@@ -38,8 +38,88 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Unit tests (API URL resolution, security headers)
+        run: npm run test:unit
+
       - name: Typecheck, lint and production build (npm run check)
+        env:
+          # A production build requires an explicit backend URL. This
+          # placeholder (reserved .invalid domain) proves nothing assumes localhost.
+          NEXT_PUBLIC_API_URL: https://api.ci.invalid
         run: npm run check
+
+      - name: Production bundle contains no localhost URL
+        run: |
+          grep -rl "api.ci.invalid" .next/static > /dev/null
+          if grep -rl "localhost:8000" .next/static; then
+            echo "::error::localhost:8000 found in the production client bundle"
+            exit 1
+          fi
+
+  node-minimum:
+    name: Frontend · minimum Node.js version (20.9.0)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 20.9.0 (package.json "engines" minimum)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "20.9.0"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Load the phase 1 verification script
+        run: node scripts/verify-phase1.mjs --self-check
+
+      - name: Production build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.ci.invalid
+        run: npm run build
+
+  dependency-audit:
+    name: Dependencies · known vulnerabilities (npm audit, pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: npm audit (high and critical)
+        run: npm audit --audit-level=high
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install pip-audit (locked, hash-verified)
+        working-directory: backend
+        run: |
+          python -m venv /tmp/audit
+          /tmp/audit/bin/pip install --require-hashes --no-deps -r requirements-audit.lock
+
+      - name: pip-audit on every Python lock file
+        working-directory: backend
+        run: |
+          for lock in requirements.lock requirements-dev.lock requirements-audit.lock; do
+            echo "::group::${lock}"
+            /tmp/audit/bin/pip-audit --strict --disable-pip --require-hashes -r "${lock}"
+            echo "::endgroup::"
+          done
 
   backend:
     name: Backend · Ruff, pytest

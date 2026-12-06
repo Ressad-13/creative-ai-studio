@@ -39,16 +39,23 @@ uv pip compile pyproject.toml --extra dev -c requirements.lock --universal --pyt
 
 `tests/test_lock_files.py` fails if the lock files no longer satisfy `pyproject.toml`.
 
+The CI dependency audit installs `pip-audit` from `requirements-audit.lock`, generated the same way from `requirements-audit.in`:
+
+```bash
+uv pip compile requirements-audit.in --universal --python-version 3.12 --generate-hashes -o requirements-audit.lock
+```
+
 ## Configuration
 
 | File | Read by | Purpose |
 | --- | --- | --- |
 | `.env` (copy of `.env.example`) | Docker Compose | `POSTGRES_PASSWORD` is required. Choose your own local value. |
-| `.env.local` (optional) | Next.js | `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`), `NEXT_PUBLIC_APP_NAME` |
+| `.env.local` (optional) | Next.js | `NEXT_PUBLIC_API_URL` (`next dev` default: `http://localhost:8000`; **required** for `npm run build`), `NEXT_PUBLIC_APP_NAME` |
 | `backend/.env` (copy of `backend/.env.example`) | FastAPI | `APP_ENV`, `CORS_ORIGINS`, `DATABASE_URL`, `REDIS_URL`, `HEALTH_CHECK_TIMEOUT_SECONDS`, `HEALTH_CACHE_TTL_SECONDS`, `LOG_LEVEL` |
 
 - `.env*` files are git-ignored. Only the `.example` files are committed.
 - `NEXT_PUBLIC_*` values are sent to the browser and baked in at build time. Never put secrets in them, and rebuild after changing them.
+- A production build (`npm run build`, `npm run check`) fails if `NEXT_PUBLIC_API_URL` is missing or invalid (absolute `http(s)` URL, no credentials, query string or fragment). There is no `localhost` fallback in production: the development default `http://localhost:8000` applies to `next dev` only. Next.js also reads `NEXT_PUBLIC_API_URL` from `.env`, so a copy of `.env.example` sets it for local builds.
 - `CORS_ORIGINS` must list the exact origin of the frontend (default `http://localhost:3000`). `*` is rejected at startup.
 - `DATABASE_URL` must use the same user, password and database as the root `.env`.
 
@@ -68,7 +75,7 @@ npm run dev                       # frontend on http://localhost:3000
 cp .env.example .env              # then set POSTGRES_PASSWORD
 cp backend/.env.example backend/.env   # then put the same password in DATABASE_URL
 docker compose up -d postgres redis
-cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000
+cd backend && .venv/bin/uvicorn --factory app.main:create_app --reload --port 8000
 # in another terminal, from the repository root:
 npm run dev
 ```
@@ -92,7 +99,8 @@ PostgreSQL applies `POSTGRES_PASSWORD` only when the volume is first created. If
 | `npm start` | Serve the production build (run `npm run build` first) |
 | `npm run typecheck` | Generate route types, then run `tsc --noEmit` (strict mode) |
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
-| `npm run check` | Type check, lint, then production build |
+| `npm run test:unit` | Unit tests with the Node.js test runner (`tests/unit/`; Node.js 22.18 or later, which runs TypeScript directly) |
+| `npm run check` | Type check, lint, then production build (needs `NEXT_PUBLIC_API_URL`) |
 | `npm run test:e2e` | Playwright end-to-end tests against the real backend and frontend |
 | `npm run verify:phase1` | Full integration check: starts FastAPI, builds and starts Next.js with `NEXT_PUBLIC_API_URL`, drives Chromium, stops and restarts the backend. Writes `test-results/phase1-verification.json`. It overwrites `.next`, so run `npm run build` again before `npm start`. |
 
@@ -112,7 +120,7 @@ Without those two variables, the script expects `/health` to report `degraded`.
 
 | Command | Purpose |
 | --- | --- |
-| `.venv/bin/uvicorn app.main:app --reload` | Development server on http://localhost:8000 |
+| `.venv/bin/uvicorn --factory app.main:create_app --reload` | Development server on http://localhost:8000. The settings are read when the server starts (`uvicorn app.main:app` still works). |
 | `.venv/bin/pytest` | Unit tests. The integration test is skipped unless its environment variables are set. |
 | `TEST_DATABASE_URL=… TEST_REDIS_URL=… .venv/bin/pytest -m integration` | Health checks against real PostgreSQL and Redis |
 | `.venv/bin/ruff check . && .venv/bin/ruff format --check .` | Lint and formatting check |
@@ -123,9 +131,13 @@ Without those two variables, the script expects `/health` to report `degraded`.
 
 | Job | What it runs |
 | --- | --- |
-| `frontend` | `npm ci`, then `npm run check` (typecheck, ESLint, production build) |
+| `frontend` | `npm ci`, `npm run test:unit`, `npm run check` with a placeholder `NEXT_PUBLIC_API_URL`, then a check that the client bundle contains no `localhost:8000` |
+| `node-minimum` | On Node.js 20.9.0 (the `engines` minimum): `npm ci`, `verify-phase1.mjs --self-check`, production build |
+| `dependency-audit` | `npm audit --audit-level=high`; `pip-audit` (hash-locked, `backend/requirements-audit.lock`) on every Python lock file |
 | `backend` | Hash-verified install from `requirements-dev.lock`, Ruff lint and format check, `pytest -m "not integration"` (includes the lock file consistency check) |
 | `integration` (after both) | `docker compose build --pull` with the committed Dockerfile; `docker compose up --wait` (PostgreSQL, Redis, backend); `scripts/check_backend_endpoints.py`, including 200 concurrent `/health` requests; `pytest -m integration` against the real services (fails, rather than skips, when not configured); Playwright e2e against the containerized backend; `npm run verify:phase1` |
+
+`.github/dependabot.yml` opens weekly update pull requests for npm, pip (`backend/pyproject.toml`; regenerate the lock files afterwards), the GitHub Actions and the backend base image. Dependabot only reads this file on the default branch, so it takes effect after the merge.
 
 The workflow stores no secret: the PostgreSQL password is generated for each run and masked in the logs. The token is read-only (`contents: read`), and every action is pinned to the commit SHA of a release.
 
@@ -155,6 +167,10 @@ The workflow stores no secret: the PostgreSQL password is generated for each run
 
 **Connection budget.** Check results are cached for `HEALTH_CACHE_TTL_SECONDS` (default 5 s), and concurrent requests share one in-flight check. Whatever the request rate, `/health` and `/health/ready` open at most one connection per dependency per cache window and per worker process; with the cache disabled (`0`), concurrent requests still share a single check. Before this, every request opened its own PostgreSQL connection, and 200 concurrent requests exhausted `max_connections`. These endpoints are not rate-limited yet; put the API behind a rate-limiting proxy before exposing it publicly.
 
+**Security headers.** Every API response, errors included, carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (without the CSP on `/docs`, which loads Swagger UI from a CDN in development). CORS allows the listed origins, the `GET` method and the `Content-Type` header only.
+
+The frontend (`next.config.ts`, `src/config/security-headers.ts`) sends a Content-Security-Policy whose `connect-src` is limited to the app and the origin of `NEXT_PUBLIC_API_URL`, plus `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`, and no `X-Powered-By`. `script-src` keeps `'unsafe-inline'`, because the prerendered pages contain the inline scripts that Next.js needs for hydration; a nonce would force dynamic rendering. `Strict-Transport-Security` must be set by the HTTPS reverse proxy in production.
+
 All errors share one JSON shape: `{"error": {"code": "not_found", "message": "Not Found"}}`. Unexpected exceptions return a generic `500 internal_error`, keep their CORS headers, and are logged on the server with a stack trace.
 
 ## Technology
@@ -178,10 +194,12 @@ The frontend has no runtime dependencies besides `next`, `react` and `react-dom`
 ```
 backend/
   app/
-    main.py               App factory: CORS, error handling, routers
+    main.py               App factory (uvicorn --factory): CORS, security headers, errors, routers
     core/config.py        Settings from environment variables (validated)
+    core/security.py      Security headers on API responses
     core/errors.py        JSON error responses, catch-all 500 handler
     api/router.py         Root router; feature routers will mount under /api/v1
+    api/deps.py           Request dependencies (settings and health cache from app.state)
     api/routes/health.py  GET /health, /health/live, /health/ready
     schemas/              Pydantic response models (API contract)
     services/             Application logic (cached, single-flight health checks)
@@ -190,9 +208,13 @@ backend/
   Dockerfile, pyproject.toml, .env.example
   requirements.lock       Hash-pinned runtime dependencies (Docker)
   requirements-dev.lock   Hash-pinned runtime + dev dependencies (local, CI)
+  requirements-audit.*    pip-audit tooling for the CI dependency audit (hash-pinned)
 e2e/                      Playwright end-to-end tests
+tests/unit/               Node.js unit tests (API URL resolution, security headers)
 scripts/                  verify-phase1.mjs (full integration check), check_backend_endpoints.py (HTTP smoke checks)
 .github/workflows/ci.yml  Continuous integration
+.github/dependabot.yml    Automated dependency updates
+CHANGELOG.md              Notable changes
 docker-compose.yml        PostgreSQL, Redis and backend for development
 src/
   proxy.ts                Returns a real 404 for unknown module paths, before rendering starts
@@ -215,6 +237,8 @@ src/
     workspace/            Module overview page for modules not built yet
   config/
     app.ts                Non-secret application configuration
+    api-url.ts            NEXT_PUBLIC_API_URL validation (no localhost fallback in production)
+    security-headers.ts   Frontend security headers and Content-Security-Policy
     modules.ts            Module registry (single source of truth)
     navigation.ts         Navigation derived from the registry
   services/api/           HTTP client (timeouts, typed errors) and endpoint functions

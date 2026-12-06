@@ -1,3 +1,5 @@
+import { resolveApiBaseUrl } from "./api-url";
+
 /**
  * Centralized, non-secret application configuration.
  *
@@ -17,8 +19,14 @@ export const appConfig = {
   /**
    * Base URL of the FastAPI backend, called directly by the browser.
    * NEXT_PUBLIC_* values are inlined at build time: rebuild after changing it.
+   * localhost:8000 is used only outside production; a production build
+   * without NEXT_PUBLIC_API_URL fails (next.config.ts).
    */
-  apiBaseUrl: (process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:8000").replace(/\/+$/, ""),
+  apiBaseUrl: resolveApiBaseUrl(
+    process.env.NEXT_PUBLIC_API_URL,
+    // Literal on purpose: NODE_ENV is inlined, so production bundles drop it.
+    process.env.NODE_ENV === "production" ? undefined : "http://localhost:8000",
+  ),
   /** Client-side timeout for API requests, in milliseconds. */
   apiTimeoutMs: 5000,
 } as const;

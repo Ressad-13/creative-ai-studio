@@ -16,15 +16,20 @@ from tests.conftest import make_settings
 DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 REDIS_URL = os.environ.get("TEST_REDIS_URL")
 
+# In CI (CI_REQUIRE_INTEGRATION=1) a missing configuration must fail, not skip silently.
+REQUIRED = os.environ.get("CI_REQUIRE_INTEGRATION") == "1"
+
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(
-        not (DATABASE_URL and REDIS_URL), reason="TEST_DATABASE_URL and TEST_REDIS_URL not set"
+        not REQUIRED and not (DATABASE_URL and REDIS_URL),
+        reason="TEST_DATABASE_URL and TEST_REDIS_URL not set",
     ),
 ]
 
 
 def test_health_is_ok_with_real_services() -> None:
+    assert DATABASE_URL and REDIS_URL, "TEST_DATABASE_URL and TEST_REDIS_URL are required"
     settings = make_settings(database_url=DATABASE_URL, redis_url=REDIS_URL)
     body = TestClient(create_app(settings)).get("/health").json()
 

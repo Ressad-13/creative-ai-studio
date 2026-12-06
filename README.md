@@ -205,7 +205,7 @@ backend/
     core/config.py        Settings from environment variables (validated)
     core/security.py      Security headers on API responses
     core/errors.py        JSON error responses, catch-all 500 handler
-    api/router.py         Root router; feature routers will mount under /api/v1
+    api/router.py         Root router; registers every module of api/routes automatically (feature routers under /api/v1)
     api/deps.py           Request dependencies (settings and health cache from app.state)
     api/routes/health.py  GET /health, /health/live, /health/ready
     schemas/              Pydantic response models (API contract)

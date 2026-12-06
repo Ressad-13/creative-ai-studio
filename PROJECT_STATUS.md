@@ -30,7 +30,7 @@ PROJECT_STATUS.md	Real state of the code (this file)	Updated 2026-12-06
 
 Feature catalog: 503 features (P0 109, P1 201, P2 148, P3 45).
 
-Real status of the catalog: 13 COMPLETED and 1 IN_PROGRESS, all in the foundation domain (FND, with evidence in FEATURES.md section 26); 489 NOT_STARTED. No feature of the iOS application, of synchronization, of the studios or of AI is started. scripts/check_docs.py checks the catalog and the consistency of the eight documents.
+Real status of the catalog: 13 COMPLETED and 3 IN_PROGRESS (FND-014, and CLD-001 and CLD-002 since phase 0: OpenAPI contract and generated TypeScript types, no /api/v1 endpoint and no Swift client yet), with evidence in FEATURES.md section 26; 487 NOT_STARTED. No feature of the iOS application, of synchronization, of the studios or of AI is started. scripts/check_docs.py checks the catalog and the consistency of the eight documents.
 
 Target Architecture (planned, not implemented)
 
@@ -77,7 +77,7 @@ Export Center	NOT_STARTED	Media rendering and export
 Local Processing	NOT_STARTED	Browser and local engines
 Backend Infrastructure	IN_PROGRESS	FastAPI app (modular: core, api, schemas, services, infrastructure), GET /health, /health/live and /health/ready with real PostgreSQL and Redis checks (cached, single flight: at most one connection per dependency per cache window), CORS (GET only, Content-Type header only), security headers, JSON errors, application factory (uvicorn --factory), Dockerfile, hash-locked Python dependencies. No database schema, migrations, auth or processing services yet
 Security	IN_PROGRESS	Baseline only: secrets in server-side environment variables, explicit CORS origins, methods and headers, security headers on frontend and API responses, hash-locked Python dependencies, dependency audit in CI. No authentication, authorization, rate limiting or data protection yet
-Automated Testing	IN_PROGRESS	Pytest (45 backend tests including 2 integration tests), Node unit tests (9), Playwright (18 end-to-end runs: 9 tests × desktop and mobile). CI also builds on Node.js 20.9.0 and audits dependencies (npm audit, pip-audit). GitHub Actions CI runs all of them plus the Docker build. No Vitest unit tests yet
+Automated Testing	IN_PROGRESS	Pytest (70 backend tests including 2 integration tests), Node unit tests (9), Playwright (18 end-to-end runs: 9 tests × desktop and mobile). CI also builds on Node.js 20.9.0 and audits dependencies (npm audit, pip-audit). GitHub Actions CI runs all of them plus the Docker build. No Vitest unit tests yet
 Deployment	NOT_STARTED	Production environment
 iOS application (Swift/SwiftUI)	NOT_STARTED	Native iOS client of the shared backend (target architecture). No code yet
 Account, project and media synchronization	NOT_STARTED	Between the web and iOS applications through the shared backend (target architecture). Requires authentication, project persistence and the media library first

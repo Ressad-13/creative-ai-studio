@@ -87,7 +87,7 @@ Completion criterion met: real integration test passed (npm run verify:phase1, 1
 
 * Done and verified: Next.js, TypeScript (strict), Tailwind CSS, frontend architecture, FastAPI backend, PostgreSQL and Redis connectivity, environment variables, error handling, application routing, automated tests (Pytest, Playwright).
 * Docker: verified. docker-compose.yml runs PostgreSQL, Redis and the backend; the backend image is built from the unmodified Dockerfile in GitHub Actions CI (PR #1, all checks green on 2026-12-06).
-* Shared types: maintained by hand (no generation from OpenAPI yet).
+* Shared types: generated from the OpenAPI contract since phase 0 of the parallelization plan (contracts/openapi.json, src/types/api.generated.ts, checked in CI; API_CONTRACTS.md). Swift client not generated yet.
 
 Stage 1B — Shared backend services
 

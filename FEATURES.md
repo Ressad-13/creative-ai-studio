@@ -42,8 +42,8 @@ Total features: 503.
 | Status | Features |
 | --- | --- |
 | COMPLETED | 13 |
-| IN_PROGRESS | 1 |
-| NOT_STARTED | 489 |
+| IN_PROGRESS | 3 |
+| NOT_STARTED | 487 |
 
 Features per domain and priority:
 
@@ -320,8 +320,8 @@ Planned in ROADMAP.md stage 4B, after synchronization. Not part of the first rel
 
 | ID | Feature | Platforms | Priority | Complexity | Dependencies | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CLD-001 | Versioned API under /api/v1, described by an OpenAPI contract. | API | P0 | M | — | 1B | NOT_STARTED |
-| CLD-002 | Generated or contract-tested TypeScript and Swift API clients. | WEB, IOS, API | P0 | M | CLD-001 | 1B | NOT_STARTED |
+| CLD-001 | Versioned API under /api/v1, described by an OpenAPI contract. | API | P0 | M | — | 1B | IN_PROGRESS |
+| CLD-002 | Generated or contract-tested TypeScript and Swift API clients. | WEB, IOS, API | P0 | M | CLD-001 | 1B | IN_PROGRESS |
 | CLD-003 | S3-compatible object storage for media files. | API | P0 | L | — | 1B | NOT_STARTED |
 | CLD-004 | Short-lived signed URLs for uploads and downloads. | API | P0 | M | CLD-003 | 1B | NOT_STARTED |
 | CLD-005 | Background job queue with progress, cancellation and retry. | API | P0 | L | — | 1B | NOT_STARTED |
@@ -988,5 +988,7 @@ Document every completed module.
 | FND-012 | backend/requirements*.lock; backend/tests/test_lock_files.py; CI dependency-audit job. Dependabot becomes active only after the merge into main. |
 | FND-013 | .github/workflows/ci.yml; all five jobs successful on PR #1 (for example run 47686034332, head 12ac034). |
 | FND-014 | src/app/globals.css and src/components/ui; the light theme is defined but not exposed (IN_PROGRESS). |
+| CLD-001 | OpenAPI contract contracts/openapi.json exported from the code by backend/scripts/export_openapi.py; drift test backend/tests/test_openapi_contract.py; CI run 47693782621. No endpoint under /api/v1 exists yet (IN_PROGRESS). |
+| CLD-002 | TypeScript types generated from the contract (src/types/api.generated.ts, npm run api:types:check in the CI frontend job, used by src/types/health.ts). Swift client not generated (IN_PROGRESS). |
 
 END OF SPECIFICATION.

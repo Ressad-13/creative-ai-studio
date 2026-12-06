@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens
+ * -------------
+ * Semantic tokens are CSS variables so a theme is a single block of values.
+ * Components only use the semantic Tailwind utilities generated below
+ * (bg-surface, text-fg-muted, border-line, bg-accent…), never raw colors.
+ *
+ * The dark theme is the default production workspace. A light token set is
+ * defined so a theme switch can be added later without touching components;
+ * no switch is exposed in the UI yet.
+ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #0b0d12;
+  --surface: #12151c;
+  --surface-raised: #181c25;
+  --surface-hover: #1f2430;
+  --line: #262b37;
+  --line-strong: #383f50;
+
+  --fg: #eceef3;
+  --fg-muted: #a6acba;
+  --fg-subtle: #7f8698;
+
+  --accent: #8b7cff;
+  --accent-hover: #a094ff;
+  --accent-contrast: #0b0d12;
+  --accent-soft: rgb(139 124 255 / 0.14);
+  --highlight: #ff9f5a;
+
+  --success: #3dd68c;
+  --warning: #f5b544;
+  --danger: #f2555a;
+  --info: #5ab4ff;
+
+  --focus-ring: #b3a9ff;
+  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #f4f5f8;
+  --surface: #ffffff;
+  --surface-raised: #f0f1f5;
+  --surface-hover: #e7e9ef;
+  --line: #dde0e8;
+  --line-strong: #c4c9d4;
+
+  --fg: #14161c;
+  --fg-muted: #4b5161;
+  --fg-subtle: #646a7a;
+
+  --accent: #5b4ae6;
+  --accent-hover: #4b3ad6;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgb(91 74 230 / 0.1);
+  --highlight: #d9641a;
+
+  --success: #12854f;
+  --warning: #a86a00;
+  --danger: #c62f35;
+  --info: #1a6fc2;
+
+  --focus-ring: #5b4ae6;
+  --shadow-panel: 0 1px 2px 0 rgb(20 22 28 / 0.06);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-soft: var(--accent-soft);
+  --color-highlight: var(--highlight);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --shadow-panel: var(--shadow-panel);
+
+  --animate-fade-in: fade-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+}
+
+/* Layout constants shared by the shell. */
+@theme {
+  --spacing-sidebar: 15.5rem;
+  --spacing-topbar: 3.5rem;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

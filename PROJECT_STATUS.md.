@@ -8,7 +8,9 @@ Objective: Build a professional, modular, all-in-one creative platform powered b
 
 Current Project Status
 
-Overall status: Planning and repository preparation.
+Overall status: Phase 1 (foundation) in progress. The frontend foundation is implemented and verified (type check, lint, production build). The backend, database, Docker and automated tests do not exist yet. No creative or AI engine is implemented.
+
+Last updated: 2026-12-06.
 
 No production feature should be considered implemented until its code exists and its functionality has been tested.
 
@@ -24,10 +26,10 @@ Status Definitions
 Development Tracking
 
 Module	Status	Notes
-Repository and documentation	IN_PROGRESS	Initial project documentation
-Application foundation	NOT_STARTED	Framework and project setup
-Design system	NOT_STARTED	Shared components and visual language
-Dashboard	NOT_STARTED	Main workspace
+Repository and documentation	IN_PROGRESS	Project documentation; README has real installation and startup instructions
+Application foundation	IN_PROGRESS	Frontend done and verified: Next.js 16.5 App Router, React 19.3, strict TypeScript, Tailwind CSS 4.3, ESLint 10, module structure, central configuration, loading/error/404 boundaries. Backend, database and Docker not started
+Design system	IN_PROGRESS	Dark-theme design tokens (CSS variables) and base components (Button, Card, StatusBadge, Icon, Skeleton, ErrorState). Light theme tokens defined but not exposed; no theme switch
+Dashboard	IN_PROGRESS	Entry page with module overview, foundation checklist and empty projects state. No project, media, job or model data yet (requires phases 3 and 7)
 Authentication	NOT_STARTED	Secure user accounts
 Project management	NOT_STARTED	Create, save and manage projects
 Media library	NOT_STARTED	Import and organize media
@@ -64,19 +66,19 @@ Milestone 1 — Project Preparation
 
 Milestone 2 — Application Foundation
 
-* [ ]	Initialize the application.
-* [ ]	Configure Next.js and TypeScript.
-* [ ]	Configure Tailwind CSS.
-* [ ]	Establish the folder architecture.
-* [ ]	Configure linting and formatting.
-* [ ]	Configure automated tests.
-* [ ]	Create the shared design system.
-* [ ]	Verify the first production build.
+* [x]	Initialize the application.
+* [x]	Configure Next.js and TypeScript.
+* [x]	Configure Tailwind CSS.
+* [x]	Establish the folder architecture.
+* [ ]	Configure linting and formatting. (ESLint configured and passing; no formatter configured yet)
+* [ ]	Configure automated tests. (Vitest and Playwright not yet installed)
+* [ ]	Create the shared design system. (Tokens and base components exist; to be completed in phase 2)
+* [x]	Verify the first production build.
 
 Milestone 3 — Core Application
 
-* [ ]	Implement dashboard.
-* [ ]	Implement navigation.
+* [ ]	Implement dashboard. (Entry page only; no real project data)
+* [x]	Implement navigation. (Responsive sidebar and mobile drawer for all registered modules)
 * [ ]	Implement authentication.
 * [ ]	Implement project creation.
 * [ ]	Implement project persistence.
@@ -140,12 +142,30 @@ Record important decisions here, including:
 
 Every decision must include its rationale when it materially affects the architecture.
 
+Recorded decisions (2026-12-06)
+
+* Frontend framework: Next.js 16.5 with App Router, Turbopack and Cache Components (the default configuration of create-next-app 16.5). All current routes are statically prerendered.
+* Styling: Tailwind CSS 4.3. Design tokens are CSS variables in src/app/globals.css, exposed as semantic utilities, so a light theme only needs a new set of token values.
+* Icons: in-house SVG set, to avoid an icon-library dependency.
+* Module registry: src/config/modules.ts is the single source of truth for navigation, the dashboard and module routes. Module statuses must match PROJECT_STATUS.md.
+* Zustand, TanStack Query and Radix UI (TECHNICAL_DECISIONS.md) are not installed yet. They will be added when the first feature needs them.
+
+Verification log
+
+2026-12-06, Node.js 22.23.5, npm 10.9.9:
+* npm install: OK, 0 vulnerabilities reported.
+* npm run typecheck (next typegen + tsc --noEmit, strict): OK, 0 errors.
+* npm run lint (ESLint): OK, 0 problems.
+* npm run build: OK; /, /_not-found and all 11 module routes prerendered.
+* Manual browser check (Playwright/Chromium, production server): dashboard and module pages render; active link marked with aria-current; mobile drawer opens, closes after navigation and closes with Escape; unknown routes show the 404 page; no console errors except the expected 404.
+* No automated test suite exists yet.
+
 Known Blockers
 
 No blockers have been formally recorded yet.
 
 Next Priority
 
-Complete repository preparation, then initialize the application foundation.
+Complete phase 1: FastAPI backend, PostgreSQL, Redis, Docker development environment, shared API types and an automated test setup (Vitest, Playwright, Pytest). Phase 1 is complete only when the frontend communicates with the backend (ROADMAP.md).
 
 The actual implementation status must always take precedence over this planned roadmap.

@@ -62,9 +62,11 @@ npm run dev
 
 Open http://localhost:3000. The **Backend API** card on the dashboard calls `GET /health` from the browser. It shows **Connected**, **Degraded** (a dependency is down or not configured) or **Unreachable**, together with the measured latencies. Interactive API docs are at http://localhost:8000/docs; they are turned off when `APP_ENV=production`.
 
-Stop the services with `docker compose down`.
+Stop the services with `docker compose down`. Add `-v` to also delete the database volume.
 
-**Behind a TLS-intercepting proxy** (corporate networks, some sandboxes), `pip install` inside `docker build` can fail with `certificate verify failed`, because the container does not trust the proxy's CA. Do not disable verification and do not edit the Dockerfile. Provide the CA to the build instead, for example by building from a local copy of the Dockerfile that mounts the CA file read-only into the pip step through a BuildKit `--build-context` and sets `PIP_CERT`. Add `-v` to also delete the database volume.
+PostgreSQL applies `POSTGRES_PASSWORD` only when the volume is first created. If you change the password later, `/health` reports the database as `error`. Run `docker compose down -v` to recreate the volume; this deletes local data.
+
+**Behind a TLS-intercepting proxy** (corporate networks, some sandboxes), `pip install` inside `docker build` can fail with `certificate verify failed`, because the container does not trust the proxy's CA. Do not disable verification and do not edit the Dockerfile. Provide the CA to the build instead, for example by building from a local copy of the Dockerfile that mounts the CA file read-only into the pip step through a BuildKit `--build-context` and sets `PIP_CERT`.
 
 ## Commands
 
@@ -101,6 +103,18 @@ Without those two variables, the script expects `/health` to report `degraded`.
 | `.venv/bin/pytest` | Unit tests. The integration test is skipped unless its environment variables are set. |
 | `TEST_DATABASE_URL=… TEST_REDIS_URL=… .venv/bin/pytest -m integration` | Health checks against real PostgreSQL and Redis |
 | `.venv/bin/ruff check . && .venv/bin/ruff format --check .` | Lint and formatting check |
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pull requests to `main` and on pushes to `main`. It has three jobs:
+
+| Job | What it runs |
+| --- | --- |
+| `frontend` | `npm ci`, then `npm run check` (typecheck, ESLint, production build) |
+| `backend` | Ruff lint and format check, `pytest -m "not integration"` |
+| `integration` (after both) | `docker compose build --pull` with the committed Dockerfile; `docker compose up --wait` (PostgreSQL, Redis, backend); `scripts/check_backend_endpoints.py`; `pytest -m integration` against the real services (fails, rather than skips, when not configured); Playwright e2e against the containerized backend; `npm run verify:phase1` |
+
+The workflow stores no secret: the PostgreSQL password is generated for each run and masked in the logs. The token is read-only (`contents: read`), and every action is pinned to the commit SHA of a release.
 
 ## API
 

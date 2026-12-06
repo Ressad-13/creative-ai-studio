@@ -184,6 +184,12 @@ Verification log
   - Not executed: a build from the unmodified Dockerfile with plain docker compose build.
 * TLS diagnosis: this sandbox routes outbound HTTPS through an egress gateway that re-terminates TLS with its own CA ("sandbox-egress-gateway-production Egress Gateway CA"). The host trust store contains that CA; the python:3.13-slim trust store does not. An unmodified python:3.13-slim container fails with "certificate verify failed: self-signed certificate in certificate chain" on https://pypi.org, without any project file involved. The same container succeeds, with verification still on, when the sandbox CA bundle is mounted read-only (SSL_CERT_FILE). The failure is caused by the environment, not by the Dockerfile.
 
+2026-12-06 (continuous integration):
+* Added .github/workflows/ci.yml (jobs: frontend, backend, integration). It is validated with actionlint 1.7.12.
+* Local replay of every workflow step in a fresh clone: frontend and backend jobs pass. The integration job's "docker compose build --pull" fails in this sandbox with CERTIFICATE_VERIFY_FAILED (the TLS interception described above), as expected. With a sandbox-only image (CA mount) instead, the remaining steps pass: endpoint checks 10/10, pytest integration 1 passed, e2e 8 passed, verify:phase1 13/13.
+* The replay also found a local pitfall: a Postgres volume kept from an earlier run keeps its original password, so a new POSTGRES_PASSWORD gives database=error. CI is not affected, because volumes are fresh on each run. The README now documents docker compose down -v.
+* Results on GitHub-hosted runners: see the pull request checks. They are recorded here only once observed.
+
 Known Blockers
 
 * The standard Docker build of the backend image (unmodified Dockerfile) cannot be executed in this sandbox, because of the TLS interception described above. It must be run once on a normal machine or in CI (docker compose up --build, then curl http://localhost:8000/health). The GitHub Actions API is not reachable from this session, so CI results could not be read here.

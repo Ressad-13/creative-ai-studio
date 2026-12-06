@@ -112,7 +112,7 @@ def _link(request: Request, settings: Settings, resource: str, media: MediaRecor
     "",
     status_code=status.HTTP_201_CREATED,
     response_model=MediaCreated,
-    responses=error_responses(401, 413, 415),
+    responses=error_responses(401, 404, 413, 415),
     summary="Declare a media file and get its signed upload URL",
 )
 def create_media(

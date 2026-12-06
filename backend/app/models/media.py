@@ -1,7 +1,7 @@
 """Media files of the library (backend-media track).
 
-``project_id`` is a plain nullable UUID for now: the projects table is built by
-another track, and the coordinator adds the foreign key at integration.
+``project_id`` optionally attaches the media to one of its owner's projects;
+deleting the project permanently keeps the media in the library (SET NULL).
 """
 
 import uuid
@@ -19,7 +19,9 @@ class Media(UUIDPrimaryKey, Timestamps, Base):
     __table_args__ = (Index("ix_media_owner_id_created_at", "owner_id", "created_at"),)
 
     owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    project_id: Mapped[uuid.UUID | None] = mapped_column(default=None, index=True)
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), default=None, index=True
+    )
     # Sanitized display name; never used to build a storage path.
     filename: Mapped[str] = mapped_column(String(255))
     content_type: Mapped[str] = mapped_column(String(100))

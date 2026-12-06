@@ -52,8 +52,8 @@ def test_generated_module_is_discovered_and_its_test_passes(tmp_path):
 
 def test_existing_files_are_never_overwritten(tmp_path):
     backend = copy_backend(tmp_path)
-    assert run([sys.executable, "scripts/new_module.py", "projects"], backend).returncode == 0
-    second = run([sys.executable, "scripts/new_module.py", "projects"], backend)
+    assert run([sys.executable, "scripts/new_module.py", "widgets"], backend).returncode == 0
+    second = run([sys.executable, "scripts/new_module.py", "widgets"], backend)
     assert second.returncode == 1
     assert "refusing to overwrite" in second.stderr
 

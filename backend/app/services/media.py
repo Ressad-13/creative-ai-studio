@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import utcnow
 from app.models.media import Media
+from app.models.projects import Project
 from app.services import jobs as job_service
 from app.services.previews import THUMBNAIL_JOB
 from app.services.storage import ObjectNotFoundError, Storage
@@ -207,6 +208,11 @@ def create_media(
             "The file is larger than the maximum upload size.",
             max_bytes=max_upload_bytes,
         )
+    if project_id is not None:
+        project = db.get(Project, project_id)
+        # Another user's project is reported as missing (API_CONTRACTS.md).
+        if project is None or project.owner_id != owner_id or project.deleted_at is not None:
+            raise MediaError(404, "project_not_found", "The project does not exist.")
     media_id = uuid.uuid4()
     media = Media(
         id=media_id,

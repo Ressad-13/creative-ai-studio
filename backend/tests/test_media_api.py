@@ -28,8 +28,14 @@ def body(**overrides):
     return values
 
 
+def new_project(api, headers) -> str:
+    response = api.post("/api/v1/projects", json={"name": "P", "kind": "photo"}, headers=headers)
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
 def test_create_returns_the_media_and_a_signed_upload_target(api, headers, settings):
-    project_id = str(uuid.uuid4())
+    project_id = new_project(api, headers)
     response = api.post(
         "/api/v1/media",
         json=body(project_id=project_id, checksum_sha256="AB" * 32),
@@ -164,7 +170,7 @@ def test_list_is_newest_first_with_a_stable_cursor(api, headers, user_factory, a
 
 
 def test_list_filters_by_project(api, headers):
-    project_id = str(uuid.uuid4())
+    project_id = new_project(api, headers)
     in_project = create_media(api, headers, b"a", project_id=project_id)["media"]["id"]
     create_media(api, headers, b"b")
     response = api.get("/api/v1/media", params={"project_id": project_id}, headers=headers)

@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { AccountLink } from "@/components/auth/account-link";
 import { appConfig } from "@/config/app";
 import { Brand } from "./brand";
 import { MobileNav } from "./mobile-nav";
@@ -29,6 +30,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SidebarNav />
           </Suspense>
         </nav>
+        <div className="border-t border-line px-3 py-2">
+          <AccountLink />
+        </div>
         <div className="border-t border-line px-4 py-3 text-[11px] text-fg-subtle">
           <p>
             Roadmap phase {appConfig.roadmapPhase} · Foundation
@@ -40,6 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 flex h-topbar items-center gap-2 border-b border-line bg-canvas/85 px-2 backdrop-blur-md lg:hidden">
           <MobileNav />
           <Brand />
+          <AccountLink compact className="ml-auto max-w-[45%]" />
         </header>
 
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">

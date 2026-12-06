@@ -186,10 +186,19 @@ async function main() {
     assert(foreignPreflight.status === 400, `foreign preflight status ${foreignPreflight.status}`);
     const writePreflight = await fetch(`${apiUrl}/health`, {
       method: "OPTIONS",
-      headers: { Origin: frontendOrigin, "Access-Control-Request-Method": "POST" },
+      headers: {
+        Origin: frontendOrigin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "Authorization, Content-Type",
+      },
     });
-    assert(writePreflight.status === 400, `POST preflight status ${writePreflight.status}`);
-    return "allowed origin echoed, foreign origin and unused methods refused (preflight 400)";
+    assert(writePreflight.status === 200, `POST preflight status ${writePreflight.status}`);
+    const tracePreflight = await fetch(`${apiUrl}/health`, {
+      method: "OPTIONS",
+      headers: { Origin: frontendOrigin, "Access-Control-Request-Method": "TRACE" },
+    });
+    assert(tracePreflight.status === 400, `TRACE preflight status ${tracePreflight.status}`);
+    return "allowed origin echoed, authenticated writes allowed, foreign origin and other methods refused (preflight 400)";
   });
 
   await check("B5", "Liveness and readiness probes", async () => {

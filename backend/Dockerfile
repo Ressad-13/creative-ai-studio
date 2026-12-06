@@ -16,6 +16,9 @@ COPY requirements.lock ./
 RUN pip install --require-hashes --no-deps -r requirements.lock \
     && useradd --system --uid 10001 appuser
 COPY app ./app
+# Database migrations: docker compose run --rm backend alembic upgrade head
+COPY alembic.ini ./
+COPY migrations ./migrations
 
 USER appuser
 EXPOSE 8000

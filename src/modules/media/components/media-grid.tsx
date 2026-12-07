@@ -42,8 +42,9 @@ export function MediaThumbnail({ api, media, className }: { api: MediaApi; media
     return <img src={url} alt="" className={`h-full w-full object-cover ${className ?? ""}`} />;
   }
   return (
-    <span className={`flex h-full w-full items-center justify-center text-fg-subtle ${className ?? ""}`} data-testid="thumbnail-placeholder">
+    <span className={`flex h-full w-full flex-col items-center justify-center gap-1 text-fg-subtle ${className ?? ""}`} data-testid="thumbnail-placeholder">
       <Icon name={kindIcons[mediaKind(media.content_type)]} size={32} />
+      {media.preview.status === "unavailable" ? <span className="text-xs">No preview</span> : null}
     </span>
   );
 }

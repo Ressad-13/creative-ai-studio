@@ -45,7 +45,9 @@ function statusText(snapshot: UploadSnapshot): string {
         ? "Uploaded; the thumbnail is still being made on the server"
         : snapshot.media?.thumbnail_available
           ? "Uploaded with thumbnail"
-          : "Uploaded";
+          : snapshot.media?.preview.status === "unavailable"
+            ? "Uploaded; no preview for this format, the original is kept"
+            : "Uploaded";
     default:
       return label;
   }

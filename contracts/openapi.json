@@ -4682,6 +4682,11 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/MediaPreview",
+            "description": "Whether a preview exists, its status and why it is missing.",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -4701,7 +4706,8 @@
           "error",
           "created_at",
           "updated_at",
-          "version"
+          "version",
+          "preview"
         ],
         "title": "Media"
       },
@@ -4836,6 +4842,48 @@
           "next_cursor"
         ],
         "title": "MediaList"
+      },
+      "MediaPreview": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "pending",
+              "unavailable",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "available: a thumbnail exists. pending: it is being made. unavailable: the server makes no preview for this file (the original is kept). failed: processing failed."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "heic",
+                  "video",
+                  "audio",
+                  "unsupported_format",
+                  "processing_failed",
+                  "not_generated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why there is no preview, null when available or pending. heic, video, audio: format not previewed on the server (the client decodes it); unsupported_format: another format without preview; processing_failed: the media failed; not_generated: no thumbnail was made for this image."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "MediaPreview",
+        "description": "Whether the server has a preview (thumbnail) of the media, and why not."
       },
       "PasswordChange": {
         "properties": {

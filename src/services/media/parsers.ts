@@ -50,6 +50,39 @@ function mediaFailure(body: Json): Media["error"] {
   return { code: str(failure, "code"), message: str(failure, "message") };
 }
 
+const previewStatuses = new Set(["available", "pending", "unavailable", "failed"]);
+const previewReasons = new Set(["heic", "video", "audio", "unsupported_format", "processing_failed", "not_generated"]);
+const thumbnailTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/tiff"]);
+
+/** Same rules as the server (app.schemas.media.media_preview), for a backend that predates `preview`. */
+export function derivePreview(contentType: string, status: string, thumbnailAvailable: boolean): Media["preview"] {
+  if (thumbnailAvailable) return { status: "available", reason: null };
+  if (!thumbnailTypes.has(contentType)) {
+    const reason =
+      contentType === "image/heic" || contentType === "image/heif"
+        ? "heic"
+        : contentType.startsWith("video/")
+          ? "video"
+          : contentType.startsWith("audio/")
+            ? "audio"
+            : "unsupported_format";
+    return { status: "unavailable", reason };
+  }
+  if (status === "failed") return { status: "failed", reason: "processing_failed" };
+  if (status === "pending_upload" || status === "processing") return { status: "pending", reason: null };
+  return { status: "unavailable", reason: "not_generated" };
+}
+
+function mediaPreview(body: Json, contentType: string, status: string, thumbnailAvailable: boolean): Media["preview"] {
+  if (body.preview === undefined) return derivePreview(contentType, status, thumbnailAvailable);
+  const preview = record(body.preview, "preview");
+  const previewStatus = str(preview, "status");
+  if (!previewStatuses.has(previewStatus)) throw new TypeError("preview.status: unknown value");
+  const reason = nullableStr(preview, "reason");
+  if (reason !== null && !previewReasons.has(reason)) throw new TypeError("preview.reason: unknown value");
+  return { status: previewStatus, reason } as Media["preview"];
+}
+
 export function parseMedia(value: unknown): Media {
   const body = record(value, "media");
   const status = str(body, "status");
@@ -72,6 +105,7 @@ export function parseMedia(value: unknown): Media {
     updated_at: str(body, "updated_at"),
     version: int(body, "version"),
     error: mediaFailure(body),
+    preview: mediaPreview(body, str(body, "content_type"), status, body.thumbnail_available),
   };
 }
 

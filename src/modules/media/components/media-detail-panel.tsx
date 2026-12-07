@@ -10,6 +10,7 @@ import type { MediaApi } from "@/services/media/media-api";
 import { downloadMedia } from "@/services/media/media-files";
 import type { Media } from "@/types/media";
 import { formatBytes, formatDate, formatDuration } from "../format";
+import { previewUnavailableMessage } from "../preview";
 import { mediaStatusLabels, mediaStatusTones } from "../status";
 import { MediaThumbnail } from "./media-grid";
 
@@ -155,7 +156,12 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
             This upload did not finish. Delete it and upload the file again.
           </p>
         ) : null}
-        {media.status === "processing" ? (
+        {previewUnavailableMessage(media) ? (
+          <p className="text-xs text-fg-muted" data-testid="preview-unavailable">
+            {previewUnavailableMessage(media)}
+          </p>
+        ) : null}
+        {media.status === "processing" && media.preview.status === "pending" ? (
           <p className="text-xs text-fg-muted">The thumbnail is being made. The original file can already be downloaded.</p>
         ) : null}
 

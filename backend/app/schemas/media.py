@@ -4,11 +4,62 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from app.schemas.base import ResponseModel
 
 MediaStatus = Literal["pending_upload", "processing", "ready", "failed"]
+
+# Formats the server makes a thumbnail for (the worker decodes them with Pillow).
+# Other allowed formats (HEIC/HEIF, video, audio) are never decoded on the server:
+# they are decoded on the client (iPhone, browser) and the original is kept as is.
+THUMBNAIL_CONTENT_TYPES = frozenset({"image/jpeg", "image/png", "image/webp", "image/tiff"})
+
+PreviewStatus = Literal["available", "pending", "unavailable", "failed"]
+PreviewReason = Literal[
+    "heic", "video", "audio", "unsupported_format", "processing_failed", "not_generated"
+]
+
+
+class MediaPreview(ResponseModel):
+    """Whether the server has a preview (thumbnail) of the media, and why not."""
+
+    status: PreviewStatus = Field(
+        description=(
+            "available: a thumbnail exists. pending: it is being made. unavailable: the "
+            "server makes no preview for this file (the original is kept). failed: "
+            "processing failed."
+        )
+    )
+    reason: PreviewReason | None = Field(
+        description=(
+            "Why there is no preview, null when available or pending. heic, video, audio: "
+            "format not previewed on the server (the client decodes it); unsupported_format: "
+            "another format without preview; processing_failed: the media failed; "
+            "not_generated: no thumbnail was made for this image."
+        )
+    )
+
+
+def media_preview(content_type: str, status: str, thumbnail_available: bool) -> MediaPreview:
+    if thumbnail_available:
+        return MediaPreview(status="available", reason=None)
+    if content_type not in THUMBNAIL_CONTENT_TYPES:
+        reason: PreviewReason
+        if content_type in ("image/heic", "image/heif"):
+            reason = "heic"
+        elif content_type.startswith("video/"):
+            reason = "video"
+        elif content_type.startswith("audio/"):
+            reason = "audio"
+        else:
+            reason = "unsupported_format"
+        return MediaPreview(status="unavailable", reason=reason)
+    if status == "failed":
+        return MediaPreview(status="failed", reason="processing_failed")
+    if status in ("pending_upload", "processing"):
+        return MediaPreview(status="pending", reason=None)
+    return MediaPreview(status="unavailable", reason="not_generated")
 
 
 class MediaCreate(BaseModel):
@@ -59,6 +110,11 @@ class Media(ResponseModel):
     created_at: datetime
     updated_at: datetime
     version: int
+
+    @computed_field(description="Whether a preview exists, its status and why it is missing.")
+    @property
+    def preview(self) -> MediaPreview:
+        return media_preview(self.content_type, self.status, self.thumbnail_available)
 
 
 class UploadTarget(ResponseModel):

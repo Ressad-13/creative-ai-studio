@@ -170,7 +170,7 @@ def test_unknown_photo_types_are_refused(api, headers, project):
 
 
 def test_other_namespaces_and_legacy_types_keep_free_parameters(api, headers, project):
-    edit_ok(api, headers, project, "video.trim", {"anything": [1, 2]})
+    edit_ok(api, headers, project, "text.trim", {"anything": [1, 2]})
     edit_ok(api, headers, project, "photo.adjust_exposure", {"ev": 0.5, "x": "y"})
     assert head(api, headers, project) == 2
 
@@ -262,7 +262,7 @@ def test_photo_state_applies_the_last_value_of_each_field(api, headers, project,
     first, second = make_media(owner), make_media(owner)
     edit_ok(api, headers, project, "photo.source", {"media_id": first})  # 1
     edit_ok(api, headers, project, "photo.adjust", {"exposure": 1, "contrast": 10})  # 2
-    edit_ok(api, headers, project, "video.trim", {"start": 0})  # 3, ignored
+    edit_ok(api, headers, project, "text.trim", {"start": 0})  # 3, ignored
     edit_ok(api, headers, project, "photo.adjust", {"exposure": -0.5})  # 4
     edit_ok(
         api,

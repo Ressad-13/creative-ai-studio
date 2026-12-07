@@ -2368,6 +2368,63 @@
         }
       }
     },
+    "/api/v1/projects/operation-types": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "List the registered operation types",
+        "description": "Machine-readable catalog of the operation types POST .../operations validates (photo.*, video.*, audio.*): namespace, name, description and the JSON Schema of the parameters, generated from the server's models, with the state endpoint of each namespace. Types of other namespaces are accepted as free JSON objects and are not listed. Versioned by catalog_version.",
+        "operationId": "get_operation_catalog_api_v1_projects_operation_types_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationCatalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/projects": {
       "post": {
         "tags": [
@@ -3116,7 +3173,7 @@
           "projects"
         ],
         "summary": "Append an operation",
-        "description": "base_sequence must equal the project's head_sequence, otherwise 409 sequence_conflict with the current head_sequence in the error body. Re-sending a client_operation_id returns the stored operation with 200. Registered photo.* types (photo.source, photo.adjust, photo.crop, photo.rotate, photo.flip) have validated parameters, stored normalized: 422 invalid_operation_parameters (with details), unknown_operation_type for another photo.* type, media_not_found, media_not_an_image or media_not_ready for photo.source. Other namespaces accept any JSON object.",
+        "description": "base_sequence must equal the project's head_sequence, otherwise 409 sequence_conflict with the current head_sequence in the error body. Re-sending a client_operation_id returns the stored operation with 200. Registered photo.*, video.* and audio.* types (GET /api/v1/projects/operation-types) have validated parameters, stored normalized: 422 invalid_operation_parameters (with details), unknown_operation_type for another type of these namespaces, media_not_found, media_not_an_image, media_not_a_video, media_not_audio or media_not_ready for a referenced media, time_outside_media when a known media duration does not contain a time point, clip_not_found, clip_already_exists, time_outside_clip, too_many_clips, region_not_found, too_many_regions. Other namespaces accept any JSON object.",
         "operationId": "append_operation_api_v1_projects__project_id__operations_post",
         "security": [
           {
@@ -4156,6 +4213,204 @@
           }
         }
       }
+    },
+    "/api/v1/projects/{project_id}/video-state": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get the video timeline state",
+        "description": "The timeline at the head: the log replayed with undo, redo and version restore applied (only effective edits count). Clips are named by client-generated clip ids; video operations carry absolute values. Times in milliseconds; the server never decodes media, so a clip whose out point is null (the end of a media of unknown duration) has a null duration. 409 not_a_video_project unless the project kind is video or mixed. Contract version: schema_version.",
+        "operationId": "get_video_state_api_v1_projects__project_id__video_state_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/audio-state": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get the audio edit state",
+        "description": "The audio edit state at the head (source, gain, fades, trim, regions): the log replayed with undo, redo and version restore applied. Audio operations carry absolute values; the last one written wins for each field. Times in milliseconds of the source. 409 not_an_audio_project unless the project kind is audio or mixed. Contract version: schema_version.",
+        "operationId": "get_audio_state_api_v1_projects__project_id__audio_state_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudioState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4260,6 +4515,171 @@
         },
         "type": "object",
         "title": "AccountUpdate"
+      },
+      "AudioFadeState": {
+        "properties": {
+          "fade_in_ms": {
+            "type": "integer",
+            "title": "Fade In Ms",
+            "default": 0
+          },
+          "fade_out_ms": {
+            "type": "integer",
+            "title": "Fade Out Ms",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "fade_in_ms",
+          "fade_out_ms"
+        ],
+        "title": "AudioFadeState"
+      },
+      "AudioRegionState": {
+        "properties": {
+          "region_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Region Id"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "region_id",
+          "start_ms",
+          "end_ms",
+          "label"
+        ],
+        "title": "AudioRegionState"
+      },
+      "AudioState": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "description": "Version of this contract; incremented on incompatible changes.",
+            "default": 1
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "head_sequence": {
+            "type": "integer",
+            "title": "Head Sequence",
+            "description": "The state is computed from the log up to here."
+          },
+          "source_media_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Media Id",
+            "description": "Media of the effective audio.source, or null. It may have been deleted from the library since."
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "fade": {
+            "$ref": "#/components/schemas/AudioFadeState"
+          },
+          "trim": {
+            "$ref": "#/components/schemas/AudioTrimState"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/AudioRegionState"
+            },
+            "type": "array",
+            "title": "Regions",
+            "description": "Ordered by start_ms, then region_id."
+          },
+          "applied_sequences": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Applied Sequences",
+            "description": "Sequences of the effective audio operations, in order."
+          },
+          "ignored_sequences": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ignored Sequences",
+            "description": "Effective operations that are not registered audio operations, or that could not apply (unknown region, invalid stored parameters), in order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "schema_version",
+          "project_id",
+          "head_sequence",
+          "source_media_id",
+          "gain_db",
+          "fade",
+          "trim",
+          "regions",
+          "applied_sequences",
+          "ignored_sequences"
+        ],
+        "title": "AudioState"
+      },
+      "AudioTrimState": {
+        "properties": {
+          "in_ms": {
+            "type": "integer",
+            "title": "In Ms",
+            "default": 0
+          },
+          "out_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out Ms",
+            "description": "Null = the end of the media."
+          }
+        },
+        "type": "object",
+        "required": [
+          "in_ms",
+          "out_ms"
+        ],
+        "title": "AudioTrimState"
       },
       "DependencyCheck": {
         "properties": {
@@ -4884,6 +5304,125 @@
         ],
         "title": "MediaPreview",
         "description": "Whether the server has a preview (thumbnail) of the media, and why not."
+      },
+      "OperationCatalog": {
+        "properties": {
+          "catalog_version": {
+            "type": "integer",
+            "title": "Catalog Version",
+            "description": "Incremented when a type is removed or changes incompatibly; types and optional fields may be added without a change.",
+            "default": 1
+          },
+          "json_schema_dialect": {
+            "type": "string",
+            "title": "Json Schema Dialect",
+            "default": "https://json-schema.org/draft/2020-12/schema"
+          },
+          "reserved_namespaces": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reserved Namespaces",
+            "description": "Namespaces written by the server only (refused in POST .../operations)."
+          },
+          "namespaces": {
+            "items": {
+              "$ref": "#/components/schemas/OperationNamespace"
+            },
+            "type": "array",
+            "title": "Namespaces"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/OperationTypeDescription"
+            },
+            "type": "array",
+            "title": "Types",
+            "description": "Ordered by type."
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalog_version",
+          "json_schema_dialect",
+          "reserved_namespaces",
+          "namespaces",
+          "types"
+        ],
+        "title": "OperationCatalog"
+      },
+      "OperationNamespace": {
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "title": "Namespace",
+            "description": "E.g. \"video\"; its types start with \"video.\"."
+          },
+          "state_endpoint": {
+            "type": "string",
+            "title": "State Endpoint",
+            "description": "The endpoint returning the replayed state."
+          },
+          "state_schema_version": {
+            "type": "integer",
+            "title": "State Schema Version",
+            "description": "schema_version of that state."
+          },
+          "project_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Project Kinds",
+            "description": "Project kinds the state endpoint answers for (others: 409)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "namespace",
+          "state_endpoint",
+          "state_schema_version",
+          "project_kinds"
+        ],
+        "title": "OperationNamespace"
+      },
+      "OperationTypeDescription": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Full type, e.g. \"video.clip_trim\"."
+          },
+          "namespace": {
+            "type": "string",
+            "title": "Namespace"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The type without its namespace, e.g. \"clip_trim\"."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "parameters_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters Schema",
+            "description": "JSON Schema (draft 2020-12) of the parameters object. Values are absolute. Validation is strict (numbers must be JSON numbers, booleans JSON booleans, unknown fields refused); rules across fields and against the project (media, clips, durations) are stated in the description."
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "namespace",
+          "name",
+          "description",
+          "parameters_schema"
+        ],
+        "title": "OperationTypeDescription"
       },
       "PasswordChange": {
         "properties": {
@@ -5819,6 +6358,162 @@
           "chunk_size"
         ],
         "title": "UploadTarget"
+      },
+      "VideoClipState": {
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clip Id"
+          },
+          "media_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Media Id",
+            "description": "It may have been deleted from the library since."
+          },
+          "track": {
+            "type": "integer",
+            "title": "Track"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms",
+            "description": "Position on the timeline."
+          },
+          "in_ms": {
+            "type": "integer",
+            "title": "In Ms",
+            "description": "Source in point."
+          },
+          "out_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out Ms",
+            "description": "Source out point; null = the end of the media."
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms",
+            "description": "out_ms - in_ms, or null when out_ms is null (the server does not know the media's length unless its duration_ms was recorded)."
+          },
+          "end_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Ms",
+            "description": "start_ms + duration_ms, or null."
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "clip_id",
+          "media_id",
+          "track",
+          "start_ms",
+          "in_ms",
+          "out_ms",
+          "duration_ms",
+          "end_ms",
+          "gain_db",
+          "muted"
+        ],
+        "title": "VideoClipState"
+      },
+      "VideoState": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "description": "Version of this contract; incremented on incompatible changes.",
+            "default": 1
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "head_sequence": {
+            "type": "integer",
+            "title": "Head Sequence",
+            "description": "The state is computed from the log up to here."
+          },
+          "clips": {
+            "items": {
+              "$ref": "#/components/schemas/VideoClipState"
+            },
+            "type": "array",
+            "title": "Clips",
+            "description": "Ordered by track, start_ms, then clip_id."
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms",
+            "description": "End of the last clip, 0 for an empty timeline, null when a clip's end is unknown."
+          },
+          "applied_sequences": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Applied Sequences",
+            "description": "Sequences of the effective video operations, in order."
+          },
+          "ignored_sequences": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ignored Sequences",
+            "description": "Effective operations that are not registered video operations, or that could not apply (unknown clip, clip id already used, invalid stored parameters), in order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "schema_version",
+          "project_id",
+          "head_sequence",
+          "clips",
+          "duration_ms",
+          "applied_sequences",
+          "ignored_sequences"
+        ],
+        "title": "VideoState"
       }
     },
     "securitySchemes": {

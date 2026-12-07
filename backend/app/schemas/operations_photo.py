@@ -27,9 +27,10 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from app.schemas.base import ResponseModel
+from app.schemas.operations_parameters import NonEmptyParameters, OperationParameters
 
 PHOTO_NAMESPACE = "photo."
 PHOTO_STATE_SCHEMA_VERSION = 1
@@ -61,23 +62,20 @@ ADJUST_FIELDS = (
 )
 
 
-class _Parameters(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class _NonEmpty(_Parameters):
-    @model_validator(mode="after")
-    def _at_least_one(self):
-        if not self.model_fields_set:
-            raise ValueError("at least one parameter is required")
-        return self
+_Parameters = OperationParameters
+_NonEmpty = NonEmptyParameters
 
 
 class PhotoSourceParameters(_Parameters):
+    """Set the image the edits apply to: a ready image media of the project's owner."""
+
     media_id: uuid.UUID
 
 
 class PhotoAdjustParameters(_NonEmpty):
+    """Set tone and color sliders: exposure in EV (-5..5), the others -100..100
+    (0 is neutral). Only the fields sent change."""
+
     exposure: Exposure = None  # type: ignore[assignment]
     contrast: Slider = None  # type: ignore[assignment]
     highlights: Slider = None  # type: ignore[assignment]
@@ -91,6 +89,10 @@ class PhotoAdjustParameters(_NonEmpty):
 
 
 class PhotoCropParameters(_Parameters):
+    """Set the crop rectangle, normalized to the source (0..1) and inside it
+    (x + width <= 1, y + height <= 1); aspect_ratio "W:H" or null (free).
+    (0, 0, 1, 1) removes the crop. Replaces the whole crop."""
+
     x: Unit
     y: Unit
     width: Annotated[float, Field(gt=0.0, le=1.0, allow_inf_nan=False)]
@@ -106,11 +108,16 @@ class PhotoCropParameters(_Parameters):
 
 
 class PhotoRotateParameters(_NonEmpty):
+    """Set the rotation: quarter_turns clockwise (0..3) and/or a fine
+    straightening angle in degrees (-45..45)."""
+
     quarter_turns: Annotated[int, Field(ge=0, le=3)] = None  # type: ignore[assignment]
     angle: Annotated[float, Field(ge=ANGLE_RANGE[0], le=ANGLE_RANGE[1], allow_inf_nan=False)] = None  # type: ignore[assignment]
 
 
 class PhotoFlipParameters(_NonEmpty):
+    """Set horizontal and/or vertical mirroring."""
+
     horizontal: bool = None  # type: ignore[assignment]
     vertical: bool = None  # type: ignore[assignment]
 

@@ -1,4 +1,5 @@
-"""Projects API (/api/v1/projects): projects, trash, duplication, operations and versions.
+"""Projects API (/api/v1/projects): projects, trash, duplication, operations, versions
+and the per-studio states (photo, video, audio) with the operation catalog.
 
 Features PRJ-001 (create), PRJ-002 (rename), PRJ-003 (duplicate), PRJ-004
 (delete), PRJ-007 (undo and redo), PRJ-013 (non-destructive operation log),
@@ -21,7 +22,10 @@ from app.schemas.operations import (
     ProjectOperationCreate,
     ProjectOperationPage,
 )
+from app.schemas.operations_audio import AudioState
+from app.schemas.operations_catalog import OperationCatalog
 from app.schemas.operations_photo import PhotoState
+from app.schemas.operations_video import VideoState
 from app.schemas.projects import (
     Project,
     ProjectCreate,
@@ -33,8 +37,11 @@ from app.schemas.projects import (
     ProjectVersionPage,
 )
 from app.services import operations as operations_service
+from app.services import operations_catalog as catalog_service
 from app.services import projects as projects_service
+from app.services import projects_audio as audio_service
 from app.services import projects_photo as photo_service
+from app.services import projects_video as video_service
 
 router = APIRouter(prefix="/api/v1/projects", tags=["projects"])
 
@@ -100,6 +107,25 @@ def parse_if_match(value: str | None) -> int | None:
 def project_response(response: Response, project: ProjectRow) -> Project:
     response.headers["ETag"] = f'"{project.version}"'
     return Project.model_validate(project)
+
+
+# --- Operation catalog (declared before /{project_id}) ------------------------
+
+
+@router.get(
+    "/operation-types",
+    response_model=OperationCatalog,
+    responses=error_responses(401, 429),
+    dependencies=[read_limit("operation_types")],
+    summary="List the registered operation types",
+    description="Machine-readable catalog of the operation types POST .../operations "
+    "validates (photo.*, video.*, audio.*): namespace, name, description and the JSON "
+    "Schema of the parameters, generated from the server's models, with the state endpoint "
+    "of each namespace. Types of other namespaces are accepted as free JSON objects and are "
+    "not listed. Versioned by catalog_version.",
+)
+def get_operation_catalog(user: CurrentUser) -> OperationCatalog:
+    return catalog_service.operation_catalog()
 
 
 # --- Projects ----------------------------------------------------------------
@@ -266,11 +292,14 @@ def duplicate_project(
     summary="Append an operation",
     description="base_sequence must equal the project's head_sequence, otherwise 409 "
     "sequence_conflict with the current head_sequence in the error body. Re-sending a "
-    "client_operation_id returns the stored operation with 200. Registered photo.* types "
-    "(photo.source, photo.adjust, photo.crop, photo.rotate, photo.flip) have validated "
-    "parameters, stored normalized: 422 invalid_operation_parameters (with details), "
-    "unknown_operation_type for another photo.* type, media_not_found, media_not_an_image "
-    "or media_not_ready for photo.source. Other namespaces accept any JSON object.",
+    "client_operation_id returns the stored operation with 200. Registered photo.*, video.* "
+    "and audio.* types (GET /api/v1/projects/operation-types) have validated parameters, "
+    "stored normalized: 422 invalid_operation_parameters (with details), "
+    "unknown_operation_type for another type of these namespaces, media_not_found, "
+    "media_not_an_image, media_not_a_video, media_not_audio or media_not_ready for a "
+    "referenced media, time_outside_media when a known media duration does not contain a "
+    "time point, clip_not_found, clip_already_exists, time_outside_clip, too_many_clips, "
+    "region_not_found, too_many_regions. Other namespaces accept any JSON object.",
 )
 def append_operation(
     project_id: uuid.UUID,
@@ -497,3 +526,41 @@ def delete_version(
 def get_photo_state(project_id: uuid.UUID, user: CurrentUser, db: DbSession) -> PhotoState:
     project = projects_service.get_owned_project(db, user, project_id)
     return photo_service.photo_state(db, project)
+
+
+# --- Video and audio states --------------------------------------------------
+
+
+@router.get(
+    "/{project_id}/video-state",
+    response_model=VideoState,
+    responses=error_responses(401, 404, 409, 429),
+    dependencies=[read_limit("video_state")],
+    summary="Get the video timeline state",
+    description="The timeline at the head: the log replayed with undo, redo and version "
+    "restore applied (only effective edits count). Clips are named by client-generated "
+    "clip ids; video operations carry absolute values. Times in milliseconds; the server "
+    "never decodes media, so a clip whose out point is null (the end of a media of unknown "
+    "duration) has a null duration. 409 not_a_video_project unless the project kind is "
+    "video or mixed. Contract version: schema_version.",
+)
+def get_video_state(project_id: uuid.UUID, user: CurrentUser, db: DbSession) -> VideoState:
+    project = projects_service.get_owned_project(db, user, project_id)
+    return video_service.video_state(db, project)
+
+
+@router.get(
+    "/{project_id}/audio-state",
+    response_model=AudioState,
+    responses=error_responses(401, 404, 409, 429),
+    dependencies=[read_limit("audio_state")],
+    summary="Get the audio edit state",
+    description="The audio edit state at the head (source, gain, fades, trim, regions): the "
+    "log replayed with undo, redo and version restore applied. Audio operations carry "
+    "absolute values; the last one written wins for each field. Times in milliseconds of "
+    "the source. 409 not_an_audio_project unless the project kind is audio or mixed. "
+    "Contract version: schema_version.",
+)
+def get_audio_state(project_id: uuid.UUID, user: CurrentUser, db: DbSession) -> AudioState:
+    project = projects_service.get_owned_project(db, user, project_id)
+    return audio_service.audio_state(db, project)

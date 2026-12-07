@@ -23,6 +23,11 @@ the same documents:
   `apt-cache show`).
 * PyAV wheel av-19.0.2-cp312-abi3-manylinux_2_28_x86_64.whl from
   https://pypi.org/pypi/av/json (files.pythonhosted.org), unpacked and inspected.
+* Codec library licenses read from their official repositories (2026-12-07):
+  https://github.com/AOMediaCodec/SVT-AV1 (1637835, 2026-12-02: LICENSE.md "BSD 3-Clause
+  Clear License", PATENTS.md "Alliance for Open Media Patent License 1.0"),
+  https://github.com/videolan/dav1d (c3c3000, 2026-12-07: COPYING, 2-clause BSD).
+  libaom's license (BSD-2-Clause with the AOM patent license) was not re-read here.
 * Patent pools: only search-engine results could be read (pages blocked):
   https://www.via-la.com/licensing-2/avc-h 264/ (not readable),
   https://www.streamingmedia.com/Articles/News/Online-Video-News/H.264-Streaming-Fees-What-Changed-Whos-Affected-and-What-It-Means-173935.aspx ,
@@ -187,8 +192,8 @@ H.264/HEVC/AAC implementation.
    exact configure line in the repository; do not use the distribution `ffmpeg` package
    (GPL build with x264/x265) if images are ever shipped to third parties.
 3. Never enable `--enable-nonfree`, libfdk_aac, libx264 or libx265 in anything that may be
-   distributed; for encoding prefer AV1 (SVT-AV1 is BSD-3-Clause-Clear with the AOM
-   patent license; libaom BSD-2) or VP9 and Opus.
+   distributed; for encoding prefer AV1 (SVT-AV1: BSD 3-Clause Clear plus the AOM Patent
+   License 1.0, read in its repository) or VP9 and Opus.
 4. Before a commercial launch that processes H.264/HEVC/AAC on the server, have the
    patent question reviewed by counsel (unclear point: whether server-side decoding for
    thumbnails needs a pool license in the target markets).

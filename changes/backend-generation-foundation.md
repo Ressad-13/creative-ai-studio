@@ -55,7 +55,14 @@ Status proposed for each feature:
   (written directly, there is no engine) so the 404 matrix covers `{generation_id}`.
 
 ## Tests run (commands and results)
-- See the final report of the branch (PostgreSQL and SQLite).
+- `TEST_POSTGRES_URL=postgresql+psycopg://cas@localhost:55432/cas_l3_gen .venv/bin/pytest tests/test_generation_api.py
+  tests/test_generation_jobs.py tests/test_openapi_contract.py tests/test_openapi_errors.py tests/test_route_discovery.py
+  tests/test_security_authorization.py tests/test_security_rate_limits.py tests/test_security_inputs.py
+  tests/test_security_body_limit.py tests/test_migrations.py tests/test_config.py tests/test_jobs.py tests/test_workers.py
+  tests/test_media_rate_limits.py`: 293 passed (PostgreSQL).
+- Generation tests on SQLite (`.venv/bin/pytest tests/test_generation_api.py tests/test_generation_jobs.py`): 54 passed.
+- `ruff check .` and `ruff format --check .` (backend): clean. `npm run api:types:check`: up to date.
+- `python3 scripts/check_scope.py --base claude/integration-1d`: fails only on the four files listed above.
 
 ## Limits and manual validation needed
 - No real engine (G5 needs an owner decision: license, hardware, cost, retention, consent rules).

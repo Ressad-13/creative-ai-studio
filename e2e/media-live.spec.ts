@@ -1,0 +1,113 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { expect, test } from "@playwright/test";
+import { gradientPng } from "./support/png";
+
+/**
+ * Media library end to end against the real backend, database and storage
+ * (no mocked route): sign-up -> upload a real PNG made in the test (chunked
+ * PUT to the signed URL, complete) -> the thumbnail job is run by the real
+ * worker -> the thumbnail appears -> download -> delete.
+ *
+ * Needs a backend with DATABASE_URL and the migrations applied; without a
+ * database the backend answers 503 and the test is skipped. The worker is run
+ * from backend/ with its own explicit DATABASE_URL: E2E_WORKER_DATABASE_URL
+ * (or DATABASE_URL), and E2E_MEDIA_STORAGE_PATH when the API was started with
+ * a MEDIA_STORAGE_PATH other than the default.
+ */
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const workerDatabaseUrl = process.env.E2E_WORKER_DATABASE_URL ?? process.env.DATABASE_URL;
+const password = "correct horse battery";
+
+const WORKER_SCRIPT = `
+from app.core.config import get_settings
+from app.core.database import Database
+from app.models import load_all_models
+from app.workers.jobs import run_once
+load_all_models()  # every table must be known before the first flush (media -> users)
+settings = get_settings()
+database = Database(settings.database_url)
+count = 0
+while run_once(database, settings) is not None:
+    count += 1
+database.dispose()
+print(count)
+`;
+
+/** Runs every due job once with the real worker code; returns how many ran. */
+function runWorker(): number {
+  const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL: workerDatabaseUrl };
+  if (process.env.E2E_MEDIA_STORAGE_PATH) env.MEDIA_STORAGE_PATH = process.env.E2E_MEDIA_STORAGE_PATH;
+  const output = execFileSync(".venv/bin/python", ["-c", WORKER_SCRIPT], {
+    cwd: path.join(process.cwd(), "backend"),
+    env,
+    encoding: "utf8",
+    timeout: 60_000,
+  });
+  return Number.parseInt(output.trim().split("\n").at(-1) ?? "0", 10);
+}
+
+test("a real image is uploaded, gets a thumbnail from the worker, is downloaded and deleted", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const probe = await request.get(`${apiUrl}/api/v1/media`);
+  test.skip(probe.status() === 503, "backend without database");
+  test.skip(!workerDatabaseUrl, "set E2E_WORKER_DATABASE_URL (or DATABASE_URL) so the test can run the worker");
+
+  const email = `media-${testInfo.project.name}-${Date.now()}@example.com`;
+  await page.goto("/account/sign-up");
+  const signUp = page.getByRole("form", { name: "Create an account" });
+  await signUp.getByLabel("Email", { exact: true }).fill(email);
+  await signUp.getByLabel("Password", { exact: true }).fill(password);
+  await signUp.getByLabel("Confirm password").fill(password);
+  await signUp.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/account\/settings$/);
+
+  await page.goto("/media-library");
+  await expect(page.getByText("No files yet.")).toBeVisible();
+
+  const filename = `gradient-${testInfo.project.name}.png`;
+  const png = gradientPng(96, 64);
+  await page.getByLabel("Choose files").setInputFiles({ name: filename, mimeType: "image/png", buffer: png });
+
+  const row = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name: filename });
+  // Uploaded and verified by the server: the thumbnail job is queued.
+  await expect(row.getByText("Making thumbnail", { exact: true })).toBeVisible({ timeout: 30_000 });
+
+  // The real worker makes the thumbnail (other tests' jobs may run too).
+  await expect
+    .poll(
+      async () => {
+        runWorker();
+        return row.getByText("Uploaded with thumbnail.").isVisible();
+      },
+      { timeout: 60_000, intervals: [500, 1000, 2000] },
+    )
+    .toBe(true);
+
+  const card = page.getByRole("list", { name: "Files" }).getByRole("button", { name: new RegExp(`^${filename.replace(".", "\\.")}, Ready`) });
+  await expect(card).toBeVisible();
+  await expect(card.locator("img")).toHaveAttribute("src", /^blob:/);
+  // The thumbnail really decoded (a JPEG made by the worker from the PNG).
+  await expect.poll(() => card.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+
+  await card.click();
+  const dialog = page.getByRole("dialog", { name: filename });
+  await expect(dialog.getByText("96 × 64 px")).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Download" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe(filename);
+  expect(readFileSync((await download.path())!).equals(png)).toBe(true);
+
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await dialog.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(card).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByText("No files yet.")).toBeVisible();
+});

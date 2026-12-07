@@ -48,7 +48,7 @@ def main() -> None:
             database_url=f"sqlite:///{tmp}/samples.db",
             redis_url=None,
             media_storage_path=Path(tmp) / "media",
-            secret_key="samples-secret-key-0123456789abcdef0123456789",
+            secret_key="samples-secret-key-0123456789abcdef0123456789",  # noqa: S106 (throwaway)
             public_api_url="http://127.0.0.1:8000",
         )
         app = create_app(settings)
@@ -74,68 +74,110 @@ def main() -> None:
             old.unlink()
 
         email = f"samples-{uuid.uuid4().hex[:8]}@example.com"
-        password = "correct horse battery"
+        password = "correct horse battery"  # noqa: S105 (throwaway test account)
         capture(
-            "account_created", "POST", "/api/v1/accounts", "/api/v1/accounts",
+            "account_created",
+            "POST",
+            "/api/v1/accounts",
+            "/api/v1/accounts",
             json={"email": email, "password": password, "display_name": "Sample"},
         )
         capture(
-            "account_email_taken", "POST", "/api/v1/accounts", "/api/v1/accounts",
+            "account_email_taken",
+            "POST",
+            "/api/v1/accounts",
+            "/api/v1/accounts",
             json={"email": email, "password": password},
         )
         capture(
-            "account_validation_error", "POST", "/api/v1/accounts", "/api/v1/accounts",
+            "account_validation_error",
+            "POST",
+            "/api/v1/accounts",
+            "/api/v1/accounts",
             json={"email": email, "password": "short"},
         )
         capture(
-            "sign_in_invalid_credentials", "POST", "/api/v1/auth/sessions",
-            "/api/v1/auth/sessions", json={"email": email, "password": "wrong password!"},
+            "sign_in_invalid_credentials",
+            "POST",
+            "/api/v1/auth/sessions",
+            "/api/v1/auth/sessions",
+            json={"email": email, "password": "wrong password!"},
         )
         tokens = capture(
-            "sign_in", "POST", "/api/v1/auth/sessions", "/api/v1/auth/sessions",
+            "sign_in",
+            "POST",
+            "/api/v1/auth/sessions",
+            "/api/v1/auth/sessions",
             json={"email": email, "password": password},
         ).json()
         first_refresh = tokens["refresh_token"]
         tokens = capture(
-            "refresh", "POST", "/api/v1/auth/refresh", "/api/v1/auth/refresh",
+            "refresh",
+            "POST",
+            "/api/v1/auth/refresh",
+            "/api/v1/auth/refresh",
             json={"refresh_token": first_refresh},
         ).json()
         capture(
-            "refresh_reused", "POST", "/api/v1/auth/refresh", "/api/v1/auth/refresh",
+            "refresh_reused",
+            "POST",
+            "/api/v1/auth/refresh",
+            "/api/v1/auth/refresh",
             json={"refresh_token": first_refresh},
         )
         headers = {"Authorization": f"Bearer {tokens['access_token']}"}
         capture(
-            "me_unauthorized", "GET", "/api/v1/accounts/me", "/api/v1/accounts/me",
+            "me_unauthorized",
+            "GET",
+            "/api/v1/accounts/me",
+            "/api/v1/accounts/me",
             headers={"Authorization": "Bearer expired-or-unknown"},
         )
         capture("me", "GET", "/api/v1/accounts/me", "/api/v1/accounts/me", headers=headers)
 
         project = capture(
-            "project_created", "POST", "/api/v1/projects", "/api/v1/projects",
-            json={"name": "Trip to Lisbon", "kind": "photo"}, headers=headers,
+            "project_created",
+            "POST",
+            "/api/v1/projects",
+            "/api/v1/projects",
+            json={"name": "Trip to Lisbon", "kind": "photo"},
+            headers=headers,
         ).json()
         pid = project["id"]
         capture(
-            "project_list", "GET", "/api/v1/projects", "/api/v1/projects?limit=10",
+            "project_list",
+            "GET",
+            "/api/v1/projects",
+            "/api/v1/projects?limit=10",
             headers=headers,
         )
         capture(
-            "project_renamed", "PATCH", "/api/v1/projects/{project_id}",
-            f"/api/v1/projects/{pid}", json={"name": "Lisbon"},
+            "project_renamed",
+            "PATCH",
+            "/api/v1/projects/{project_id}",
+            f"/api/v1/projects/{pid}",
+            json={"name": "Lisbon"},
             headers={**headers, "If-Match": str(project["version"])},
         )
         capture(
-            "project_version_conflict", "PATCH", "/api/v1/projects/{project_id}",
-            f"/api/v1/projects/{pid}", json={"name": "Porto"},
+            "project_version_conflict",
+            "PATCH",
+            "/api/v1/projects/{project_id}",
+            f"/api/v1/projects/{pid}",
+            json={"name": "Porto"},
             headers={**headers, "If-Match": str(project["version"])},
         )
         capture(
-            "project_not_found", "GET", "/api/v1/projects/{project_id}",
-            f"/api/v1/projects/{uuid.uuid4()}", headers=headers,
+            "project_not_found",
+            "GET",
+            "/api/v1/projects/{project_id}",
+            f"/api/v1/projects/{uuid.uuid4()}",
+            headers=headers,
         )
         capture(
-            "operation_created", "POST", "/api/v1/projects/{project_id}/operations",
+            "operation_created",
+            "POST",
+            "/api/v1/projects/{project_id}/operations",
             f"/api/v1/projects/{pid}/operations",
             json={
                 "type": "photo.adjust_exposure",
@@ -147,13 +189,19 @@ def main() -> None:
             headers=headers,
         )
         capture(
-            "operation_list", "GET", "/api/v1/projects/{project_id}/operations",
-            f"/api/v1/projects/{pid}/operations", headers=headers,
+            "operation_list",
+            "GET",
+            "/api/v1/projects/{project_id}/operations",
+            f"/api/v1/projects/{pid}/operations",
+            headers=headers,
         )
 
         data = png_bytes()
         created = capture(
-            "media_created", "POST", "/api/v1/media", "/api/v1/media",
+            "media_created",
+            "POST",
+            "/api/v1/media",
+            "/api/v1/media",
             json={
                 "filename": "photo.png",
                 "content_type": "image/png",
@@ -168,37 +216,56 @@ def main() -> None:
         upload_path = f"{upload.path}?{upload.query}"
         half = len(data) // 2
         capture(
-            "media_chunk_uploaded", "PUT", "/api/v1/media/{media_id}/content", upload_path,
+            "media_chunk_uploaded",
+            "PUT",
+            "/api/v1/media/{media_id}/content",
+            upload_path,
             content=data[:half],
             headers={"Content-Range": f"bytes 0-{half - 1}/{len(data)}"},
         )
         capture(
-            "media_offset_mismatch", "PUT", "/api/v1/media/{media_id}/content", upload_path,
+            "media_offset_mismatch",
+            "PUT",
+            "/api/v1/media/{media_id}/content",
+            upload_path,
             content=data[:half],
             headers={"Content-Range": f"bytes 0-{half - 1}/{len(data)}"},
         )
         capture(
-            "media_upload_status", "GET", "/api/v1/media/{media_id}/upload-status",
-            f"/api/v1/media/{mid}/upload-status", headers=headers,
-        )
-        capture(
-            "media_last_chunk_uploaded", "PUT", "/api/v1/media/{media_id}/content",
-            upload_path, content=data[half:],
-            headers={"Content-Range": f"bytes {half}-{len(data) - 1}/{len(data)}"},
-        )
-        completed = capture(
-            "media_completed", "POST", "/api/v1/media/{media_id}/complete",
-            f"/api/v1/media/{mid}/complete", headers=headers,
-        ).json()
-        capture(
-            "media_list", "GET", "/api/v1/media", "/api/v1/media?limit=10", headers=headers
-        )
-        capture(
-            "job", "GET", "/api/v1/jobs/{job_id}", f"/api/v1/jobs/{completed['job_id']}",
+            "media_upload_status",
+            "GET",
+            "/api/v1/media/{media_id}/upload-status",
+            f"/api/v1/media/{mid}/upload-status",
             headers=headers,
         )
         capture(
-            "media_unsupported_type", "POST", "/api/v1/media", "/api/v1/media",
+            "media_last_chunk_uploaded",
+            "PUT",
+            "/api/v1/media/{media_id}/content",
+            upload_path,
+            content=data[half:],
+            headers={"Content-Range": f"bytes {half}-{len(data) - 1}/{len(data)}"},
+        )
+        completed = capture(
+            "media_completed",
+            "POST",
+            "/api/v1/media/{media_id}/complete",
+            f"/api/v1/media/{mid}/complete",
+            headers=headers,
+        ).json()
+        capture("media_list", "GET", "/api/v1/media", "/api/v1/media?limit=10", headers=headers)
+        capture(
+            "job",
+            "GET",
+            "/api/v1/jobs/{job_id}",
+            f"/api/v1/jobs/{completed['job_id']}",
+            headers=headers,
+        )
+        capture(
+            "media_unsupported_type",
+            "POST",
+            "/api/v1/media",
+            "/api/v1/media",
             json={
                 "filename": "tool.exe",
                 "content_type": "application/x-msdownload",

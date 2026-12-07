@@ -4,8 +4,9 @@ import type { ModuleDefinition, ModuleGroup, ModuleStatus } from "@/types/module
  * Central registry of application modules.
  *
  * This is the single source of truth for navigation, the dashboard and module
- * routes. Statuses must reflect the real state of the codebase: every creative
- * module below is "not_started" because no processing engine exists yet.
+ * routes. Statuses must reflect the real state of the codebase: Photo Studio is
+ * "in_progress" (import, viewer, non-destructive edits with undo/redo; no export,
+ * layers or AI tools yet); the other creative modules are "not_started".
  * Capability lists describe planned scope (FEATURES.md), not working features.
  * roadmapPhase follows the 7-phase ROADMAP.md (revised 2026-12-06): 2 web
  * application, 5 photo/video/audio studios, 6 AI and advanced processing.
@@ -17,7 +18,7 @@ export const modules = [
     summary: "Non-destructive professional image editing.",
     group: "create",
     icon: "photo",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 5,
     plannedCapabilities: [
       "Crop, rotate, resize and transformations",

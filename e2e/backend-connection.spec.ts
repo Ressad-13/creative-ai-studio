@@ -96,8 +96,8 @@ test("module pages are reachable from the navigation", async ({ page, isMobile }
     container = page.getByRole("dialog", { name: "Navigation" });
     await expect(container).toBeVisible();
   }
-  await container.getByRole("link", { name: /Photo Studio/ }).click();
-  await expect(page).toHaveURL(/\/photo-studio$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Photo Studio" })).toBeVisible();
+  await container.getByRole("link", { name: /Video Studio/ }).click();
+  await expect(page).toHaveURL(/\/video-studio$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Video Studio" })).toBeVisible();
   await expect(page.getByText("Not available", { exact: true })).toBeVisible();
 });

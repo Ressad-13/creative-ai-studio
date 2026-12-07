@@ -113,7 +113,9 @@ test("a few hundred MB generated in the page survive going offline mid-upload", 
   // Resumed automatically, verified by the server (SHA-256), then queued for processing.
   await expect(row.getByText("Making thumbnail")).toBeVisible({ timeout: 180_000 });
   const after = await mediaNamed(request, authorization, name);
-  expect(after).toMatchObject({ status: "processing", size_bytes: LARGE_MB * MiB, received_bytes: LARGE_MB * MiB });
+  expect(after).toMatchObject({ size_bytes: LARGE_MB * MiB, received_bytes: LARGE_MB * MiB });
+  // "ready" when a deployed worker (CI Compose service) already verified it.
+  expect(["processing", "ready"]).toContain(after?.status);
 
   // The resume asked the server where it stood, and restarted from that offset.
   expect(requests.some((r) => /\/upload-status$/.test(new URL(r.url()).pathname))).toBe(true);
@@ -148,22 +150,21 @@ test("aborted chunk requests in the middle of a large upload are resumed", async
   expect(ranges[2]).toBe(ranges[3]);
   expect(ranges[3]).toBe(ranges[4]);
   const media = await mediaNamed(request, authorization, name);
-  expect(media).toMatchObject({ status: "processing", received_bytes: megabytes * MiB });
+  expect(media).toMatchObject({ received_bytes: megabytes * MiB });
+  expect(["processing", "ready"]).toContain(media?.status);
 });
 
 /*
  * Resume after a page reload of a large upload. The UI comes from the web track
  * (claude/web-resume-dashboard, merged into claude/integration-1d after this branch
- * started), so the test stays test.fixme here; remove .fixme once that UI is in the
- * base. It was run with .fixme removed against claude/integration-1d (see
- * changes/quality-webkit-large.md). Selector contract (from e2e/media-resume-live.spec.ts):
+ * started); it runs since both are integrated in claude/integration-1d. Selector contract (from e2e/media-resume-live.spec.ts):
  * - after the reload the upload is listed in the list "Unfinished uploads" as a
  *   listitem named after the file;
  * - the file input labelled `Resume upload of ${filename}: pick the same file`;
  * - the right file continues from the server's received_bytes (first PUT after the
  *   reload never starts at 0) and reaches the processing or done phase.
  */
-test.fixme("a large upload interrupted by a page reload resumes from the server's offset", async ({ page, request }, testInfo) => {
+test("a large upload interrupted by a page reload resumes from the server's offset", async ({ page, request }, testInfo) => {
   test.setTimeout(300_000);
   const { authorization } = await signedInPage(page, request, `reload-${testInfo.project.name}`);
   const requests: Request[] = [];

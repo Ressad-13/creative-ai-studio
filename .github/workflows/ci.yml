@@ -221,12 +221,15 @@ jobs:
     name: Integration · Docker, PostgreSQL, Redis, end-to-end
     needs: [frontend, backend]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       # Database credentials are generated per run (see below); nothing is stored here.
       POSTGRES_USER: cas
       POSTGRES_DB: creative_ai_studio
       REDIS_URL: redis://127.0.0.1:6379/0
+      # Test-only: the live e2e tests (Chromium and WebKit) sign up more accounts per IP
+      # than the production limits allow (refused when APP_ENV=production).
+      RATE_LIMIT_MULTIPLIER: "20"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -305,6 +308,16 @@ jobs:
           # The Compose worker service processes the media jobs of the live test.
           E2E_EXTERNAL_WORKER: "1"
         run: npm run test:e2e
+
+      - name: Install Playwright WebKit (engine of Safari on iPhone)
+        run: npx playwright install --with-deps webkit
+
+      - name: End-to-end tests on WebKit (iPhone 15 profile)
+        env:
+          E2E_REUSE_SERVERS: "1"
+          E2E_EXTERNAL_WORKER: "1"
+          E2E_WEBKIT: "1"
+        run: npx playwright test --project=iphone
 
       - name: Phase 1 integration check (production build, backend stop/restart)
         run: npm run verify:phase1

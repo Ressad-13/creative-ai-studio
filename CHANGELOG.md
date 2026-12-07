@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+### Added (phase 1 wave D, branch `claude/integration-1d`, not yet merged)
+- Limits (owner decision D6): request bodies above 1 MiB answer 413 `request_too_large` before being read; configurable chunk size; per-user rate limits on every projects, media and jobs endpoint (per IP on signed URLs); `RATE_LIMIT_MULTIPLIER` for tests only (refused in production).
+- Media: `?status=` filter, resume after a page reload (web), SHA-256 verified by the processing job instead of the request, `media.error`, purge of abandoned uploads, worker maintenance hooks.
+- Projects: automatic trash purge after 30 days, first Photo operation types (`photo.source`, `photo.adjust`, `photo.crop`, `photo.rotate`, `photo.flip`) and `GET /api/v1/projects/{id}/photo-state`.
+- Web: recent projects with thumbnails on the dashboard, media section on project pages, 413 and 429 messages, one SVG icon set.
+- iOS preparation (owner decision D4): Swift API client generated from the contract and native app core, built and tested on Linux (`ios/`, CI job `swift-client`); SwiftUI views not built (needs macOS).
+- Quality: WebKit (iPhone) end-to-end run in CI, 3 GiB upload load test with connection cuts, browser large-upload tests, per-user rate limit and body limit matrices.
+- Research notes (`docs/research/`): self-hosted S3-compatible storage, FFmpeg and HEIC licensing, native API needs; decision record DEC-019.
+
+### Fixed (wave D)
+- A version restore landing on the state of an undo no longer keeps redo available.
+- A flaky signed-URL tampering test.
+
 ### Added (phase 1, branch `claude/integration-1b`, not yet merged)
 - Accounts and authentication API (`/api/v1/accounts`, `/api/v1/auth`): sign-up, sign-in, opaque bearer tokens stored hashed, single-use refresh rotation, sign-out of one or all sessions, profile update, password change (scrypt), email verification and password reset (emails logged only, no provider), account deletion with cascade, per-IP rate limits and per-address lockout counting failures only.
 - Projects API (`/api/v1/projects`): create, rename with `If-Match`, duplicate, trash, restore, permanent deletion; append-only operation log with server sequences, idempotency and optimistic concurrency; multi-step undo and redo; named versions and restore.

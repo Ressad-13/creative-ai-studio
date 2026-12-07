@@ -41,6 +41,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       MEDIA_STORAGE_PATH: /data/media
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+      # 1 outside tests; CI raises it so the live end-to-end tests can sign up many accounts.
+      RATE_LIMIT_MULTIPLIER: ${RATE_LIMIT_MULTIPLIER:-1}
     volumes:
       - media-data:/data/media
     ports:

@@ -105,3 +105,21 @@ class RedisRateLimiter:
             return self._fallback.peek(key, limit, window_seconds)
         count = int(raw or 0)
         return RateLimitResult(count < limit, max(0, limit - count), retry_after)
+
+
+class ScaledRateLimiter:
+    """Multiplies every limit by ``factor`` (RATE_LIMIT_MULTIPLIER, never in production).
+
+    End-to-end suites sign up many accounts from one IP; scaling keeps the same code
+    paths (counting, 429, Retry-After) with larger budgets.
+    """
+
+    def __init__(self, inner: RateLimiter, factor: int) -> None:
+        self.inner = inner
+        self.factor = factor
+
+    def hit(self, key: str, limit: int, window_seconds: int) -> RateLimitResult:
+        return self.inner.hit(key, limit * self.factor, window_seconds)
+
+    def peek(self, key: str, limit: int, window_seconds: int) -> RateLimitResult:
+        return self.inner.peek(key, limit * self.factor, window_seconds)

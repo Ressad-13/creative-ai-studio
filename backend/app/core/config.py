@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     # Request bodies (JSON) above this size are refused with 413 before being read
     # into memory. Media chunks are streamed by their own route, bounded above.
     max_request_body_bytes: int = Field(default=1024**2, ge=1024, le=64 * 1024**2)
+    # Multiplies every rate limit (tests and CI only: production must keep 1).
+    rate_limit_multiplier: int = Field(default=1, ge=1, le=1000)
     # Public base URL of this API, used to build signed upload and download URLs.
     public_api_url: str = "http://localhost:8000"
 
@@ -74,6 +76,12 @@ class Settings(BaseSettings):
             raise ValueError("SECRET_KEY must be at least 32 characters long.")
         if self.app_env == "production" and self.secret_key is None:
             raise ValueError("SECRET_KEY is required when APP_ENV=production.")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_rate_limit_multiplier(self) -> "Settings":
+        if self.app_env == "production" and self.rate_limit_multiplier != 1:
+            raise ValueError("RATE_LIMIT_MULTIPLIER must be 1 when APP_ENV=production.")
         return self
 
     @model_validator(mode="after")

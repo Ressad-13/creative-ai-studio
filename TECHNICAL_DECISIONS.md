@@ -345,6 +345,20 @@ Decision
 
 Rationale: legal safety of a commercial product distributed on the App Store and on the web.
 
+DEC-019 — Owner Decisions for Phase 1 Wave D (2026-12-07)
+
+Status: APPROVED by the owner on 2026-12-07 (D5 provisionally). Implementation state is given for each point.
+
+Decision
+
+* D1 Storage: the local filesystem storage stays. Self-hosted S3-compatible servers are studied for later, with no paid cloud provider (docs/research/s3-self-hosted.md: SeaweedFS, Apache-2.0, first candidate; Garage second; MinIO community edition avoided). Nothing is deployed.
+* D2 Email: emails stay logged locally; no external provider.
+* D3 FFmpeg and HEIC: no integration before the licenses, build options, dependencies and redistribution duties are verified (docs/research/ffmpeg-licensing.md, docs/research/heic-licensing.md). Findings: the pillow-heif and PyAV wheels bundle x265/x264 (GPL); the recommended path is client-side decoding (ImageIO and AVFoundation on iOS, the browser on the web) now, and later a self-built LGPL decode-only FFmpeg or libheif/libde265 on the server. Patent questions on H.264, HEVC and AAC remain open: owner decision before any server-side video or HEIC processing.
+* D4 iOS: the Swift client is generated from contracts/openapi.json on Linux (swift-openapi-generator, Apache-2.0) and built and tested on Linux in CI; the SwiftUI app structure exists but is not built (needs macOS: the owner's Mac with free Xcode). No paid macOS build, no purchase, no subscription.
+* D5 Architecture (provisional): SQLAlchemy 2.x, Alembic, opaque bearer tokens and the PostgreSQL job queue (DEC-005) are kept behind modular interfaces so they can change.
+* D6 Limits: JSON request bodies are limited to 1 MiB (MAX_REQUEST_BODY_BYTES) and refused with 413 before being read; uploads use chunks of MEDIA_UPLOAD_CHUNK_BYTES (8 MiB) up to MEDIA_MAX_UPLOAD_BYTES (5 GiB); projects and media endpoints are rate-limited per user. Implemented and tested on claude/integration-1d.
+* Budget: zero additional spending.
+
 5. AI Model Selection Policy
 
 Before integrating a model, evaluate:
@@ -429,6 +443,7 @@ DEC-015	Feature catalog as the scope reference (FEATURES.md)	APPROVED
 DEC-016	Multi-model AI with local and cloud execution	APPROVED as a principle (not implemented)
 DEC-017	Economic model (freemium, subscriptions, credits)	PROPOSED
 DEC-018	License compliance for models, codecs and dependencies	APPROVED
+DEC-019	Owner decisions for phase 1 wave D (storage, email, FFmpeg and HEIC, iOS, architecture, limits)	APPROVED (2026-12-07; D5 provisional)
 
 10. Important Rule
 

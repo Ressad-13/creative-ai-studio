@@ -41,9 +41,9 @@ Total features: 503.
 
 | Status | Features |
 | --- | --- |
-| COMPLETED | 19 |
-| IN_PROGRESS | 35 |
-| NOT_STARTED | 449 |
+| COMPLETED | 20 |
+| IN_PROGRESS | 36 |
+| NOT_STARTED | 447 |
 
 Features per domain and priority:
 
@@ -173,8 +173,8 @@ One account works on the web and on iOS (DEC-014). The backend part belongs to s
 | DSH-001 | Create new project. | WEB, IOS | P0 | S | PRJ-001 | 2A | NOT_STARTED |
 | DSH-002 | Open existing project. | WEB, IOS | P0 | S | PRJ-001 | 2A | NOT_STARTED |
 | DSH-003 | Import media. | WEB, IOS | P0 | S | MED-016 | 2A | NOT_STARTED |
-| DSH-004 | Display recent projects. | WEB, IOS | P0 | S | PRJ-001 | 2A | NOT_STARTED |
-| DSH-005 | Display project thumbnails. | WEB, IOS | P0 | S | CLD-006 | 2A | NOT_STARTED |
+| DSH-004 | Display recent projects. | WEB, IOS | P0 | S | PRJ-001 | 2A | IN_PROGRESS |
+| DSH-005 | Display project thumbnails. | WEB, IOS | P0 | S | CLD-006 | 2A | IN_PROGRESS |
 | DSH-006 | Search projects. | WEB, IOS | P1 | S | PRJ-001 | 2A | NOT_STARTED |
 | DSH-007 | Filter projects. | WEB, IOS | P1 | S | PRJ-001 | 2A | NOT_STARTED |
 | DSH-008 | Organize projects. | WEB, IOS | P1 | S | PRJ-001 | 2A | NOT_STARTED |
@@ -325,7 +325,7 @@ Planned in ROADMAP.md stage 4B, after synchronization. Not part of the first rel
 | CLD-005 | Background job queue with progress, cancellation and retry. | API | P0 | L | — | 1B | COMPLETED |
 | CLD-006 | Background generation of thumbnails, previews and proxies. | API | P0 | M | CLD-005 | 1B | IN_PROGRESS |
 | CLD-007 | Storage quotas and usage reporting per user. | API | P1 | M | CLD-003 | 1B | NOT_STARTED |
-| CLD-008 | API rate limiting and abuse protection. | API | P0 | M | CLD-001 | 1B | IN_PROGRESS |
+| CLD-008 | API rate limiting and abuse protection. | API | P0 | M | CLD-001 | 1B | COMPLETED |
 | CLD-009 | Database schema migrations. | API | P0 | S | — | 1B | COMPLETED |
 | CLD-010 | Trash and retention policy for deleted media. | API | P1 | M | CLD-003 | 1B | NOT_STARTED |
 | CLD-011 | Server-side video rendering for exports. | API | P1 | L | CLD-005 | 5B | NOT_STARTED |
@@ -1006,23 +1006,25 @@ Document every completed module.
 | PRJ-006 | Project version counter and named versions API (test_projects_versions.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
 | PRJ-007 | Multi-step undo and redo as history.revert operations (test_operations_undo_redo.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
 | PRJ-009 | media.project_id references projects (test_integration_media_projects.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
-| PRJ-013 | Append-only operation log with server sequences, optimistic concurrency and idempotency (test_operations_api.py, test_operations_concurrency.py). No studio defines operation types yet; clients not done. |
+| PRJ-013 | Append-only operation log with server sequences, optimistic concurrency and idempotency (test_operations_api.py, test_operations_concurrency.py). No studio defines operation types yet; clients not done. Wave D: first Photo operation types validated by the server (photo.source, photo.adjust, photo.crop, photo.rotate, photo.flip) and GET /api/v1/projects/{id}/photo-state replaying the log (test_projects_photo.py). No Photo editor yet. |
 | PRJ-014 | GET /api/v1/projects/{id}/operations with time and author device (test_operations_api.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
 | PRJ-015 | Version restore as a history.revert operation (test_projects_versions.py, test_operations_undo_redo.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
 | PRJ-016 | Named versions API (test_projects_versions.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
-| PRJ-017 | Trash with restore (test_projects_api.py). No automatic purge; Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
-| MED-016 | Chunked, resumable upload with signed URLs (backend/tests/test_media_upload.py, including an interrupted request). Local filesystem storage only (S3-compatible storage: owner decision). Web: resumable upload engine on /media-library (tests/unit/media-upload.test.mjs, e2e/media-live.spec.ts). iOS not done. |
+| PRJ-017 | Trash with restore (test_projects_api.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. Wave D: automatic purge after 30 days run by the worker maintenance (test_projects_purge.py). |
+| MED-016 | Chunked, resumable upload with signed URLs (backend/tests/test_media_upload.py, including an interrupted request). Local filesystem storage only (S3-compatible storage: owner decision). Web: resumable upload engine on /media-library (tests/unit/media-upload.test.mjs, e2e/media-live.spec.ts). iOS not done. Wave D: resume after a page reload on the web (same file checked by name, size and SHA-256; e2e/media-resume-live.spec.ts against the real API) and GET /api/v1/media?status=pending_upload (test_media_resume.py). |
 | MED-017 | SHA-256 verified on completion (test_media_upload.py); computed by the web client, incrementally above 256 MiB (tests/unit/media-sha256.test.mjs). iOS not done. |
 | MED-025 | DELETE /api/v1/media/{id} removes the record, the file and the thumbnail (test_media_api.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
 | CLD-001 | Accounts, projects, media and jobs endpoints under /api/v1, exported to contracts/openapi.json with the ErrorResponse schema; drift test backend/tests/test_openapi_contract.py and npm run api:types:check in CI. |
-| CLD-002 | TypeScript types generated from the contract and used by the web client (src/types/accounts.ts aliases src/types/api.generated.ts; npm run api:types:check). Swift client not generated. |
+| CLD-002 | TypeScript types generated from the contract and used by the web client (src/types/accounts.ts aliases src/types/api.generated.ts; npm run api:types:check). Wave D: Swift client generated from the contract with swift-openapi-generator (Apache-2.0), built and tested on Linux (ios/CreativeAIStudioAPI, 36 tests; CI job swift-client). The iOS app itself is not built (needs macOS). |
 | CLD-004 | HMAC-signed, expiring upload, download and thumbnail URLs bound to method, media and resource (test_media_upload.py, test_media_download.py). Local storage only. |
 | CLD-005 | Database-backed job queue with progress, cancellation, retries with backoff, worker leases and SKIP LOCKED claims (backend/app/services/jobs.py; tests test_jobs.py, test_workers.py on SQLite and PostgreSQL). |
 | CLD-006 | Image thumbnails with Pillow in the worker (test_previews.py). No video or audio previews (FFmpeg: owner decision). |
-| CLD-008 | Shared fixed-window rate limiter (Redis, memory fallback) applied to the accounts and authentication endpoints (test_rate_limit.py, test_auth_api.py). Projects and media endpoints are not rate-limited yet. |
+| CLD-008 | Fixed-window rate limits (Redis, memory fallback) on every /api/v1 endpoint: per IP on public and signed-URL endpoints, per signed-in user on accounts, projects, media and jobs (rate_limit(per="user")); request bodies above 1 MiB answer 413 before being read (app/core/body_limit.py). Tests: test_rate_limit.py, test_security_rate_limits.py (automatic discovery), test_projects_rate_limits.py, test_media_rate_limits.py, test_body_limit.py, test_security_body_limit.py. |
 | CLD-009 | Alembic migrations 0001 and 0002; tests/test_migrations.py checks that they produce exactly the models' schema and can be undone; CI applies them to PostgreSQL (alembic upgrade head and alembic check). |
 | PRF-005 | Background worker service (python -m app.workers.jobs, Docker Compose service worker). Only thumbnail jobs exist; clients do not show job progress yet. |
 | PRF-006 | Same evidence as CLD-005 (job queue). |
-| PRF-011 | Streaming chunked upload and ranged download (test_media_upload.py, test_media_download.py). Not yet tested with multi-gigabyte files. |
+| PRF-011 | Streaming chunked upload and ranged download (test_media_upload.py, test_media_download.py). Wave D: a 3 GiB upload with five connection cuts and resumes, ranged and resumed download, server memory bounded at about 100 MiB (backend/tests/test_load_large_uploads.py, RUN_LARGE_TESTS=1); 300 MB browser upload cut offline and resumed (e2e/large-upload-network-cut.spec.ts). |
 | SEC-003 | Allowlist of media types, maximum size, checksum and magic-byte content check (backend/app/services/media.py; tests test_media_api.py, test_media_upload.py). |
+| DSH-005 | Project cover thumbnail from its latest ready image on the web dashboard, loaded lazily (e2e/dashboard.spec.ts). iOS not done. |
+| DSH-004 | Recent projects on the web dashboard (e2e/dashboard.spec.ts, e2e/media-resume-live.spec.ts). iOS not done. |
 END OF SPECIFICATION.

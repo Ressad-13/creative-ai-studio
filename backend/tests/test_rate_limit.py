@@ -64,3 +64,23 @@ def test_redis_limiter_with_real_redis() -> None:
     results = [limiter.hit(key, 2, 60) for _ in range(3)]
     assert [r.allowed for r in results] == [True, True, False]
     assert not limiter.peek(key, 2, 60).allowed
+
+
+def test_scaled_limiter_multiplies_limits() -> None:
+    from app.core.rate_limit import MemoryRateLimiter, ScaledRateLimiter
+
+    limiter = ScaledRateLimiter(MemoryRateLimiter(), 3)
+    results = [limiter.hit("scaled", 2, 60).allowed for _ in range(7)]
+    assert results == [True] * 6 + [False]
+    assert limiter.peek("scaled", 2, 60).allowed is False
+
+
+def test_multiplier_is_refused_in_production() -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    from tests.conftest import make_settings
+
+    with pytest.raises(ValidationError, match="RATE_LIMIT_MULTIPLIER"):
+        make_settings(app_env="production", secret_key="x" * 32, rate_limit_multiplier=10)
+    assert make_settings(rate_limit_multiplier=10).rate_limit_multiplier == 10

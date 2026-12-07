@@ -11,7 +11,7 @@ from app.core.config import API_VERSION, Settings, get_settings
 from app.core.database import Database
 from app.core.errors import catch_unhandled_exceptions, register_exception_handlers
 from app.core.openapi import install_openapi
-from app.core.rate_limit import MemoryRateLimiter, RateLimiter, RedisRateLimiter
+from app.core.rate_limit import MemoryRateLimiter, RateLimiter, RedisRateLimiter, ScaledRateLimiter
 from app.core.security import add_security_headers
 from app.services.health import DependencyHealth
 
@@ -45,6 +45,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     limiter: RateLimiter = (
         RedisRateLimiter(settings.redis_url) if settings.redis_url else MemoryRateLimiter()
     )
+    if settings.rate_limit_multiplier != 1:
+        limiter = ScaledRateLimiter(limiter, settings.rate_limit_multiplier)
     app.state.rate_limiter = limiter
     # Production requires SECRET_KEY (Settings); elsewhere a per-process key is generated.
     app.state.secret_key = settings.secret_key or SecretStr(secrets.token_urlsafe(48))

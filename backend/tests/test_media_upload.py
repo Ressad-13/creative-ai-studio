@@ -408,10 +408,17 @@ def test_content_not_matching_the_declared_type_is_422(
     media_id = created["media"]["id"]
     response = api.post(f"/api/v1/media/{media_id}/complete", headers=headers)
     assert response.status_code == 422
-    assert response.json()["error"]["code"] == "content_type_mismatch"
+    error = response.json()["error"]
+    assert error["code"] == "content_type_mismatch"
     record = db_session.get(Media, uuid.UUID(media_id))
     assert record.status == "failed"
     assert not (settings.media_storage_path / record.storage_key).exists()
+    # The failure stays readable on the media and on the (never run) job.
+    expected = {"code": "content_type_mismatch", "message": error["message"]}
+    assert api.get(f"/api/v1/media/{media_id}", headers=headers).json()["error"] == expected
+    job = api.get(f"/api/v1/jobs/{error['job_id']}", headers=headers).json()
+    assert job["status"] == "failed" and job["error"] == expected and job["attempts"] == 0
+    assert run_once(api.app.state.database, settings) is None
 
 
 def test_complete_errors(api, headers, user_factory, auth_headers):

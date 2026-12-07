@@ -228,6 +228,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/generations/engines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which generation kinds this server can produce
+         * @description available_kinds is empty when no generation engine is configured (the default): clients show that generation is not available on this server.
+         */
+        get: operations["list_engines_api_v1_generations_engines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/generations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my generations, newest first
+         * @description Optional filters, combinable with each other and with the cursor.
+         */
+        get: operations["list_generations_api_v1_generations_get"];
+        put?: never;
+        /**
+         * Request an image or video generation
+         * @description Without a generation engine on this server (the default, see GET /api/v1/generations/engines), answers 503 generation_engine_unavailable and stores nothing; the same when the engine cannot produce the requested kind. Otherwise the request is stored and a job is queued (job_id): status and progress are those of the job, progress is only what the engine reports, and on success result_media_id is a new media in the caller's library (processing, then ready like an uploaded file). Inputs must be the caller's own ready media (404 media_not_found, 409 media_not_ready, 422 input_media_unsupported); project_id must be one of the caller's projects (404 project_not_found).
+         */
+        post: operations["create_generation_api_v1_generations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/generations/{generation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a generation (status, progress, result or error) */
+        get: operations["get_generation_api_v1_generations__generation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/generations/{generation_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a queued or running generation
+         * @description A queued generation is cancelled at once; a running one stops at the engine's next progress checkpoint. A finished one answers 409 generation_not_cancellable.
+         */
+        post: operations["cancel_generation_api_v1_generations__generation_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -824,6 +905,106 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
         };
+        /** Generation */
+        Generation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image" | "video";
+            /** Prompt */
+            prompt: string;
+            /**
+             * Parameters
+             * @description The validated parameters, as sent.
+             */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** Input Media Ids */
+            input_media_ids: string[];
+            /** Project Id */
+            project_id: string | null;
+            /**
+             * Engine
+             * @description Engine that accepted the request.
+             */
+            engine: string;
+            /**
+             * Status
+             * @description Status of its job.
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+            /**
+             * Progress
+             * @description Progress reported by the engine (never estimated).
+             */
+            progress: number;
+            /**
+             * Result Media Id
+             * @description The produced media (in the caller's library) once succeeded.
+             */
+            result_media_id: string | null;
+            error: components["schemas"]["GenerationError"] | null;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** GenerationCapabilities */
+        GenerationCapabilities: {
+            /**
+             * Available Kinds
+             * @description Kinds that can be generated on this server; empty when no engine is configured (show 'not available on this server').
+             */
+            available_kinds: ("image" | "video")[];
+            /**
+             * Engines
+             * @description Configured engines (at most one for now); empty by default.
+             */
+            engines: components["schemas"]["GenerationEngineInfo"][];
+        };
+        /** GenerationEngineInfo */
+        GenerationEngineInfo: {
+            /** Name */
+            name: string;
+            /** Kinds */
+            kinds: ("image" | "video")[];
+        };
+        /** GenerationError */
+        GenerationError: {
+            /**
+             * Code
+             * @description For example generation_engine_unavailable, input_media_unavailable, invalid_engine_output, or an engine-specific code.
+             */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** GenerationList */
+        GenerationList: {
+            /** Items */
+            items: components["schemas"]["Generation"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** HealthChecks */
         HealthChecks: {
             database: components["schemas"]["DependencyCheck"];
@@ -850,6 +1031,47 @@ export interface components {
              */
             timestamp: string;
             checks: components["schemas"]["HealthChecks"];
+        };
+        /** ImageGenerationCreate */
+        ImageGenerationCreate: {
+            /**
+             * Prompt
+             * @description 1 to 2000 characters, surrounding whitespace removed.
+             */
+            prompt: string;
+            /**
+             * Input Media Ids
+             * @description Up to 4 distinct media of the caller, ready (for example a reference image). Image generation takes images; video generation takes images or videos.
+             */
+            input_media_ids?: string[];
+            /**
+             * Project Id
+             * @description One of the caller's projects (not in the trash).
+             */
+            project_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "image";
+            parameters?: components["schemas"]["ImageParameters"];
+        };
+        /** ImageParameters */
+        ImageParameters: {
+            /** Aspect Ratio */
+            aspect_ratio?: ("1:1" | "4:3" | "3:4" | "3:2" | "2:3" | "16:9" | "9:16" | "21:9") | null;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+            /** Steps */
+            steps?: number | null;
+            /** Seed */
+            seed?: number | null;
+            /** Guidance Scale */
+            guidance_scale?: number | null;
+            /** Negative Prompt */
+            negative_prompt?: string | null;
         };
         /** Job */
         Job: {
@@ -1502,6 +1724,54 @@ export interface components {
              */
             chunk_size: number;
         };
+        /** VideoGenerationCreate */
+        VideoGenerationCreate: {
+            /**
+             * Prompt
+             * @description 1 to 2000 characters, surrounding whitespace removed.
+             */
+            prompt: string;
+            /**
+             * Input Media Ids
+             * @description Up to 4 distinct media of the caller, ready (for example a reference image). Image generation takes images; video generation takes images or videos.
+             */
+            input_media_ids?: string[];
+            /**
+             * Project Id
+             * @description One of the caller's projects (not in the trash).
+             */
+            project_id?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "video";
+            parameters?: components["schemas"]["VideoParameters"];
+        };
+        /** VideoParameters */
+        VideoParameters: {
+            /** Aspect Ratio */
+            aspect_ratio?: ("1:1" | "4:3" | "3:4" | "3:2" | "2:3" | "16:9" | "9:16" | "21:9") | null;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+            /**
+             * Duration Ms
+             * @description Length of the video (0.5 to 30 s).
+             */
+            duration_ms?: number | null;
+            /** Fps */
+            fps?: number | null;
+            /** Steps */
+            steps?: number | null;
+            /** Seed */
+            seed?: number | null;
+            /** Guidance Scale */
+            guidance_scale?: number | null;
+            /** Negative Prompt */
+            negative_prompt?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -2120,6 +2390,358 @@ export interface operations {
             };
             /** @description Bad request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_engines_api_v1_generations_engines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationCapabilities"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_generations_api_v1_generations_get: {
+        parameters: {
+            query?: {
+                project_id?: string | null;
+                kind?: ("image" | "video") | null;
+                /** @description Only in this status. */
+                status?: ("queued" | "running" | "succeeded" | "failed" | "cancelled") | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationList"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_generation_api_v1_generations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A retry with the same key and the same body returns the first generation (200) instead of creating another; a different body answers 409 idempotency_key_reused. */
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageGenerationCreate"] | components["schemas"]["VideoGenerationCreate"];
+            };
+        };
+        responses: {
+            /** @description Replay of an earlier request with the same Idempotency-Key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Generation"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Generation"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (or owned by another user) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict (for example an outdated version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_generation_api_v1_generations__generation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                generation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Generation"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (or owned by another user) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_generation_api_v1_generations__generation_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                generation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Generation"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (or owned by another user) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict (for example an outdated version) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

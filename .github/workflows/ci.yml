@@ -227,9 +227,6 @@ jobs:
       POSTGRES_USER: cas
       POSTGRES_DB: creative_ai_studio
       REDIS_URL: redis://127.0.0.1:6379/0
-      # Test-only: the live e2e tests (Chromium and WebKit) sign up more accounts per IP
-      # than the production limits allow (refused when APP_ENV=production).
-      RATE_LIMIT_MULTIPLIER: "20"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -263,6 +260,10 @@ jobs:
         run: docker compose build --pull
 
       - name: Start PostgreSQL, Redis and backend
+        env:
+          # Test-only, for the containers: the live e2e tests (Chromium and WebKit) sign up
+          # more accounts per IP than production allows (refused when APP_ENV=production).
+          RATE_LIMIT_MULTIPLIER: "20"
         run: docker compose up --detach --wait --wait-timeout 180
 
       - name: Show service status

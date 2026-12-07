@@ -28,6 +28,7 @@ def make_settings(**overrides: object) -> Settings:
         "cors_origins": [FRONTEND_ORIGIN],
         "database_url": None,
         "redis_url": None,
+        "rate_limit_multiplier": 1,
         "health_check_timeout_seconds": 1,
         "secret_key": "test-secret-key-0123456789abcdef0123456789",
     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ActionIcon } from "@/components/ui/action-icon";
+import { Icon } from "@/components/ui/icon";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
@@ -184,7 +184,7 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
                 )}
               </FormField>
               <Button type="submit" className="sm:mt-7" aria-disabled={creating || undefined}>
-                <ActionIcon name="bookmark" size={18} />
+                <Icon name="bookmark" size={18} />
                 {creating ? "Saving…" : "Save version"}
               </Button>
             </form>
@@ -226,7 +226,7 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
                           aria-disabled={pendingId === version.id || undefined}
                           onClick={() => void restore(version)}
                         >
-                          <ActionIcon name="restore" size={18} />
+                          <Icon name="restore" size={18} />
                           {pendingId === version.id ? "Working…" : "Restore"}
                         </Button>
                         <ConfirmAction

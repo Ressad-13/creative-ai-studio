@@ -1,4 +1,5 @@
 import type { ApiResult, RequestOptions } from "@/services/api/client";
+import { withRateLimitRetry, type WaitFn } from "@/services/api/rate-limit";
 import type {
   Job,
   Media,
@@ -6,6 +7,7 @@ import type {
   MediaCreate,
   MediaCreated,
   MediaList,
+  MediaStatus,
   SignedLink,
   UploadStatus,
 } from "@/types/media";
@@ -38,6 +40,8 @@ export const mediaPaths = {
 
 export interface ListMediaQuery {
   projectId?: string | null;
+  /** Server-side status filter. Older backends ignore it: callers that need it also filter on `status`. */
+  status?: MediaStatus | null;
   limit?: number;
   cursor?: string | null;
 }
@@ -54,9 +58,10 @@ export interface MediaApi {
   job(id: string, signal?: AbortSignal): Promise<Job>;
 }
 
-export function listQueryString({ projectId, limit, cursor }: ListMediaQuery = {}): string {
+export function listQueryString({ projectId, status, limit, cursor }: ListMediaQuery = {}): string {
   const params = new URLSearchParams();
   if (projectId) params.set("project_id", projectId);
+  if (status) params.set("status", status);
   if (limit !== undefined) params.set("limit", String(limit));
   if (cursor) params.set("cursor", cursor);
   const query = params.toString();
@@ -69,16 +74,28 @@ export function listQueryString({ projectId, limit, cursor }: ListMediaQuery = {
  */
 export const COMPLETE_TIMEOUT_MS = 10 * 60_000;
 
-export function createMediaApi(request: AuthorizedRequest): MediaApi {
+export interface MediaApiOptions {
+  /** Waits before the single automatic retry of a read answered 429 (injected in tests). */
+  wait?: WaitFn;
+}
+
+/**
+ * Reads (list, get, upload-status, signed links) are retried once after a
+ * short Retry-After (429); writes never are. Uploads have their own backoff
+ * (upload.ts), which also honours Retry-After.
+ */
+export function createMediaApi(request: AuthorizedRequest, { wait }: MediaApiOptions = {}): MediaApi {
+  const read = <T>(path: string, parse: (body: unknown) => T, signal?: AbortSignal) =>
+    withRateLimitRetry(async () => (await request(path, { signal, parse })).data, { signal, wait });
   return {
     async create(body, signal) {
       return (await request(mediaPaths.collection, { method: "POST", body, signal, parse: parseMediaCreated })).data;
     },
-    async list(query, signal) {
-      return (await request(`${mediaPaths.collection}${listQueryString(query)}`, { signal, parse: parseMediaList })).data;
+    list(query, signal) {
+      return read(`${mediaPaths.collection}${listQueryString(query)}`, parseMediaList, signal);
     },
-    async get(id, signal) {
-      return (await request(mediaPaths.media(id), { signal, parse: parseMedia })).data;
+    get(id, signal) {
+      return read(mediaPaths.media(id), parseMedia, signal);
     },
     async remove(id, version) {
       await request(mediaPaths.media(id), {
@@ -99,11 +116,11 @@ export function createMediaApi(request: AuthorizedRequest): MediaApi {
         })
       ).data;
     },
-    async downloadLink(id) {
-      return (await request(mediaPaths.download(id), { parse: parseSignedLink })).data;
+    downloadLink(id) {
+      return read(mediaPaths.download(id), parseSignedLink);
     },
-    async thumbnailLink(id, signal) {
-      return (await request(mediaPaths.thumbnail(id), { signal, parse: parseSignedLink })).data;
+    thumbnailLink(id, signal) {
+      return read(mediaPaths.thumbnail(id), parseSignedLink, signal);
     },
     async job(id, signal) {
       return (await request(mediaPaths.job(id), { signal, parse: parseJob })).data;

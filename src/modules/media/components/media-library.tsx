@@ -11,10 +11,12 @@ import type { QueueItem } from "@/services/media/upload-queue";
 import type { Media } from "@/types/media";
 import { statusFilters, type StatusFilter } from "../status";
 import { useMediaList } from "../use-media-list";
+import { usePendingUploads } from "../use-pending-uploads";
 import { useUploadQueue } from "../use-upload-queue";
 import { MediaDetailPanel } from "./media-detail-panel";
 import { MediaGrid } from "./media-grid";
-import { MediaIcon } from "./media-icons";
+import { PendingUploads } from "./pending-uploads";
+import { Icon } from "@/components/ui/icon";
 import { UploadDropzone } from "./upload-dropzone";
 import { UploadQueueList } from "./upload-queue-list";
 
@@ -51,6 +53,9 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
     [upsert, remove],
   );
   const { queue, items: uploads } = useUploadQueue(api, onFinished);
+  const pending = usePendingUploads(api, projectId, ready);
+  // An unfinished upload resumed in this page is shown in the queue only.
+  const pendingItems = pending.items.filter((media) => !uploads.some((item) => item.snapshot.media?.id === media.id));
 
   const visible = filter === "all" ? list.items : list.items.filter((item) => item.status === filter);
   const selected = list.items.find((item) => item.id === selectedId) ?? null;
@@ -87,6 +92,22 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
         <h2 id="upload-heading" className="text-base font-semibold text-fg">
           Upload
         </h2>
+        <PendingUploads
+          api={api}
+          items={pendingItems}
+          status={pending.status}
+          complete={pending.complete}
+          error={pending.error}
+          onReload={() => void pending.reload()}
+          onResume={(media, file, checksum) => {
+            queue.addResumed(file, { media, checksum });
+            pending.remove(media.id);
+          }}
+          onDiscarded={(id) => {
+            pending.remove(id);
+            remove(id);
+          }}
+        />
         <UploadDropzone onFiles={(files) => queue.add(files, projectId)} />
         <UploadQueueList
           items={uploads}
@@ -129,7 +150,7 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
           <Alert tone="danger" title="Your files could not be loaded.">
             <p>{describeMediaError(list.error).message}</p>
             <Button className="mt-3" variant="secondary" onClick={() => void list.reload()}>
-              <MediaIcon name="retry" size={16} />
+              <Icon name="retry" size={16} />
               Try again
             </Button>
           </Alert>

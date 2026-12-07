@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
-import { ActionIcon } from "@/components/ui/action-icon";
+import { Icon } from "@/components/ui/icon";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
@@ -48,7 +47,7 @@ function ProjectsScreen({ service }: { service: ProjectsService }) {
         description="Create, rename, duplicate and restore your projects. Everything shown comes from your account on the server."
         actions={
           <Button onClick={() => setCreating(true)}>
-            <ActionIcon name="plus" size={18} />
+            <Icon name="plus" size={18} />
             New project
           </Button>
         }
@@ -196,7 +195,7 @@ function ProjectList({ view, service, onCreate }: { view: ProjectListView; servi
             {state.message}
           </Alert>
           <Button variant="secondary" onClick={reload}>
-            <ActionIcon name="refresh" size={18} />
+            <Icon name="refresh" size={18} />
             Try again
           </Button>
         </div>
@@ -252,7 +251,7 @@ function EmptyState({ view, onCreate }: { view: ProjectListView; onCreate: () =>
           <p className="text-base font-medium text-fg">No projects yet</p>
           <p className="max-w-sm text-sm text-fg-muted">Create your first project to start editing. Your history and versions are saved on the server.</p>
           <Button onClick={onCreate}>
-            <ActionIcon name="plus" size={18} />
+            <Icon name="plus" size={18} />
             Create a project
           </Button>
         </>
@@ -311,7 +310,7 @@ function TrashItem({
           aria-disabled={pending || undefined}
           onClick={() => !pending && onRestore()}
         >
-          <ActionIcon name="restore" size={18} />
+          <Icon name="restore" size={18} />
           Restore
         </Button>
         <ConfirmAction

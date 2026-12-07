@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ActionIcon } from "@/components/ui/action-icon";
+import { Icon } from "@/components/ui/icon";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
@@ -147,7 +147,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
               }
             }}
           >
-            <ActionIcon name="refresh" size={18} />
+            <Icon name="refresh" size={18} />
           </Button>
         </CardHeader>
         <CardBody className="flex flex-col gap-4">
@@ -158,7 +158,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
               aria-disabled={pending === "undo" || undefined}
               onClick={() => void runHistory("undo")}
             >
-              <ActionIcon name="undo" size={18} />
+              <Icon name="undo" size={18} />
               {pending === "undo" ? "Undoing…" : "Undo"}
             </Button>
             <Button
@@ -167,7 +167,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
               aria-disabled={pending === "redo" || undefined}
               onClick={() => void runHistory("redo")}
             >
-              <ActionIcon name="redo" size={18} />
+              <Icon name="redo" size={18} />
               {pending === "redo" ? "Redoing…" : "Redo"}
             </Button>
           </div>

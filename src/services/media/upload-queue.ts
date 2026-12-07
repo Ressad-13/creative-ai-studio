@@ -11,7 +11,7 @@ export interface QueueItem {
   snapshot: UploadSnapshot;
 }
 
-export interface UploadQueueOptions extends Omit<UploadOptions, "projectId"> {
+export interface UploadQueueOptions extends Omit<UploadOptions, "projectId" | "resumeFrom"> {
   /** Uploads running at the same time (default 1). */
   concurrency?: number;
   /** Called once when an upload reaches done, failed or cancelled. */
@@ -49,11 +49,27 @@ export class UploadQueue {
   }
 
   add(files: Iterable<UploadFile>, projectId: string | null = null): QueueItem[] {
+    return this.enqueue([...files].map((file) => new MediaUpload(file, { ...this.options, projectId })));
+  }
+
+  /**
+   * Continues an upload declared in an earlier page load: `file` was picked
+   * again by the user and checked against the pending media (resume.ts).
+   */
+  addResumed(file: UploadFile, resumeFrom: NonNullable<UploadOptions["resumeFrom"]>): QueueItem {
+    return this.enqueue([new MediaUpload(file, { ...this.options, resumeFrom })])[0];
+  }
+
+  /** True when an upload of this queue already works on the media. */
+  hasMedia(mediaId: string): boolean {
+    return this.items.some((item) => item.upload.getSnapshot().media?.id === mediaId);
+  }
+
+  private enqueue(uploads: MediaUpload[]): QueueItem[] {
     const added: QueueItem[] = [];
-    for (const file of files) {
+    for (const upload of uploads) {
       sequence += 1;
       const id = `upload-${sequence}`;
-      const upload = new MediaUpload(file, { ...this.options, projectId });
       const item: QueueItem = { id, upload, snapshot: upload.getSnapshot() };
       upload.subscribe(() => this.onChange(id));
       added.push(item);

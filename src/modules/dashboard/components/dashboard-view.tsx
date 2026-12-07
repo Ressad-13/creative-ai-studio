@@ -8,6 +8,7 @@ import type { ModuleGroup } from "@/types/module";
 import { foundationStatus } from "../foundation-status";
 import { BackendStatus } from "./backend-status";
 import { ModuleCard } from "./module-card";
+import { RecentProjects } from "./recent-projects";
 
 const groups: ModuleGroup[] = ["create", "generate", "manage", "system"];
 
@@ -35,24 +36,7 @@ export function DashboardView() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2 lg:self-start">
-          <CardHeader>
-            <CardTitle>Projects</CardTitle>
-          </CardHeader>
-          <CardBody>
-            <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-line px-6 py-10 text-center">
-              <span className="grid size-11 place-items-center rounded-full bg-surface-raised text-fg-subtle">
-                <Icon name="projects" />
-              </span>
-              <div>
-                <p className="font-medium text-fg">No projects yet</p>
-                <p className="mt-1 max-w-sm text-fg-muted">
-                  Project creation, saving and reopening are scheduled for roadmap stage 1B (shared backend) and phase 2 (web application).
-                </p>
-              </div>
-            </div>
-          </CardBody>
-        </Card>
+        <RecentProjects />
 
         <div className="flex flex-col gap-6">
           <BackendStatus />

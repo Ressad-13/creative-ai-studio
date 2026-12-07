@@ -1,4 +1,5 @@
 import { isApiError } from "@/services/api/client";
+import { REQUEST_TOO_LARGE, waitAdvice } from "@/services/api/rate-limit";
 import type { JobError } from "@/types/media";
 
 /**
@@ -39,6 +40,10 @@ const MESSAGES: Record<string, { message: string; retryable: boolean }> = {
   job_not_cancellable: { message: "This processing has already finished.", retryable: false },
   project_not_found: { message: "The selected project does not exist.", retryable: false },
   not_found: { message: "This file no longer exists.", retryable: false },
+  [REQUEST_TOO_LARGE]: {
+    message: "The request was too large for the server. Nothing was changed.",
+    retryable: false,
+  },
   // Job error codes (backend/app/services/previews.py, jobs.py).
   file_missing: { message: "The stored file is missing, so no thumbnail could be made.", retryable: false },
   media_not_found: { message: "The file no longer exists.", retryable: false },
@@ -62,8 +67,10 @@ export function describeMediaError(error: unknown): MediaErrorInfo {
     return { code: "unauthorized", message: "Your session has ended. Sign in again.", retryable: false };
   }
   if (error.status === 429) {
-    const wait = error.retryAfter ? ` Wait ${error.retryAfter} s.` : "";
-    return { code: error.code ?? "too_many_requests", message: `Too many requests.${wait} Then try again.`, retryable: true };
+    return { code: error.code ?? "too_many_requests", message: `Too many requests. ${waitAdvice(error)}`, retryable: true };
+  }
+  if (error.status === 413 && error.code !== "file_too_large") {
+    return { code: REQUEST_TOO_LARGE, ...MESSAGES[REQUEST_TOO_LARGE] };
   }
   const known = error.code ? MESSAGES[error.code] : undefined;
   if (known) return { code: error.code!, ...known };

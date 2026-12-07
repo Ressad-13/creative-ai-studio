@@ -15,6 +15,9 @@ public struct UserMessage: Equatable, Sendable, Identifiable {
     }
 
     public static func from(_ error: any Error) -> UserMessage {
+        if case PhotoEditingError.unsupportedSchemaVersion = error {
+            return .init(key: "photo.unsupported_version", text: "This photo was edited with a newer version of the app. Update the app to edit it.")
+        }
         guard let error = error as? APIError else {
             if error is URLError || (error as NSError).domain == NSURLErrorDomain {
                 return .init(key: "error.offline", text: "The server cannot be reached. Check the connection and try again.")
@@ -34,6 +37,12 @@ public struct UserMessage: Equatable, Sendable, Identifiable {
             return .init(key: "error.conflict", text: "This item was changed on another device. It has been reloaded.")
         case .notFound, .projectNotFound:
             return .init(key: "error.not_found", text: "This item no longer exists.")
+        case .nothingToUndo:
+            return .init(key: "error.nothing_to_undo", text: "There is nothing left to undo.")
+        case .nothingToRedo:
+            return .init(key: "error.nothing_to_redo", text: "There is nothing to redo.")
+        case .notAPhotoProject:
+            return .init(key: "error.not_a_photo_project", text: "This project is not a photo project.")
         case .unsupportedMediaType:
             return .init(key: "error.unsupported_media", text: "This file type is not supported.")
         case .fileTooLarge, .requestTooLarge:

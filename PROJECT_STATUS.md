@@ -8,7 +8,7 @@ Objective: Build a professional, modular, all-in-one creative platform powered b
 
 Current Project Status
 
-Overall status: phase 1 (stage 1B, shared backend services) in progress since 2026-12-06 on the integration branch claude/integration-1b (PR #1 stays unmerged, integration option B). Implemented and tested there: accounts and authentication (sign-up, sign-in, opaque bearer tokens with single-use refresh rotation, sign-out, email verification and password reset without real email sending, account deletion, rate limits and lockout), projects with an append-only operation log, multi-step undo and redo, named versions and trash, media library with chunked resumable upload, signed URLs, checksum and content checks, ranged download and image thumbnails, a database-backed job queue with a worker, Alembic migrations, and the web account pages using generated TypeScript types. Stage 1A remains complete. No creative or AI engine is implemented; the iOS application and synchronization have not started (macOS build route and DEC-014 open points still to decide).
+Overall status: phase 1 (stage 1B, shared backend services) in progress since 2026-12-06 on the integration branch claude/integration-1b (PR #1 stays unmerged, integration option B). Implemented and tested there: accounts and authentication (sign-up, sign-in, opaque bearer tokens with single-use refresh rotation, sign-out, email verification and password reset without real email sending, account deletion, rate limits and lockout), projects with an append-only operation log, multi-step undo and redo, named versions and trash, media library with chunked resumable upload, signed URLs, checksum and content checks, ranged download and image thumbnails, a database-backed job queue with a worker, Alembic migrations, and the web account, project management and media library pages using generated TypeScript types, tested against the real API. Stage 1A remains complete. No creative or AI engine is implemented; the iOS application and synchronization have not started (macOS build route and DEC-014 open points still to decide).
 
 Last updated: 2026-12-07.
 
@@ -30,7 +30,7 @@ PROJECT_STATUS.md	Real state of the code (this file)	Updated 2026-12-06
 
 Feature catalog: 503 features (P0 109, P1 201, P2 148, P3 45).
 
-Real status of the catalog: 19 COMPLETED and 29 IN_PROGRESS on claude/integration-1b (accounts, projects, media, jobs, migrations, contract; every IN_PROGRESS feature with an iOS platform waits for the iOS application), with evidence in FEATURES.md section 26; 455 NOT_STARTED. No feature of the iOS application, of synchronization, of the studios or of AI is started. scripts/check_docs.py checks the catalog and the consistency of the eight documents.
+Real status of the catalog: 19 COMPLETED and 35 IN_PROGRESS on claude/integration-1b (accounts, projects, media, jobs, migrations, contract; every IN_PROGRESS feature with an iOS platform waits for the iOS application), with evidence in FEATURES.md section 26; 449 NOT_STARTED. No feature of the iOS application, of synchronization, of the studios or of AI is started. scripts/check_docs.py checks the catalog and the consistency of the eight documents.
 
 Target Architecture (planned, not implemented)
 

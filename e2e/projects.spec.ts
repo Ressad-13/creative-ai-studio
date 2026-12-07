@@ -366,9 +366,10 @@ test.describe("project detail", () => {
     await page.goto(projectRoutes.detail(PROJECT_ID));
     await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
     for (const name of ["Undo", "Redo", "Duplicate", "Move to trash", "Save name", "Save version", "Refresh the history"]) {
-      const box = await page.getByRole("button", { name, exact: true }).boundingBox();
-      expect(box!.height, name).toBeGreaterThanOrEqual(44);
-      expect(box!.width, name).toBeGreaterThanOrEqual(44);
+      // Poll: under load the dev server can apply the stylesheet after first paint.
+      const button = page.getByRole("button", { name, exact: true });
+      await expect.poll(async () => (await button.boundingBox())?.height ?? 0, { message: name }).toBeGreaterThanOrEqual(44);
+      await expect.poll(async () => (await button.boundingBox())?.width ?? 0, { message: name }).toBeGreaterThanOrEqual(44);
     }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

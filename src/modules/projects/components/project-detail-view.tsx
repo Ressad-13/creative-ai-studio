@@ -210,6 +210,12 @@ function RenameCard({
   const inputRef = useRef<HTMLInputElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
 
+  // Move focus to a warning or error once it is rendered (not in requestAnimationFrame,
+  // which can run before React commits the notice).
+  useEffect(() => {
+    if (notice && notice.tone !== "success") noticeRef.current?.focus();
+  }, [notice]);
+
   // The server's name changed (rename elsewhere, conflict reload): show it.
   if (project.name !== syncedName) {
     setSyncedName(project.name);
@@ -237,13 +243,11 @@ function RenameCard({
         // Load the latest version so the user can review it and save again.
         await reloadProject();
         setNotice({ tone: "warning", title: "The project was not renamed", text: described.message });
-        requestAnimationFrame(() => noticeRef.current?.focus());
       } else if (described.fieldErrors.name) {
         setNameError(described.fieldErrors.name);
         inputRef.current?.focus();
       } else {
         setNotice({ tone: "danger", title: "The project was not renamed", text: described.message });
-        requestAnimationFrame(() => noticeRef.current?.focus());
       }
     } finally {
       setPending(false);

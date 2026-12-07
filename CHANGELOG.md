@@ -11,6 +11,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - Media API (`/api/v1/media`, `/api/v1/jobs`): chunked resumable upload, HMAC-signed expiring URLs, SHA-256 and magic-byte checks, ranged download, image thumbnails (Pillow), local filesystem storage; database-backed job queue with progress, cancellation, retries and leases, worker `python -m app.workers.jobs` (Compose service `worker`).
 - Shared backend foundation: SQLAlchemy 2.1, Alembic 1.20 migrations (`alembic upgrade head`, Compose service `migrate`), shared dependencies (`CurrentUser`, `DbSession`, `rate_limit`), `ErrorResponse` in the contract, tests on SQLite and PostgreSQL.
 - Web account pages (`/account/*`) with an API client and session management built on the generated types; live end-to-end test against the real API.
+- Web project management (`/project-management`): list, trash, create, rename with conflict recovery, duplicate, history with undo and redo, named versions.
+- Web media library (`/media-library`): resumable chunked upload with SHA-256, pause, resume, retry and cancel, thumbnails, metadata, download and deletion.
+- Stage 1B acceptance test, authorization matrix built from the OpenAPI document, hostile input and rate limit tests.
+
+### Fixed (phase 1, branch `claude/integration-1b`)
+- Account deletion now removes the user's stored files.
+- A NUL character in a request body answers 422 instead of a PostgreSQL error; a huge `after_sequence` or operations cursor answers 422 instead of 500.
+- The worker process loads every model, so media jobs no longer fail outside the API process.
+- Successful sign-ins no longer count toward the per-address lockout.
 
 Roadmap stage 1A (project foundation, formerly phase 1), pull request #1. No creative or AI engine is implemented yet.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -44,6 +44,11 @@ function CreateProjectForm({
   const nameRef = useRef<HTMLInputElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
 
+  // Focus the error once it is rendered (requestAnimationFrame can run before the commit).
+  useEffect(() => {
+    if (formError) alertRef.current?.focus();
+  }, [formError]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -65,7 +70,6 @@ function CreateProjectForm({
         nameRef.current?.focus();
       } else {
         setFormError(described.message);
-        requestAnimationFrame(() => alertRef.current?.focus());
       }
     } finally {
       setPending(false);

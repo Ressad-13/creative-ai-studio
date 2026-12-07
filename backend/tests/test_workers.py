@@ -109,3 +109,70 @@ def test_worker_process_stops_on_sigterm(app, settings, database_url, tmp_path):
     finally:
         if process.poll() is None:
             process.kill()
+
+
+def test_worker_process_loads_every_model(tmp_path) -> None:
+    """python -m app.workers.jobs imports no route module, so it must load the models
+    itself; otherwise the first claim fails on the media -> users foreign key."""
+    import subprocess
+    import sys
+    import textwrap
+
+    url = f"sqlite:///{tmp_path / 'worker.db'}"
+    setup = textwrap.dedent(
+        f"""
+        import io, uuid
+        from pathlib import Path
+        from PIL import Image
+        from app.core.database import Database
+        from app.models import load_all_models
+        from app.models.media import Media
+        from app.models.users import User
+        from app.services import jobs, media
+        from app.services.storage import LocalStorage
+        load_all_models()
+        database = Database({url!r})
+        database.create_all()
+        buffer = io.BytesIO()
+        Image.new("RGB", (64, 48), "red").save(buffer, "PNG")
+        with database.sessions() as db:
+            user = User(email="w@example.com", display_name="W")
+            db.add(user)
+            db.flush()
+            media_id = uuid.uuid4()
+            key = media.storage_key(user.id, media_id)
+            LocalStorage(Path({str(tmp_path / "media")!r})).put(key, buffer.getvalue())
+            db.add(Media(id=media_id, owner_id=user.id, filename="r.png",
+                         content_type="image/png", size_bytes=len(buffer.getvalue()),
+                         checksum_sha256="0" * 64, status="processing", storage_key=key))
+            jobs.enqueue(db, owner_id=user.id, type="media.thumbnail",
+                         payload={{"media_id": str(media_id)}}, resource_id=media_id)
+            db.commit()
+        """
+    )
+    run = textwrap.dedent(
+        f"""
+        from pathlib import Path
+        from app.core.config import Settings
+        from app.core.database import Database
+        from app.workers.jobs import run_once
+        settings = Settings(_env_file=None, database_url={url!r},
+                            media_storage_path=Path({str(tmp_path / "media")!r}))
+        result = run_once(Database({url!r}), settings)
+        assert result is not None, "no job claimed"
+        print(result[1])
+        """
+    )
+    env = {k: v for k, v in os.environ.items() if k != "DATABASE_URL"}
+    for code in (setup, run):
+        done = subprocess.run(  # noqa: S603 - fixed test code, current interpreter
+            [sys.executable, "-c", code],
+            cwd=Path(__file__).resolve().parents[1],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "succeeded", done.stderr
+    assert "NoReferencedTableError" not in done.stderr, done.stderr

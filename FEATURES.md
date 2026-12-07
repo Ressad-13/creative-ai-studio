@@ -42,8 +42,8 @@ Total features: 503.
 | Status | Features |
 | --- | --- |
 | COMPLETED | 19 |
-| IN_PROGRESS | 29 |
-| NOT_STARTED | 455 |
+| IN_PROGRESS | 35 |
+| NOT_STARTED | 449 |
 
 Features per domain and priority:
 
@@ -236,16 +236,16 @@ On iOS, projects must also remain recoverable after the application is closed or
 
 | ID | Feature | Platforms | Priority | Complexity | Dependencies | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MED-001 | Image library. | WEB, IOS, API | P0 | S | MED-016 | 2B | NOT_STARTED |
+| MED-001 | Image library. | WEB, IOS, API | P0 | S | MED-016 | 2B | IN_PROGRESS |
 | MED-002 | Video library. | WEB, IOS, API | P1 | S | MED-016 | 2B | NOT_STARTED |
 | MED-003 | Audio library. | WEB, IOS, API | P1 | S | MED-016 | 2B | NOT_STARTED |
 | MED-004 | Folder management. | WEB, IOS, API | P1 | S | MED-016 | 2B | NOT_STARTED |
 | MED-005 | Tags. | WEB, IOS, API | P1 | S | MED-016 | 2B | NOT_STARTED |
 | MED-006 | Search. | WEB, IOS, API | P1 | M | MED-016 | 2B | NOT_STARTED |
-| MED-007 | Filters. | WEB, IOS, API | P1 | S | MED-016 | 2B | NOT_STARTED |
+| MED-007 | Filters. | WEB, IOS, API | P1 | S | MED-016 | 2B | IN_PROGRESS |
 | MED-008 | Sorting. | WEB, IOS, API | P1 | S | MED-016 | 2B | NOT_STARTED |
-| MED-009 | Thumbnails. | WEB, IOS, API | P0 | S | CLD-006 | 2B | NOT_STARTED |
-| MED-010 | Metadata. | WEB, IOS, API | P1 | S | MED-016 | 2B | NOT_STARTED |
+| MED-009 | Thumbnails. | WEB, IOS, API | P0 | S | CLD-006 | 2B | IN_PROGRESS |
+| MED-010 | Metadata. | WEB, IOS, API | P1 | S | MED-016 | 2B | IN_PROGRESS |
 | MED-011 | Favorites. | WEB, IOS, API | P2 | S | MED-016 | 2B | NOT_STARTED |
 | MED-012 | Duplicate detection. | WEB, IOS, API | P2 | M | MED-016 | 2B | NOT_STARTED |
 | MED-013 | Storage management. | WEB, IOS, API | P1 | S | CLD-007 | 2B | NOT_STARTED |
@@ -887,8 +887,7 @@ Support:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | UIX-001 | Desktop browsers. | WEB | P0 | M | FND-001 | 2A | NOT_STARTED |
 | UIX-002 | Tablet browsers. | WEB | P1 | M | FND-001 | 2A | NOT_STARTED |
-| UIX-003 | Mobile browsers. | WEB | P0 | M | FND-001 | 2A | NOT_STARTED |
-
+| UIX-003 | Mobile browsers. | WEB | P0 | M | FND-001 | 2A | IN_PROGRESS |
 ### Native and accessible interfaces (added 2026-12-06)
 
 | ID | Feature | Platforms | Priority | Complexity | Dependencies | Phase | Status |
@@ -899,7 +898,7 @@ Support:
 | UIX-007 | Screen reader support (VoiceOver on iOS, ARIA on the web). | WEB, IOS | P1 | M | — | 7A | NOT_STARTED |
 | UIX-008 | Dynamic Type on iOS. | IOS | P1 | M | — | 3 | NOT_STARTED |
 | UIX-009 | Full keyboard navigation on the web. | WEB | P1 | M | — | 7A | NOT_STARTED |
-| UIX-010 | Reduced motion preference respected. | WEB, IOS | P1 | S | — | 2A | NOT_STARTED |
+| UIX-010 | Reduced motion preference respected. | WEB, IOS | P1 | S | — | 2A | IN_PROGRESS |
 | UIX-011 | Localization framework; initial languages to be decided. | WEB, IOS | P1 | M | — | 7A | NOT_STARTED |
 | UIX-012 | Onboarding for new users. | WEB, IOS | P1 | S | — | 7A | NOT_STARTED |
 | UIX-013 | Settings screen. | WEB, IOS | P1 | S | — | 2A | NOT_STARTED |
@@ -921,6 +920,12 @@ Do not simply scale down the desktop interface.
 | SEC-001 | HTTPS for every client, with HSTS at the reverse proxy. | API | P0 | S | — | 7A | NOT_STARTED |
 | SEC-002 | Encryption of stored media and backups. | API | P0 | M | CLD-003 | 7A | NOT_STARTED |
 | SEC-003 | Validation of uploaded files (type, size, content). | API | P0 | M | MED-016 | 1B | COMPLETED |
+| MED-001 | Web media library /media-library: grid, pagination, upload queue (e2e/media-library.spec.ts, e2e/media-live.spec.ts). No folders, tags, search or sorting; iOS not done. |
+| MED-007 | Status filter on the web library, applied to loaded pages only (e2e/media-library.spec.ts); the API has no filter parameter yet. iOS not done. |
+| MED-009 | Image thumbnails made by the worker and shown through signed URLs (test_previews.py, e2e/media-live.spec.ts). No video, audio or HEIC thumbnails; iOS not done. |
+| MED-010 | Metadata panel (type, size, dimensions, dates, checksum) on the web (e2e/media-library.spec.ts). iOS not done. |
+| UIX-003 | Every web e2e test runs on a mobile Chromium profile (Pixel 7) with 44 px targets and no horizontal overflow. Not tested on Safari for iPhone (WebKit). |
+| UIX-010 | Web animations follow the global prefers-reduced-motion rule (src/app/globals.css). iOS not done. |
 | SEC-004 | Audit log of security-relevant events. | API | P1 | M | — | 7A | NOT_STARTED |
 | SEC-005 | Moderation of generation prompts and outputs: filtering, reporting, blocking abusive users. | WEB, IOS, API | P1 | L | AIG-001 | 6B | NOT_STARTED |
 | SEC-006 | Provenance metadata on AI-generated media. | API | P2 | M | AIG-001 | 6B | NOT_STARTED |
@@ -995,20 +1000,20 @@ Document every completed module.
 | ACC-014 | Per-IP rate limits and per-address lockout counting failures only (backend/app/services/auth.py, app/core/rate_limit.py); backend/tests/test_auth_api.py, test_rate_limit.py (including real Redis in CI). |
 | ACC-015 | Every account, project, media and job query is filtered by owner; another user's resource answers 404 (tests in test_projects_api.py, test_media_api.py, test_jobs.py). Sharing is not implemented. |
 | PRJ-001 | POST /api/v1/projects (backend/tests/test_projects_api.py). Web and iOS screens not done yet. |
-| PRJ-002 | PATCH /api/v1/projects/{id} with If-Match (test_projects_api.py). Client screens not done yet. |
-| PRJ-003 | POST /api/v1/projects/{id}/duplicate (test_projects_api.py). Client screens not done yet. |
-| PRJ-004 | Trash and permanent deletion endpoints (test_projects_api.py). Client screens not done yet. |
-| PRJ-006 | Project version counter and named versions API (test_projects_versions.py). Client screens not done yet. |
-| PRJ-007 | Multi-step undo and redo as history.revert operations (test_operations_undo_redo.py). Client screens not done yet. |
-| PRJ-009 | media.project_id references projects (test_integration_media_projects.py). Client screens not done yet. |
+| PRJ-002 | PATCH /api/v1/projects/{id} with If-Match (test_projects_api.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
+| PRJ-003 | POST /api/v1/projects/{id}/duplicate (test_projects_api.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
+| PRJ-004 | Trash and permanent deletion endpoints (test_projects_api.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
+| PRJ-006 | Project version counter and named versions API (test_projects_versions.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
+| PRJ-007 | Multi-step undo and redo as history.revert operations (test_operations_undo_redo.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
+| PRJ-009 | media.project_id references projects (test_integration_media_projects.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
 | PRJ-013 | Append-only operation log with server sequences, optimistic concurrency and idempotency (test_operations_api.py, test_operations_concurrency.py). No studio defines operation types yet; clients not done. |
-| PRJ-014 | GET /api/v1/projects/{id}/operations with time and author device (test_operations_api.py). Client screens not done yet. |
-| PRJ-015 | Version restore as a history.revert operation (test_projects_versions.py, test_operations_undo_redo.py). Client screens not done yet. |
-| PRJ-016 | Named versions API (test_projects_versions.py). Client screens not done yet. |
-| PRJ-017 | Trash with restore (test_projects_api.py). No automatic purge; client screens not done yet. |
-| MED-016 | Chunked, resumable upload with signed URLs (backend/tests/test_media_upload.py, including an interrupted request). Local filesystem storage only (S3-compatible storage: owner decision); client screens not done yet. |
-| MED-017 | SHA-256 verified on completion (test_media_upload.py). Client-side hashing not done yet. |
-| MED-025 | DELETE /api/v1/media/{id} removes the record, the file and the thumbnail (test_media_api.py). Client screens not done yet. |
+| PRJ-014 | GET /api/v1/projects/{id}/operations with time and author device (test_operations_api.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
+| PRJ-015 | Version restore as a history.revert operation (test_projects_versions.py, test_operations_undo_redo.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
+| PRJ-016 | Named versions API (test_projects_versions.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
+| PRJ-017 | Trash with restore (test_projects_api.py). No automatic purge; Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
+| MED-016 | Chunked, resumable upload with signed URLs (backend/tests/test_media_upload.py, including an interrupted request). Local filesystem storage only (S3-compatible storage: owner decision). Web: resumable upload engine on /media-library (tests/unit/media-upload.test.mjs, e2e/media-live.spec.ts). iOS not done. |
+| MED-017 | SHA-256 verified on completion (test_media_upload.py); computed by the web client, incrementally above 256 MiB (tests/unit/media-sha256.test.mjs). iOS not done. |
+| MED-025 | DELETE /api/v1/media/{id} removes the record, the file and the thumbnail (test_media_api.py). Web screen /project-management (e2e/projects.spec.ts on desktop and mobile, e2e/projects-live.spec.ts against the real API). iOS not done. |
 | CLD-001 | Accounts, projects, media and jobs endpoints under /api/v1, exported to contracts/openapi.json with the ErrorResponse schema; drift test backend/tests/test_openapi_contract.py and npm run api:types:check in CI. |
 | CLD-002 | TypeScript types generated from the contract and used by the web client (src/types/accounts.ts aliases src/types/api.generated.ts; npm run api:types:check). Swift client not generated. |
 | CLD-004 | HMAC-signed, expiring upload, download and thumbnail URLs bound to method, media and resource (test_media_upload.py, test_media_download.py). Local storage only. |

@@ -8,7 +8,8 @@ import { gradientPng } from "./support/png";
  * Media library end to end against the real backend, database and storage
  * (no mocked route): sign-up -> upload a real PNG made in the test (chunked
  * PUT to the signed URL, complete) -> the thumbnail job is run by the real
- * worker -> the thumbnail appears -> download -> delete.
+ * worker (or, with E2E_EXTERNAL_WORKER=1, a deployed worker such as the CI Compose
+ * service) -> the thumbnail appears -> download -> delete.
  *
  * Needs a backend with DATABASE_URL and the migrations applied; without a
  * database the backend answers 503 and the test is skipped. The worker is run
@@ -18,6 +19,9 @@ import { gradientPng } from "./support/png";
  */
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const workerDatabaseUrl = process.env.E2E_WORKER_DATABASE_URL ?? process.env.DATABASE_URL;
+// E2E_EXTERNAL_WORKER=1: a deployed worker (the Docker Compose service in CI) runs the
+// jobs, so the test only waits for the result and never runs the worker code itself.
+const externalWorker = process.env.E2E_EXTERNAL_WORKER === "1";
 const password = "correct horse battery";
 
 const WORKER_SCRIPT = `
@@ -37,6 +41,7 @@ print(count)
 
 /** Runs every due job once with the real worker code; returns how many ran. */
 function runWorker(): number {
+  if (externalWorker) return 0;
   const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL: workerDatabaseUrl };
   if (process.env.E2E_MEDIA_STORAGE_PATH) env.MEDIA_STORAGE_PATH = process.env.E2E_MEDIA_STORAGE_PATH;
   const output = execFileSync(".venv/bin/python", ["-c", WORKER_SCRIPT], {
@@ -55,7 +60,10 @@ test("a real image is uploaded, gets a thumbnail from the worker, is downloaded 
   test.setTimeout(120_000);
   const probe = await request.get(`${apiUrl}/api/v1/media`);
   test.skip(probe.status() === 503, "backend without database");
-  test.skip(!workerDatabaseUrl, "set E2E_WORKER_DATABASE_URL (or DATABASE_URL) so the test can run the worker");
+  test.skip(
+    !externalWorker && !workerDatabaseUrl,
+    "set E2E_WORKER_DATABASE_URL (or DATABASE_URL) so the test can run the worker, or E2E_EXTERNAL_WORKER=1",
+  );
 
   const email = `media-${testInfo.project.name}-${Date.now()}@example.com`;
   await page.goto("/account/sign-up");

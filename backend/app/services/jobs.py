@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.database import Database, utcnow
+from app.models import load_all_models
 from app.models.jobs import Job
 from app.services.storage import Storage, get_storage
 
@@ -143,6 +144,9 @@ def register_handler(name: str, **options: Any) -> Callable[[Handler], Handler]:
 
 
 def load_handlers() -> None:
+    # A worker process imports no route module: load every model first, so foreign
+    # keys (media -> users, projects) resolve and their columns keep their types.
+    load_all_models()
     for module in HANDLER_MODULES:
         importlib.import_module(module)
 

@@ -123,7 +123,7 @@ export const modules = [
     summary: "Import, organize and search media.",
     group: "manage",
     icon: "library",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 2,
     plannedCapabilities: [
       "Media import with validation",

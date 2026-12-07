@@ -243,9 +243,10 @@ test("the library fits the viewport and its controls are at least 44 px tall", a
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   for (const name of ["All", "Ready", "Failed"]) {
-    const box = await page.getByRole("group", { name: "Filter by status" }).getByRole("button", { name }).boundingBox();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
+    // Poll: under load the dev server can apply the stylesheet after first paint.
+    const button = page.getByRole("group", { name: "Filter by status" }).getByRole("button", { name });
+    await expect.poll(async () => (await button.boundingBox())?.height ?? 0, { message: name }).toBeGreaterThanOrEqual(44);
   }
-  const chooser = await page.getByText("Choose files").boundingBox();
-  expect(chooser!.height).toBeGreaterThanOrEqual(44);
+  const chooser = page.getByText("Choose files");
+  await expect.poll(async () => (await chooser.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 });

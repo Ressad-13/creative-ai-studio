@@ -275,6 +275,8 @@ jobs:
       - name: End-to-end tests (browser → containerized backend)
         env:
           E2E_REUSE_SERVERS: "1"
+          # The Compose worker service processes the media jobs of the live test.
+          E2E_EXTERNAL_WORKER: "1"
         run: npm run test:e2e
 
       - name: Phase 1 integration check (production build, backend stop/restart)

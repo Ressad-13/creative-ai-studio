@@ -175,19 +175,47 @@ describe("operation registry: apply, diff and merge", () => {
 });
 
 describe("render geometry", () => {
-  it("crops in source pixels, then swaps the output size for odd quarter turns", () => {
+  it("turns the frame first, then applies the crop (stored normalized to the original) inside it", () => {
     const plan = geometry.computeRenderGeometry(
-      { crop: { x: 0.25, y: 0, width: 0.5, height: 0.5, aspect_ratio: null }, rotation: { quarter_turns: 1, angle: 0 }, flip: { horizontal: true, vertical: false } },
+      { crop: { x: 0, y: 0, width: 0.5, height: 1, aspect_ratio: null }, rotation: { quarter_turns: 1, angle: 0 }, flip: { horizontal: true, vertical: false } },
       400,
       200,
     );
-    assert.deepEqual(plan.crop, { x: 100, y: 0, width: 200, height: 100 });
-    assert.equal(plan.width, 100);
+    assert.deepEqual(plan.frame, { width: 200, height: 400 });
+    // The left half of the original, flipped (right half), turned clockwise: the bottom half of the frame.
+    for (const [key, value] of Object.entries({ x: 0, y: 200, width: 200, height: 200 })) close(plan.crop[key], value);
+    assert.equal(plan.width, 200);
     assert.equal(plan.height, 200);
     close(plan.rotation, Math.PI / 2);
     assert.equal(plan.fillScale, 1);
     assert.equal(plan.flipX, -1);
     assert.equal(plan.flipY, 1);
+  });
+
+  it("pins the order of the geometry (iOS core): flip, quarter turns, straighten zoomed to fill, crop", () => {
+    const at = (state, x, y) => geometry.outputToSource(geometry.computeRenderGeometry(state, 400, 200), x, y);
+    const base = { crop: { x: 0, y: 0, width: 1, height: 1, aspect_ratio: null }, rotation: { quarter_turns: 0, angle: 0 }, flip: { horizontal: false, vertical: false } };
+    const point = (actual, x, y) => {
+      close(actual.x, x, 1e-6);
+      close(actual.y, y, 1e-6);
+    };
+    // Flip then a clockwise quarter turn: the output's top-right corner shows the original's top-right corner
+    // (flip: top-left; clockwise turn: top-left goes to top-right). Turning before flipping would show another corner.
+    const flippedTurned = { ...base, flip: { horizontal: true, vertical: false }, rotation: { quarter_turns: 1, angle: 0 } };
+    point(at(flippedTurned, 200, 0), 400, 0);
+    point(at(flippedTurned, 0, 0), 400, 200);
+    // The crop is applied last, in the turned frame: output (0, 0) of the left-half crop is the frame's (0, 200).
+    point(at({ ...flippedTurned, crop: { x: 0, y: 0, width: 0.5, height: 1, aspect_ratio: null } }, 0, 0), 200, 200);
+    // Straightening turns around the frame's centre and zooms so every output corner shows the photo.
+    const straight = { ...base, rotation: { quarter_turns: 0, angle: 12 } };
+    point(at(straight, 200, 100), 200, 100);
+    for (const [x, y] of [[0, 0], [400, 0], [0, 200], [400, 200]]) {
+      const source = at(straight, x, y);
+      assert.ok(source.x >= -1e-6 && source.x <= 400 + 1e-6 && source.y >= -1e-6 && source.y <= 200 + 1e-6, `corner ${x},${y} -> ${source.x},${source.y}`);
+    }
+    // ...and the crop comes after the straightening: a centred half crop keeps the centre on the centre.
+    const croppedStraight = { ...straight, crop: { x: 0.25, y: 0.25, width: 0.5, height: 0.5, aspect_ratio: null } };
+    point(at(croppedStraight, 100, 50), 200, 100);
   });
 
   it("scales a straightened image up just enough to cover its frame", () => {

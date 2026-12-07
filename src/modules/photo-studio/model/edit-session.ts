@@ -168,6 +168,8 @@ export class PhotoEditSession {
   // --- Loading -------------------------------------------------------------
 
   async load(signal?: AbortSignal): Promise<void> {
+    // A disposed session can be loaded again (React mounts effects twice in development).
+    this.disposed = false;
     this.status = "loading";
     this.error = null;
     this.emit();
@@ -399,6 +401,5 @@ export class PhotoEditSession {
     if (this.timer !== null) this.clearTimer(this.timer);
     this.timer = null;
     this.disposed = true;
-    this.listeners.clear();
   }
 }

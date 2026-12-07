@@ -2,19 +2,18 @@ import type { PhotoCropState, PhotoFlipState } from "@/types/photo";
 import type { PhotoEditState } from "./state";
 
 /**
- * Geometry of the render (pure functions, unit-tested).
+ * Geometry of the render (pure functions, unit-tested). The order is the one
+ * of the iOS core, from the original to the output:
+ *   1. flip: horizontal and/or vertical;
+ *   2. quarter turns, clockwise;
+ *   3. fine straightening angle, zoomed to fill the turned frame so no empty
+ *      corner shows;
+ *   4. crop: stored normalized to the ORIGINAL image (backend contract), so it
+ *      is converted into the turned frame (orientRect) before it is applied;
+ *   5. adjustments (render.ts pixel steps).
  *
- * Order, from the original to the output:
- *   1. crop: the rectangle (x, y, width, height), normalized to the original
- *      (backend contract: "normalized to the source");
- *   2. flip: horizontal and/or vertical, in the cropped frame;
- *   3. rotate: quarter turns clockwise, then the fine straightening angle.
- *      Straightening keeps the output frame and scales the content up just
- *      enough to cover it (no empty corners).
- *
- * The crop tool edits the rectangle in the *oriented* frame (after flip and
- * quarter turns, the way the user sees the photo); orientRect/unorientRect
- * convert between the two.
+ * The crop tool edits the rectangle in the turned frame (the way the user
+ * sees the photo); orientRect/unorientRect convert between the two frames.
  */
 export interface Rect {
   x: number;
@@ -24,14 +23,18 @@ export interface Rect {
 }
 
 export interface RenderGeometry {
-  /** Crop rectangle in source pixels. */
+  /** Size of the original in pixels. */
+  source: { width: number; height: number };
+  /** The whole photo after flip and quarter turns, in source pixels (the frame straightening fills). */
+  frame: { width: number; height: number };
+  /** Crop rectangle in pixels of that frame. */
   crop: Rect;
-  /** Output size in source pixels (the cropped size after quarter turns). */
+  /** Output size in source pixels (the crop's size). */
   width: number;
   height: number;
   /** Total clockwise rotation in radians (quarter turns + straightening). */
   rotation: number;
-  /** Uniform scale covering the frame when straightened (1 without angle). */
+  /** Uniform scale making the straightened photo cover its frame (1 without angle). */
   fillScale: number;
   flipX: 1 | -1;
   flipY: 1 | -1;
@@ -53,25 +56,41 @@ export function straightenScale(width: number, height: number, angleDegrees: num
 }
 
 export function computeRenderGeometry(state: Pick<PhotoEditState, "crop" | "rotation" | "flip">, sourceWidth: number, sourceHeight: number): RenderGeometry {
-  const crop: Rect = {
-    x: state.crop.x * sourceWidth,
-    y: state.crop.y * sourceHeight,
-    width: Math.max(1e-6, state.crop.width * sourceWidth),
-    height: Math.max(1e-6, state.crop.height * sourceHeight),
-  };
   const turns = normalizeQuarterTurns(state.rotation.quarter_turns);
-  const swap = turns % 2 === 1;
-  const width = swap ? crop.height : crop.width;
-  const height = swap ? crop.width : crop.height;
+  const frame = orientedSize(sourceWidth, sourceHeight, turns);
+  const oriented = orientRect(state.crop, state.flip, turns);
+  const crop: Rect = {
+    x: oriented.x * frame.width,
+    y: oriented.y * frame.height,
+    width: Math.max(1e-6, oriented.width * frame.width),
+    height: Math.max(1e-6, oriented.height * frame.height),
+  };
   return {
+    source: { width: sourceWidth, height: sourceHeight },
+    frame,
     crop,
-    width,
-    height,
+    width: crop.width,
+    height: crop.height,
     rotation: (turns * 90 + state.rotation.angle) * DEG,
-    fillScale: straightenScale(width, height, state.rotation.angle),
+    fillScale: straightenScale(frame.width, frame.height, state.rotation.angle),
     flipX: state.flip.horizontal ? -1 : 1,
     flipY: state.flip.vertical ? -1 : 1,
   };
+}
+
+/**
+ * The original's pixel shown at output pixel (x, y) (source pixels, before
+ * the preview scale): the exact inverse of the canvas transform, used by the
+ * tests to pin the order of the geometry.
+ */
+export function outputToSource(geometry: RenderGeometry, x: number, y: number): { x: number; y: number } {
+  const vx = x + geometry.crop.x - geometry.frame.width / 2;
+  const vy = y + geometry.crop.y - geometry.frame.height / 2;
+  const cos = Math.cos(-geometry.rotation);
+  const sin = Math.sin(-geometry.rotation);
+  const rx = (vx * cos - vy * sin) / geometry.fillScale;
+  const ry = (vx * sin + vy * cos) / geometry.fillScale;
+  return { x: rx * geometry.flipX + geometry.source.width / 2, y: ry * geometry.flipY + geometry.source.height / 2 };
 }
 
 /** Pixel size of the preview: the output size scaled down so its long edge is at most `maxEdge`. */

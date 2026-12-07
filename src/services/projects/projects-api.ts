@@ -1,0 +1,269 @@
+import { isApiError, type ApiResult, type RequestOptions } from "@/services/api/client";
+import type {
+  Project,
+  ProjectCreateRequest,
+  ProjectHistoryRevertRequest,
+  ProjectOperation,
+  ProjectOperationCreateRequest,
+  ProjectPage,
+  ProjectVersion,
+  ProjectVersionPage,
+} from "@/types/projects";
+import {
+  parseOperation,
+  parseOperationPage,
+  parseProject,
+  parseProjectPage,
+  parseVersion,
+  parseVersionPage,
+} from "./parsers";
+
+/**
+ * Projects API client (/api/v1/projects): projects, trash, duplication,
+ * operation log, undo/redo and named versions.
+ *
+ * Every call goes through an authenticated requester (the SessionManager's
+ * `authorizedRequest`), which adds the bearer token and renews it once on a
+ * 401. Nothing is cached or invented here: callers receive the API's data or
+ * its error (an ApiError, see src/services/api/client.ts).
+ */
+export interface ProjectsRequester {
+  authorizedRequest<T = undefined>(path: string, options?: RequestOptions<T>): Promise<ApiResult<T>>;
+}
+
+export interface ProjectsServiceOptions {
+  /** Generates client_operation_id values (crypto.randomUUID by default). */
+  newId?: () => string;
+  /** Sent as author_device on history operations (undo, redo, version restore). */
+  authorDevice?: string | null;
+}
+
+export type ProjectListView = "active" | "trash";
+
+export interface ListProjectsOptions {
+  view?: ProjectListView;
+  cursor?: string | null;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+/** Outcome of undo, redo and version restore: the expected conflicts are values, not exceptions. */
+export type HistoryOutcome =
+  | { status: "applied"; operation: ProjectOperation }
+  /** The head moved (another tab or device): reload the project and its history. */
+  | { status: "sequence_conflict" }
+  | { status: "nothing_to_undo" }
+  | { status: "nothing_to_redo" };
+
+export interface RecentOperations {
+  /** Newest first. */
+  items: ProjectOperation[];
+  /** Exclusive upper bound to pass as `beforeSequence` for the earlier page; null when there is none. */
+  earlierBefore: number | null;
+}
+
+export const PROJECTS_PAGE_SIZE = 20;
+export const HISTORY_PAGE_SIZE = 50;
+/** Maximum page size accepted by the API. */
+export const MAX_PAGE_SIZE = 200;
+
+const root = "/api/v1/projects";
+
+export const projectPaths = {
+  collection: root,
+  project: (id: string) => `${root}/${encodeURIComponent(id)}`,
+  restore: (id: string) => `${root}/${encodeURIComponent(id)}/restore`,
+  duplicate: (id: string) => `${root}/${encodeURIComponent(id)}/duplicate`,
+  operations: (id: string) => `${root}/${encodeURIComponent(id)}/operations`,
+  undo: (id: string) => `${root}/${encodeURIComponent(id)}/operations/undo`,
+  redo: (id: string) => `${root}/${encodeURIComponent(id)}/operations/redo`,
+  versions: (id: string) => `${root}/${encodeURIComponent(id)}/versions`,
+  version: (id: string, versionId: string) =>
+    `${root}/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`,
+  restoreVersion: (id: string, versionId: string) =>
+    `${root}/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`,
+} as const;
+
+function withQuery(path: string, query: Record<string, string | number | boolean | null | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== null && value !== undefined && value !== false) params.set(key, String(value));
+  }
+  const text = params.toString();
+  return text ? `${path}?${text}` : path;
+}
+
+function clampLimit(limit: number): number {
+  return Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(limit)));
+}
+
+/**
+ * Which operations to request for the history window that ends just before
+ * `beforeSequence` (exclusive) and holds at most `count` operations.
+ * The API lists operations above `after_sequence` in ascending order.
+ */
+export function operationWindow(beforeSequence: number, count: number): { afterSequence: number; limit: number } | null {
+  const last = beforeSequence - 1;
+  if (last < 1) return null;
+  const size = clampLimit(count);
+  const afterSequence = Math.max(0, last - size);
+  return { afterSequence, limit: last - afterSequence };
+}
+
+/** True for failures where the request may not have reached the server (safe to resend an idempotent body). */
+function isTransportFailure(error: unknown): boolean {
+  return isApiError(error) && (error.kind === "network" || error.kind === "timeout");
+}
+
+const defaultNewId = () => globalThis.crypto.randomUUID();
+
+export function createProjectsService(requester: ProjectsRequester, options: ProjectsServiceOptions = {}) {
+  const newId = options.newId ?? defaultNewId;
+  const authorDevice = options.authorDevice ?? null;
+
+  async function data<T>(path: string, requestOptions: RequestOptions<T>): Promise<T> {
+    return (await requester.authorizedRequest(path, requestOptions)).data;
+  }
+
+  /**
+   * Appends a history.revert operation (undo, redo, version restore).
+   * A fresh client_operation_id is generated per action; when the request
+   * fails in transit it is resent once with the same id, which the API
+   * answers idempotently (the stored operation, never a duplicate).
+   */
+  async function revert(path: string, baseSequence: number, signal?: AbortSignal): Promise<HistoryOutcome> {
+    const body: ProjectHistoryRevertRequest = {
+      base_sequence: baseSequence,
+      client_operation_id: newId(),
+      ...(authorDevice ? { author_device: authorDevice } : {}),
+    };
+    const send = () => data(path, { method: "POST", body, parse: parseOperation, signal });
+    try {
+      let operation: ProjectOperation;
+      try {
+        operation = await send();
+      } catch (error) {
+        if (!isTransportFailure(error) || signal?.aborted) throw error;
+        operation = await send();
+      }
+      return { status: "applied", operation };
+    } catch (error) {
+      if (isApiError(error) && error.status === 409) {
+        if (error.code === "sequence_conflict") return { status: "sequence_conflict" };
+        if (error.code === "nothing_to_undo") return { status: "nothing_to_undo" };
+        if (error.code === "nothing_to_redo") return { status: "nothing_to_redo" };
+      }
+      throw error;
+    }
+  }
+
+  return {
+    listProjects({ view = "active", cursor, limit = PROJECTS_PAGE_SIZE, signal }: ListProjectsOptions = {}): Promise<ProjectPage> {
+      const path = withQuery(projectPaths.collection, {
+        limit: clampLimit(limit),
+        cursor: cursor ?? undefined,
+        only_deleted: view === "trash",
+      });
+      return data(path, { parse: parseProjectPage, signal });
+    },
+
+    createProject(request: ProjectCreateRequest): Promise<Project> {
+      return data(projectPaths.collection, {
+        method: "POST",
+        body: { name: request.name.trim(), kind: request.kind },
+        parse: parseProject,
+      });
+    },
+
+    getProject(id: string, signal?: AbortSignal): Promise<Project> {
+      return data(projectPaths.project(id), { parse: parseProject, signal });
+    },
+
+    /** Renames with If-Match: <version>; 409 version_conflict when the project changed meanwhile. */
+    renameProject(id: string, name: string, version: number): Promise<Project> {
+      return data(projectPaths.project(id), {
+        method: "PATCH",
+        body: { name: name.trim() },
+        headers: { "If-Match": `"${version}"` },
+        parse: parseProject,
+      });
+    },
+
+    duplicateProject(id: string, name?: string): Promise<Project> {
+      const trimmed = name?.trim();
+      return data(projectPaths.duplicate(id), {
+        method: "POST",
+        body: trimmed ? { name: trimmed } : {},
+        parse: parseProject,
+      });
+    },
+
+    /** Moves the project to the trash (idempotent). */
+    async trashProject(id: string): Promise<void> {
+      await requester.authorizedRequest(projectPaths.project(id), { method: "DELETE" });
+    },
+
+    restoreProject(id: string): Promise<Project> {
+      return data(projectPaths.restore(id), { method: "POST", parse: parseProject });
+    },
+
+    /** Deletes a project already in the trash, with its history and versions. */
+    async deleteProjectPermanently(id: string): Promise<void> {
+      await requester.authorizedRequest(withQuery(projectPaths.project(id), { permanent: true }), { method: "DELETE" });
+    },
+
+    /** The operations just before `beforeSequence` (exclusive), newest first. */
+    async listRecentOperations(
+      id: string,
+      { beforeSequence, count = HISTORY_PAGE_SIZE, signal }: { beforeSequence: number; count?: number; signal?: AbortSignal },
+    ): Promise<RecentOperations> {
+      const window = operationWindow(beforeSequence, count);
+      if (!window) return { items: [], earlierBefore: null };
+      const page = await data(
+        withQuery(projectPaths.operations(id), { after_sequence: window.afterSequence, limit: window.limit }),
+        { parse: parseOperationPage, signal },
+      );
+      const items = page.items
+        .filter((operation) => operation.sequence < beforeSequence)
+        .sort((a, b) => b.sequence - a.sequence);
+      return { items, earlierBefore: window.afterSequence > 0 ? window.afterSequence + 1 : null };
+    },
+
+    appendOperation(id: string, request: Omit<ProjectOperationCreateRequest, "client_operation_id"> & { client_operation_id?: string }): Promise<ProjectOperation> {
+      return data(projectPaths.operations(id), {
+        method: "POST",
+        body: { ...request, client_operation_id: request.client_operation_id ?? newId() },
+        parse: parseOperation,
+      });
+    },
+
+    undo(id: string, baseSequence: number, signal?: AbortSignal): Promise<HistoryOutcome> {
+      return revert(projectPaths.undo(id), baseSequence, signal);
+    },
+
+    redo(id: string, baseSequence: number, signal?: AbortSignal): Promise<HistoryOutcome> {
+      return revert(projectPaths.redo(id), baseSequence, signal);
+    },
+
+    listVersions(id: string, { cursor, limit = HISTORY_PAGE_SIZE, signal }: { cursor?: string | null; limit?: number; signal?: AbortSignal } = {}): Promise<ProjectVersionPage> {
+      return data(withQuery(projectPaths.versions(id), { limit: clampLimit(limit), cursor: cursor ?? undefined }), {
+        parse: parseVersionPage,
+        signal,
+      });
+    },
+
+    createVersion(id: string, name: string): Promise<ProjectVersion> {
+      return data(projectPaths.versions(id), { method: "POST", body: { name: name.trim() }, parse: parseVersion });
+    },
+
+    restoreVersion(id: string, versionId: string, baseSequence: number): Promise<HistoryOutcome> {
+      return revert(projectPaths.restoreVersion(id, versionId), baseSequence);
+    },
+
+    async deleteVersion(id: string, versionId: string): Promise<void> {
+      await requester.authorizedRequest(projectPaths.version(id, versionId), { method: "DELETE" });
+    },
+  };
+}
+
+export type ProjectsService = ReturnType<typeof createProjectsService>;

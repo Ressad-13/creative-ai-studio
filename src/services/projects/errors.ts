@@ -1,0 +1,107 @@
+import { isApiError } from "@/services/api/client";
+import { isTokenRejection } from "@/services/auth/session-manager";
+
+/**
+ * Turns projects API failures into clear, user-facing messages.
+ * Raw server errors (5xx bodies, stack traces) are never shown.
+ */
+export type ProjectAction =
+  | "list"
+  | "create"
+  | "load"
+  | "rename"
+  | "duplicate"
+  | "trash"
+  | "restore"
+  | "delete"
+  | "history"
+  | "undo"
+  | "redo"
+  | "versions"
+  | "create_version"
+  | "restore_version"
+  | "delete_version";
+
+export interface ProjectError {
+  message: string;
+  /** Field-level messages keyed by the API field name (e.g. "name"). */
+  fieldErrors: Record<string, string>;
+  code?: string;
+  /** True when the project (or version) no longer exists for this user. */
+  notFound: boolean;
+  /** True when the session ended: the caller should send the user to sign-in. */
+  sessionEnded: boolean;
+}
+
+const notFoundMessages: Partial<Record<ProjectAction, string>> = {
+  delete_version: "This version no longer exists. The list has been refreshed.",
+  restore_version: "This version no longer exists. The list has been refreshed.",
+};
+
+function detailFieldErrors(details: { location: (string | number)[]; message: string }[]): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const detail of details) {
+    const field = detail.location.filter((part) => typeof part === "string" && part !== "body").at(-1);
+    if (typeof field === "string" && !errors[field]) errors[field] = detail.message;
+  }
+  return errors;
+}
+
+export function describeProjectError(error: unknown, action: ProjectAction): ProjectError {
+  const result = (message: string, extra: Partial<ProjectError> = {}): ProjectError => ({
+    message,
+    fieldErrors: {},
+    notFound: false,
+    sessionEnded: false,
+    ...extra,
+  });
+
+  if (!isApiError(error)) return result("Something went wrong in the app. Reload the page and try again.");
+  if (error.kind === "network") {
+    return result("We could not reach the server. Check your connection and try again.", { code: "network_error" });
+  }
+  if (error.kind === "timeout") return result("The server took too long to respond. Try again.", { code: "timeout" });
+  if (error.kind === "invalid_response") return result("The server sent an unexpected response. Try again later.");
+
+  const { code } = error;
+  if (isTokenRejection(error)) {
+    return result("Your session has ended. Sign in again.", { code: "unauthorized", sessionEnded: true });
+  }
+  if (error.status === 404) {
+    return result(notFoundMessages[action] ?? "This project does not exist or is no longer available.", {
+      code: code ?? "not_found",
+      notFound: true,
+    });
+  }
+  switch (code) {
+    case "version_conflict":
+      return result(
+        "This project was changed in another tab or on another device. The latest version has been loaded: check it and try again.",
+        { code },
+      );
+    case "sequence_conflict":
+      return result("The history changed in another tab or on another device. It has been reloaded: try again.", { code });
+    case "project_in_trash":
+      return result("This project is in the trash. Restore it to make changes.", { code });
+    case "project_not_in_trash":
+      return result("Only a project in the trash can be deleted permanently.", { code });
+    case "nothing_to_undo":
+      return result("There is nothing to undo.", { code });
+    case "nothing_to_redo":
+      return result("There is nothing to redo.", { code });
+    case "invalid_cursor":
+      return result("The list changed. Reload it to continue.", { code });
+  }
+  if (error.status === 422) {
+    const fieldErrors = detailFieldErrors(error.details);
+    return result(
+      Object.keys(fieldErrors).length > 0 ? "Check the highlighted field." : "The request was not accepted. Check the values and try again.",
+      { code: code ?? "validation_error", fieldErrors },
+    );
+  }
+  if (error.status === 429) return result("Too many requests. Wait a moment and try again.", { code });
+  if (error.status !== undefined && error.status >= 500) {
+    return result("The server ran into a problem. Try again in a moment.", { code });
+  }
+  return result("The request could not be completed. Try again.", { code });
+}

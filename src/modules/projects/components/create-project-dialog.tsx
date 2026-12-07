@@ -1,0 +1,126 @@
+"use client";
+
+import { useRef, useState, type FormEvent } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
+import { Input, inputClasses } from "@/components/ui/input";
+import { describeProjectError } from "@/services/projects/errors";
+import type { ProjectsService } from "@/services/projects/projects-api";
+import { PROJECT_KINDS, PROJECT_NAME_MAX_LENGTH, type Project, type ProjectKind } from "@/types/projects";
+import { kindLabels, validateProjectName } from "../format";
+
+interface CreateProjectDialogProps {
+  open: boolean;
+  onClose: () => void;
+  service: ProjectsService;
+  onCreated: (project: Project) => void;
+}
+
+/** "New project" dialog: name and kind, sent to POST /api/v1/projects. */
+export function CreateProjectDialog({ open, onClose, service, onCreated }: CreateProjectDialogProps) {
+  return (
+    <Dialog open={open} onClose={onClose} title="New project" description="Give your project a name and choose its kind.">
+      {open && <CreateProjectForm service={service} onCreated={onCreated} onCancel={onClose} />}
+    </Dialog>
+  );
+}
+
+function CreateProjectForm({
+  service,
+  onCreated,
+  onCancel,
+}: {
+  service: ProjectsService;
+  onCreated: (project: Project) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [kind, setKind] = useState<ProjectKind>("photo");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const error = validateProjectName(name);
+    setNameError(error);
+    setFormError(null);
+    if (error) {
+      nameRef.current?.focus();
+      return;
+    }
+    setPending(true);
+    try {
+      const project = await service.createProject({ name, kind });
+      onCreated(project);
+    } catch (cause) {
+      const described = describeProjectError(cause, "create");
+      if (described.fieldErrors.name) {
+        setNameError(described.fieldErrors.name);
+        nameRef.current?.focus();
+      } else {
+        setFormError(described.message);
+        requestAnimationFrame(() => alertRef.current?.focus());
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form noValidate aria-label="New project" onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {formError && (
+        <Alert ref={alertRef} tone="danger" title="The project was not created">
+          {formError}
+        </Alert>
+      )}
+      <FormField id="new-project-name" label="Name" required error={nameError} hint={`Up to ${PROJECT_NAME_MAX_LENGTH} characters.`}>
+        {(control) => (
+          <Input
+            {...control}
+            ref={nameRef}
+            data-autofocus
+            name="name"
+            autoComplete="off"
+            maxLength={PROJECT_NAME_MAX_LENGTH * 2}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setNameError(null);
+            }}
+          />
+        )}
+      </FormField>
+      <FormField id="new-project-kind" label="Kind" required>
+        {(control) => (
+          <select
+            {...control}
+            name="kind"
+            className={inputClasses}
+            value={kind}
+            onChange={(event) => setKind(event.target.value as ProjectKind)}
+          >
+            {PROJECT_KINDS.map((value) => (
+              <option key={value} value={value}>
+                {kindLabels[value]}
+              </option>
+            ))}
+          </select>
+        )}
+      </FormField>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" aria-disabled={pending || undefined}>
+          {pending ? "Creating…" : "Create project"}
+        </Button>
+      </div>
+    </form>
+  );
+}

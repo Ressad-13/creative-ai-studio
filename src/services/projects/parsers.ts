@@ -1,0 +1,123 @@
+import {
+  PROJECT_KINDS,
+  type Project,
+  type ProjectOperation,
+  type ProjectOperationPage,
+  type ProjectPage,
+  type ProjectVersion,
+  type ProjectVersionPage,
+} from "@/types/projects";
+
+/**
+ * Runtime validation of the projects API payloads. Each parser throws on an
+ * unexpected shape; the API client turns that into an `invalid_response` error.
+ */
+type UnknownRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is UnknownRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isTimestamp(value: unknown): value is string {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value));
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value !== "";
+}
+
+function invalid(what: string): never {
+  throw new TypeError(`Invalid ${what}`);
+}
+
+export function parseProject(body: unknown): Project {
+  if (
+    !isRecord(body) ||
+    !isNonEmptyString(body.id) ||
+    typeof body.name !== "string" ||
+    !(PROJECT_KINDS as readonly unknown[]).includes(body.kind) ||
+    !isTimestamp(body.created_at) ||
+    !isTimestamp(body.updated_at) ||
+    !isCount(body.version) ||
+    !isCount(body.head_sequence) ||
+    !(body.deleted_at === null || body.deleted_at === undefined || isTimestamp(body.deleted_at))
+  ) {
+    invalid("project");
+  }
+  return {
+    id: body.id,
+    name: body.name,
+    kind: body.kind as Project["kind"],
+    created_at: body.created_at,
+    updated_at: body.updated_at,
+    version: body.version,
+    head_sequence: body.head_sequence,
+    deleted_at: (body.deleted_at as string | null | undefined) ?? null,
+  };
+}
+
+export function parseOperation(body: unknown): ProjectOperation {
+  if (
+    !isRecord(body) ||
+    !isNonEmptyString(body.id) ||
+    !isNonEmptyString(body.project_id) ||
+    !isCount(body.sequence) ||
+    !isNonEmptyString(body.type) ||
+    !isRecord(body.parameters) ||
+    !isNonEmptyString(body.client_operation_id) ||
+    !(body.author_device === null || body.author_device === undefined || typeof body.author_device === "string") ||
+    !isTimestamp(body.created_at)
+  ) {
+    invalid("operation");
+  }
+  return {
+    id: body.id,
+    project_id: body.project_id,
+    sequence: body.sequence,
+    type: body.type,
+    parameters: body.parameters,
+    client_operation_id: body.client_operation_id,
+    author_device: (body.author_device as string | null | undefined) ?? null,
+    created_at: body.created_at,
+  };
+}
+
+export function parseVersion(body: unknown): ProjectVersion {
+  if (
+    !isRecord(body) ||
+    !isNonEmptyString(body.id) ||
+    !isNonEmptyString(body.project_id) ||
+    typeof body.name !== "string" ||
+    !isCount(body.sequence) ||
+    !isTimestamp(body.created_at)
+  ) {
+    invalid("version");
+  }
+  return {
+    id: body.id,
+    project_id: body.project_id,
+    name: body.name,
+    sequence: body.sequence,
+    created_at: body.created_at,
+  };
+}
+
+function parsePage<T>(body: unknown, parseItem: (item: unknown) => T, what: string): { items: T[]; next_cursor: string | null } {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body.items) ||
+    !(body.next_cursor === null || body.next_cursor === undefined || isNonEmptyString(body.next_cursor))
+  ) {
+    invalid(what);
+  }
+  return { items: body.items.map(parseItem), next_cursor: (body.next_cursor as string | null | undefined) ?? null };
+}
+
+export const parseProjectPage = (body: unknown): ProjectPage => parsePage(body, parseProject, "project page");
+export const parseOperationPage = (body: unknown): ProjectOperationPage =>
+  parsePage(body, parseOperation, "operation page");
+export const parseVersionPage = (body: unknown): ProjectVersionPage => parsePage(body, parseVersion, "version page");

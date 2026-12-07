@@ -8,13 +8,16 @@ never rolls over in the middle of a test.
 
 from __future__ import annotations
 
-from typing import Any
+import re
+import uuid
+from typing import Annotated, Any
 
 import pytest
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
+from app.api.deps import CurrentUser, rate_limit
 from app.api.router import discover_route_modules
 from app.core.rate_limit import MemoryRateLimiter
 from app.core.security import API_SECURITY_HEADERS
@@ -37,28 +40,49 @@ PUBLIC_FLOWS = {
 }
 
 
+def _rate_limit_calls(dependant) -> list:
+    """Every rate_limit dependency of a route, however it is declared (route or router
+    dependencies, parameters, sub-dependencies)."""
+    found = []
+    for sub in dependant.dependencies:
+        call = sub.call
+        if call is not None and getattr(call, "__qualname__", "").startswith("rate_limit."):
+            found.append(call)
+        found.extend(_rate_limit_calls(sub))
+    return found
+
+
+def _limit_values(call) -> dict[str, Any]:
+    values = dict(
+        zip(
+            call.__code__.co_freevars,
+            [cell.cell_contents for cell in call.__closure__ or ()],
+            strict=True,
+        )
+    )
+    # per="user" or per="ip" (app.api.deps.rate_limit): the inner function's name tells.
+    values.setdefault("per", "user" if call.__name__ == "per_user" else "ip")
+    return values
+
+
 def rate_limited_routes() -> list[tuple[str, str, dict[str, Any]]]:
     found = []
     for module in discover_route_modules():
         for route in module.router.routes:
             if not isinstance(route, APIRoute):
                 continue
-            for dependency in route.dependencies:
-                call = dependency.dependency
-                if call is not None and call.__qualname__.startswith("rate_limit."):
-                    values = dict(
-                        zip(
-                            call.__code__.co_freevars,
-                            [cell.cell_contents for cell in call.__closure__ or ()],
-                            strict=True,
-                        )
-                    )
-                    for method in route.methods:
-                        found.append((method, route.path, values))
-    return sorted(found, key=lambda item: (item[1], item[0]))
+            calls = {id(call): call for call in _rate_limit_calls(route.dependant)}
+            for call in calls.values():
+                values = _limit_values(call)
+                for method in route.methods:
+                    found.append((method, route.path, values))
+    return sorted(found, key=lambda item: (item[1], item[0], item[2]["name"]))
 
 
 ROUTES = rate_limited_routes()
+IP_ROUTES = [route for route in ROUTES if route[2]["per"] == "ip"]
+# Per-user limits (rate_limit(..., per="user")): projects, media... as the tracks add them.
+USER_ROUTES = [route for route in ROUTES if route[2]["per"] == "user"]
 
 
 @pytest.fixture
@@ -95,10 +119,14 @@ def test_rate_limits_were_discovered(app: FastAPI) -> None:
         assert "429" in document["paths"][path][method.lower()]["responses"], (method, path)
     names = [values["name"] for _, _, values in ROUTES]
     assert len(names) == len(set(names)), "two endpoints share a rate-limit bucket"
+    assert all(values["per"] in {"ip", "user"} for _, _, values in ROUTES)
+    # The public account flows have no user yet: they must be limited per IP.
+    ip_paths = {(method, path) for method, path, _ in IP_ROUTES}
+    assert PUBLIC_FLOWS <= ip_paths, PUBLIC_FLOWS - ip_paths
 
 
 @pytest.mark.parametrize(
-    ("method", "path", "values"), ROUTES, ids=[f"{m} {p}" for m, p, _ in ROUTES]
+    ("method", "path", "values"), IP_ROUTES, ids=[f"{m} {p}" for m, p, _ in IP_ROUTES]
 )
 def test_every_rate_limited_endpoint_answers_429_per_client(
     limited_app: FastAPI, method: str, path: str, values: dict[str, Any]
@@ -127,6 +155,98 @@ def test_every_rate_limited_endpoint_answers_429_per_client(
     # The limit is per endpoint: client A can still use another limited endpoint.
     other = next((m, p) for m, p, _ in ROUTES if p != path)
     assert first.request(other[0], other[1], json={}).status_code != 429
+
+
+# Probe limits (module level: annotations are resolved from the module globals).
+PROBE_PER_USER = rate_limit("quality_probe_user", limit=4, window_seconds=120, per="user")
+ProbePerIp = Annotated[None, rate_limit("quality_probe_ip", limit=4, window_seconds=120)]
+
+
+def concrete(path: str) -> str:
+    return re.sub(r"{\w+}", lambda _: str(uuid.uuid4()), path)
+
+
+def check_per_user_quota(
+    app: FastAPI, method: str, path: str, values: dict[str, Any], user_factory, login
+) -> None:
+    """A per-user limit counts per signed-in user: not per IP, not per device."""
+    limit, window = values["limit"], values["window_seconds"]
+    url = concrete(path)
+    from_a, from_b = as_client(app, CLIENT_A), as_client(app, CLIENT_B)
+    ada, bob = user_factory(), user_factory()
+    ada_phone = {"Authorization": f"Bearer {login(ada).access_token}"}
+    ada_laptop = {"Authorization": f"Bearer {login(ada).access_token}"}
+    bob_headers = {"Authorization": f"Bearer {login(bob).access_token}"}
+
+    # Without a valid token: 401 first, and nothing is counted for anybody.
+    for headers in ({}, {"Authorization": "Bearer not-a-real-token"}):
+        for _ in range(limit + 1):
+            response = from_a.request(method, url, json={}, headers=headers)
+            assert response.status_code == 401, response.text
+
+    # Ada spends her quota from two addresses and two sessions: one shared quota.
+    for index in range(limit):
+        client = from_a if index % 2 == 0 else from_b
+        headers = ada_phone if index % 3 else ada_laptop
+        response = client.request(method, url, json={}, headers=headers)
+        assert response.status_code != 429, (index, response.text)
+    assert_429(from_a.request(method, url, json={}, headers=ada_phone), window)
+    assert_429(from_b.request(method, url, json={}, headers=ada_laptop), window)
+    # A third address does not give her a fresh quota either.
+    from_c = as_client(app, ("192.0.2.77", 5000))
+    assert_429(from_c.request(method, url, json={}, headers=ada_phone), window)
+
+    # Bob, behind the same address as Ada, has his own full quota.
+    for index in range(limit):
+        response = from_a.request(method, url, json={}, headers=bob_headers)
+        assert response.status_code != 429, (index, response.text)
+    assert_429(from_a.request(method, url, json={}, headers=bob_headers), window)
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "values"), USER_ROUTES, ids=[f"{m} {p}" for m, p, _ in USER_ROUTES]
+)
+def test_every_per_user_limit_counts_per_user_not_per_ip(
+    limited_app: FastAPI, user_factory, login, method: str, path: str, values: dict[str, Any]
+) -> None:
+    check_per_user_quota(limited_app, method, path, values, user_factory, login)
+
+
+def test_per_user_limits_are_discovered_and_checked(
+    limited_app: FastAPI, user_factory, login
+) -> None:
+    """The discovery and the per-user check on a probe route, so both stay tested
+    whether or not a route module already uses per="user"."""
+    router = APIRouter()
+
+    @router.post("/quality-probe/{item_id}", dependencies=[PROBE_PER_USER])
+    def probe(item_id: uuid.UUID, user: CurrentUser) -> dict[str, str]:
+        return {"user": str(user.id)}
+
+    @router.get("/quality-probe-param")
+    def probe_param(user: CurrentUser, _limit: ProbePerIp) -> dict[str, str]:
+        return {"user": str(user.id)}
+
+    limited_app.include_router(router)
+    found = {
+        (method, path): values
+        for route in router.routes
+        for call in _rate_limit_calls(route.dependant)
+        for method in route.methods
+        for values in [_limit_values(call)]
+        for path in [route.path]
+    }
+    user_values = found[("POST", "/quality-probe/{item_id}")]
+    assert (user_values["name"], user_values["per"], user_values["limit"]) == (
+        "quality_probe_user",
+        "user",
+        4,
+    )
+    # A limit declared as a parameter is found too.
+    assert found[("GET", "/quality-probe-param")]["per"] == "ip"
+    check_per_user_quota(
+        limited_app, "POST", "/quality-probe/{item_id}", user_values, user_factory, login
+    )
 
 
 def test_window_end_restores_the_quota(app: FastAPI) -> None:

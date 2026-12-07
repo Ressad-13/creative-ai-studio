@@ -7,6 +7,7 @@ import {
   type ProjectVersion,
   type ProjectVersionPage,
 } from "@/types/projects";
+import type { PhotoState } from "@/types/photo";
 
 /**
  * Runtime validation of the projects API payloads. Each parser throws on an
@@ -121,3 +122,73 @@ export const parseProjectPage = (body: unknown): ProjectPage => parsePage(body, 
 export const parseOperationPage = (body: unknown): ProjectOperationPage =>
   parsePage(body, parseOperation, "operation page");
 export const parseVersionPage = (body: unknown): ProjectVersionPage => parsePage(body, parseVersion, "version page");
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isSequenceList(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every(isCount);
+}
+
+const ADJUST_KEYS = [
+  "exposure",
+  "contrast",
+  "highlights",
+  "shadows",
+  "whites",
+  "blacks",
+  "temperature",
+  "tint",
+  "vibrance",
+  "saturation",
+] as const satisfies readonly (keyof PhotoState["adjust"])[];
+
+/** GET /api/v1/projects/{id}/photo-state (schema_version 1; unknown extra fields are ignored). */
+export function parsePhotoState(body: unknown): PhotoState {
+  if (
+    !isRecord(body) ||
+    !isCount(body.schema_version) ||
+    !isNonEmptyString(body.project_id) ||
+    !isCount(body.head_sequence) ||
+    !(body.source_media_id === null || isNonEmptyString(body.source_media_id)) ||
+    !isRecord(body.adjust) ||
+    !isRecord(body.crop) ||
+    !isRecord(body.rotation) ||
+    !isRecord(body.flip) ||
+    !isSequenceList(body.applied_sequences) ||
+    !isSequenceList(body.ignored_sequences)
+  ) {
+    invalid("photo state");
+  }
+  const { adjust, crop, rotation, flip } = body;
+  if (
+    !ADJUST_KEYS.every((key) => isFiniteNumber(adjust[key])) ||
+    !["x", "y", "width", "height"].every((key) => isFiniteNumber(crop[key])) ||
+    !(crop.aspect_ratio === null || crop.aspect_ratio === undefined || typeof crop.aspect_ratio === "string") ||
+    !isCount(rotation.quarter_turns) ||
+    !isFiniteNumber(rotation.angle) ||
+    typeof flip.horizontal !== "boolean" ||
+    typeof flip.vertical !== "boolean"
+  ) {
+    invalid("photo state");
+  }
+  return {
+    schema_version: body.schema_version,
+    project_id: body.project_id,
+    head_sequence: body.head_sequence,
+    source_media_id: body.source_media_id as string | null,
+    adjust: Object.fromEntries(ADJUST_KEYS.map((key) => [key, adjust[key] as number])) as PhotoState["adjust"],
+    crop: {
+      x: crop.x as number,
+      y: crop.y as number,
+      width: crop.width as number,
+      height: crop.height as number,
+      aspect_ratio: (crop.aspect_ratio as string | null | undefined) ?? null,
+    },
+    rotation: { quarter_turns: rotation.quarter_turns, angle: rotation.angle },
+    flip: { horizontal: flip.horizontal, vertical: flip.vertical },
+    applied_sequences: body.applied_sequences,
+    ignored_sequences: body.ignored_sequences,
+  };
+}

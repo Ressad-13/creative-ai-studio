@@ -80,6 +80,12 @@ export interface MockMediaOptions {
   chunkSize?: number;
   signedIn?: boolean;
   hooks?: MediaHooks;
+  /** Apply ?status= on GET /api/v1/media (default true); false mimics a backend without the filter. */
+  honorStatusFilter?: boolean;
+  /** Let requests outside /media, /jobs and /auth fall through to routes registered before (e.g. projects mocks). */
+  fallbackOthers?: boolean;
+  /** Overrides GET /api/v1/media (e.g. errors or 429); undefined lets the mock answer. */
+  list?: (request: Request, url: URL) => Reply | undefined;
 }
 
 export interface RecordedMediaCall {
@@ -92,7 +98,7 @@ export interface RecordedMediaCall {
 let idCounter = 1000;
 
 export async function mockMediaApi(page: Page, options: MockMediaOptions = {}) {
-  const { pageSize = 24, chunkSize = 8 * 1024 * 1024, signedIn = true, hooks = {} } = options;
+  const { pageSize = 24, chunkSize = 8 * 1024 * 1024, signedIn = true, hooks = {}, honorStatusFilter = true, fallbackOthers = false } = options;
   const media = new Map<string, MockMedia>((options.items ?? []).map((item) => [item.id, { ...item }]));
   const order = () => [...media.values()].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
   const calls: RecordedMediaCall[] = [];
@@ -125,6 +131,7 @@ export async function mockMediaApi(page: Page, options: MockMediaOptions = {}) {
     const url = new URL(request.url());
     const path = url.pathname;
     const method = request.method();
+    if (fallbackOthers && !/^\/api\/v1\/(media|jobs|auth)(\/|$)/.test(path)) return route.fallback();
     calls.push({ method, path, search: url.search, headers: request.headers() });
     let match: RegExpExecArray | null;
 
@@ -253,10 +260,13 @@ export async function mockMediaApi(page: Page, options: MockMediaOptions = {}) {
       return json(route, 200, item);
     }
     if (method === "GET" && path === "/api/v1/media") {
+      const override = options.list?.(request, url);
+      if (override) return send(route, override);
       const projectId = url.searchParams.get("project_id");
+      const status = honorStatusFilter ? url.searchParams.get("status") : null;
       const limit = Number(url.searchParams.get("limit") ?? pageSize);
       const cursor = url.searchParams.get("cursor");
-      const all = order().filter((item) => !projectId || item.project_id === projectId);
+      const all = order().filter((item) => (!projectId || item.project_id === projectId) && (!status || item.status === status));
       const start = cursor ? Number(cursor) : 0;
       const items = all.slice(start, start + Math.min(limit, pageSize));
       const next = start + items.length < all.length ? String(start + items.length) : null;

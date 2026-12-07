@@ -32,6 +32,11 @@ import { delayFor, sleep as defaultSleep, throwIfAborted, type Sleep } from "./t
  *
  * Pause aborts the chunk in flight (the server keeps what it received);
  * resume resynchronizes first. Cancel aborts and deletes the media.
+ *
+ * After a page reload (resume.ts), an upload is rebuilt with `resumeFrom`:
+ * the pending media and the checksum of the file the user picked again
+ * (already checked against the media). Steps 1 and 2 are skipped; the run
+ * starts with GET upload-status (received_bytes, fresh signed URL).
  */
 export type UploadPhase =
   | "queued"
@@ -82,6 +87,8 @@ export interface UploadOptions {
   urlRenewMarginMs?: number;
   pollIntervalsMs?: readonly number[];
   maxPollMs?: number;
+  /** Continues an upload declared earlier (another page load): its pending media and the file's checked SHA-256. */
+  resumeFrom?: { media: Media; checksum: string } | null;
 }
 
 export const DEFAULT_RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000] as const;
@@ -93,7 +100,7 @@ export interface UploadFile extends Blob {
 
 export class MediaUpload {
   readonly file: UploadFile;
-  private readonly options: Required<Omit<UploadOptions, "projectId">> & { projectId: string | null };
+  private readonly options: Required<Omit<UploadOptions, "projectId" | "resumeFrom">> & { projectId: string | null };
   private snapshot: UploadSnapshot;
   private readonly listeners = new Set<() => void>();
   private controller: AbortController | null = null;
@@ -116,16 +123,21 @@ export class MediaUpload {
       pollIntervalsMs: DEFAULT_POLL_INTERVALS_MS,
       maxPollMs: DEFAULT_MAX_POLL_MS,
       ...options,
-      projectId: options.projectId ?? null,
+      projectId: options.projectId ?? options.resumeFrom?.media.project_id ?? null,
     };
+    const resumeFrom = options.resumeFrom ?? null;
+    if (resumeFrom) {
+      this.checksum = resumeFrom.checksum;
+      this.received = resumeFrom.media.received_bytes;
+    }
     this.snapshot = {
       phase: "queued",
       filename: file.name,
       size: file.size,
-      contentType: contentTypeFor(file),
-      hashedBytes: 0,
-      sentBytes: 0,
-      media: null,
+      contentType: resumeFrom?.media.content_type ?? contentTypeFor(file),
+      hashedBytes: resumeFrom ? file.size : 0,
+      sentBytes: resumeFrom?.media.received_bytes ?? 0,
+      media: resumeFrom?.media ?? null,
       job: null,
       error: null,
       retryAttempt: 0,

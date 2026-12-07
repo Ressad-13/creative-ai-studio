@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { PageContainer } from "@/components/layout/page-header";
-import { ActionIcon } from "@/components/ui/action-icon";
+import { Icon } from "@/components/ui/icon";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
-import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { Pill } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,6 +21,7 @@ import { projectRoutes } from "../routes";
 import { ConfirmAction } from "./confirm-action";
 import { HistoryPanel } from "./history-panel";
 import { Notice, type NoticeState } from "./notice";
+import { ProjectMedia } from "./project-media";
 import { SessionGate } from "./session-gate";
 import { VersionsPanel } from "./versions-panel";
 
@@ -141,6 +141,7 @@ function ProjectDetail({ projectId, service }: { projectId: string; service: Pro
           {!project.deleted_at && <RenameCard project={project} service={service} onSaved={setProject} reloadProject={reloadProject} />}
           {!project.deleted_at && <ActionsCard project={project} service={service} reloadProject={reloadProject} />}
           <VersionsPanel project={project} service={service} reloadProject={reloadProject} />
+          <ProjectMedia projectId={project.id} readOnly={!!project.deleted_at} />
         </div>
         <HistoryPanel project={project} service={service} reloadProject={reloadProject} />
       </div>
@@ -184,7 +185,7 @@ function TrashBanner({ project, service, onRestored }: { project: Project; servi
           }
         }}
       >
-        <ActionIcon name="restore" size={18} />
+        <Icon name="restore" size={18} />
         {pending ? "Restoring…" : "Restore project"}
       </Button>
     </div>
@@ -282,7 +283,7 @@ function RenameCard({
               )}
             </FormField>
             <Button type="submit" variant="secondary" className="self-start" aria-disabled={pending || undefined}>
-              <ActionIcon name="pencil" size={18} />
+              <Icon name="pencil" size={18} />
               {pending ? "Saving…" : "Save name"}
             </Button>
           </form>
@@ -354,7 +355,7 @@ function ActionsCard({
           <Notice notice={notice} />
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" aria-disabled={pending === "duplicate" || undefined} onClick={() => void duplicate()}>
-              <ActionIcon name="copy" size={18} />
+              <Icon name="copy" size={18} />
               {pending === "duplicate" ? "Duplicating…" : "Duplicate"}
             </Button>
             <ConfirmAction

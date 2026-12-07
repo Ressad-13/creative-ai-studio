@@ -9,7 +9,6 @@ import type { UploadPhase, UploadSnapshot } from "@/services/media/upload";
 import type { QueueItem } from "@/services/media/upload-queue";
 import { formatBytes } from "../format";
 import { uploadPhaseLabels } from "../status";
-import { MediaIcon } from "./media-icons";
 
 const phaseTones: Record<UploadPhase, PillTone> = {
   queued: "neutral",
@@ -146,7 +145,7 @@ function UploadRow({
         <div className="flex shrink-0 gap-1">
           {upload.canPause ? (
             <Button variant="secondary" size="icon" aria-label={`Pause upload of ${snapshot.filename}`} onClick={() => onPause(item.id)}>
-              <MediaIcon name="pause" size={18} />
+              <Icon name="pause" size={18} />
             </Button>
           ) : null}
           {upload.canResume ? (
@@ -156,7 +155,7 @@ function UploadRow({
               aria-label={`${snapshot.phase === "paused" ? "Resume" : "Retry"} upload of ${snapshot.filename}`}
               onClick={() => onResume(item.id)}
             >
-              <MediaIcon name={snapshot.phase === "paused" ? "play" : "retry"} size={18} />
+              <Icon name={snapshot.phase === "paused" ? "play" : "retry"} size={18} />
             </Button>
           ) : null}
           {upload.canCancel ? (

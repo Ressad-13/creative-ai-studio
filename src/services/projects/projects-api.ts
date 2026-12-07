@@ -1,4 +1,5 @@
 import { isApiError, type ApiResult, type RequestOptions } from "@/services/api/client";
+import { withRateLimitRetry, type WaitFn } from "@/services/api/rate-limit";
 import type {
   Project,
   ProjectCreateRequest,
@@ -26,6 +27,11 @@ import {
  * `authorizedRequest`), which adds the bearer token and renews it once on a
  * 401. Nothing is cached or invented here: callers receive the API's data or
  * its error (an ApiError, see src/services/api/client.ts).
+ *
+ * API limits: reads (GET) answered 429 with a Retry-After of a few seconds
+ * are retried once after that delay (src/services/api/rate-limit.ts); writes
+ * are never resent on 429 or 413, the caller shows the error
+ * (describeProjectError) and the user decides.
  */
 export interface ProjectsRequester {
   authorizedRequest<T = undefined>(path: string, options?: RequestOptions<T>): Promise<ApiResult<T>>;
@@ -36,6 +42,8 @@ export interface ProjectsServiceOptions {
   newId?: () => string;
   /** Sent as author_device on history operations (undo, redo, version restore). */
   authorDevice?: string | null;
+  /** Waits before the single automatic retry of a read answered 429 with a short Retry-After (tests inject it). */
+  wait?: WaitFn;
 }
 
 export type ProjectListView = "active" | "trash";
@@ -125,6 +133,11 @@ export function createProjectsService(requester: ProjectsRequester, options: Pro
     return (await requester.authorizedRequest(path, requestOptions)).data;
   }
 
+  /** A GET, retried once after a short Retry-After. */
+  function read<T>(path: string, parse: (body: unknown) => T, signal?: AbortSignal): Promise<T> {
+    return withRateLimitRetry(() => data(path, { parse, signal }), { signal, wait: options.wait });
+  }
+
   /**
    * Appends a history.revert operation (undo, redo, version restore).
    * A fresh client_operation_id is generated per action; when the request
@@ -164,7 +177,7 @@ export function createProjectsService(requester: ProjectsRequester, options: Pro
         cursor: cursor ?? undefined,
         only_deleted: view === "trash",
       });
-      return data(path, { parse: parseProjectPage, signal });
+      return read(path, parseProjectPage, signal);
     },
 
     createProject(request: ProjectCreateRequest): Promise<Project> {
@@ -176,7 +189,7 @@ export function createProjectsService(requester: ProjectsRequester, options: Pro
     },
 
     getProject(id: string, signal?: AbortSignal): Promise<Project> {
-      return data(projectPaths.project(id), { parse: parseProject, signal });
+      return read(projectPaths.project(id), parseProject, signal);
     },
 
     /** Renames with If-Match: <version>; 409 version_conflict when the project changed meanwhile. */
@@ -219,9 +232,10 @@ export function createProjectsService(requester: ProjectsRequester, options: Pro
     ): Promise<RecentOperations> {
       const window = operationWindow(beforeSequence, count);
       if (!window) return { items: [], earlierBefore: null };
-      const page = await data(
+      const page = await read(
         withQuery(projectPaths.operations(id), { after_sequence: window.afterSequence, limit: window.limit }),
-        { parse: parseOperationPage, signal },
+        parseOperationPage,
+        signal,
       );
       const items = page.items
         .filter((operation) => operation.sequence < beforeSequence)
@@ -246,10 +260,7 @@ export function createProjectsService(requester: ProjectsRequester, options: Pro
     },
 
     listVersions(id: string, { cursor, limit = HISTORY_PAGE_SIZE, signal }: { cursor?: string | null; limit?: number; signal?: AbortSignal } = {}): Promise<ProjectVersionPage> {
-      return data(withQuery(projectPaths.versions(id), { limit: clampLimit(limit), cursor: cursor ?? undefined }), {
-        parse: parseVersionPage,
-        signal,
-      });
+      return read(withQuery(projectPaths.versions(id), { limit: clampLimit(limit), cursor: cursor ?? undefined }), parseVersionPage, signal);
     },
 
     createVersion(id: string, name: string): Promise<ProjectVersion> {

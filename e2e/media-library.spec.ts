@@ -164,7 +164,9 @@ test("lists files with thumbnails or placeholders, filters by status and loads m
   await page.getByRole("button", { name: "Load more files" }).press("Enter");
   await expect(files(page).getByRole("listitem")).toHaveCount(5);
   await expect(page.getByRole("button", { name: "Load more files" })).toHaveCount(0);
-  expect(api.callsTo("GET", /^\/api\/v1\/media$/).map((call) => new URLSearchParams(call.search).get("cursor"))).toEqual([
+  // The library pages (the unfinished-uploads check asks with ?status=pending_upload separately).
+  const libraryPages = api.callsTo("GET", /^\/api\/v1\/media$/).filter((call) => !new URLSearchParams(call.search).has("status"));
+  expect(libraryPages.map((call) => new URLSearchParams(call.search).get("cursor"))).toEqual([
     null,
     "4",
   ]);

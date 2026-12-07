@@ -1,5 +1,6 @@
 import { isApiError } from "@/services/api/client";
 import { isTokenRejection } from "@/services/auth/session-manager";
+import { waitAdvice } from "@/services/api/rate-limit";
 
 /**
  * Turns projects API failures into clear, user-facing messages.
@@ -31,6 +32,8 @@ export interface ProjectError {
   notFound: boolean;
   /** True when the session ended: the caller should send the user to sign-in. */
   sessionEnded: boolean;
+  /** Seconds to wait before trying again (429 with Retry-After), when known. */
+  retryAfter?: number;
 }
 
 const notFoundMessages: Partial<Record<ProjectAction, string>> = {
@@ -99,7 +102,17 @@ export function describeProjectError(error: unknown, action: ProjectAction): Pro
       { code: code ?? "validation_error", fieldErrors },
     );
   }
-  if (error.status === 429) return result("Too many requests. Wait a moment and try again.", { code });
+  if (error.status === 429) {
+    return result(`Too many requests. ${waitAdvice(error)}`, { code: code ?? "too_many_requests", retryAfter: error.retryAfter });
+  }
+  if (error.status === 413) {
+    return result(
+      action === "create" || action === "rename" || action === "create_version"
+        ? "This request is too large for the server. Use a shorter name and try again."
+        : "This request is too large for the server. Nothing was changed.",
+      { code: code ?? "request_too_large" },
+    );
+  }
   if (error.status !== undefined && error.status >= 500) {
     return result("The server ran into a problem. Try again in a moment.", { code });
   }

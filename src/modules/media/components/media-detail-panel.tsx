@@ -12,7 +12,6 @@ import type { Media } from "@/types/media";
 import { formatBytes, formatDate, formatDuration } from "../format";
 import { mediaStatusLabels, mediaStatusTones } from "../status";
 import { MediaThumbnail } from "./media-grid";
-import { MediaIcon } from "./media-icons";
 
 interface MediaDetailPanelProps {
   api: MediaApi;
@@ -190,7 +189,7 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
               aria-disabled={pending === "download" || undefined}
               onClick={() => pending === null && void download()}
             >
-              <MediaIcon name="download" size={18} />
+              <Icon name="download" size={18} />
               {pending === "download" ? "Preparing…" : "Download"}
             </Button>
             <Button id="media-delete" variant="dangerOutline" onClick={() => setConfirming(true)}>

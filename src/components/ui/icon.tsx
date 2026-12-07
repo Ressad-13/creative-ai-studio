@@ -1,8 +1,9 @@
 import type { SVGProps } from "react";
 
 /**
- * Single in-house stroke icon set (24×24 grid, 1.75 stroke).
- * Kept local to avoid an icon-library dependency at this stage.
+ * Single in-house stroke icon set (24×24 grid, 1.75 stroke): navigation,
+ * status, editing actions and media actions. Every icon of the app comes
+ * from here (no emoji, no icon-library dependency).
  */
 const paths = {
   dashboard: (
@@ -139,6 +140,63 @@ const paths = {
   trash: (
     <>
       <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12" />
+    </>
+  ),
+  // Editing actions (formerly action-icon.tsx).
+  plus: <path d="M12 5v14M5 12h14" />,
+  undo: (
+    <>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </>
+  ),
+  redo: (
+    <>
+      <path d="m15 14 5-5-5-5" />
+      <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="8.5" y="8.5" width="12" height="12" rx="2" />
+      <path d="M15.5 8.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5" />
+    </>
+  ),
+  restore: (
+    <>
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+      <path d="M3.5 4v4.5H8" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M20 11A8 8 0 0 0 5.3 6.7L4 8M4 13a8 8 0 0 0 14.7 4.3L20 16" />
+      <path d="M4 3.5V8h4.5M20 20.5V16h-4.5" />
+    </>
+  ),
+  history: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  bookmark: <path d="M6.5 4.5A1.5 1.5 0 0 1 8 3h8a1.5 1.5 0 0 1 1.5 1.5V21L12 17l-5.5 4V4.5Z" />,
+  pencil: (
+    <>
+      <path d="M15.5 4.5 19.5 8.5 8.5 19.5H4.5v-4L15.5 4.5Z" />
+      <path d="m13 7 4 4" />
+    </>
+  ),
+  // Media and transfer actions (formerly media-icons.tsx).
+  upload: <path d="M12 16V4M7 9l5-5 5 5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" />,
+  download: <path d="M12 4v12M7 11l5 5 5-5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" />,
+  pause: <path d="M9 5v14M15 5v14" />,
+  play: <path d="M7 4.5v15l12-7.5-12-7.5Z" />,
+  retry: <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" />,
+  file: (
+    <>
+      <path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5L14 3.5Z" />
+      <path d="M14 3.5V7.5h4" />
     </>
   ),
 } as const;

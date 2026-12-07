@@ -4,7 +4,7 @@ import { useState, type DragEvent } from "react";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE } from "@/services/media/content-types";
-import { MediaIcon } from "./media-icons";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * File picker (multiple files, allowlisted types) and drop zone. Dropping is
@@ -47,14 +47,14 @@ export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }
       )}
     >
       <span className="flex size-11 items-center justify-center rounded-full bg-surface-raised text-accent">
-        <MediaIcon name="upload" size={22} />
+        <Icon name="upload" size={22} />
       </span>
       <p className="text-sm text-fg">
         <span className="hidden sm:inline">Drop files here, or </span>
         <span className="sm:hidden">Add photos, videos or audio files.</span>
       </p>
       <label className={buttonClasses({ variant: "primary" }, "cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]")}>
-        <MediaIcon name="file" size={18} />
+        <Icon name="file" size={18} />
         Choose files
         <input
           type="file"

@@ -56,6 +56,11 @@ public struct APIError: Error, Sendable, Equatable {
         /// Location of the invalid value, e.g. ["body", "password"].
         public var location: [String]
         public var message: String
+
+        public init(location: [String], message: String) {
+            self.location = location
+            self.message = message
+        }
     }
 
     public var status: Int

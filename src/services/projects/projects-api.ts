@@ -10,8 +10,10 @@ import type {
   ProjectVersion,
   ProjectVersionPage,
 } from "@/types/projects";
+import type { PhotoState } from "@/types/photo";
 import {
   parseOperation,
+  parsePhotoState,
   parseOperationPage,
   parseProject,
   parseProjectPage,
@@ -63,6 +65,21 @@ export type HistoryOutcome =
   | { status: "nothing_to_undo" }
   | { status: "nothing_to_redo" };
 
+/** Outcome of appending an edit operation: a moved head is a value, other failures throw. */
+export type AppendOutcome =
+  | { status: "applied"; operation: ProjectOperation; replayed: boolean }
+  /** base_sequence was not the head any more (another tab or device): reload and rebase. */
+  | { status: "sequence_conflict" };
+
+export interface AppendEditRequest {
+  type: string;
+  parameters: Record<string, unknown>;
+  baseSequence: number;
+  /** Generated once per edit by the caller so that a resend is answered idempotently. */
+  clientOperationId?: string;
+  signal?: AbortSignal;
+}
+
 export interface RecentOperations {
   /** Newest first. */
   items: ProjectOperation[];
@@ -86,6 +103,7 @@ export const projectPaths = {
   undo: (id: string) => `${root}/${encodeURIComponent(id)}/operations/undo`,
   redo: (id: string) => `${root}/${encodeURIComponent(id)}/operations/redo`,
   versions: (id: string) => `${root}/${encodeURIComponent(id)}/versions`,
+  photoState: (id: string) => `${root}/${encodeURIComponent(id)}/photo-state`,
   version: (id: string, versionId: string) =>
     `${root}/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`,
   restoreVersion: (id: string, versionId: string) =>
@@ -249,6 +267,48 @@ export function createProjectsService(requester: ProjectsRequester, options: Pro
         body: { ...request, client_operation_id: request.client_operation_id ?? newId() },
         parse: parseOperation,
       });
+    },
+
+    /**
+     * Appends an edit (e.g. a photo.* operation) based on `baseSequence`.
+     * The client_operation_id is kept for the single resend after a transport
+     * failure, which the API answers with the stored operation (200).
+     */
+    async appendEdit(id: string, request: AppendEditRequest): Promise<AppendOutcome> {
+      const body: ProjectOperationCreateRequest = {
+        type: request.type,
+        parameters: request.parameters,
+        base_sequence: request.baseSequence,
+        client_operation_id: request.clientOperationId ?? newId(),
+        ...(authorDevice ? { author_device: authorDevice } : {}),
+      };
+      const send = () =>
+        requester.authorizedRequest(projectPaths.operations(id), {
+          method: "POST",
+          body,
+          parse: parseOperation,
+          signal: request.signal,
+        });
+      try {
+        let result: ApiResult<ProjectOperation>;
+        try {
+          result = await send();
+        } catch (error) {
+          if (!isTransportFailure(error) || request.signal?.aborted) throw error;
+          result = await send();
+        }
+        return { status: "applied", operation: result.data, replayed: result.status === 200 };
+      } catch (error) {
+        if (isApiError(error) && error.status === 409 && error.code === "sequence_conflict") {
+          return { status: "sequence_conflict" };
+        }
+        throw error;
+      }
+    },
+
+    /** The photo edit state at the head (409 not_a_photo_project for other kinds). */
+    getPhotoState(id: string, signal?: AbortSignal): Promise<PhotoState> {
+      return read(projectPaths.photoState(id), parsePhotoState, signal);
     },
 
     undo(id: string, baseSequence: number, signal?: AbortSignal): Promise<HistoryOutcome> {

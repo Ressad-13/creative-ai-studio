@@ -1,0 +1,76 @@
+import { applyPixelSteps, createRenderPlan, DEFAULT_PIXEL_STEPS, type RenderPlan, type RenderStep } from "./model/render";
+import { FULL_CROP, type PhotoEditState } from "./model/state";
+
+/**
+ * Canvas side of the render pipeline (browser only): draws the original
+ * through the plan's geometry with Canvas 2D transforms, then runs the pixel
+ * steps on the ImageData. The original (an ImageBitmap or <img>) is only
+ * read, never changed.
+ */
+export interface DecodedImage {
+  image: CanvasImageSource;
+  width: number;
+  height: number;
+  /** Frees the decoded pixels (and the blob: URL of an <img>). */
+  release: () => void;
+}
+
+export function renderToCanvas(
+  canvas: HTMLCanvasElement,
+  source: Pick<DecodedImage, "image" | "width" | "height">,
+  state: PhotoEditState,
+  { maxEdge, steps = DEFAULT_PIXEL_STEPS }: { maxEdge?: number; steps?: readonly RenderStep[] } = {},
+): RenderPlan {
+  const plan = createRenderPlan(state, source, { maxEdge, steps });
+  const { geometry: g, output } = plan;
+  if (canvas.width !== output.width) canvas.width = output.width;
+  if (canvas.height !== output.height) canvas.height = output.height;
+  const context = canvas.getContext("2d", { willReadFrequently: plan.pixelSteps.length > 0 });
+  if (!context) return plan;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, output.width, output.height);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  // Read from the innermost step: flip, quarter turns + straighten (zoomed to fill), then the crop window.
+  context.scale(output.scale, output.scale);
+  context.translate(-g.crop.x, -g.crop.y);
+  context.translate(g.frame.width / 2, g.frame.height / 2);
+  context.rotate(g.rotation);
+  context.scale(g.fillScale * g.flipX, g.fillScale * g.flipY);
+  context.drawImage(source.image, -source.width / 2, -source.height / 2, source.width, source.height);
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  if (plan.pixelSteps.length > 0) {
+    const pixels = context.getImageData(0, 0, output.width, output.height);
+    applyPixelSteps({ data: pixels.data, width: pixels.width, height: pixels.height }, state, plan.pixelSteps);
+    context.putImageData(pixels, 0, 0);
+  }
+  return plan;
+}
+
+/** The state shown while cropping: the whole frame (flipped, turned and straightened), not cropped. */
+export function cropModeState(state: PhotoEditState): PhotoEditState {
+  return { ...state, crop: { ...FULL_CROP } };
+}
+
+/** Decodes an image file in the browser (ImageBitmap, or <img> where createImageBitmap refuses it). */
+export async function decodeImage(blob: Blob): Promise<DecodedImage> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(blob);
+      return { image: bitmap, width: bitmap.width, height: bitmap.height, release: () => bitmap.close() };
+    } catch {
+      // Fall back to <img> (some engines decode more formats there, e.g. HEIC in Safari).
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error("empty image");
+    return { image, width: image.naturalWidth, height: image.naturalHeight, release: () => URL.revokeObjectURL(url) };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+}

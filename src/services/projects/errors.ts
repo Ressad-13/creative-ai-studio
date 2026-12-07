@@ -21,7 +21,9 @@ export type ProjectAction =
   | "versions"
   | "create_version"
   | "restore_version"
-  | "delete_version";
+  | "delete_version"
+  | "photo_state"
+  | "photo_edit";
 
 export interface ProjectError {
   message: string;
@@ -92,6 +94,17 @@ export function describeProjectError(error: unknown, action: ProjectAction): Pro
       return result("There is nothing to undo.", { code });
     case "nothing_to_redo":
       return result("There is nothing to redo.", { code });
+    case "not_a_photo_project":
+      return result("This project is not a photo project. Open it from Projects, or create a photo project.", { code });
+    case "media_not_found":
+      return result("This image is no longer in your media library. Choose another one.", { code });
+    case "media_not_an_image":
+      return result("This file is not an image. Choose a photo.", { code });
+    case "media_not_ready":
+      return result("This image is still being processed. Try again in a moment.", { code });
+    case "invalid_operation_parameters":
+    case "unknown_operation_type":
+      return result("The edit was refused by the server. Nothing was changed.", { code });
     case "invalid_cursor":
       return result("The list changed. Reload it to continue.", { code });
   }

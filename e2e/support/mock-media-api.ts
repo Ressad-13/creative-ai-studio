@@ -84,6 +84,8 @@ export interface MockMediaOptions {
   honorStatusFilter?: boolean;
   /** Let requests outside /media, /jobs and /auth fall through to routes registered before (e.g. projects mocks). */
   fallbackOthers?: boolean;
+  /** Bytes served for a media's original file (default: a 1x1 PNG). */
+  fileBody?: (item: MockMedia) => Buffer;
   /** Overrides GET /api/v1/media (e.g. errors or 429); undefined lets the mock answer. */
   list?: (request: Request, url: URL) => Reply | undefined;
 }
@@ -243,9 +245,10 @@ export async function mockMediaApi(page: Page, options: MockMediaOptions = {}) {
       const item = media.get(match[1]);
       return route.fulfill({
         status: 200,
-        headers: { "Content-Disposition": `attachment; filename="${item?.filename ?? "file"}"` },
+        // CORS like the real backend, so the photo studio can fetch() and decode the original.
+        headers: { ...cors, "Content-Disposition": `attachment; filename="${item?.filename ?? "file"}"` },
         contentType: item?.content_type ?? "application/octet-stream",
-        body: PIXEL_PNG,
+        body: item && options.fileBody ? options.fileBody(item) : PIXEL_PNG,
       });
     }
     if ((match = /^\/api\/v1\/media\/([^/]+)$/.exec(path))) {

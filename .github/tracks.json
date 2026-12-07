@@ -169,6 +169,20 @@
         "ios/*",
         "docs/research/*"
       ]
+    },
+    "backend-generation": {
+      "status": "open",
+      "phase": "6",
+      "catalog": [
+        "GEN"
+      ],
+      "paths": [
+        "backend/app/api/routes/generation*.py",
+        "backend/app/schemas/generation*.py",
+        "backend/app/services/generation*.py",
+        "backend/app/models/generation*.py",
+        "backend/tests/test_generation*.py"
+      ]
     }
   }
 }

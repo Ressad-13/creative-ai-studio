@@ -16,8 +16,9 @@ ios/
     Tests/CreativeAIStudioClientTests/
   CreativeAIStudio/           Swift package: the application
     Package.swift
-    Sources/CreativeAIStudioCore/     view models, forms, uploads, Keychain (Linux-tested,
-                                      except the Keychain store)
+    Sources/CreativeAIStudioCore/     view models, forms, uploads, Keychain, photo studio core
+                                      (Linux-tested, except the Keychain store and the
+                                      CoreImage renderer)
     Sources/CreativeAIStudioUI/       SwiftUI views (compiled only on Apple platforms)
     App/CreativeAIStudioApp.swift     @main entry for the Xcode app target
     project.yml                       XcodeGen specification of the app target
@@ -58,7 +59,8 @@ Test samples are real responses of the backend, regenerated with
 * `APIError` / `APIErrorCode`: ErrorResponse mapped to stable codes, with `details`,
   `received_bytes` and `current_version`.
 * `StudioService`: accounts, projects (If-Match), media (create, chunk upload to the
-  signed URL, upload status, complete, jobs).
+  signed URL, upload status, complete, jobs), operation log (append with
+  client_operation_id, undo, redo) and photo state (`OperationsService`).
 * `UploadPlan`, `ResumableUploader`: Content-Range chunks resumed from the server's
   received_bytes; recovers from offset_mismatch and expired signatures.
 * `SHA256Hasher`: CryptoKit on Apple platforms, portable code elsewhere (NIST vectors).
@@ -74,8 +76,8 @@ against their sha256 digests and extracted outside the repository
 or the tarball from swift.org, or `docker run -v "$PWD":/src -w /src swift:6.4.3-noble`.
 
 ```
-cd ios/CreativeAIStudioAPI && swift build && swift test    # 36 tests
-cd ios/CreativeAIStudio    && swift build && swift test    # 17 tests
+cd ios/CreativeAIStudioAPI && swift build && swift test    # 42 tests
+cd ios/CreativeAIStudio    && swift build && swift test    # 45 tests
 ```
 
 Dependencies (resolved in Package.resolved, all from GitHub, no binary):
@@ -83,6 +85,28 @@ swift-openapi-generator 1.14.4, swift-openapi-runtime 1.13.4, swift-openapi-urls
 1.4.0, swift-http-types 1.8.0 (Apache-2.0, Apple); build-time only through the
 generator: OpenAPIKit (MIT), Yams (MIT), swift-argument-parser, swift-algorithms,
 swift-collections (Apache-2.0).
+
+## Photo studio core (CreativeAIStudioCore/Photo)
+
+* `PhotoEditState` mirrors the backend photo state (schema_version 1: same fields, ranges,
+  neutral defaults, JSON keys); `PhotoStateSnapshot` adds head_sequence and the applied
+  and ignored sequences. An unknown schema_version is refused with a message.
+* `PhotoOperation`: photo.source, photo.adjust, photo.crop, photo.rotate, photo.flip with
+  the backend's validation rules and exact JSON parameters; `applying(_:)` folds an
+  operation like the backend replay (absolute values, a crop replaces the whole crop).
+* `PhotoRenderPlan`: ordered, pure-data steps (orient = flip then clockwise quarter
+  turns; straighten with fill scale; crop mapped from source coordinates into the
+  oriented frame; non-neutral adjustments). `PhotoRenderer` protocol; the CoreImage
+  implementation (`CoreImagePhotoRenderer`) is Apple-only and never compiled yet; its
+  slider-to-filter mappings are a first approximation to tune on a device.
+* `PhotoToolRegistry`: the tools of contract v1; a tool can only be registered for an
+  operation type the backend validates.
+* `PhotoEditorModel`: preview while a slider moves, one commit on release with a fresh
+  client_operation_id, commits/undo/redo serialized, sequence_conflict -> reload and
+  resend once, a commit lost to the network kept for retry with the same id, undo/redo
+  through the backend then reload, nothing_to_undo / nothing_to_redo handled.
+* `PhotoStudioView` (UI target): viewer with zoom/pan, tool panel, undo/redo/retry;
+  not yet linked from the project screen (needs the media download and decoding).
 
 ## Open the application on the owner's Mac (free)
 
@@ -115,15 +139,19 @@ network address for development, e.g. http://192.168.1.20:8000 with
 ## What is verified and what is not
 
 Verified on Linux (swift build and swift test pass, no warnings):
-* client generation from the contract, decoding of 25 real backend responses, error
+* client generation from the contract, decoding of 41 real backend responses (photo operations, undo/redo and photo state included), error
   mapping, middleware (bearer, single shared refresh, retry, session expiry), date
   handling, contract drift checks, upload plan and resumable uploader, SHA-256;
 * application core: session (sign-in, sign-up, restore, offline sign-out), forms,
   projects list pagination, creation, trash, rename with version conflict, settings
   validation and storage, media library uploads with a persisted queue resumed after an
-  interruption, error messages.
+  interruption, error messages;
+* photo studio core: state decoding of real backend samples, operation validation and
+  JSON, render plan geometry, tool registry, editor model against an in-memory backend
+  with the server's sequence, idempotency and undo/redo rules.
 
 Not verified (needs macOS and Xcode):
+* CoreImagePhotoRenderer (CoreImage) and its filter mappings;
 * everything under Sources/CreativeAIStudioUI (SwiftUI, PhotosUI) and
   App/CreativeAIStudioApp.swift: written against the iOS 17 SDK, never compiled;
 * KeychainTokenStore (Security framework) and the CryptoKit branch of SHA256Hasher;

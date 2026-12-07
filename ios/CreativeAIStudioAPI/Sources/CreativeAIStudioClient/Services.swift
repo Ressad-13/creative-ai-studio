@@ -32,3 +32,24 @@ public protocol MediaService: Sendable {
     func completeUpload(mediaID: String) async throws -> (media: Media, jobID: String)
     func job(id: String) async throws -> Job
 }
+
+/// The non-destructive operation log of a project and the photo state derived from it.
+public protocol OperationsService: Sendable {
+    /// Appends an operation at `baseSequence` (409 sequence_conflict otherwise, with the
+    /// current head in APIError.headSequence). `parameters` is a UTF-8 JSON object.
+    /// Re-sending a `clientOperationID` returns the stored operation (200) instead of a copy.
+    func appendOperation(
+        projectID: String, type: String, parameters: Data, baseSequence: Int,
+        clientOperationID: String, authorDevice: String?
+    ) async throws -> ProjectOperation
+    /// Appends a history.revert to the state before the last effective edit (409 nothing_to_undo).
+    func undoOperation(
+        projectID: String, baseSequence: Int, clientOperationID: String, authorDevice: String?
+    ) async throws -> ProjectOperation
+    /// Appends a history.revert to the last undone state (409 nothing_to_redo).
+    func redoOperation(
+        projectID: String, baseSequence: Int, clientOperationID: String, authorDevice: String?
+    ) async throws -> ProjectOperation
+    /// GET /api/v1/projects/{id}/photo-state (409 not_a_photo_project for other kinds).
+    func photoState(projectID: String) async throws -> PhotoStateResponse
+}

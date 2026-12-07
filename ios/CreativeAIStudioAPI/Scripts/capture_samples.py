@@ -39,6 +39,91 @@ def png_bytes() -> bytes:
     return output.getvalue()
 
 
+def capture_photo(capture, headers: dict[str, str], media_id: str) -> None:
+    """Photo studio samples on a separate photo project (after the others, so the earlier
+    samples do not change): validated photo.* operations, photo state, undo and redo."""
+    project = capture(
+        "photo_project_created",
+        "POST",
+        "/api/v1/projects",
+        "/api/v1/projects",
+        json={"name": "Photo studio", "kind": "photo"},
+        headers=headers,
+    ).json()
+    pid = project["id"]
+    operations = f"/api/v1/projects/{pid}/operations"
+    template = "/api/v1/projects/{project_id}/operations"
+    head = 0
+
+    def append(name: str, type_: str, parameters: dict, base: int | None = None):
+        return capture(
+            name,
+            "POST",
+            template,
+            operations,
+            json={
+                "type": type_,
+                "parameters": parameters,
+                "base_sequence": head if base is None else base,
+                "client_operation_id": str(uuid.uuid4()),
+                "author_device": "iPhone",
+            },
+            headers=headers,
+        )
+
+    def revert(name: str, action: str):
+        return capture(
+            name,
+            "POST",
+            f"{template}/{action}",
+            f"{operations}/{action}",
+            json={"base_sequence": head, "client_operation_id": str(uuid.uuid4())},
+            headers=headers,
+        )
+
+    revert("photo_nothing_to_undo", "undo")
+    edits = [
+        ("photo_adjust_created", "photo.adjust", {"exposure": 0.7, "contrast": 12}),
+        (
+            "photo_crop_created",
+            "photo.crop",
+            {"x": 0.1, "y": 0.2, "width": 0.8, "height": 0.6, "aspect_ratio": "4:3"},
+        ),
+        ("photo_rotate_created", "photo.rotate", {"quarter_turns": 1, "angle": -2.5}),
+        ("photo_flip_created", "photo.flip", {"horizontal": True}),
+    ]
+    for name, type_, parameters in edits:
+        head = append(name, type_, parameters).json()["sequence"]
+    append("photo_sequence_conflict", "photo.adjust", {"exposure": 1}, base=0)
+    append("photo_invalid_parameters", "photo.adjust", {"exposure": 9})
+    append("photo_source_media_not_ready", "photo.source", {"media_id": media_id})
+    state_template = "/api/v1/projects/{project_id}/photo-state"
+    state_url = f"/api/v1/projects/{pid}/photo-state"
+    capture("photo_state", "GET", state_template, state_url, headers=headers)
+    head = revert("photo_undo_created", "undo").json()["sequence"]
+    capture("photo_state_after_undo", "GET", state_template, state_url, headers=headers)
+    head = revert("photo_redo_created", "redo").json()["sequence"]
+    revert("photo_nothing_to_redo", "redo")
+    capture(
+        "photo_state_not_a_photo_project",
+        "GET",
+        state_template,
+        state_url.replace(pid, capture_mixed_project(capture, headers)),
+        headers=headers,
+    )
+
+
+def capture_mixed_project(capture, headers: dict[str, str]) -> str:
+    return capture(
+        "mixed_project_created",
+        "POST",
+        "/api/v1/projects",
+        "/api/v1/projects",
+        json={"name": "Mixed", "kind": "mixed"},
+        headers=headers,
+    ).json()["id"]
+
+
 def main() -> None:
     manifest: list[dict[str, object]] = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -274,6 +359,7 @@ def main() -> None:
             },
             headers=headers,
         )
+        capture_photo(capture, headers, mid)
 
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"{len(manifest)} samples written to {OUT.relative_to(ROOT)}")

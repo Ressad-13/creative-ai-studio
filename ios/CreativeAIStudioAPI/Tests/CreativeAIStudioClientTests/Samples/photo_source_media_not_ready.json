@@ -1,0 +1,1 @@
+{"error":{"code":"media_not_ready","message":"The media is not ready (upload or processing).","details":[{"location":["body","parameters","media_id"],"message":"The media is not ready (upload or processing)."}]}}

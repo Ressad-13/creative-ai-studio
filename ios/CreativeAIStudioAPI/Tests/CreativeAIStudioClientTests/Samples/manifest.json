@@ -173,5 +173,117 @@
     "path": "/api/v1/media",
     "status": 415,
     "content_type": "application/json"
+  },
+  {
+    "name": "photo_project_created",
+    "method": "POST",
+    "path": "/api/v1/projects",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_nothing_to_undo",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations/undo",
+    "status": 409,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_adjust_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_crop_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_rotate_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_flip_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_sequence_conflict",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 409,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_invalid_parameters",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 422,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_source_media_not_ready",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 422,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_state",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}/photo-state",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_undo_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations/undo",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_state_after_undo",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}/photo-state",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_redo_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations/redo",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_nothing_to_redo",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations/redo",
+    "status": 409,
+    "content_type": "application/json"
+  },
+  {
+    "name": "mixed_project_created",
+    "method": "POST",
+    "path": "/api/v1/projects",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "photo_state_not_a_photo_project",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}/photo-state",
+    "status": 409,
+    "content_type": "application/json"
   }
 ]

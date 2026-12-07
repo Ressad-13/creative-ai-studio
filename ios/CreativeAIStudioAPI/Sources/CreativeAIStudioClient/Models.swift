@@ -5,6 +5,7 @@ public typealias Account = Components.Schemas.AccountResponse
 public typealias Project = Components.Schemas.Project
 public typealias ProjectKind = Components.Schemas.Project.KindPayload
 public typealias ProjectOperation = Components.Schemas.ProjectOperation
+public typealias PhotoStateResponse = Components.Schemas.PhotoState
 public typealias Media = Components.Schemas.Media
 public typealias MediaStatus = Components.Schemas.Media.StatusPayload
 public typealias UploadTarget = Components.Schemas.UploadTarget

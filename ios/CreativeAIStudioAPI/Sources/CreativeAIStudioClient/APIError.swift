@@ -34,6 +34,12 @@ public struct APIErrorCode: RawRepresentable, Hashable, Sendable, ExpressibleByS
     public static let nothingToRedo: Self = "nothing_to_redo"
     public static let reservedOperationType: Self = "reserved_operation_type"
     public static let invalidCursor: Self = "invalid_cursor"
+    // Photo operations and state.
+    public static let invalidOperationParameters: Self = "invalid_operation_parameters"
+    public static let unknownOperationType: Self = "unknown_operation_type"
+    public static let notAPhotoProject: Self = "not_a_photo_project"
+    public static let mediaNotFound: Self = "media_not_found"
+    public static let mediaNotAnImage: Self = "media_not_an_image"
     // Media and jobs.
     public static let unsupportedMediaType: Self = "unsupported_media_type"
     public static let fileTooLarge: Self = "file_too_large"
@@ -73,10 +79,12 @@ public struct APIError: Error, Sendable, Equatable {
     public var receivedBytes: Int?
     /// current_version of a version_conflict error.
     public var currentVersion: Int?
+    /// head_sequence of a sequence_conflict error: the project's current head.
+    public var headSequence: Int?
 
     public init(
         status: Int, code: APIErrorCode, message: String, details: [FieldError] = [],
-        receivedBytes: Int? = nil, currentVersion: Int? = nil
+        receivedBytes: Int? = nil, currentVersion: Int? = nil, headSequence: Int? = nil
     ) {
         self.status = status
         self.code = code
@@ -84,6 +92,7 @@ public struct APIError: Error, Sendable, Equatable {
         self.details = details
         self.receivedBytes = receivedBytes
         self.currentVersion = currentVersion
+        self.headSequence = headSequence
     }
 
     /// Maps a documented error response of the generated client.
@@ -101,13 +110,15 @@ public struct APIError: Error, Sendable, Equatable {
         }
         let receivedBytes: Int? = Self.integer(extra["received_bytes"] ?? nil)
         let currentVersion: Int? = Self.integer(extra["current_version"] ?? nil)
+        let headSequence: Int? = Self.integer(extra["head_sequence"] ?? nil)
         self.init(
             status: status,
             code: APIErrorCode(rawValue: error.code),
             message: error.message,
             details: fields,
             receivedBytes: receivedBytes,
-            currentVersion: currentVersion
+            currentVersion: currentVersion,
+            headSequence: headSequence
         )
     }
 

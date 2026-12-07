@@ -6,7 +6,7 @@ import OpenAPIRuntime
 ///
 /// `client` must carry the AuthenticationMiddleware (APIClientFactory.authenticatedClient);
 /// `publicClient` is used for sign-up and sign-in.
-public struct StudioService: AccountsService, ProjectsService, MediaService {
+public struct StudioService: AccountsService, ProjectsService, MediaService, OperationsService {
     private let client: Client
     private let publicClient: Client
     private let tokens: any TokenStore
@@ -263,6 +263,88 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .ok(let ok): return try ok.body.json
         case .unauthorized(let r): throw APIError(status: 401, response: try r.body.json)
         case .notFound(let r): throw APIError(status: 404, response: try r.body.json)
+        case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
+        case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
+        case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
+        }
+    }
+
+    // MARK: Operations and photo state
+
+    public func appendOperation(
+        projectID: String, type: String, parameters: Data, baseSequence: Int,
+        clientOperationID: String, authorDevice: String?
+    ) async throws -> ProjectOperation {
+        let payload = try JSONDecoder().decode(
+            Components.Schemas.ProjectOperationCreate.ParametersPayload.self, from: parameters
+        )
+        let output = try await client.appendOperationApiV1ProjectsProjectIdOperationsPost(
+            path: .init(projectId: projectID),
+            body: .json(.init(
+                _type: type, parameters: payload, baseSequence: baseSequence,
+                clientOperationId: clientOperationID, authorDevice: authorDevice
+            ))
+        )
+        switch output {
+        case .created(let created): return try created.body.json
+        case .ok(let replayed): return try replayed.body.json  // client_operation_id already stored
+        case .unauthorized(let r): throw APIError(status: 401, response: try r.body.json)
+        case .notFound(let r): throw APIError(status: 404, response: try r.body.json)
+        case .conflict(let r): throw APIError(status: 409, response: try r.body.json)
+        case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
+        case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
+        case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
+        }
+    }
+
+    public func undoOperation(
+        projectID: String, baseSequence: Int, clientOperationID: String, authorDevice: String?
+    ) async throws -> ProjectOperation {
+        let output = try await client.undoOperationApiV1ProjectsProjectIdOperationsUndoPost(
+            path: .init(projectId: projectID),
+            body: .json(.init(baseSequence: baseSequence, clientOperationId: clientOperationID, authorDevice: authorDevice))
+        )
+        switch output {
+        case .created(let created): return try created.body.json
+        case .ok(let replayed): return try replayed.body.json
+        case .unauthorized(let r): throw APIError(status: 401, response: try r.body.json)
+        case .notFound(let r): throw APIError(status: 404, response: try r.body.json)
+        case .conflict(let r): throw APIError(status: 409, response: try r.body.json)
+        case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
+        case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
+        case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
+        }
+    }
+
+    public func redoOperation(
+        projectID: String, baseSequence: Int, clientOperationID: String, authorDevice: String?
+    ) async throws -> ProjectOperation {
+        let output = try await client.redoOperationApiV1ProjectsProjectIdOperationsRedoPost(
+            path: .init(projectId: projectID),
+            body: .json(.init(baseSequence: baseSequence, clientOperationId: clientOperationID, authorDevice: authorDevice))
+        )
+        switch output {
+        case .created(let created): return try created.body.json
+        case .ok(let replayed): return try replayed.body.json
+        case .unauthorized(let r): throw APIError(status: 401, response: try r.body.json)
+        case .notFound(let r): throw APIError(status: 404, response: try r.body.json)
+        case .conflict(let r): throw APIError(status: 409, response: try r.body.json)
+        case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
+        case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
+        case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
+        }
+    }
+
+    public func photoState(projectID: String) async throws -> PhotoStateResponse {
+        switch try await client.getPhotoStateApiV1ProjectsProjectIdPhotoStateGet(path: .init(projectId: projectID)) {
+        case .ok(let ok): return try ok.body.json
+        case .unauthorized(let r): throw APIError(status: 401, response: try r.body.json)
+        case .notFound(let r): throw APIError(status: 404, response: try r.body.json)
+        case .conflict(let r): throw APIError(status: 409, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
         case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)

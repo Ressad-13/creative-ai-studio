@@ -1,0 +1,1 @@
+{"error":{"code":"invalid_operation_parameters","message":"The parameters are invalid for the operation type photo.adjust.","details":[{"location":["body","parameters","exposure"],"message":"Input should be less than or equal to 5"}]}}

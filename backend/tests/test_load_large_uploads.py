@@ -6,12 +6,13 @@ needed, markers are coordinator-owned). What it checks, on a real server process
 * a file of several GiB (default 3 GiB, LARGE_UPLOAD_BYTES to change it) generated on
   the fly from a deterministic stream (never written to disk by the test; only the
   server stores it, in a temporary MEDIA_STORAGE_PATH deleted at the end) is uploaded
-  in 8 MiB chunks and in one multi-GiB request;
+  in chunks of the server's chunk_size;
 * connections are cut in the middle of chunks with raw sockets (clean close, TCP reset,
   headers only), and the upload resumes from GET upload-status;
 * the server's resident memory (RSS, /proc) stays bounded during the upload and the
   download, whatever the file size;
-* completion verifies the SHA-256 of the whole file, the download honours ranges, and
+* the SHA-256 of the whole file is verified (on completion, or by the real worker
+  run in-process), the media ends ready, the download honours ranges, and
   a download cut in the middle resumes with a Range request (combined SHA-256 checked);
 * the 1 MiB JSON body limit answers 413 request_too_large before reading the body
   (declared Content-Length and chunked bodies) on several real routes, with the
@@ -153,9 +154,10 @@ class RssSampler:
 
 
 class Server:
-    def __init__(self, process: subprocess.Popen, storage: Path) -> None:
+    def __init__(self, process: subprocess.Popen, storage: Path, database_url: str) -> None:
         self.process = process
         self.storage = storage
+        self.database_url = database_url
 
     def request(
         self,
@@ -247,7 +249,7 @@ def server(workdir: Path) -> Iterator[Server]:
     process = subprocess.Popen(command, cwd=workdir, env=env)  # noqa: S603 - fixed test command
     try:
         _wait_until_live(process, time.monotonic() + 60)
-        yield Server(process, storage)
+        yield Server(process, storage, database_url)
     finally:
         process.terminate()
         try:
@@ -271,6 +273,28 @@ def token(server: Server) -> str:
     )
     assert status == 201, body
     return body["access_token"]
+
+
+def run_worker(server: Server) -> int:
+    """Run every due job once with the real worker code, on the server's database and storage."""
+    from app.core.config import Settings
+    from app.core.database import Database
+    from app.workers.jobs import run_once
+
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        app_env="test",
+        database_url=server.database_url,
+        media_storage_path=server.storage,
+    )
+    database = Database(server.database_url)
+    try:
+        count = 0
+        while run_once(database, settings) is not None:
+            count += 1
+        return count
+    finally:
+        database.dispose()
 
 
 # --- Raw socket helpers ---------------------------------------------------------------------
@@ -358,23 +382,32 @@ def test_multi_gigabyte_upload_with_cuts_resume_and_ranged_download(
     path = path_of(created["upload"]["url"])
     pid = server.process.pid
 
+    # The client follows the server's chunk size (chunks above it answer 413
+    # chunk_too_large once settings.media_upload_chunk_bytes is enforced).
+    chunk = int(created["upload"].get("chunk_size") or CHUNK)
+    chunks = -(-size // chunk)
+    # Cuts in the middle of chunks, spread over the file: clean close, TCP reset,
+    # headers only, and a reset deep into the file.
+    cuts = {
+        4: dict(send=chunk // 2 + 12345),
+        9: dict(send=chunk * 2 // 3 + 1, reset=True),
+        14: dict(send=0),
+        chunks // 2: dict(send=chunk - 1, reset=True),
+        chunks - 2: dict(send=chunk // 3),
+    }
+
     # Warm-up: first chunk, then the baseline RSS.
-    status, body = put_chunk(server, path, 0, CHUNK, size)
-    assert (status, body["received_bytes"]) == (200, CHUNK), body
+    status, body = put_chunk(server, path, 0, chunk, size)
+    assert (status, body["received_bytes"]) == (200, chunk), body
     time.sleep(0.5)
     baseline = rss_bytes(pid)
 
     with RssSampler(pid) as sampler:
         upload_started = time.monotonic()
-        received = CHUNK
-        # 1. Chunks with three different cuts in the middle of a chunk.
-        cuts = {
-            4: dict(send=3 * MiB + 12345),  # clean close mid-chunk
-            9: dict(send=5 * MiB + 1, reset=True),  # TCP reset mid-chunk
-            14: dict(send=0),  # headers only, then close
-        }
-        for number in range(1, 64):
-            end = min(received + CHUNK, size)
+        received = chunk
+        number = 1
+        while received < size:
+            end = min(received + chunk, size)
             if number in cuts:
                 raw_cut_put(path, received, end, size, **cuts[number])
                 state = settled_status(server, media_id, auth)
@@ -388,39 +421,34 @@ def test_multi_gigabyte_upload_with_cuts_resume_and_ranged_download(
                     assert body["error"]["received_bytes"] == state["received_bytes"]
                 received = state["received_bytes"]
                 path = path_of(state["upload"]["url"])  # fresh signed URL
-                end = min(received + CHUNK, size)
+                end = min(received + chunk, size)
             status, body = put_chunk(server, path, received, end, size)
             assert (status, body["received_bytes"]) == (200, end), body
             received = end
-
-        # 2. One multi-GiB request for the rest, cut after 1 GiB by a TCP reset.
-        cut_after = min(GiB, (size - received) // 2)
-        raw_cut_put(path, received, size, size, send=cut_after, reset=True)
-        state = settled_status(server, media_id, auth)
-        assert received < state["received_bytes"] <= received + cut_after
-        received = state["received_bytes"]
-        path = path_of(state["upload"]["url"])
-
-        # 3. The rest in one streamed request (no Content-Range splitting on the client).
-        status, body = put_chunk(server, path, received, size, size)
-        assert (status, body["received_bytes"]) == (200, size), body
+            number += 1
         upload_seconds = time.monotonic() - upload_started
     upload_peak = sampler.peak
     print(
-        f"[large] uploaded {size / GiB:.2f} GiB in {upload_seconds:.1f} s "
-        f"({size / MiB / upload_seconds:.0f} MiB/s); server RSS baseline "
-        f"{baseline / MiB:.0f} MiB, peak {upload_peak / MiB:.0f} MiB ({sampler.samples} samples)"
+        f"[large] uploaded {size / GiB:.2f} GiB in {chunks} chunks of {chunk / MiB:.0f} MiB, "
+        f"{upload_seconds:.1f} s ({size / MiB / upload_seconds:.0f} MiB/s); server RSS "
+        f"baseline {baseline / MiB:.0f} MiB, peak {upload_peak / MiB:.0f} MiB "
+        f"({sampler.samples} samples)"
     )
     assert sampler.samples > 10
     assert upload_peak - baseline < RSS_GROWTH_LIMIT
 
-    # Completion verifies the SHA-256 of the stored file on the server.
     status, completed = server.json("POST", f"/api/v1/media/{media_id}/complete", headers=auth)
     assert status == 202, completed
     assert completed["media"]["status"] == "processing"
     assert completed["media"]["received_bytes"] == size
     stored = list(server.storage.rglob("*"))
     assert sum(p.stat().st_size for p in stored if p.is_file()) == size
+    # The SHA-256 is verified on /complete or by the processing job (backend-media
+    # hardening): run the real worker, the media must end ready, not checksum_mismatch.
+    run_worker(server)
+    status, media = server.json("GET", f"/api/v1/media/{media_id}", headers=auth)
+    assert status == 200, media
+    assert media["status"] == "ready", media
 
     status, link = server.json("GET", f"/api/v1/media/{media_id}/download", headers=auth)
     assert status == 200, link
@@ -429,7 +457,7 @@ def test_multi_gigabyte_upload_with_cuts_resume_and_ranged_download(
     # Ranges: start, across a chunk boundary, last byte, suffix; 416 beyond the end.
     for header, start, end in (
         ("bytes=0-99", 0, 100),
-        (f"bytes={CHUNK - 50}-{CHUNK + 49}", CHUNK - 50, CHUNK + 50),
+        (f"bytes={chunk - 50}-{chunk + 49}", chunk - 50, chunk + 50),
         (f"bytes={size // 2}-{size // 2 + MiB}", size // 2, size // 2 + MiB + 1),
         (f"bytes={size - 1}-", size - 1, size),
         ("bytes=-1000", size - 1000, size),

@@ -152,23 +152,24 @@ test("aborted chunk requests in the middle of a large upload are resumed", async
 });
 
 /*
- * Resume after a page reload. The web track is building this in parallel; the test
- * is written against the following selector contract and stays test.fixme until the
- * UI exists (remove .fixme then):
- * - after a reload, the interrupted upload is listed again in the list "Uploads" as a
- *   listitem named after the file, with the text "Interrupted";
- * - it offers a file input labelled `Choose ${filename} again to resume` (a browser
- *   cannot keep a File across a reload without asking the user);
- * - choosing the same file resumes from the server's received_bytes (first PUT after
- *   the reload starts at that offset, never at 0) and ends in "Making thumbnail";
- * - choosing a different file (another SHA-256) is refused with an alert.
+ * Resume after a page reload of a large upload. The UI comes from the web track
+ * (claude/web-resume-dashboard, merged into claude/integration-1d after this branch
+ * started), so the test stays test.fixme here; remove .fixme once that UI is in the
+ * base. It was run with .fixme removed against claude/integration-1d (see
+ * changes/quality-webkit-large.md). Selector contract (from e2e/media-resume-live.spec.ts):
+ * - after the reload the upload is listed in the list "Unfinished uploads" as a
+ *   listitem named after the file;
+ * - the file input labelled `Resume upload of ${filename}: pick the same file`;
+ * - the right file continues from the server's received_bytes (first PUT after the
+ *   reload never starts at 0) and reaches the processing or done phase.
  */
-test.fixme("an upload interrupted by a page reload resumes from the server's offset", async ({ page, request }, testInfo) => {
+test.fixme("a large upload interrupted by a page reload resumes from the server's offset", async ({ page, request }, testInfo) => {
   test.setTimeout(300_000);
   const { authorization } = await signedInPage(page, request, `reload-${testInfo.project.name}`);
   const requests: Request[] = [];
   page.on("request", (r) => requests.push(r));
   await page.goto("/media-library");
+  await expect(page.getByText("No files yet.")).toBeVisible({ timeout: 30_000 });
   const megabytes = Math.min(LARGE_MB, 200);
   const name = `reload-${testInfo.project.name}.mp4`;
   await chooseGeneratedFile(page.getByLabel("Choose files"), name, megabytes);
@@ -176,12 +177,17 @@ test.fixme("an upload interrupted by a page reload resumes from the server's off
   await page.reload();
   const received = (await mediaNamed(request, authorization, name))!.received_bytes;
   expect(received).toBeGreaterThan(0);
+  expect(received).toBeLessThan(megabytes * MiB);
 
-  const row = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name });
-  await expect(row.getByText("Interrupted")).toBeVisible({ timeout: 30_000 });
+  const pending = page.getByRole("list", { name: "Unfinished uploads" }).getByRole("listitem", { name });
+  await expect(pending).toBeVisible({ timeout: 30_000 });
   requests.length = 0;
-  await chooseGeneratedFile(row.getByLabel(`Choose ${name} again to resume`), name, megabytes);
-  await expect(row.getByText("Making thumbnail")).toBeVisible({ timeout: 180_000 });
+  await chooseGeneratedFile(page.getByLabel(`Resume upload of ${name}: pick the same file`), name, megabytes);
+  const resumed = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name });
+  await expect(resumed).toHaveAttribute("data-phase", /processing|done/, { timeout: 180_000 });
   const first = contentRanges(requests)[0];
   expect(Number(/bytes (\d+)-/.exec(first)![1])).toBeGreaterThanOrEqual(received);
+  const media = await mediaNamed(request, authorization, name);
+  expect(media).toMatchObject({ received_bytes: megabytes * MiB });
+  expect(media!.status).not.toBe("failed");
 });

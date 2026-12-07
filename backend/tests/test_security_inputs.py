@@ -121,7 +121,7 @@ def new_media(client, headers, data: bytes = b"\x89PNG\r\n\x1a\n" + bytes(56), *
 
 def operation(base_sequence: int = 0, **fields) -> dict:
     return {
-        "type": "photo.adjust_exposure",
+        "type": "test.edit",
         "parameters": {"ev": 1},
         "base_sequence": base_sequence,
         "client_operation_id": str(uuid.uuid4()),

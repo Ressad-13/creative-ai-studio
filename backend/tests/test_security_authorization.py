@@ -46,7 +46,7 @@ PUBLIC_SIGNED = {
 PUBLIC = PUBLIC_ACCOUNT_FLOWS | PUBLIC_SIGNED
 
 # Sample values for string properties constrained by a pattern.
-PATTERN_SAMPLES = {"type": "photo.adjust_exposure", "checksum_sha256": "0" * 64}
+PATTERN_SAMPLES = {"type": "test.edit", "checksum_sha256": "0" * 64}
 
 
 # --- OpenAPI walking ---------------------------------------------------------------
@@ -251,7 +251,7 @@ def make_resources(api: TestClient, headers: dict[str, str]) -> dict[str, str]:
     response = api.post(
         f"/api/v1/projects/{project_id}/operations",
         json={
-            "type": "photo.adjust_exposure",
+            "type": "test.edit",
             "parameters": {"ev": 1},
             "base_sequence": 0,
             "client_operation_id": str(uuid.uuid4()),

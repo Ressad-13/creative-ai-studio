@@ -114,7 +114,7 @@ def test_undo_after_a_version_restore(api, headers, project):
         json={"base_sequence": 5, "client_operation_id": str(uuid.uuid4())},
         headers=headers,
     )
-    assert response.json()["parameters"] == {"to_sequence": 1}
+    assert response.json()["parameters"] == {"to_sequence": 1, "version_id": version["id"]}
     assert state(api, headers, project) == [1]
     # The restore replaced the undone state: no redo back to edit 4.
     assert_error(history(api, headers, project, "redo"), 409, "nothing_to_redo")
@@ -126,8 +126,8 @@ def test_undo_after_a_version_restore(api, headers, project):
     assert state(api, headers, project) == [1]
 
 
-def test_a_restore_to_the_previous_state_counts_as_an_undo(api, headers, project):
-    """History is resolved from states: restoring exactly the state before the tip is an undo."""
+def test_a_restore_to_the_previous_state_clears_redo(api, headers, project):
+    """A version restore landing on the state an undo would reach is still a restore."""
     pid = project["id"]
     append_ok(api, headers, pid, 1)
     version = api.post(f"{BASE}/{pid}/versions", json={"name": "one"}, headers=headers).json()
@@ -138,8 +138,50 @@ def test_a_restore_to_the_previous_state_counts_as_an_undo(api, headers, project
         headers=headers,
     )
     assert state(api, headers, project) == [1]
-    assert ok(history(api, headers, project, "redo")) == 2
+    assert_error(history(api, headers, project, "redo"), 409, "nothing_to_redo")
+    # Undo continues from the restored state.
+    assert ok(history(api, headers, project, "undo")) == 0
+    assert state(api, headers, project) == []
+    assert ok(history(api, headers, project, "redo")) == 1
+    assert state(api, headers, project) == [1]
+
+
+def test_a_restore_after_undos_clears_redo_even_on_an_undo_state(api, headers, project):
+    pid = project["id"]
+    version = api.post(f"{BASE}/{pid}/versions", json={"name": "empty"}, headers=headers).json()
+    append_ok(api, headers, pid, 3)
+    history(api, headers, project, "undo")
+    history(api, headers, project, "undo")  # state [1], redo [2, 3]
+    api.post(
+        f"{BASE}/{pid}/versions/{version['id']}/restore",
+        json={
+            "base_sequence": head(api, headers, project),
+            "client_operation_id": str(uuid.uuid4()),
+        },
+        headers=headers,
+    )
+    assert state(api, headers, project) == []
+    assert_error(history(api, headers, project, "redo"), 409, "nothing_to_redo")
+    assert_error(history(api, headers, project, "undo"), 409, "nothing_to_undo")
+
+
+def test_a_restore_of_the_last_undone_state_clears_the_rest_of_redo(api, headers, project):
+    pid = project["id"]
+    append_ok(api, headers, pid, 2)
+    version = api.post(f"{BASE}/{pid}/versions", json={"name": "two"}, headers=headers).json()
+    append_ok(api, headers, pid, 1, start=2)
+    history(api, headers, project, "undo")
+    history(api, headers, project, "undo")  # state [1], redo [2, 3]
+    api.post(
+        f"{BASE}/{pid}/versions/{version['id']}/restore",
+        json={
+            "base_sequence": head(api, headers, project),
+            "client_operation_id": str(uuid.uuid4()),
+        },
+        headers=headers,
+    )
     assert state(api, headers, project) == [1, 2]
+    assert_error(history(api, headers, project, "redo"), 409, "nothing_to_redo")
 
 
 def test_redo_is_idempotent_and_checks_the_base(api, headers, project):

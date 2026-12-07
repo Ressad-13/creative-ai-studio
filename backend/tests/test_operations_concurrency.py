@@ -126,7 +126,7 @@ def test_service_level_race_with_separate_sessions(app, user_factory, db_session
                 operation, created = operations_service.append_operation(
                     session,
                     row,
-                    type="photo.crop",
+                    type="test.step",
                     parameters={"i": index},
                     base_sequence=0,
                     client_operation_id=uuid.uuid4(),

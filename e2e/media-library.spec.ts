@@ -202,10 +202,14 @@ test("the detail panel shows metadata, downloads through a signed link and delet
 
   if (browserName === "webkit") {
     // Playwright's WebKit iPhone profile emits no "download" event for an attachment
-    // link; the signed link request is checked here, the download itself is a manual
-    // check on a real iPhone.
+    // link (the server sends Content-Disposition: attachment; the download itself is a
+    // manual check on a real iPhone). The signed link request is checked here. The
+    // link, and the page loses its content after the click; it is reloaded to go on.
     await dialog.getByRole("button", { name: "Download" }).click();
     await expect.poll(() => api.callsTo("GET", /\/download$/).length).toBe(1);
+    await page.goto("/media-library");
+    await card.click();
+    await expect(dialog).toBeVisible();
   } else {
     const download = page.waitForEvent("download");
     await dialog.getByRole("button", { name: "Download" }).click();

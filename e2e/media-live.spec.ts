@@ -55,6 +55,7 @@ function runWorker(): number {
 
 test("a real image is uploaded, gets a thumbnail from the worker, is downloaded and deleted", async ({
   page,
+  browserName,
   request,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -105,11 +106,27 @@ test("a real image is uploaded, gets a thumbnail from the worker, is downloaded 
   await card.click();
   const dialog = page.getByRole("dialog", { name: filename });
   await expect(dialog.getByText("96 × 64 px")).toBeVisible();
-  const downloadEvent = page.waitForEvent("download");
-  await dialog.getByRole("button", { name: "Download" }).click();
-  const download = await downloadEvent;
-  expect(download.suggestedFilename()).toBe(filename);
-  expect(readFileSync((await download.path())!).equals(png)).toBe(true);
+  if (browserName === "webkit") {
+    // Playwright's WebKit iPhone profile emits no "download" event and the page loses its
+    // content after the click (a real iPhone is a manual check). The signed link the app
+    // received is fetched instead, checking the bytes and the attachment header.
+    const linkResponse = page.waitForResponse((r) => /\/api\/v1\/media\/[^/]+\/download$/.test(new URL(r.url()).pathname));
+    await dialog.getByRole("button", { name: "Download" }).click();
+    const { url } = (await (await linkResponse).json()) as { url: string };
+    const file = await request.get(url);
+    expect(file.status()).toBe(200);
+    expect(file.headers()["content-disposition"]).toContain(`filename="${filename}"`);
+    expect((await file.body()).equals(png)).toBe(true);
+    await page.goto("/media-library");
+    await card.click();
+    await expect(dialog).toBeVisible();
+  } else {
+    const downloadEvent = page.waitForEvent("download");
+    await dialog.getByRole("button", { name: "Download" }).click();
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toBe(filename);
+    expect(readFileSync((await download.path())!).equals(png)).toBe(true);
+  }
 
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await dialog.getByRole("button", { name: "Delete permanently" }).click();

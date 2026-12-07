@@ -54,7 +54,9 @@ test("an upload stopped by a reload is resumed with the same file and completes"
     const original = route.request();
     const headers: Record<string, string> = { ...original.headers(), "content-range": `bytes 0-${PART - 1}/${png.length}` };
     delete headers["content-length"];
-    const response = await route.fetch({ postData: original.postDataBuffer()!.subarray(0, PART), headers });
+    // The first PUT starts at byte 0, so its first PART bytes are the file's. (WebKit does
+    // not expose a Blob request body to Playwright, so it is taken from the file itself.)
+    const response = await route.fetch({ postData: png.subarray(0, PART), headers });
     return route.fulfill({ response });
   });
   await page.getByLabel("Choose files").setInputFiles({ name: filename, mimeType: "image/png", buffer: png });

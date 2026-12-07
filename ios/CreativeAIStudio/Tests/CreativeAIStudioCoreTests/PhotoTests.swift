@@ -68,6 +68,23 @@ import Testing
     }
 }
 
+@Suite struct PhotoCropTests {
+    @Test func centeredCropKeepsTheDisplayedAspect() throws {
+        let square = try #require(PhotoEditState.Crop.centered(aspectRatio: "1:1", sourceWidth: 4000, sourceHeight: 3000))
+        #expect(square == .init(x: 0.125, y: 0, width: 0.75, height: 1, aspectRatio: "1:1"))
+        #expect(PhotoOperation.crop(square).isValid)
+        let wide = try #require(PhotoEditState.Crop.centered(aspectRatio: "16:9", sourceWidth: 4000, sourceHeight: 3000))
+        #expect(wide.width == 1)
+        #expect(abs(wide.height - 0.75) < 1e-12)
+        // Turned a quarter: a 16:9 display needs a tall region of the landscape source.
+        let turned = try #require(PhotoEditState.Crop.centered(aspectRatio: "16:9", sourceWidth: 4000, sourceHeight: 3000, quarterTurns: 1))
+        let size = PhotoRenderPlan(state: .init(crop: turned, rotation: .init(quarterTurns: 1)))
+            .outputSize(sourceWidth: 4000, sourceHeight: 3000)
+        #expect(abs(Double(size.width) / Double(size.height) - 16.0 / 9.0) < 0.01)
+        #expect(PhotoEditState.Crop.centered(aspectRatio: "0:1", sourceWidth: 1, sourceHeight: 1) == nil)
+    }
+}
+
 @Suite struct PhotoOperationTests {
     func json(_ operation: PhotoOperation) throws -> String {
         String(decoding: try operation.parametersJSON(), as: UTF8.self)

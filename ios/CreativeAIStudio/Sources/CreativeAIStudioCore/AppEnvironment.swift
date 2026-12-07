@@ -16,6 +16,9 @@ public struct AppEnvironment: Sendable {
         service = StudioService(configuration: configuration, tokens: tokens, onSessionExpired: onSessionExpired)
     }
 
+    /// The photo studio's backend (operation log and photo state of the API).
+    public var photoEditing: StudioPhotoEditingService { StudioPhotoEditingService(operations: service) }
+
     /// Token store of the platform: the Keychain on Apple platforms, memory elsewhere.
     public static func defaultTokenStore() -> any TokenStore {
         #if canImport(Security)

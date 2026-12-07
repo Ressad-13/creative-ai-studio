@@ -177,6 +177,22 @@ public struct PhotoEditState: Codable, Equatable, Hashable, Sendable {
 
         public var isFull: Bool { x == 0 && y == 0 && width == 1 && height == 1 }
 
+        /// The largest centred crop whose *displayed* aspect is W:H, for a source of the
+        /// given pixel size shown with `quarterTurns` (an odd count swaps the axes).
+        /// Nil for an invalid ratio or size.
+        public static func centered(
+            aspectRatio: String, sourceWidth: Int, sourceHeight: Int, quarterTurns: Int = 0
+        ) -> Crop? {
+            guard PhotoOperation.isValidAspectRatio(aspectRatio), sourceWidth > 0, sourceHeight > 0 else { return nil }
+            let parts = aspectRatio.split(separator: ":").compactMap { Double($0) }
+            var target = parts[0] / parts[1]
+            if quarterTurns % 2 != 0 { target = 1 / target }  // expressed in source axes
+            let source = Double(sourceWidth) / Double(sourceHeight)
+            let width = target < source ? target / source : 1
+            let height = target < source ? 1 : source / target
+            return Crop(x: (1 - width) / 2, y: (1 - height) / 2, width: width, height: height, aspectRatio: aspectRatio)
+        }
+
         enum CodingKeys: String, CodingKey {
             case x, y, width, height, aspectRatio = "aspect_ratio"
         }

@@ -56,7 +56,7 @@ def test_every_route_is_limited_per_user_with_the_expected_budget(app):
         assert "429" in document["paths"][path][method.lower()]["responses"], (method, path)
         names.add(values["name"])
     assert len(names) == len(ROUTES), "each endpoint has its own bucket"
-    assert len(ROUTES) == 16
+    assert len(ROUTES) == 19
 
 
 def concrete(path: str) -> str:

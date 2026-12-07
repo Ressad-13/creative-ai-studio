@@ -576,6 +576,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/operation-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the registered operation types
+         * @description Machine-readable catalog of the operation types POST .../operations validates (photo.*, video.*, audio.*): namespace, name, description and the JSON Schema of the parameters, generated from the server's models, with the state endpoint of each namespace. Types of other namespaces are accepted as free JSON objects and are not listed. Versioned by catalog_version.
+         */
+        get: operations["get_operation_catalog_api_v1_projects_operation_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects": {
         parameters: {
             query?: never;
@@ -671,7 +691,7 @@ export interface paths {
         put?: never;
         /**
          * Append an operation
-         * @description base_sequence must equal the project's head_sequence, otherwise 409 sequence_conflict with the current head_sequence in the error body. Re-sending a client_operation_id returns the stored operation with 200. Registered photo.* types (photo.source, photo.adjust, photo.crop, photo.rotate, photo.flip) have validated parameters, stored normalized: 422 invalid_operation_parameters (with details), unknown_operation_type for another photo.* type, media_not_found, media_not_an_image or media_not_ready for photo.source. Other namespaces accept any JSON object.
+         * @description base_sequence must equal the project's head_sequence, otherwise 409 sequence_conflict with the current head_sequence in the error body. Re-sending a client_operation_id returns the stored operation with 200. Registered photo.*, video.* and audio.* types (GET /api/v1/projects/operation-types) have validated parameters, stored normalized: 422 invalid_operation_parameters (with details), unknown_operation_type for another type of these namespaces, media_not_found, media_not_an_image, media_not_a_video, media_not_audio or media_not_ready for a referenced media, time_outside_media when a known media duration does not contain a time point, clip_not_found, clip_already_exists, time_outside_clip, too_many_clips, region_not_found, too_many_regions. Other namespaces accept any JSON object.
          */
         post: operations["append_operation_api_v1_projects__project_id__operations_post"];
         delete?: never;
@@ -801,6 +821,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/video-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the video timeline state
+         * @description The timeline at the head: the log replayed with undo, redo and version restore applied (only effective edits count). Clips are named by client-generated clip ids; video operations carry absolute values. Times in milliseconds; the server never decodes media, so a clip whose out point is null (the end of a media of unknown duration) has a null duration. 409 not_a_video_project unless the project kind is video or mixed. Contract version: schema_version.
+         */
+        get: operations["get_video_state_api_v1_projects__project_id__video_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/audio-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the audio edit state
+         * @description The audio edit state at the head (source, gain, fades, trim, regions): the log replayed with undo, redo and version restore applied. Audio operations carry absolute values; the last one written wins for each field. Times in milliseconds of the source. 409 not_an_audio_project unless the project kind is audio or mixed. Contract version: schema_version.
+         */
+        get: operations["get_audio_state_api_v1_projects__project_id__audio_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -850,6 +910,92 @@ export interface components {
         AccountUpdate: {
             /** Display Name */
             display_name?: string | null;
+        };
+        /** AudioFadeState */
+        AudioFadeState: {
+            /**
+             * Fade In Ms
+             * @default 0
+             */
+            fade_in_ms: number;
+            /**
+             * Fade Out Ms
+             * @default 0
+             */
+            fade_out_ms: number;
+        };
+        /** AudioRegionState */
+        AudioRegionState: {
+            /**
+             * Region Id
+             * Format: uuid
+             */
+            region_id: string;
+            /** Start Ms */
+            start_ms: number;
+            /** End Ms */
+            end_ms: number;
+            /** Label */
+            label: string | null;
+        };
+        /** AudioState */
+        AudioState: {
+            /**
+             * Schema Version
+             * @description Version of this contract; incremented on incompatible changes.
+             * @default 1
+             */
+            schema_version: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Head Sequence
+             * @description The state is computed from the log up to here.
+             */
+            head_sequence: number;
+            /**
+             * Source Media Id
+             * @description Media of the effective audio.source, or null. It may have been deleted from the library since.
+             */
+            source_media_id: string | null;
+            /**
+             * Gain Db
+             * @default 0
+             */
+            gain_db: number;
+            fade: components["schemas"]["AudioFadeState"];
+            trim: components["schemas"]["AudioTrimState"];
+            /**
+             * Regions
+             * @description Ordered by start_ms, then region_id.
+             */
+            regions: components["schemas"]["AudioRegionState"][];
+            /**
+             * Applied Sequences
+             * @description Sequences of the effective audio operations, in order.
+             */
+            applied_sequences: number[];
+            /**
+             * Ignored Sequences
+             * @description Effective operations that are not registered audio operations, or that could not apply (unknown region, invalid stored parameters), in order.
+             */
+            ignored_sequences: number[];
+        };
+        /** AudioTrimState */
+        AudioTrimState: {
+            /**
+             * In Ms
+             * @default 0
+             */
+            in_ms: number;
+            /**
+             * Out Ms
+             * @description Null = the end of the media.
+             */
+            out_ms: number | null;
         };
         /** DependencyCheck */
         DependencyCheck: {
@@ -1245,6 +1391,79 @@ export interface components {
              * @description Why there is no preview, null when available or pending. heic, video, audio: format not previewed on the server (the client decodes it); unsupported_format: another format without preview; processing_failed: the media failed; not_generated: no thumbnail was made for this image.
              */
             reason: ("heic" | "video" | "audio" | "unsupported_format" | "processing_failed" | "not_generated") | null;
+        };
+        /** OperationCatalog */
+        OperationCatalog: {
+            /**
+             * Catalog Version
+             * @description Incremented when a type is removed or changes incompatibly; types and optional fields may be added without a change.
+             * @default 1
+             */
+            catalog_version: number;
+            /**
+             * Json Schema Dialect
+             * @default https://json-schema.org/draft/2020-12/schema
+             */
+            json_schema_dialect: string;
+            /**
+             * Reserved Namespaces
+             * @description Namespaces written by the server only (refused in POST .../operations).
+             */
+            reserved_namespaces: string[];
+            /** Namespaces */
+            namespaces: components["schemas"]["OperationNamespace"][];
+            /**
+             * Types
+             * @description Ordered by type.
+             */
+            types: components["schemas"]["OperationTypeDescription"][];
+        };
+        /** OperationNamespace */
+        OperationNamespace: {
+            /**
+             * Namespace
+             * @description E.g. "video"; its types start with "video.".
+             */
+            namespace: string;
+            /**
+             * State Endpoint
+             * @description The endpoint returning the replayed state.
+             */
+            state_endpoint: string;
+            /**
+             * State Schema Version
+             * @description schema_version of that state.
+             */
+            state_schema_version: number;
+            /**
+             * Project Kinds
+             * @description Project kinds the state endpoint answers for (others: 409).
+             */
+            project_kinds: string[];
+        };
+        /** OperationTypeDescription */
+        OperationTypeDescription: {
+            /**
+             * Type
+             * @description Full type, e.g. "video.clip_trim".
+             */
+            type: string;
+            /** Namespace */
+            namespace: string;
+            /**
+             * Name
+             * @description The type without its namespace, e.g. "clip_trim".
+             */
+            name: string;
+            /** Description */
+            description: string;
+            /**
+             * Parameters Schema
+             * @description JSON Schema (draft 2020-12) of the parameters object. Values are absolute. Validation is strict (numbers must be JSON numbers, booleans JSON booleans, unknown fields refused); rules across fields and against the project (media, clips, durations) are stated in the description.
+             */
+            parameters_schema: {
+                [key: string]: unknown;
+            };
         };
         /** PasswordChange */
         PasswordChange: {
@@ -1724,6 +1943,57 @@ export interface components {
              */
             chunk_size: number;
         };
+        /** VideoClipState */
+        VideoClipState: {
+            /**
+             * Clip Id
+             * Format: uuid
+             */
+            clip_id: string;
+            /**
+             * Media Id
+             * Format: uuid
+             * @description It may have been deleted from the library since.
+             */
+            media_id: string;
+            /** Track */
+            track: number;
+            /**
+             * Start Ms
+             * @description Position on the timeline.
+             */
+            start_ms: number;
+            /**
+             * In Ms
+             * @description Source in point.
+             */
+            in_ms: number;
+            /**
+             * Out Ms
+             * @description Source out point; null = the end of the media.
+             */
+            out_ms: number | null;
+            /**
+             * Duration Ms
+             * @description out_ms - in_ms, or null when out_ms is null (the server does not know the media's length unless its duration_ms was recorded).
+             */
+            duration_ms: number | null;
+            /**
+             * End Ms
+             * @description start_ms + duration_ms, or null.
+             */
+            end_ms: number | null;
+            /**
+             * Gain Db
+             * @default 0
+             */
+            gain_db: number;
+            /**
+             * Muted
+             * @default false
+             */
+            muted: boolean;
+        };
         /** VideoGenerationCreate */
         VideoGenerationCreate: {
             /**
@@ -1771,6 +2041,45 @@ export interface components {
             guidance_scale?: number | null;
             /** Negative Prompt */
             negative_prompt?: string | null;
+        };
+        /** VideoState */
+        VideoState: {
+            /**
+             * Schema Version
+             * @description Version of this contract; incremented on incompatible changes.
+             * @default 1
+             */
+            schema_version: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Head Sequence
+             * @description The state is computed from the log up to here.
+             */
+            head_sequence: number;
+            /**
+             * Clips
+             * @description Ordered by track, start_ms, then clip_id.
+             */
+            clips: components["schemas"]["VideoClipState"][];
+            /**
+             * Duration Ms
+             * @description End of the last clip, 0 for an empty timeline, null when a clip's end is unknown.
+             */
+            duration_ms: number | null;
+            /**
+             * Applied Sequences
+             * @description Sequences of the effective video operations, in order.
+             */
+            applied_sequences: number[];
+            /**
+             * Ignored Sequences
+             * @description Effective operations that are not registered video operations, or that could not apply (unknown clip, clip id already used, invalid stored parameters), in order.
+             */
+            ignored_sequences: number[];
         };
     };
     responses: never;
@@ -3895,6 +4204,53 @@ export interface operations {
             };
         };
     };
+    get_operation_catalog_api_v1_projects_operation_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationCatalog"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_projects_api_v1_projects_get: {
         parameters: {
             query?: {
@@ -5079,6 +5435,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhotoState"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (or owned by another user) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict (for example an outdated version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_video_state_api_v1_projects__project_id__video_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoState"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (or owned by another user) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict (for example an outdated version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_audio_state_api_v1_projects__project_id__audio_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioState"];
                 };
             };
             /** @description Missing, invalid or expired access token */

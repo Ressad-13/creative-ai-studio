@@ -180,7 +180,7 @@ def _append(session, project, base, client_id=None):
     operation, created = operations_service.append_operation(
         session,
         project,
-        type="video.trim",
+        type="text.trim",
         parameters={},
         base_sequence=base,
         client_operation_id=client_id or uuid.uuid4(),
@@ -227,7 +227,7 @@ def test_the_unique_constraint_backs_up_the_head(app, user_factory, db_session):
         ProjectOperation(
             project_id=project_id,
             sequence=1,
-            type="video.trim",
+            type="text.trim",
             parameters={},
             client_operation_id=uuid.uuid4(),
         )

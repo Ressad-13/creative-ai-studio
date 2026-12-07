@@ -100,7 +100,7 @@ def test_client_operation_ids_are_scoped_to_a_project(api, headers, project):
 
 @pytest.mark.parametrize(
     "type_",
-    ["photo.adjust_exposure", "video.trim", "audio.fx.reverb_2", "historyx.revert", "a.b"],
+    ["photo.adjust_exposure", "text.trim", "effects.fx.reverb_2", "historyx.revert", "a.b"],
 )
 def test_valid_operation_types(api, headers, project, type_):
     assert append(api, headers, project["id"], 0, type=type_).status_code == 201

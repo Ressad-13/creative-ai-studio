@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+### Added (phase 1, branch `claude/integration-1b`, not yet merged)
+- Accounts and authentication API (`/api/v1/accounts`, `/api/v1/auth`): sign-up, sign-in, opaque bearer tokens stored hashed, single-use refresh rotation, sign-out of one or all sessions, profile update, password change (scrypt), email verification and password reset (emails logged only, no provider), account deletion with cascade, per-IP rate limits and per-address lockout counting failures only.
+- Projects API (`/api/v1/projects`): create, rename with `If-Match`, duplicate, trash, restore, permanent deletion; append-only operation log with server sequences, idempotency and optimistic concurrency; multi-step undo and redo; named versions and restore.
+- Media API (`/api/v1/media`, `/api/v1/jobs`): chunked resumable upload, HMAC-signed expiring URLs, SHA-256 and magic-byte checks, ranged download, image thumbnails (Pillow), local filesystem storage; database-backed job queue with progress, cancellation, retries and leases, worker `python -m app.workers.jobs` (Compose service `worker`).
+- Shared backend foundation: SQLAlchemy 2.1, Alembic 1.20 migrations (`alembic upgrade head`, Compose service `migrate`), shared dependencies (`CurrentUser`, `DbSession`, `rate_limit`), `ErrorResponse` in the contract, tests on SQLite and PostgreSQL.
+- Web account pages (`/account/*`) with an API client and session management built on the generated types; live end-to-end test against the real API.
+
 Roadmap stage 1A (project foundation, formerly phase 1), pull request #1. No creative or AI engine is implemented yet.
 
 ### Added

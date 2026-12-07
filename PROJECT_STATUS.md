@@ -8,9 +8,9 @@ Objective: Build a professional, modular, all-in-one creative platform powered b
 
 Current Project Status
 
-Overall status: roadmap stage 1A (project foundation, formerly phase 1) meets its ROADMAP.md completion criterion, "the application must start correctly and communicate with the backend". This was demonstrated by a real integration test (npm run verify:phase1; 13/13 checks at the time, 16/16 in its current version) in the development sandbox and again in GitHub Actions CI on standard runners, where the backend Docker image is built from the unmodified Dockerfile. No creative or AI engine is implemented. Stage 1B (shared backend services) and the later phases have not started; the iOS application and synchronization have not started (ROADMAP.md was reorganized into 7 phases on 2026-12-06, DEC-014).
+Overall status: phase 1 (stage 1B, shared backend services) in progress since 2026-12-06 on the integration branch claude/integration-1b (PR #1 stays unmerged, integration option B). Implemented and tested there: accounts and authentication (sign-up, sign-in, opaque bearer tokens with single-use refresh rotation, sign-out, email verification and password reset without real email sending, account deletion, rate limits and lockout), projects with an append-only operation log, multi-step undo and redo, named versions and trash, media library with chunked resumable upload, signed URLs, checksum and content checks, ranged download and image thumbnails, a database-backed job queue with a worker, Alembic migrations, and the web account pages using generated TypeScript types. Stage 1A remains complete. No creative or AI engine is implemented; the iOS application and synchronization have not started (macOS build route and DEC-014 open points still to decide).
 
-Last updated: 2026-12-06.
+Last updated: 2026-12-07.
 
 No production feature should be considered implemented until its code exists and its functionality has been tested.
 
@@ -30,7 +30,7 @@ PROJECT_STATUS.md	Real state of the code (this file)	Updated 2026-12-06
 
 Feature catalog: 503 features (P0 109, P1 201, P2 148, P3 45).
 
-Real status of the catalog: 13 COMPLETED and 3 IN_PROGRESS (FND-014, and CLD-001 and CLD-002 since phase 0: OpenAPI contract and generated TypeScript types, no /api/v1 endpoint and no Swift client yet), with evidence in FEATURES.md section 26; 487 NOT_STARTED. No feature of the iOS application, of synchronization, of the studios or of AI is started. scripts/check_docs.py checks the catalog and the consistency of the eight documents.
+Real status of the catalog: 19 COMPLETED and 29 IN_PROGRESS on claude/integration-1b (accounts, projects, media, jobs, migrations, contract; every IN_PROGRESS feature with an iOS platform waits for the iOS application), with evidence in FEATURES.md section 26; 455 NOT_STARTED. No feature of the iOS application, of synchronization, of the studios or of AI is started. scripts/check_docs.py checks the catalog and the consistency of the eight documents.
 
 Target Architecture (planned, not implemented)
 
@@ -39,8 +39,8 @@ The owner's target architecture (stated 2026-12-06) has four parts. It describes
 Component	Target	Current state
 Web application	Next.js	Foundation only: shell, dashboard and module status pages, connected to the backend /health endpoint. No creative feature
 iOS application	Native app in Swift / SwiftUI	NOT_STARTED: no Swift code, no Xcode project in this repository
-Shared backend	Python / FastAPI, used by both the web and the iOS application	Foundation only: health endpoints, PostgreSQL and Redis connectivity. No API for accounts, projects or media, no authentication
-Synchronization	Accounts, projects and media shared between the web and iOS applications through the backend	NOT_STARTED: no user accounts, no project or media storage, no sync protocol
+Shared backend	Python / FastAPI, used by both the web and the iOS application	Phase 1 on claude/integration-1b: accounts and authentication, projects and history, media library, job queue and worker, Alembic migrations (PostgreSQL). Object storage, real email and video/audio previews not done
+Synchronization	Accounts, projects and media shared between the web and iOS applications through the backend	NOT_STARTED as a protocol; the shared accounts, projects (operation log with server sequences) and media it will use exist in the backend
 
 This target is the official decision DEC-014 (TECHNICAL_DECISIONS.md, 2026-12-06). It is described in ARCHITECTURE.md (section 2) and planned in ROADMAP.md (phase 3: native iOS application; phase 4: multi-device synchronization). DEC-014 lists the technical incompatibilities and the open points to decide before those phases.
 

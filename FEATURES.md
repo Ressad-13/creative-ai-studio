@@ -41,9 +41,9 @@ Total features: 503.
 
 | Status | Features |
 | --- | --- |
-| COMPLETED | 13 |
-| IN_PROGRESS | 3 |
-| NOT_STARTED | 487 |
+| COMPLETED | 19 |
+| IN_PROGRESS | 29 |
+| NOT_STARTED | 455 |
 
 Features per domain and priority:
 
@@ -149,22 +149,21 @@ One account works on the web and on iOS (DEC-014). The backend part belongs to s
 
 | ID | Feature | Platforms | Priority | Complexity | Dependencies | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ACC-001 | Account creation with email and password. | WEB, IOS, API | P0 | M | CLD-001 | 1B | NOT_STARTED |
-| ACC-002 | Sign-in and sign-out on the web and on iOS. | WEB, IOS, API | P0 | M | ACC-001 | 1B | NOT_STARTED |
-| ACC-003 | Session and token management for browser and native clients (renewal, revocation). | WEB, IOS, API | P0 | L | ACC-002 | 1B | NOT_STARTED |
+| ACC-001 | Account creation with email and password. | WEB, IOS, API | P0 | M | CLD-001 | 1B | IN_PROGRESS |
+| ACC-002 | Sign-in and sign-out on the web and on iOS. | WEB, IOS, API | P0 | M | ACC-001 | 1B | IN_PROGRESS |
+| ACC-003 | Session and token management for browser and native clients (renewal, revocation). | WEB, IOS, API | P0 | L | ACC-002 | 1B | IN_PROGRESS |
 | ACC-004 | Secure storage of credentials on iOS in the Keychain. | IOS | P0 | S | ACC-003 | 3 | NOT_STARTED |
-| ACC-005 | Email address verification. | WEB, IOS, API | P0 | S | ACC-001 | 1B | NOT_STARTED |
-| ACC-006 | Password reset. | WEB, IOS, API | P0 | S | ACC-001 | 1B | NOT_STARTED |
+| ACC-005 | Email address verification. | WEB, IOS, API | P0 | S | ACC-001 | 1B | IN_PROGRESS |
+| ACC-006 | Password reset. | WEB, IOS, API | P0 | S | ACC-001 | 1B | IN_PROGRESS |
 | ACC-007 | Sign in with Apple. | WEB, IOS, API | P1 | M | ACC-003 | 1B | NOT_STARTED |
 | ACC-008 | Other identity providers (to be chosen). | WEB, IOS, API | P2 | M | ACC-003 | 1B | NOT_STARTED |
 | ACC-009 | Multi-factor authentication. | WEB, IOS, API | P2 | M | ACC-003 | 1B | NOT_STARTED |
-| ACC-010 | Account deletion from inside each application, with deletion of the user's data. | WEB, IOS, API | P0 | M | ACC-002 | 1B | NOT_STARTED |
+| ACC-010 | Account deletion from inside each application, with deletion of the user's data. | WEB, IOS, API | P0 | M | ACC-002 | 1B | IN_PROGRESS |
 | ACC-011 | Profile and preferences shared between devices. | WEB, IOS, API | P1 | S | ACC-002, SYN-001 | 4A | NOT_STARTED |
 | ACC-012 | List of signed-in devices and sessions, with remote sign-out. | WEB, IOS, API | P2 | M | ACC-003 | 1B | NOT_STARTED |
 | ACC-013 | Export of the user's personal data. | WEB, IOS, API | P1 | M | ACC-002 | 1B | NOT_STARTED |
-| ACC-014 | Protection of sign-in against brute force (rate limiting, lockout). | API | P0 | S | ACC-002 | 1B | NOT_STARTED |
-| ACC-015 | Authorization of every resource: owned by a user or explicitly shared. | API | P0 | M | ACC-002 | 1B | NOT_STARTED |
-
+| ACC-014 | Protection of sign-in against brute force (rate limiting, lockout). | API | P0 | S | ACC-002 | 1B | COMPLETED |
+| ACC-015 | Authorization of every resource: owned by a user or explicitly shared. | API | P0 | M | ACC-002 | 1B | IN_PROGRESS |
 ## 4. DSH — Dashboard
 
 ### Features
@@ -203,15 +202,15 @@ One account works on the web and on iOS (DEC-014). The backend part belongs to s
 
 | ID | Feature | Platforms | Priority | Complexity | Dependencies | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| PRJ-001 | Create projects. | WEB, IOS, API | P0 | M | ACC-015 | 1B | NOT_STARTED |
-| PRJ-002 | Rename projects. | WEB, IOS, API | P0 | S | ACC-015 | 2B | NOT_STARTED |
-| PRJ-003 | Duplicate projects. | WEB, IOS, API | P1 | M | ACC-015 | 2B | NOT_STARTED |
-| PRJ-004 | Delete projects. | WEB, IOS, API | P0 | S | ACC-015 | 2B | NOT_STARTED |
+| PRJ-001 | Create projects. | WEB, IOS, API | P0 | M | ACC-015 | 1B | IN_PROGRESS |
+| PRJ-002 | Rename projects. | WEB, IOS, API | P0 | S | ACC-015 | 2B | IN_PROGRESS |
+| PRJ-003 | Duplicate projects. | WEB, IOS, API | P1 | M | ACC-015 | 2B | IN_PROGRESS |
+| PRJ-004 | Delete projects. | WEB, IOS, API | P0 | S | ACC-015 | 2B | IN_PROGRESS |
 | PRJ-005 | Automatic saving. | WEB, IOS, API | P0 | M | PRJ-001 | 2B | NOT_STARTED |
-| PRJ-006 | Project versioning. | WEB, IOS, API | P0 | L | PRJ-001 | 2B | NOT_STARTED |
-| PRJ-007 | Undo and redo. | WEB, IOS, API | P0 | M | PRJ-013 | 2B | NOT_STARTED |
+| PRJ-006 | Project versioning. | WEB, IOS, API | P0 | L | PRJ-001 | 2B | IN_PROGRESS |
+| PRJ-007 | Undo and redo. | WEB, IOS, API | P0 | M | PRJ-013 | 2B | IN_PROGRESS |
 | PRJ-008 | Project recovery. | WEB, IOS, API | P0 | M | PRJ-005 | 2B | NOT_STARTED |
-| PRJ-009 | Media linking. | WEB, IOS, API | P0 | M | MED-016 | 2B | NOT_STARTED |
+| PRJ-009 | Media linking. | WEB, IOS, API | P0 | M | MED-016 | 2B | IN_PROGRESS |
 | PRJ-010 | Project backup. | API | P1 | M | ACC-015 | 7A | NOT_STARTED |
 | PRJ-011 | Project import. | WEB, IOS, API | P2 | M | ACC-015 | 2B | NOT_STARTED |
 | PRJ-012 | Project export. | WEB, IOS, API | P2 | M | ACC-015 | 2B | NOT_STARTED |
@@ -220,11 +219,11 @@ One account works on the web and on iOS (DEC-014). The backend part belongs to s
 
 | ID | Feature | Platforms | Priority | Complexity | Dependencies | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| PRJ-013 | Non-destructive edit model: every edit is a platform-neutral operation stored with the project. | WEB, IOS, API | P0 | XL | PRJ-001 | 1B | NOT_STARTED |
-| PRJ-014 | Project history: list of changes with time, author and device. | WEB, IOS, API | P0 | M | PRJ-006 | 2B | NOT_STARTED |
-| PRJ-015 | Restore a previous version. | WEB, IOS, API | P0 | M | PRJ-014 | 2B | NOT_STARTED |
-| PRJ-016 | Named versions (snapshots). | WEB, IOS, API | P1 | S | PRJ-006 | 2B | NOT_STARTED |
-| PRJ-017 | Trash with restore for deleted projects. | WEB, IOS, API | P1 | S | PRJ-006 | 2B | NOT_STARTED |
+| PRJ-013 | Non-destructive edit model: every edit is a platform-neutral operation stored with the project. | WEB, IOS, API | P0 | XL | PRJ-001 | 1B | IN_PROGRESS |
+| PRJ-014 | Project history: list of changes with time, author and device. | WEB, IOS, API | P0 | M | PRJ-006 | 2B | IN_PROGRESS |
+| PRJ-015 | Restore a previous version. | WEB, IOS, API | P0 | M | PRJ-014 | 2B | IN_PROGRESS |
+| PRJ-016 | Named versions (snapshots). | WEB, IOS, API | P1 | S | PRJ-006 | 2B | IN_PROGRESS |
+| PRJ-017 | Trash with restore for deleted projects. | WEB, IOS, API | P1 | S | PRJ-006 | 2B | IN_PROGRESS |
 | PRJ-018 | Project templates. | WEB, IOS, API | P3 | M | PRJ-006 | 2B | NOT_STARTED |
 
 Projects must remain recoverable after browser refreshes and interrupted sessions.
@@ -257,8 +256,8 @@ On iOS, projects must also remain recoverable after the application is closed or
 
 | ID | Feature | Platforms | Priority | Complexity | Dependencies | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MED-016 | Direct, resumable upload of large media to object storage. | WEB, IOS, API | P0 | L | CLD-003, CLD-004 | 1B | NOT_STARTED |
-| MED-017 | Checksum verification of every transferred file. | WEB, IOS, API | P0 | S | MED-016 | 1B | NOT_STARTED |
+| MED-016 | Direct, resumable upload of large media to object storage. | WEB, IOS, API | P0 | L | CLD-003, CLD-004 | 1B | IN_PROGRESS |
+| MED-017 | Checksum verification of every transferred file. | WEB, IOS, API | P0 | S | MED-016 | 1B | IN_PROGRESS |
 | MED-018 | Import from the iPhone photo library (PhotosUI), with the required permissions. | IOS | P0 | M | MED-016 | 3 | NOT_STARTED |
 | MED-019 | Photo and video capture with the iPhone camera. | IOS | P1 | M | MED-016 | 3 | NOT_STARTED |
 | MED-020 | Import from the Files app. | IOS | P1 | S | MED-016 | 3 | NOT_STARTED |
@@ -266,8 +265,7 @@ On iOS, projects must also remain recoverable after the application is closed or
 | MED-022 | Background uploads and downloads on iOS. | IOS | P0 | M | MED-016 | 3 | NOT_STARTED |
 | MED-023 | Support of iPhone formats HEIC and HEVC (import, preview, export). | WEB, IOS, API | P0 | L | CLD-006 | 3 | NOT_STARTED |
 | MED-024 | Support of Apple ProRes and Log video. | WEB, IOS, API | P2 | L | CLD-006 | 5B | NOT_STARTED |
-| MED-025 | Media deletion, including removal from object storage. | WEB, IOS, API | P0 | S | CLD-003 | 1B | NOT_STARTED |
-
+| MED-025 | Media deletion, including removal from object storage. | WEB, IOS, API | P0 | S | CLD-003 | 1B | IN_PROGRESS |
 ## 7. SYN — Multi-device synchronization
 
 Planned in ROADMAP.md phase 4 (stage 4A). The backend is the source of truth (ARCHITECTURE.md, section 2.5).
@@ -320,15 +318,15 @@ Planned in ROADMAP.md stage 4B, after synchronization. Not part of the first rel
 
 | ID | Feature | Platforms | Priority | Complexity | Dependencies | Phase | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CLD-001 | Versioned API under /api/v1, described by an OpenAPI contract. | API | P0 | M | — | 1B | IN_PROGRESS |
+| CLD-001 | Versioned API under /api/v1, described by an OpenAPI contract. | API | P0 | M | — | 1B | COMPLETED |
 | CLD-002 | Generated or contract-tested TypeScript and Swift API clients. | WEB, IOS, API | P0 | M | CLD-001 | 1B | IN_PROGRESS |
 | CLD-003 | S3-compatible object storage for media files. | API | P0 | L | — | 1B | NOT_STARTED |
-| CLD-004 | Short-lived signed URLs for uploads and downloads. | API | P0 | M | CLD-003 | 1B | NOT_STARTED |
-| CLD-005 | Background job queue with progress, cancellation and retry. | API | P0 | L | — | 1B | NOT_STARTED |
-| CLD-006 | Background generation of thumbnails, previews and proxies. | API | P0 | M | CLD-005 | 1B | NOT_STARTED |
+| CLD-004 | Short-lived signed URLs for uploads and downloads. | API | P0 | M | CLD-003 | 1B | IN_PROGRESS |
+| CLD-005 | Background job queue with progress, cancellation and retry. | API | P0 | L | — | 1B | COMPLETED |
+| CLD-006 | Background generation of thumbnails, previews and proxies. | API | P0 | M | CLD-005 | 1B | IN_PROGRESS |
 | CLD-007 | Storage quotas and usage reporting per user. | API | P1 | M | CLD-003 | 1B | NOT_STARTED |
-| CLD-008 | API rate limiting and abuse protection. | API | P0 | M | CLD-001 | 1B | NOT_STARTED |
-| CLD-009 | Database schema migrations. | API | P0 | S | — | 1B | NOT_STARTED |
+| CLD-008 | API rate limiting and abuse protection. | API | P0 | M | CLD-001 | 1B | IN_PROGRESS |
+| CLD-009 | Database schema migrations. | API | P0 | S | — | 1B | COMPLETED |
 | CLD-010 | Trash and retention policy for deleted media. | API | P1 | M | CLD-003 | 1B | NOT_STARTED |
 | CLD-011 | Server-side video rendering for exports. | API | P1 | L | CLD-005 | 5B | NOT_STARTED |
 | CLD-012 | GPU workers for AI processing. | API | P1 | XL | CLD-005 | 6A | NOT_STARTED |
@@ -868,13 +866,13 @@ Never mark an export complete before verifying the resulting file.
 | PRF-002 | GPU availability detection. | WEB, IOS | P1 | M | — | 6A | NOT_STARTED |
 | PRF-003 | WebGPU compatibility. | WEB | P1 | L | — | 6A | NOT_STARTED |
 | PRF-004 | Memory monitoring where available. | WEB, IOS | P2 | M | — | 7A | NOT_STARTED |
-| PRF-005 | Background processing. | WEB, IOS, API | P0 | M | CLD-005 | 1B | NOT_STARTED |
-| PRF-006 | Task queues. | API | P0 | M | CLD-005 | 1B | NOT_STARTED |
+| PRF-005 | Background processing. | WEB, IOS, API | P0 | M | CLD-005 | 1B | IN_PROGRESS |
+| PRF-006 | Task queues. | API | P0 | M | CLD-005 | 1B | COMPLETED |
 | PRF-007 | Preview optimization. | WEB, IOS | P1 | M | — | 5A | NOT_STARTED |
 | PRF-008 | Caching. | WEB, IOS | P1 | M | — | 7A | NOT_STARTED |
 | PRF-009 | Progressive rendering. | WEB, IOS | P2 | L | — | 7A | NOT_STARTED |
 | PRF-010 | Resource cleanup. | WEB, IOS | P1 | M | — | 7A | NOT_STARTED |
-| PRF-011 | Large file handling. | WEB, IOS, API | P0 | L | MED-016 | 1B | NOT_STARTED |
+| PRF-011 | Large file handling. | WEB, IOS, API | P0 | L | MED-016 | 1B | IN_PROGRESS |
 | PRF-012 | Processing cancellation. | WEB, IOS | P1 | M | CLD-005 | 7A | NOT_STARTED |
 | PRF-013 | Metal-accelerated processing on iOS (added 2026-12-06). | IOS | P1 | L | — | 5A | NOT_STARTED |
 | PRF-014 | Thermal and battery awareness for long tasks on iPhone (added 2026-12-06). | IOS | P2 | M | — | 7A | NOT_STARTED |
@@ -922,7 +920,7 @@ Do not simply scale down the desktop interface.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SEC-001 | HTTPS for every client, with HSTS at the reverse proxy. | API | P0 | S | — | 7A | NOT_STARTED |
 | SEC-002 | Encryption of stored media and backups. | API | P0 | M | CLD-003 | 7A | NOT_STARTED |
-| SEC-003 | Validation of uploaded files (type, size, content). | API | P0 | M | MED-016 | 1B | NOT_STARTED |
+| SEC-003 | Validation of uploaded files (type, size, content). | API | P0 | M | MED-016 | 1B | COMPLETED |
 | SEC-004 | Audit log of security-relevant events. | API | P1 | M | — | 7A | NOT_STARTED |
 | SEC-005 | Moderation of generation prompts and outputs: filtering, reporting, blocking abusive users. | WEB, IOS, API | P1 | L | AIG-001 | 6B | NOT_STARTED |
 | SEC-006 | Provenance metadata on AI-generated media. | API | P2 | M | AIG-001 | 6B | NOT_STARTED |
@@ -988,7 +986,38 @@ Document every completed module.
 | FND-012 | backend/requirements*.lock; backend/tests/test_lock_files.py; CI dependency-audit job. Dependabot becomes active only after the merge into main. |
 | FND-013 | .github/workflows/ci.yml; all five jobs successful on PR #1 (for example run 47686034332, head 12ac034). |
 | FND-014 | src/app/globals.css and src/components/ui; the light theme is defined but not exposed (IN_PROGRESS). |
-| CLD-001 | OpenAPI contract contracts/openapi.json exported from the code by backend/scripts/export_openapi.py; drift test backend/tests/test_openapi_contract.py; CI run 47693782621. No endpoint under /api/v1 exists yet (IN_PROGRESS). |
-| CLD-002 | TypeScript types generated from the contract (src/types/api.generated.ts, npm run api:types:check in the CI frontend job, used by src/types/health.ts). Swift client not generated (IN_PROGRESS). |
-
+| ACC-001 | backend/app/api/routes/accounts.py; backend/tests/test_accounts_api.py; web page /account/sign-up (e2e/accounts.spec.ts, e2e/accounts-live.spec.ts against the real API). iOS not started. |
+| ACC-002 | backend/app/api/routes/auth.py (sessions); backend/tests/test_auth_api.py; web pages /account/sign-in and sign-out (e2e/accounts-live.spec.ts). iOS not started. |
+| ACC-003 | backend/app/core/auth.py (opaque tokens stored hashed, single-use refresh rotation, revocation); backend/tests/test_auth_core.py, test_auth_api.py; web session manager src/services/auth (tests/unit). iOS not started. |
+| ACC-005 | Verification tokens and endpoints (backend/tests/test_accounts_api.py, flow through the email outbox); web page /account/verify-email. No real email is sent (provider: owner decision). iOS not started. |
+| ACC-006 | Password reset endpoints (backend/tests/test_auth_api.py); web page /account/reset-password. No real email is sent (provider: owner decision). iOS not started. |
+| ACC-010 | POST /api/v1/accounts/me/deletion with cascade deletion of sessions, projects and media (backend/tests/test_accounts_api.py, test_integration_media_projects.py); web account page. iOS not started. |
+| ACC-014 | Per-IP rate limits and per-address lockout counting failures only (backend/app/services/auth.py, app/core/rate_limit.py); backend/tests/test_auth_api.py, test_rate_limit.py (including real Redis in CI). |
+| ACC-015 | Every account, project, media and job query is filtered by owner; another user's resource answers 404 (tests in test_projects_api.py, test_media_api.py, test_jobs.py). Sharing is not implemented. |
+| PRJ-001 | POST /api/v1/projects (backend/tests/test_projects_api.py). Web and iOS screens not done yet. |
+| PRJ-002 | PATCH /api/v1/projects/{id} with If-Match (test_projects_api.py). Client screens not done yet. |
+| PRJ-003 | POST /api/v1/projects/{id}/duplicate (test_projects_api.py). Client screens not done yet. |
+| PRJ-004 | Trash and permanent deletion endpoints (test_projects_api.py). Client screens not done yet. |
+| PRJ-006 | Project version counter and named versions API (test_projects_versions.py). Client screens not done yet. |
+| PRJ-007 | Multi-step undo and redo as history.revert operations (test_operations_undo_redo.py). Client screens not done yet. |
+| PRJ-009 | media.project_id references projects (test_integration_media_projects.py). Client screens not done yet. |
+| PRJ-013 | Append-only operation log with server sequences, optimistic concurrency and idempotency (test_operations_api.py, test_operations_concurrency.py). No studio defines operation types yet; clients not done. |
+| PRJ-014 | GET /api/v1/projects/{id}/operations with time and author device (test_operations_api.py). Client screens not done yet. |
+| PRJ-015 | Version restore as a history.revert operation (test_projects_versions.py, test_operations_undo_redo.py). Client screens not done yet. |
+| PRJ-016 | Named versions API (test_projects_versions.py). Client screens not done yet. |
+| PRJ-017 | Trash with restore (test_projects_api.py). No automatic purge; client screens not done yet. |
+| MED-016 | Chunked, resumable upload with signed URLs (backend/tests/test_media_upload.py, including an interrupted request). Local filesystem storage only (S3-compatible storage: owner decision); client screens not done yet. |
+| MED-017 | SHA-256 verified on completion (test_media_upload.py). Client-side hashing not done yet. |
+| MED-025 | DELETE /api/v1/media/{id} removes the record, the file and the thumbnail (test_media_api.py). Client screens not done yet. |
+| CLD-001 | Accounts, projects, media and jobs endpoints under /api/v1, exported to contracts/openapi.json with the ErrorResponse schema; drift test backend/tests/test_openapi_contract.py and npm run api:types:check in CI. |
+| CLD-002 | TypeScript types generated from the contract and used by the web client (src/types/accounts.ts aliases src/types/api.generated.ts; npm run api:types:check). Swift client not generated. |
+| CLD-004 | HMAC-signed, expiring upload, download and thumbnail URLs bound to method, media and resource (test_media_upload.py, test_media_download.py). Local storage only. |
+| CLD-005 | Database-backed job queue with progress, cancellation, retries with backoff, worker leases and SKIP LOCKED claims (backend/app/services/jobs.py; tests test_jobs.py, test_workers.py on SQLite and PostgreSQL). |
+| CLD-006 | Image thumbnails with Pillow in the worker (test_previews.py). No video or audio previews (FFmpeg: owner decision). |
+| CLD-008 | Shared fixed-window rate limiter (Redis, memory fallback) applied to the accounts and authentication endpoints (test_rate_limit.py, test_auth_api.py). Projects and media endpoints are not rate-limited yet. |
+| CLD-009 | Alembic migrations 0001 and 0002; tests/test_migrations.py checks that they produce exactly the models' schema and can be undone; CI applies them to PostgreSQL (alembic upgrade head and alembic check). |
+| PRF-005 | Background worker service (python -m app.workers.jobs, Docker Compose service worker). Only thumbnail jobs exist; clients do not show job progress yet. |
+| PRF-006 | Same evidence as CLD-005 (job queue). |
+| PRF-011 | Streaming chunked upload and ranged download (test_media_upload.py, test_media_download.py). Not yet tested with multi-gigabyte files. |
+| SEC-003 | Allowlist of media types, maximum size, checksum and magic-byte content check (backend/app/services/media.py; tests test_media_api.py, test_media_upload.py). |
 END OF SPECIFICATION.

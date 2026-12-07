@@ -5,10 +5,10 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, Field
 
 from app.core.auth import normalize_email
-from app.schemas.base import ResponseModel
+from app.schemas.base import RequestModel, ResponseModel
 
 PASSWORD_MIN_LENGTH = 10
 PASSWORD_MAX_LENGTH = 128
@@ -71,24 +71,24 @@ class AccountResponse(ResponseModel):
     version: int
 
 
-class AccountCreate(BaseModel):
+class AccountCreate(RequestModel):
     email: Email
     password: Password
     display_name: DisplayName = ""
 
 
-class AccountUpdate(BaseModel):
+class AccountUpdate(RequestModel):
     display_name: DisplayName | None = None
 
 
-class PasswordChange(BaseModel):
+class PasswordChange(RequestModel):
     current_password: AnyPassword
     new_password: Password
 
 
-class AccountDeletion(BaseModel):
+class AccountDeletion(RequestModel):
     password: AnyPassword
 
 
-class EmailVerification(BaseModel):
+class EmailVerification(RequestModel):
     token: str = Field(min_length=1, max_length=256)

@@ -18,6 +18,7 @@ import contextlib
 import fcntl
 import os
 import re
+import shutil
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from pathlib import Path
@@ -93,6 +94,10 @@ class Storage(ABC):
     @abstractmethod
     def delete(self, key: str) -> bool:
         """Remove the object; returns False when it did not exist (idempotent)."""
+
+    @abstractmethod
+    def delete_prefix(self, prefix: str) -> None:
+        """Remove every object whose key starts with ``prefix/`` (idempotent)."""
 
 
 class LocalStorage(Storage):
@@ -196,6 +201,9 @@ class LocalStorage(Storage):
                 break
             parent = parent.parent
         return True
+
+    def delete_prefix(self, prefix: str) -> None:
+        shutil.rmtree(self.path_for(prefix), ignore_errors=True)
 
 
 def get_storage(settings: Settings) -> Storage:

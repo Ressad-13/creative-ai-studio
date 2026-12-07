@@ -5,9 +5,9 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import ConfigDict, Field, StringConstraints, field_validator
 
-from app.schemas.base import ResponseModel
+from app.schemas.base import RequestModel, ResponseModel
 
 OPERATION_TYPE_PATTERN = r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$"
 MAX_PARAMETERS_BYTES = 64 * 1024
@@ -33,7 +33,7 @@ def serialized_size(parameters: dict[str, Any]) -> int:
     )
 
 
-class ProjectOperationCreate(BaseModel):
+class ProjectOperationCreate(RequestModel):
     model_config = ConfigDict(extra="forbid")
 
     type: Annotated[
@@ -67,7 +67,7 @@ class ProjectOperationCreate(BaseModel):
         return value or None
 
 
-class ProjectHistoryRevert(BaseModel):
+class ProjectHistoryRevert(RequestModel):
     """Undo, or restore a version: appends a history.revert operation."""
 
     model_config = ConfigDict(extra="forbid")

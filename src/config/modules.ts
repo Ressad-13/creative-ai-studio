@@ -137,7 +137,7 @@ export const modules = [
     summary: "Create, save and reopen projects.",
     group: "manage",
     icon: "projects",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 2,
     plannedCapabilities: [
       "Project creation, duplication and deletion",

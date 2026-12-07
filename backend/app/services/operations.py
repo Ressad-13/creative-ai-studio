@@ -248,13 +248,17 @@ def restore_version(
     )
 
 
+# project_operations.sequence is an INTEGER column (PostgreSQL maximum 2**31 - 1).
+MAX_SEQUENCE = 2**31 - 1
+
+
 def list_operations(
     db: Session, project: Project, *, after_sequence: int, limit: int, cursor: str | None
 ) -> tuple[list[ProjectOperation], str | None]:
     """Operations with a sequence above ``after_sequence`` (or the cursor), in order."""
     if cursor is not None:
         after = decode_cursor(cursor, {"s"})["s"]
-        if not isinstance(after, int) or isinstance(after, bool) or after < 0:
+        if not isinstance(after, int) or isinstance(after, bool) or not 0 <= after <= MAX_SEQUENCE:
             raise ApiError(422, "invalid_cursor", "The cursor is invalid.")
         after_sequence = after
     rows = list(

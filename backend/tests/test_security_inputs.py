@@ -230,24 +230,7 @@ NUL_CASES = [
 ]
 
 
-@pytest.mark.parametrize(
-    "case",
-    [
-        pytest.param(
-            case,
-            marks=pytest.mark.xfail(
-                ON_POSTGRES,
-                strict=True,
-                reason=(
-                    "BUG: a NUL character (U+0000) in a JSON string reaches PostgreSQL, which "
-                    "refuses it (psycopg DataError), and the API answers 500 internal_error "
-                    "instead of 422; SQLite stores it"
-                ),
-            ),
-        )
-        for case in NUL_CASES
-    ],
-)
+@pytest.mark.parametrize("case", NUL_CASES)
 def test_nul_characters_never_cause_a_server_error(client, headers, project, case) -> None:
     pid = project["id"]
     value = "a\x00b"
@@ -413,30 +396,7 @@ def test_malformed_cursors_are_422(app, client, headers, project) -> None:
             assert response.json()["error"]["code"] in ("invalid_cursor", "validation_error")
 
 
-HUGE = [
-    pytest.param(
-        2**31,
-        marks=pytest.mark.xfail(
-            ON_POSTGRES,
-            strict=True,
-            reason=(
-                "BUG: after_sequence (and the operations cursor) above the INTEGER range of "
-                "project_operations.sequence (2**31 - 1 on PostgreSQL) answers 500 instead of "
-                "422 or an empty page"
-            ),
-        ),
-    ),
-    pytest.param(
-        2**63,
-        marks=pytest.mark.xfail(
-            strict=True,
-            reason=(
-                "BUG: after_sequence (and the operations cursor) of 2**63 or more answers 500 "
-                "(OverflowError on SQLite, NumericValueOutOfRange on PostgreSQL)"
-            ),
-        ),
-    ),
-]
+HUGE = [2**31 - 1, 2**31, 2**63]
 
 
 @pytest.mark.parametrize("value", HUGE)

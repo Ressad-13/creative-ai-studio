@@ -4,9 +4,9 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import ConfigDict, Field, StringConstraints
 
-from app.schemas.base import ResponseModel
+from app.schemas.base import RequestModel, ResponseModel
 
 ProjectKind = Literal["photo", "video", "audio", "mixed"]
 
@@ -17,20 +17,20 @@ Name = Annotated[
 ]
 
 
-class ProjectCreate(BaseModel):
+class ProjectCreate(RequestModel):
     model_config = ConfigDict(extra="forbid")
 
     name: Name
     kind: ProjectKind
 
 
-class ProjectUpdate(BaseModel):
+class ProjectUpdate(RequestModel):
     model_config = ConfigDict(extra="forbid")
 
     name: Name | None = None
 
 
-class ProjectDuplicate(BaseModel):
+class ProjectDuplicate(RequestModel):
     model_config = ConfigDict(extra="forbid")
 
     name: Name | None = Field(
@@ -56,7 +56,7 @@ class ProjectPage(ResponseModel):
     next_cursor: str | None
 
 
-class ProjectVersionCreate(BaseModel):
+class ProjectVersionCreate(RequestModel):
     model_config = ConfigDict(extra="forbid")
 
     name: Name

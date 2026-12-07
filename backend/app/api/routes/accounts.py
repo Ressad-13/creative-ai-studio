@@ -24,7 +24,9 @@ from app.schemas.accounts import (
 )
 from app.schemas.errors import error_responses
 from app.services import accounts as service
+from app.services import media as media_service
 from app.services.accounts_context import EmailSenderDep, PasswordHasherDep
+from app.services.storage import get_storage
 
 router = APIRouter(prefix="/api/v1/accounts", tags=["accounts"])
 
@@ -147,10 +149,14 @@ def delete_me(
     db: DbSession,
     hasher: PasswordHasherDep,
     limiter: LimiterDep,
+    settings: SettingsDep,
 ) -> Response:
     service.check_password_of_signed_in_user(db, user, body.password, hasher, limiter)
+    owner_id = user.id
     service.delete_account(db, user)
     db.commit()
+    # Files are removed only once the rows are gone, so a failed commit keeps both.
+    media_service.delete_owner_files(get_storage(settings), owner_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

@@ -3,18 +3,18 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from app.schemas.accounts import AccountResponse, AnyPassword, Email, Password
-from app.schemas.base import ResponseModel
+from app.schemas.base import RequestModel, ResponseModel
 
 
-class SignIn(BaseModel):
+class SignIn(RequestModel):
     email: str = Field(min_length=1, max_length=320)
     password: AnyPassword
 
 
-class RefreshRequest(BaseModel):
+class RefreshRequest(RequestModel):
     refresh_token: str = Field(min_length=1, max_length=256)
 
 
@@ -27,10 +27,10 @@ class TokenResponse(ResponseModel):
     account: AccountResponse
 
 
-class PasswordResetRequest(BaseModel):
+class PasswordResetRequest(RequestModel):
     email: Email
 
 
-class PasswordResetConfirm(BaseModel):
+class PasswordResetConfirm(RequestModel):
     token: str = Field(min_length=1, max_length=256)
     new_password: Password

@@ -1,4 +1,31 @@
-from pydantic import BaseModel, ConfigDict
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, model_validator
+
+
+def _contains_nul(value: Any) -> bool:
+    if isinstance(value, str):
+        return "\x00" in value
+    if isinstance(value, dict):
+        return any(_contains_nul(k) or _contains_nul(v) for k, v in value.items())
+    if isinstance(value, list | tuple):
+        return any(_contains_nul(item) for item in value)
+    return False
+
+
+class RequestModel(BaseModel):
+    """Base class of API request bodies.
+
+    Text containing the NUL character (U+0000) is refused with a validation error:
+    PostgreSQL cannot store it, so it would otherwise fail later with a server error.
+    """
+
+    @model_validator(mode="before")
+    @classmethod
+    def _refuse_nul_characters(cls, data: Any) -> Any:
+        if _contains_nul(data):
+            raise ValueError("Text must not contain the NUL character.")
+        return data
 
 
 class ResponseModel(BaseModel):

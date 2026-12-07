@@ -179,6 +179,16 @@ def verify_signature(
 # --- Records ----------------------------------------------------------------
 
 
+def owner_storage_prefix(owner_id: uuid.UUID) -> str:
+    """Prefix of every stored object of one owner (originals, thumbnails, partial uploads)."""
+    return f"media/{owner_id.hex}"
+
+
+def delete_owner_files(storage: Storage, owner_id: uuid.UUID) -> None:
+    """Remove every stored object of ``owner_id``; called once the account is deleted."""
+    storage.delete_prefix(owner_storage_prefix(owner_id))
+
+
 def storage_key(owner_id: uuid.UUID, media_id: uuid.UUID) -> str:
     return f"media/{owner_id.hex}/{media_id.hex}/original"
 

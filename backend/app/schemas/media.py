@@ -12,6 +12,7 @@ MediaStatus = Literal["pending_upload", "processing", "ready", "failed"]
 
 
 class MediaCreate(BaseModel):
+    # Not a RequestModel: the filename is sanitized (NUL removed) by the media service.
     model_config = ConfigDict(extra="forbid")
 
     filename: str = Field(min_length=1, max_length=1024, description="Original file name.")

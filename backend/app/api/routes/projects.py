@@ -266,7 +266,7 @@ def list_operations(
     project_id: uuid.UUID,
     user: CurrentUser,
     db: DbSession,
-    after_sequence: Annotated[int, Query(ge=0)] = 0,
+    after_sequence: Annotated[int, Query(ge=0, le=operations_service.MAX_SEQUENCE)] = 0,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> ProjectOperationPage:

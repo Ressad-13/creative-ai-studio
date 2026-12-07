@@ -485,13 +485,6 @@ def assert_signed_urls_are_bound(app, api, headers, other_media_id: str) -> None
         assert "error" in stolen.json()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "BUG: account deletion (POST /api/v1/accounts/me/deletion) deletes the database rows "
-        "but leaves the user's stored media files and thumbnails on disk"
-    ),
-)
 def test_account_deletion_removes_the_stored_files(app, client, outbox, settings) -> None:
     api = client
     ada = register(api, outbox, "ada@example.com")

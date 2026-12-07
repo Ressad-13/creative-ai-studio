@@ -11,7 +11,9 @@ pattern into an equivalent form the generator understands, and changes nothing e
   Swift optional);
 * `anyOf: [{"$ref": R}, {"type": "null"}]` (or several non-null alternatives) loses
   its null alternative and the property is removed from `required` (a Swift optional:
-  decoding accepts null or absence; encoding omits nil, which the API treats as null).
+  decoding accepts null or absence; encoding omits nil, which the API treats as null);
+* a whole-number float `multipleOf` (pydantic writes `multiple_of=8` as 8.0) becomes
+  an integer: the generator refuses 8.0 on an integer schema.
 
 Usage (from the repository root, standard library only):
     python3 -I ios/CreativeAIStudioAPI/Scripts/derive_openapi.py          # write
@@ -77,6 +79,8 @@ def walk(node: object) -> object:
                         optional.add(name)
                 properties[name] = walk(schema)
             result[key] = properties
+        elif key == "multipleOf" and isinstance(value, float) and value.is_integer():
+            result[key] = int(value)
         else:
             result[key] = walk(value)
     if optional and isinstance(result.get("required"), list):

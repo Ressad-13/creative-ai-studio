@@ -111,9 +111,11 @@ kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, AVAssetImageGenerator, ImageIO
 
 ## E. App Store points to keep in mind (no change needed now)
 
-13. Account deletion inside the app is an App Store requirement; it exists
+13. Account deletion inside the app is an App Store requirement (App Review Guidelines
+    5.1.1(v); not re-read in this session); it exists
     (`POST /api/v1/accounts/me/deletion`) and is wired later in Settings.
-14. Apple's App Transport Security requires HTTPS for the production server (the app
+14. Apple's App Transport Security requires HTTPS by default (not re-read in this
+    session) for the production server (the app
     accepts plain http only for local development addresses).
 15. If third-party sign-in providers are added later, Sign in with Apple becomes
     relevant (DEC-014 open point 3).

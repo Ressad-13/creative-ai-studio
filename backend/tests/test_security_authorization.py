@@ -21,7 +21,9 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import hash_token
 from app.core.database import utcnow
+from app.core.rate_limit import MemoryRateLimiter
 from app.models.users import AuthSession
+from tests.test_security_rate_limits import ROUTES as RATE_LIMITED_ROUTES
 
 API_PREFIX = "/api/v1/"
 METHODS = {"get", "post", "put", "patch", "delete"}
@@ -44,7 +46,7 @@ PUBLIC_SIGNED = {
 PUBLIC = PUBLIC_ACCOUNT_FLOWS | PUBLIC_SIGNED
 
 # Sample values for string properties constrained by a pattern.
-PATTERN_SAMPLES = {"type": "photo.adjust_exposure", "checksum_sha256": "0" * 64}
+PATTERN_SAMPLES = {"type": "test.edit", "checksum_sha256": "0" * 64}
 
 
 # --- OpenAPI walking ---------------------------------------------------------------
@@ -192,6 +194,19 @@ def test_every_operation_requires_a_token(
     assert checked >= 6 * 30  # sanity: the matrix really ran over the API
 
 
+def test_per_user_rate_limits_are_only_on_protected_operations(app: FastAPI) -> None:
+    """rate_limit(..., per="user") needs a signed-in user: on a public operation it would
+    refuse every anonymous caller, or be keyed on nothing. Discovered automatically."""
+    document = app.openapi()
+    for method, path, values in RATE_LIMITED_ROUTES:
+        if values["per"] != "user":
+            continue
+        assert (method, path) not in PUBLIC, (method, path)
+        operation = document["paths"][path][method.lower()]
+        assert {"HTTPBearer": []} in operation.get("security", []), (method, path)
+        assert {"401", "429"} <= set(operation["responses"]), (method, path)
+
+
 def test_refresh_token_is_not_an_access_token(api: TestClient, user_factory, login) -> None:
     tokens = login(user_factory())
     response = api.get(
@@ -236,7 +251,7 @@ def make_resources(api: TestClient, headers: dict[str, str]) -> dict[str, str]:
     response = api.post(
         f"/api/v1/projects/{project_id}/operations",
         json={
-            "type": "photo.adjust_exposure",
+            "type": "test.edit",
             "parameters": {"ev": 1},
             "base_sequence": 0,
             "client_operation_id": str(uuid.uuid4()),
@@ -306,6 +321,9 @@ def test_another_users_ids_answer_404_everywhere(app, api, user_factory, auth_he
         assert "404" in operation["responses"], (method, path)
         for variant in ("other user", "random"):
             values = ids if variant == "other user" else {n: uuid.uuid4() for n in names}
+            # A fresh quota for each call: a per-user limit (rate_limit(..., per="user"))
+            # on the intruder must never turn the 404 under test into a 429.
+            app.state.rate_limiter = MemoryRateLimiter()
             response = call(api, examples, method, path, operation, values, intruder)
             assert response.status_code == 404, (variant, method, path, response.text)
             error = response.json()["error"]

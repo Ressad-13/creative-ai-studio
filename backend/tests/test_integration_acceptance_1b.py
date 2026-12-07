@@ -327,7 +327,7 @@ def test_stage_1b_completion_criterion(app, client, outbox, settings, db_session
         response = api.post(
             f"{base}/operations",
             json={
-                "type": "photo.adjust_exposure",
+                "type": "test.edit",
                 "parameters": {"ev": ev, "media_id": media_id},
                 "base_sequence": sequence,
                 "client_operation_id": str(uuid.uuid4()),

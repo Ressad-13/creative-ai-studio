@@ -121,7 +121,7 @@ def new_media(client, headers, data: bytes = b"\x89PNG\r\n\x1a\n" + bytes(56), *
 
 def operation(base_sequence: int = 0, **fields) -> dict:
     return {
-        "type": "photo.adjust_exposure",
+        "type": "test.edit",
         "parameters": {"ev": 1},
         "base_sequence": base_sequence,
         "client_operation_id": str(uuid.uuid4()),
@@ -622,9 +622,11 @@ def test_signed_url_tampering_answers_error_response(client, headers) -> None:
     url = local(created["upload"]["url"])
     path, query = url.split("?")
     params = dict(part.split("=") for part in query.split("&"))
+    # Always a different last character (a fixed "0" left 1 signature in 16 unchanged).
+    last = "1" if params["signature"].endswith("0") else "0"
     tampered = [
         f"{path}?expires={int(params['expires']) + 1}&signature={params['signature']}",
-        f"{path}?expires={params['expires']}&signature={params['signature'][:-1]}0",
+        f"{path}?expires={params['expires']}&signature={params['signature'][:-1]}{last}",
         f"{path}?expires=abc&signature={params['signature']}",
         f"{path}?expires=-1&signature={params['signature']}",
         f"{path}?expires={'9' * 40}&signature={params['signature']}",

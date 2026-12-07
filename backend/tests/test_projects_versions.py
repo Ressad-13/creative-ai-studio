@@ -86,7 +86,7 @@ def test_restore_version_appends_a_revert(api, headers, project):
     assert response.status_code == 201
     operation = response.json()
     assert operation["type"] == "history.revert"
-    assert operation["parameters"] == {"to_sequence": 2}
+    assert operation["parameters"] == {"to_sequence": 2, "version_id": version["id"]}
     assert operation["sequence"] == 6
     assert operation["author_device"] == "iPad"
     # Nothing was removed from the history.

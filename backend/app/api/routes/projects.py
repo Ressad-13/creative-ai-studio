@@ -11,7 +11,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header, Query, Response, status
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import CurrentUser, DbSession, rate_limit
 from app.core.errors import ApiError
 from app.models.projects import Project as ProjectRow
 from app.schemas.errors import error_responses
@@ -21,6 +21,7 @@ from app.schemas.operations import (
     ProjectOperationCreate,
     ProjectOperationPage,
 )
+from app.schemas.operations_photo import PhotoState
 from app.schemas.projects import (
     Project,
     ProjectCreate,
@@ -33,8 +34,35 @@ from app.schemas.projects import (
 )
 from app.services import operations as operations_service
 from app.services import projects as projects_service
+from app.services import projects_photo as photo_service
 
 router = APIRouter(prefix="/api/v1/projects", tags=["projects"])
+
+# Per-user rate limits (requests per window, each endpoint its own bucket).
+RATE_WINDOW_SECONDS = 60
+READ_LIMIT = 600
+WRITE_LIMIT = 120
+# Editors send many small operations (slider moves, undo, redo).
+OPERATION_LIMIT = 600
+
+
+def read_limit(name: str):
+    return rate_limit(
+        f"projects_{name}", limit=READ_LIMIT, window_seconds=RATE_WINDOW_SECONDS, per="user"
+    )
+
+
+def write_limit(name: str):
+    return rate_limit(
+        f"projects_{name}", limit=WRITE_LIMIT, window_seconds=RATE_WINDOW_SECONDS, per="user"
+    )
+
+
+def operation_limit(name: str):
+    return rate_limit(
+        f"projects_{name}", limit=OPERATION_LIMIT, window_seconds=RATE_WINDOW_SECONDS, per="user"
+    )
+
 
 Limit = Annotated[int, Query(ge=1, le=200, description="Page size (default 50, maximum 200).")]
 Cursor = Annotated[
@@ -81,7 +109,8 @@ def project_response(response: Response, project: ProjectRow) -> Project:
     "",
     status_code=status.HTTP_201_CREATED,
     response_model=Project,
-    responses=error_responses(401),
+    responses=error_responses(401, 429),
+    dependencies=[write_limit("create")],
     summary="Create a project",
 )
 def create_project(
@@ -95,7 +124,8 @@ def create_project(
 @router.get(
     "",
     response_model=ProjectPage,
-    responses=error_responses(401),
+    responses=error_responses(401, 429),
+    dependencies=[read_limit("list")],
     summary="List projects",
     description="Most recently updated first, then by id. Projects in the trash are hidden "
     "unless include_deleted (all) or only_deleted (the trash) is set.",
@@ -124,7 +154,8 @@ def list_projects(
 @router.get(
     "/{project_id}",
     response_model=Project,
-    responses=error_responses(401, 404),
+    responses=error_responses(401, 404, 429),
+    dependencies=[read_limit("get")],
     summary="Get a project",
 )
 def get_project(
@@ -136,7 +167,8 @@ def get_project(
 @router.patch(
     "/{project_id}",
     response_model=Project,
-    responses=error_responses(401, 404, 409),
+    responses=error_responses(401, 404, 409, 429),
+    dependencies=[write_limit("update")],
     summary="Rename a project",
     description="409 version_conflict when If-Match is outdated; 409 project_in_trash.",
 )
@@ -160,7 +192,8 @@ def update_project(
     "/{project_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
-    responses=error_responses(401, 404, 409),
+    responses=error_responses(401, 404, 409, 429),
+    dependencies=[write_limit("delete")],
     summary="Move a project to the trash, or delete it permanently",
     description="Without permanent: moves the project to the trash (idempotent). With "
     "permanent=true: deletes a project already in the trash with its operations and "
@@ -187,7 +220,8 @@ def delete_project(
 @router.post(
     "/{project_id}/restore",
     response_model=Project,
-    responses=error_responses(401, 404, 409),
+    responses=error_responses(401, 404, 409, 429),
+    dependencies=[write_limit("restore")],
     summary="Restore a project from the trash",
 )
 def restore_project(
@@ -203,7 +237,8 @@ def restore_project(
     "/{project_id}/duplicate",
     status_code=status.HTTP_201_CREATED,
     response_model=Project,
-    responses=error_responses(401, 404, 409),
+    responses=error_responses(401, 404, 409, 429),
+    dependencies=[write_limit("duplicate")],
     summary="Duplicate a project with its history and versions",
 )
 def duplicate_project(
@@ -226,11 +261,16 @@ def duplicate_project(
     "/{project_id}/operations",
     status_code=status.HTTP_201_CREATED,
     response_model=ProjectOperation,
-    responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409)},
+    responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409, 422, 429)},
+    dependencies=[operation_limit("operations_append")],
     summary="Append an operation",
     description="base_sequence must equal the project's head_sequence, otherwise 409 "
     "sequence_conflict with the current head_sequence in the error body. Re-sending a "
-    "client_operation_id returns the stored operation with 200.",
+    "client_operation_id returns the stored operation with 200. Registered photo.* types "
+    "(photo.source, photo.adjust, photo.crop, photo.rotate, photo.flip) have validated "
+    "parameters, stored normalized: 422 invalid_operation_parameters (with details), "
+    "unknown_operation_type for another photo.* type, media_not_found, media_not_an_image "
+    "or media_not_ready for photo.source. Other namespaces accept any JSON object.",
 )
 def append_operation(
     project_id: uuid.UUID,
@@ -258,7 +298,8 @@ def append_operation(
 @router.get(
     "/{project_id}/operations",
     response_model=ProjectOperationPage,
-    responses=error_responses(401, 404),
+    responses=error_responses(401, 404, 429),
+    dependencies=[read_limit("operations_list")],
     summary="List operations",
     description="Operations with a sequence above after_sequence, in sequence order.",
 )
@@ -283,7 +324,8 @@ def list_operations(
     "/{project_id}/operations/undo",
     status_code=status.HTTP_201_CREATED,
     response_model=ProjectOperation,
-    responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409)},
+    responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409, 429)},
+    dependencies=[operation_limit("operations_undo")],
     summary="Undo the last operation",
     description='Appends a "history.revert" operation whose to_sequence is the state before '
     "the most recent effective edit; repeated undos walk further back. History is never "
@@ -314,7 +356,8 @@ def undo_operation(
     "/{project_id}/operations/redo",
     status_code=status.HTTP_201_CREATED,
     response_model=ProjectOperation,
-    responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409)},
+    responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409, 429)},
+    dependencies=[operation_limit("operations_redo")],
     summary="Redo the last undone edit",
     description='Appends a "history.revert" operation back to the most recently undone state. '
     "Possible only while no new edit (or version restore) followed the undos, otherwise 409 "
@@ -348,7 +391,8 @@ def redo_operation(
     "/{project_id}/versions",
     status_code=status.HTTP_201_CREATED,
     response_model=ProjectVersion,
-    responses=error_responses(401, 404, 409),
+    responses=error_responses(401, 404, 409, 429),
+    dependencies=[write_limit("versions_create")],
     summary="Create a named version at the current head",
 )
 def create_version(
@@ -363,7 +407,8 @@ def create_version(
 @router.get(
     "/{project_id}/versions",
     response_model=ProjectVersionPage,
-    responses=error_responses(401, 404),
+    responses=error_responses(401, 404, 429),
+    dependencies=[read_limit("versions_list")],
     summary="List named versions",
     description="Newest first, then by id.",
 )
@@ -385,9 +430,12 @@ def list_versions(
     "/{project_id}/versions/{version_id}/restore",
     status_code=status.HTTP_201_CREATED,
     response_model=ProjectOperation,
-    responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409)},
+    responses={**OPERATION_REPLAYED, **error_responses(401, 404, 409, 429)},
+    dependencies=[write_limit("versions_restore")],
     summary="Restore a named version",
-    description='Appends a "history.revert" operation with {"to_sequence": version.sequence}.',
+    description='Appends a "history.revert" operation with {"to_sequence": version.sequence, '
+    '"version_id": version.id}. A restore always clears redo, even when it lands on the '
+    "state an undo would reach; undo then continues from the restored state.",
 )
 def restore_version(
     project_id: uuid.UUID,
@@ -417,7 +465,8 @@ def restore_version(
     "/{project_id}/versions/{version_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
-    responses=error_responses(401, 404, 409),
+    responses=error_responses(401, 404, 409, 429),
+    dependencies=[write_limit("versions_delete")],
     summary="Delete a named version",
     description="The operations are kept: only the name pointing into the history goes.",
 )
@@ -429,3 +478,22 @@ def delete_version(
     projects_service.delete_version(db, project, version)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Photo edit state --------------------------------------------------------
+
+
+@router.get(
+    "/{project_id}/photo-state",
+    response_model=PhotoState,
+    responses=error_responses(401, 404, 409, 429),
+    dependencies=[read_limit("photo_state")],
+    summary="Get the photo edit state",
+    description="The non-destructive photo edit state at the head: the log replayed with "
+    "undo, redo and version restore applied (only effective edits count). Photo operations "
+    "carry absolute values; the last one written wins for each field. 409 "
+    "not_a_photo_project for projects of another kind. Contract version: schema_version.",
+)
+def get_photo_state(project_id: uuid.UUID, user: CurrentUser, db: DbSession) -> PhotoState:
+    project = projects_service.get_owned_project(db, user, project_id)
+    return photo_service.photo_state(db, project)

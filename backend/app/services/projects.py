@@ -10,7 +10,7 @@ import base64
 import binascii
 import json
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import and_, delete, insert, or_, select
@@ -23,6 +23,11 @@ from app.models.users import User
 
 COPY_SUFFIX = " (copy)"
 NAME_MAX_LENGTH = 200
+
+# Projects stay this long in the trash before purge_trash deletes them for good.
+TRASH_RETENTION = timedelta(days=30)
+# Projects deleted per purge_trash call (bounds one transaction).
+TRASH_PURGE_BATCH_SIZE = 500
 
 
 # --- Errors ------------------------------------------------------------------
@@ -194,6 +199,61 @@ def delete_permanently(db: Session, project: Project) -> None:
     db.execute(delete(ProjectVersion).where(ProjectVersion.project_id == project.id))
     db.delete(project)
     db.flush()
+
+
+def purge_trash(
+    db: Session,
+    *,
+    retention: timedelta = TRASH_RETENTION,
+    now: datetime | None = None,
+    batch_size: int = TRASH_PURGE_BATCH_SIZE,
+) -> int:
+    """Permanently delete projects trashed more than ``retention`` ago, every owner.
+
+    Their operations and versions go with them; media attached to them stay in
+    the library (media.project_id is set to NULL by the database). Deletes at
+    most ``batch_size`` projects, oldest trash first, and returns how many: call
+    again while it returns ``batch_size``. Flushes; the caller commits.
+    """
+    if retention < timedelta(0):
+        raise ValueError("retention must not be negative")
+    if batch_size < 1:
+        raise ValueError("batch_size must be at least 1")
+    cutoff = (now or utcnow()) - retention
+    candidates = (
+        select(Project.id)
+        .where(Project.deleted_at.is_not(None), Project.deleted_at < cutoff)
+        .order_by(Project.deleted_at, Project.id)
+        .limit(batch_size)
+    )
+    # The condition is checked again by the DELETE itself, so a project restored
+    # meanwhile is kept; its operations and versions follow (ON DELETE CASCADE,
+    # and explicitly below for clarity).
+    ids = list(
+        db.scalars(
+            delete(Project)
+            .where(
+                Project.id.in_(candidates.scalar_subquery()),
+                Project.deleted_at.is_not(None),
+                Project.deleted_at < cutoff,
+            )
+            .returning(Project.id)
+            .execution_options(synchronize_session=False)
+        )
+    )
+    if not ids:
+        return 0
+    db.execute(delete(ProjectOperation).where(ProjectOperation.project_id.in_(ids)))
+    db.execute(delete(ProjectVersion).where(ProjectVersion.project_id.in_(ids)))
+    # Objects of the purged projects still in the session must not be written again.
+    purged = set(ids)
+    for obj in list(db.identity_map.values()):
+        if isinstance(obj, Project) and obj.id in purged:
+            db.expunge(obj)
+        elif isinstance(obj, ProjectOperation | ProjectVersion) and obj.project_id in purged:
+            db.expunge(obj)
+    db.flush()
+    return len(ids)
 
 
 def copy_name(name: str) -> str:

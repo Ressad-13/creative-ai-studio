@@ -124,3 +124,27 @@ def test_server_log_after_undo_and_restore_resolves_as_expected(
     assert effective_sequences(log[:4]) == [1, 2]
     assert effective_sequences(log[:5]) == [1, 2, 5]
     assert effective_sequences(log) == [1, 2]
+
+
+def restore(sequence, to_sequence):
+    return op(sequence, "history.revert", to_sequence=to_sequence, version_id=str(uuid.uuid4()))
+
+
+def test_a_restore_with_a_version_id_always_clears_redo():
+    # Lands on the state before the tip (what an undo would do): not an undo.
+    history = analyze_history([op(1), op(2), restore(3, 1)])
+    assert history.effective() == [1]
+    assert (history.undo_target, history.redo_target) == (0, None)
+    # Lands on the most recently undone state (what a redo would do): not a redo.
+    history = analyze_history([op(1), op(2), revert(3, 1), revert(4, 0), restore(5, 1)])
+    assert history.effective() == [1]
+    assert history.redo_target is None
+    # Lands on the current state: redo is cleared too.
+    history = analyze_history([op(1), op(2), revert(3, 1), restore(4, 3)])
+    assert history.effective() == [1]
+    assert history.redo_target is None
+
+
+def test_legacy_restores_without_version_id_keep_their_classification():
+    history = analyze_history([op(1), op(2), revert(3, 1)])
+    assert history.redo_target == 2

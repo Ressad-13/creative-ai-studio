@@ -28,10 +28,14 @@ from sqlalchemy.orm import Session
 from app.core.database import utcnow
 from app.core.errors import ApiError
 from app.models.projects import Project, ProjectOperation, ProjectVersion
+from app.services.operations_types import validate_parameters
 from app.services.projects import decode_cursor, encode_cursor, ensure_not_in_trash
 
 REVERT_TYPE = "history.revert"
 RESERVED_NAMESPACE = "history."
+# A version restore records the restored version in its history.revert
+# parameters (since wave D): {"to_sequence": n, "version_id": "<uuid>"}.
+VERSION_ID_KEY = "version_id"
 
 
 def is_reserved_type(type: str) -> bool:
@@ -95,7 +99,9 @@ def append_operation(
 
     Returns ``(operation, created)``: ``created`` is False when the
     client_operation_id was already stored (idempotent retry). The caller commits.
-    Types in the ``history.`` namespace are written by the server only.
+    Types in the ``history.`` namespace are written by the server only; the
+    parameters of registered types are validated and normalized
+    (services/operations_types.py, 422 otherwise).
     """
     if not allow_reserved and is_reserved_type(type):
         raise reserved_type()
@@ -105,6 +111,8 @@ def append_operation(
     ensure_not_in_trash(project)
     if base_sequence != project.head_sequence:
         raise sequence_conflict(project.head_sequence)
+    if not allow_reserved:
+        parameters = validate_parameters(db, project, type, parameters)
 
     result = db.execute(
         update(Project)
@@ -141,13 +149,19 @@ def append_operation(
     return operation, True
 
 
+def load_log(db: Session, project: Project, up_to: int) -> list[Any]:
+    """Rows (sequence, type, parameters) of the log up to ``up_to``, in order."""
+    return list(
+        db.execute(
+            select(ProjectOperation.sequence, ProjectOperation.type, ProjectOperation.parameters)
+            .where(ProjectOperation.project_id == project.id, ProjectOperation.sequence <= up_to)
+            .order_by(ProjectOperation.sequence)
+        ).all()
+    )
+
+
 def _history_up_to(db: Session, project: Project, sequence: int) -> HistoryState:
-    rows = db.execute(
-        select(ProjectOperation.sequence, ProjectOperation.type, ProjectOperation.parameters)
-        .where(ProjectOperation.project_id == project.id, ProjectOperation.sequence <= sequence)
-        .order_by(ProjectOperation.sequence)
-    ).all()
-    return analyze_history(rows)
+    return analyze_history(load_log(db, project, sequence))
 
 
 def _append_revert(
@@ -235,12 +249,12 @@ def restore_version(
     client_operation_id: uuid.UUID,
     author_device: str | None = None,
 ) -> tuple[ProjectOperation, bool]:
-    """Append history.revert to the state of a named version."""
+    """Append history.revert to the state of a named version (clears redo)."""
     return append_operation(
         db,
         project,
         type=REVERT_TYPE,
-        parameters={"to_sequence": version.sequence},
+        parameters={"to_sequence": version.sequence, VERSION_ID_KEY: str(version.id)},
         base_sequence=base_sequence,
         client_operation_id=client_operation_id,
         author_device=author_device,
@@ -321,9 +335,14 @@ def analyze_history(operations: Iterable[LogEntry]) -> HistoryState:
 
     * A regular operation n applies on top of the current state; it clears redo.
     * A history.revert operation makes the state equal to the state at its
-      to_sequence. Going back to the state before the current tip is an undo
-      (the current state can be redone); going to the most recently undone
-      state is a redo; any other revert (a version restore) clears redo.
+      to_sequence.
+      - With a version_id (a version restore): redo is cleared, whatever state
+        it lands on, even the state an undo or a redo would have reached.
+      - Otherwise (undo, redo, and restores written before version_id was
+        recorded) it is classified from the states it moves between: back to
+        the state before the current tip is an undo (the current state can be
+        redone), to the most recently undone state is a redo, to the current
+        state changes nothing, anything else clears redo.
     """
     history = HistoryState()
     tips = [0]  # tips[n]: tip of the state at sequence n
@@ -337,23 +356,29 @@ def analyze_history(operations: Iterable[LogEntry]) -> HistoryState:
                 raise ValueError(f"invalid to_sequence in operation {sequence}")
             if not 0 <= target < sequence:
                 raise ValueError(f"invalid to_sequence in operation {sequence}")
-            new_tip = tips[target]
-            current = history.tip
-            if new_tip == current:
-                pass
-            elif current and new_tip == history.parent[current]:
-                history.redo_stack.append(current)
-            elif history.redo_stack and new_tip == history.redo_stack[-1]:
-                history.redo_stack.pop()
-            else:
-                history.redo_stack.clear()
-            history.tip = new_tip
+            restore = operation.parameters.get(VERSION_ID_KEY) is not None
+            _apply_revert(history, tips[target], restore=restore)
         else:
             history.parent[sequence] = history.tip
             history.tip = sequence
             history.redo_stack.clear()
         tips.append(history.tip)
     return history
+
+
+def _apply_revert(history: HistoryState, new_tip: int, *, restore: bool) -> None:
+    current = history.tip
+    if restore:
+        history.redo_stack.clear()
+    elif new_tip == current:
+        pass
+    elif current and new_tip == history.parent[current]:
+        history.redo_stack.append(current)
+    elif history.redo_stack and new_tip == history.redo_stack[-1]:
+        history.redo_stack.pop()
+    else:
+        history.redo_stack.clear()
+    history.tip = new_tip
 
 
 def effective_sequences(operations: Iterable[LogEntry]) -> list[int]:

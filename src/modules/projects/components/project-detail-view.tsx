@@ -25,7 +25,7 @@ import { ProjectMedia } from "./project-media";
 import { SessionGate } from "./session-gate";
 import { VersionsPanel } from "./versions-panel";
 
-/** /project-management/[projectId]: rename, duplicate, trash, history and versions. */
+/** /project-management/[projectId]: rename, duplicate, trash, history, versions and media. */
 export function ProjectDetailView() {
   const { projectId } = useParams<{ projectId: string }>();
   return (

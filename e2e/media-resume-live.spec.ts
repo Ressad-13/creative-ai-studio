@@ -52,7 +52,7 @@ test("an upload stopped by a reload is resumed with the same file and completes"
     puts += 1;
     if (puts > 1) return route.abort("connectionreset");
     const original = route.request();
-    const headers = { ...original.headers(), "content-range": `bytes 0-${PART - 1}/${png.length}` };
+    const headers: Record<string, string> = { ...original.headers(), "content-range": `bytes 0-${PART - 1}/${png.length}` };
     delete headers["content-length"];
     const response = await route.fetch({ postData: original.postDataBuffer()!.subarray(0, PART), headers });
     return route.fulfill({ response });

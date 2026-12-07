@@ -3,7 +3,7 @@
   "info": {
     "title": "Creative AI Studio API",
     "version": "0.1.0",
-    "x-source-sha256": "034e9c32e14ce61ea515e80fb9ca9a703ea533d7a5c56126b3df8332b8c93733",
+    "x-source-sha256": "fe6076ab7734c8dea8e8a67058ab955bf7fc0ecf824e6eaa02e9b8219430e641",
     "x-derived-by": "ios/CreativeAIStudioAPI/Scripts/derive_openapi.py"
   },
   "paths": {
@@ -942,6 +942,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1023,6 +1033,16 @@
           },
           "409": {
             "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -1127,6 +1147,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1154,6 +1184,7 @@
           "media"
         ],
         "summary": "List my media, newest first",
+        "description": "Optional filters, combinable with each other and with the cursor: project_id and status (for example status=pending_upload to resume uploads after a reload).",
         "operationId": "list_media_api_v1_media_get",
         "security": [
           {
@@ -1173,6 +1204,26 @@
               "format": "uuid",
               "title": "Project Id"
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending_upload",
+                "processing",
+                "ready",
+                "failed"
+              ],
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Only media in this status.",
+              "title": "Status"
+            },
+            "description": "Only media in this status."
           },
           {
             "name": "limit",
@@ -1223,6 +1274,16 @@
           },
           "422": {
             "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -1291,6 +1352,16 @@
           },
           "404": {
             "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -1392,6 +1463,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1421,7 +1502,7 @@
           "media"
         ],
         "summary": "Upload the file or one chunk of it (signed URL)",
-        "description": "Signed URL from POST /api/v1/media or GET /api/v1/media/{id}/upload-status; no bearer token. Send the bytes as the body, with Content-Range: bytes <start>-<end>/<total> for a chunk (a whole file may omit it). <start> must equal received_bytes, otherwise 409 offset_mismatch with received_bytes; bytes beyond size_bytes answer 413.",
+        "description": "Signed URL from POST /api/v1/media or GET /api/v1/media/{id}/upload-status; no bearer token. Send the bytes as the body, with Content-Range: bytes <start>-<end>/<total> for a chunk (a whole file may omit it). <start> must equal received_bytes, otherwise 409 offset_mismatch with received_bytes; bytes beyond size_bytes answer 413 file_too_large, and a request body larger than the upload target's chunk_size answers 413 chunk_too_large (the bytes within chunk_size are kept).",
         "operationId": "upload_content_api_v1_media__media_id__content_put",
         "parameters": [
           {
@@ -1544,6 +1625,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1584,6 +1675,7 @@
           "media"
         ],
         "summary": "Bytes received so far, to resume an interrupted upload",
+        "description": "Owner only. While the media is pending_upload, also returns a fresh signed upload target, so a client can resume with the media id alone (for example after a page reload, from GET /api/v1/media?status=pending_upload).",
         "operationId": "upload_status_api_v1_media__media_id__upload_status_get",
         "security": [
           {
@@ -1633,6 +1725,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1661,8 +1763,8 @@
         "tags": [
           "media"
         ],
-        "summary": "Verify the uploaded file and start its processing",
-        "description": "Checks that every byte was received (409 upload_incomplete), the SHA-256 checksum (422 checksum_mismatch) and the file signature against the declared type (422 content_type_mismatch); a rejected file is deleted and the media marked failed. Then the media becomes processing and a thumbnail job is queued.",
+        "summary": "Close the upload and start its verification and processing",
+        "description": "Bounded: checks that every byte was received (409 upload_incomplete) and the file signature against the declared type (422 content_type_mismatch, with job_id; the file is deleted and the media marked failed). Then the media becomes processing and a job is queued (job_id): it verifies the SHA-256 checksum of the whole file, then makes the thumbnail. A checksum mismatch makes the job failed with error code checksum_mismatch, the media failed with the same error, and deletes the file.",
         "operationId": "complete_upload_api_v1_media__media_id__complete_post",
         "security": [
           {
@@ -1724,6 +1826,16 @@
           },
           "422": {
             "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -1810,6 +1922,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1881,6 +2003,16 @@
           },
           "404": {
             "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -2029,6 +2161,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -2159,6 +2301,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -2217,6 +2369,16 @@
           },
           "401": {
             "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -2333,6 +2495,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -2403,6 +2575,16 @@
           },
           "404": {
             "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -2522,6 +2704,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -2626,6 +2818,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -2706,6 +2908,16 @@
           },
           "409": {
             "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -2812,6 +3024,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -2841,7 +3063,7 @@
           "projects"
         ],
         "summary": "Append an operation",
-        "description": "base_sequence must equal the project's head_sequence, otherwise 409 sequence_conflict with the current head_sequence in the error body. Re-sending a client_operation_id returns the stored operation with 200.",
+        "description": "base_sequence must equal the project's head_sequence, otherwise 409 sequence_conflict with the current head_sequence in the error body. Re-sending a client_operation_id returns the stored operation with 200. Registered photo.* types (photo.source, photo.adjust, photo.crop, photo.rotate, photo.flip) have validated parameters, stored normalized: 422 invalid_operation_parameters (with details), unknown_operation_type for another photo.* type, media_not_found, media_not_an_image or media_not_ready for photo.source. Other namespaces accept any JSON object.",
         "operationId": "append_operation_api_v1_projects__project_id__operations_post",
         "security": [
           {
@@ -2923,6 +3145,16 @@
           },
           "422": {
             "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -3031,6 +3263,16 @@
           },
           "404": {
             "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -3148,6 +3390,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -3257,6 +3509,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -3347,6 +3609,16 @@
           },
           "409": {
             "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -3461,6 +3733,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -3490,7 +3772,7 @@
           "projects"
         ],
         "summary": "Restore a named version",
-        "description": "Appends a \"history.revert\" operation with {\"to_sequence\": version.sequence}.",
+        "description": "Appends a \"history.revert\" operation with {\"to_sequence\": version.sequence, \"version_id\": version.id}. A restore always clears redo, even when it lands on the state an undo would reach; undo then continues from the restored state.",
         "operationId": "restore_version_api_v1_projects__project_id__versions__version_id__restore_post",
         "security": [
           {
@@ -3572,6 +3854,16 @@
           },
           "409": {
             "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -3664,6 +3956,115 @@
           },
           "409": {
             "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/photo-state": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Get the photo edit state",
+        "description": "The non-destructive photo edit state at the head: the log replayed with undo, redo and version restore applied (only effective edits count). Photo operations carry absolute values; the last one written wins for each field. 409 not_a_photo_project for projects of another kind. Contract version: schema_version.",
+        "operationId": "get_photo_state_api_v1_projects__project_id__photo_state_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -4152,6 +4553,10 @@
             "type": "boolean",
             "title": "Thumbnail Available"
           },
+          "error": {
+            "$ref": "#/components/schemas/MediaFailure",
+            "description": "Why the media failed (its latest failed processing job); null otherwise."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4268,6 +4673,25 @@
         ],
         "title": "MediaCreated"
       },
+      "MediaFailure": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "For example checksum_mismatch, content_type_mismatch, invalid_image."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "MediaFailure"
+      },
       "MediaList": {
         "properties": {
           "items": {
@@ -4351,6 +4775,227 @@
           "email"
         ],
         "title": "PasswordResetRequest"
+      },
+      "PhotoAdjustState": {
+        "properties": {
+          "exposure": {
+            "type": "number",
+            "title": "Exposure",
+            "default": 0.0
+          },
+          "contrast": {
+            "type": "number",
+            "title": "Contrast",
+            "default": 0.0
+          },
+          "highlights": {
+            "type": "number",
+            "title": "Highlights",
+            "default": 0.0
+          },
+          "shadows": {
+            "type": "number",
+            "title": "Shadows",
+            "default": 0.0
+          },
+          "whites": {
+            "type": "number",
+            "title": "Whites",
+            "default": 0.0
+          },
+          "blacks": {
+            "type": "number",
+            "title": "Blacks",
+            "default": 0.0
+          },
+          "temperature": {
+            "type": "number",
+            "title": "Temperature",
+            "default": 0.0
+          },
+          "tint": {
+            "type": "number",
+            "title": "Tint",
+            "default": 0.0
+          },
+          "vibrance": {
+            "type": "number",
+            "title": "Vibrance",
+            "default": 0.0
+          },
+          "saturation": {
+            "type": "number",
+            "title": "Saturation",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "exposure",
+          "contrast",
+          "highlights",
+          "shadows",
+          "whites",
+          "blacks",
+          "temperature",
+          "tint",
+          "vibrance",
+          "saturation"
+        ],
+        "title": "PhotoAdjustState"
+      },
+      "PhotoCropState": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "title": "X",
+            "default": 0.0
+          },
+          "y": {
+            "type": "number",
+            "title": "Y",
+            "default": 0.0
+          },
+          "width": {
+            "type": "number",
+            "title": "Width",
+            "default": 1.0
+          },
+          "height": {
+            "type": "number",
+            "title": "Height",
+            "default": 1.0
+          },
+          "aspect_ratio": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Aspect Ratio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height",
+          "aspect_ratio"
+        ],
+        "title": "PhotoCropState"
+      },
+      "PhotoFlipState": {
+        "properties": {
+          "horizontal": {
+            "type": "boolean",
+            "title": "Horizontal",
+            "default": false
+          },
+          "vertical": {
+            "type": "boolean",
+            "title": "Vertical",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizontal",
+          "vertical"
+        ],
+        "title": "PhotoFlipState"
+      },
+      "PhotoRotationState": {
+        "properties": {
+          "quarter_turns": {
+            "type": "integer",
+            "title": "Quarter Turns",
+            "description": "Clockwise quarter turns, 0..3.",
+            "default": 0
+          },
+          "angle": {
+            "type": "number",
+            "title": "Angle",
+            "description": "Fine straightening in degrees, -45..45.",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "quarter_turns",
+          "angle"
+        ],
+        "title": "PhotoRotationState"
+      },
+      "PhotoState": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "description": "Version of this contract; incremented on incompatible changes.",
+            "default": 1
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "head_sequence": {
+            "type": "integer",
+            "title": "Head Sequence",
+            "description": "The state is computed from the log up to here."
+          },
+          "source_media_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Source Media Id",
+            "description": "Media of the effective photo.source, or null. It may have been deleted from the library since."
+          },
+          "adjust": {
+            "$ref": "#/components/schemas/PhotoAdjustState"
+          },
+          "crop": {
+            "$ref": "#/components/schemas/PhotoCropState"
+          },
+          "rotation": {
+            "$ref": "#/components/schemas/PhotoRotationState"
+          },
+          "flip": {
+            "$ref": "#/components/schemas/PhotoFlipState"
+          },
+          "applied_sequences": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Applied Sequences",
+            "description": "Sequences of the effective photo operations, in order."
+          },
+          "ignored_sequences": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ignored Sequences",
+            "description": "Effective operations that are not registered photo operations (other namespaces, legacy types or invalid stored parameters), in order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "schema_version",
+          "project_id",
+          "head_sequence",
+          "source_media_id",
+          "adjust",
+          "crop",
+          "rotation",
+          "flip",
+          "applied_sequences",
+          "ignored_sequences"
+        ],
+        "title": "PhotoState"
       },
       "Project": {
         "properties": {
@@ -4941,7 +5586,7 @@
           "chunk_size": {
             "type": "integer",
             "title": "Chunk Size",
-            "description": "Recommended chunk size for Content-Range uploads."
+            "description": "Maximum size of one request body (one Content-Range chunk); larger bodies answer 413 chunk_too_large."
           }
         },
         "type": "object",

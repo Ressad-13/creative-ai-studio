@@ -100,6 +100,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .unauthorized(let r): throw APIError(status: 401, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -111,6 +112,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .notFound(let r): throw APIError(status: 404, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -124,6 +126,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .unauthorized(let r): throw APIError(status: 401, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -141,6 +144,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .conflict(let r): throw APIError(status: 409, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -156,6 +160,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .conflict(let r): throw APIError(status: 409, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -173,6 +178,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .unauthorized(let r): throw APIError(status: 401, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -194,6 +200,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .unsupportedMediaType(let r): throw APIError(status: 415, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -207,6 +214,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .notFound(let r): throw APIError(status: 404, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -230,6 +238,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .contentTooLarge(let r): throw APIError(status: 413, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -244,6 +253,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .conflict(let r): throw APIError(status: 409, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }
@@ -255,6 +265,7 @@ public struct StudioService: AccountsService, ProjectsService, MediaService {
         case .notFound(let r): throw APIError(status: 404, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
         }
     }

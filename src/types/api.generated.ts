@@ -332,7 +332,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List my media, newest first */
+        /**
+         * List my media, newest first
+         * @description Optional filters, combinable with each other and with the cursor: project_id and status (for example status=pending_upload to resume uploads after a reload).
+         */
         get: operations["list_media_api_v1_media_get"];
         put?: never;
         /** Declare a media file and get its signed upload URL */
@@ -371,7 +374,7 @@ export interface paths {
         get?: never;
         /**
          * Upload the file or one chunk of it (signed URL)
-         * @description Signed URL from POST /api/v1/media or GET /api/v1/media/{id}/upload-status; no bearer token. Send the bytes as the body, with Content-Range: bytes <start>-<end>/<total> for a chunk (a whole file may omit it). <start> must equal received_bytes, otherwise 409 offset_mismatch with received_bytes; bytes beyond size_bytes answer 413.
+         * @description Signed URL from POST /api/v1/media or GET /api/v1/media/{id}/upload-status; no bearer token. Send the bytes as the body, with Content-Range: bytes <start>-<end>/<total> for a chunk (a whole file may omit it). <start> must equal received_bytes, otherwise 409 offset_mismatch with received_bytes; bytes beyond size_bytes answer 413 file_too_large, and a request body larger than the upload target's chunk_size answers 413 chunk_too_large (the bytes within chunk_size are kept).
          */
         put: operations["upload_content_api_v1_media__media_id__content_put"];
         post?: never;
@@ -388,7 +391,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bytes received so far, to resume an interrupted upload */
+        /**
+         * Bytes received so far, to resume an interrupted upload
+         * @description Owner only. While the media is pending_upload, also returns a fresh signed upload target, so a client can resume with the media id alone (for example after a page reload, from GET /api/v1/media?status=pending_upload).
+         */
         get: operations["upload_status_api_v1_media__media_id__upload_status_get"];
         put?: never;
         post?: never;
@@ -408,8 +414,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Verify the uploaded file and start its processing
-         * @description Checks that every byte was received (409 upload_incomplete), the SHA-256 checksum (422 checksum_mismatch) and the file signature against the declared type (422 content_type_mismatch); a rejected file is deleted and the media marked failed. Then the media becomes processing and a thumbnail job is queued.
+         * Close the upload and start its verification and processing
+         * @description Bounded: checks that every byte was received (409 upload_incomplete) and the file signature against the declared type (422 content_type_mismatch, with job_id; the file is deleted and the media marked failed). Then the media becomes processing and a job is queued (job_id): it verifies the SHA-256 checksum of the whole file, then makes the thumbnail. A checksum mismatch makes the job failed with error code checksum_mismatch, the media failed with the same error, and deletes the file.
          */
         post: operations["complete_upload_api_v1_media__media_id__complete_post"];
         delete?: never;
@@ -928,6 +934,8 @@ export interface components {
             duration_ms: number | null;
             /** Thumbnail Available */
             thumbnail_available: boolean;
+            /** @description Why the media failed (its latest failed processing job); null otherwise. */
+            error: components["schemas"]["MediaFailure"] | null;
             /**
              * Created At
              * Format: date-time
@@ -979,6 +987,16 @@ export interface components {
         MediaCreated: {
             media: components["schemas"]["Media"];
             upload: components["schemas"]["UploadTarget"];
+        };
+        /** MediaFailure */
+        MediaFailure: {
+            /**
+             * Code
+             * @description For example checksum_mismatch, content_type_mismatch, invalid_image.
+             */
+            code: string;
+            /** Message */
+            message: string;
         };
         /** MediaList */
         MediaList: {
@@ -1461,7 +1479,7 @@ export interface components {
             expires_at: string;
             /**
              * Chunk Size
-             * @description Recommended chunk size for Content-Range uploads.
+             * @description Maximum size of one request body (one Content-Range chunk); larger bodies answer 413 chunk_too_large.
              */
             chunk_size: number;
         };
@@ -2262,6 +2280,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal error */
             500: {
                 headers: {
@@ -2329,6 +2356,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal error */
             500: {
                 headers: {
@@ -2344,6 +2380,8 @@ export interface operations {
         parameters: {
             query?: {
                 project_id?: string | null;
+                /** @description Only media in this status. */
+                status?: ("pending_upload" | "processing" | "ready" | "failed") | null;
                 limit?: number;
                 cursor?: string | null;
             };
@@ -2373,6 +2411,15 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2458,6 +2505,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal error */
             500: {
                 headers: {
@@ -2509,6 +2565,15 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2577,6 +2642,15 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2681,6 +2755,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal error */
             500: {
                 headers: {
@@ -2732,6 +2815,15 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2806,6 +2898,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal error */
             500: {
                 headers: {
@@ -2873,6 +2974,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal error */
             500: {
                 headers: {
@@ -2924,6 +3034,15 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3023,6 +3142,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal error */
             500: {
                 headers: {
@@ -3099,6 +3227,15 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

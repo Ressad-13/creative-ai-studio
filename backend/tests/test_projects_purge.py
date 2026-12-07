@@ -143,3 +143,21 @@ def test_purge_through_the_api_view(api, db_session, owner, auth_headers):
 def test_purge_rejects_invalid_arguments(db_session, arguments):
     with pytest.raises(ValueError):
         projects_service.purge_trash(db_session, **arguments)
+
+
+def test_purge_is_run_by_the_worker_maintenance(app, settings, db_session, owner):
+    from app.models.projects import Project
+    from app.services import jobs as job_service
+
+    job_service.load_maintenance()
+    assert "projects.purge_trash" in job_service.maintenance_registry.tasks
+    old = make_project(db_session, owner, trashed_days_ago=31)
+    recent = make_project(db_session, owner, trashed_days_ago=2)
+    kept = make_project(db_session, owner, trashed_days_ago=None)
+    db_session.commit()
+    results = job_service.run_maintenance(app.state.database, settings)
+    assert results["projects.purge_trash"] == 1
+    db_session.expire_all()
+    assert db_session.get(Project, old) is None
+    assert db_session.get(Project, recent) is not None
+    assert db_session.get(Project, kept) is not None

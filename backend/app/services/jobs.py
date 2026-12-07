@@ -51,7 +51,7 @@ HANDLER_MODULES = ("app.services.previews",)
 # Modules that register maintenance tasks; imported by load_maintenance(). Another
 # track wires its own sweep (for example the projects trash purge) by calling
 # register_maintenance in its module and adding the module name here.
-MAINTENANCE_MODULES = ("app.services.media",)
+MAINTENANCE_MODULES = ("app.services.media", "app.services.projects_maintenance")
 
 
 class JobFailure(Exception):

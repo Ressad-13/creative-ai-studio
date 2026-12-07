@@ -42,6 +42,14 @@ function nullableStr(body: Json, key: string): string | null {
 const mediaStatuses = new Set(["pending_upload", "processing", "ready", "failed"]);
 const jobStatuses = new Set(["queued", "running", "succeeded", "failed", "cancelled"]);
 
+/** Why a media failed (its latest failed job); null when it did not fail. Absent on older servers. */
+function mediaFailure(body: Json): Media["error"] {
+  const value = body.error;
+  if (value === undefined || value === null) return null;
+  const failure = record(value, "error");
+  return { code: str(failure, "code"), message: str(failure, "message") };
+}
+
 export function parseMedia(value: unknown): Media {
   const body = record(value, "media");
   const status = str(body, "status");
@@ -63,6 +71,7 @@ export function parseMedia(value: unknown): Media {
     created_at: str(body, "created_at"),
     updated_at: str(body, "updated_at"),
     version: int(body, "version"),
+    error: mediaFailure(body),
   };
 }
 

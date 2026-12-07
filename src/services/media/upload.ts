@@ -445,7 +445,7 @@ export class MediaUpload {
       media = await this.options.api.get(media.id, signal);
       throwIfAborted(signal);
       if (job?.status === "failed" || media.status === "failed") {
-        this.update({ phase: "failed", media, error: describeJobError(job?.error ?? null) });
+        this.update({ phase: "failed", media, error: describeJobError(job?.error ?? media.error ?? null) });
         return;
       }
       this.update({ phase: "done", media, processingTimedOut: timedOut });
@@ -459,7 +459,7 @@ export class MediaUpload {
       media = await this.withRetries(signal, () => this.options.api.get(media.id, signal));
     }
     if (media.status === "failed") {
-      this.update({ phase: "failed", media, error: describeJobError(null) });
+      this.update({ phase: "failed", media, error: describeJobError(media.error ?? null) });
       return;
     }
     this.update({ phase: "done", media, processingTimedOut: media.status === "processing" });

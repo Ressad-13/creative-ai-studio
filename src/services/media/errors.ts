@@ -29,6 +29,7 @@ const MESSAGES: Record<string, { message: string; retryable: boolean }> = {
     retryable: false,
   },
   upload_incomplete: { message: "The server did not receive the whole file. Try again to resume the upload.", retryable: true },
+  chunk_too_large: { message: "A part of the upload was larger than the server accepts. Try again to resume it.", retryable: true },
   upload_closed: { message: "This upload is no longer open on the server.", retryable: false },
   invalid_signature: { message: "The upload link expired. Try again to get a new one and resume.", retryable: true },
   invalid_content_range: { message: "The server refused a part of the upload.", retryable: false },
@@ -69,7 +70,7 @@ export function describeMediaError(error: unknown): MediaErrorInfo {
   if (error.status === 429) {
     return { code: error.code ?? "too_many_requests", message: `Too many requests. ${waitAdvice(error)}`, retryable: true };
   }
-  if (error.status === 413 && error.code !== "file_too_large") {
+  if (error.status === 413 && error.code !== "file_too_large" && error.code !== "chunk_too_large") {
     return { code: REQUEST_TOO_LARGE, ...MESSAGES[REQUEST_TOO_LARGE] };
   }
   const known = error.code ? MESSAGES[error.code] : undefined;

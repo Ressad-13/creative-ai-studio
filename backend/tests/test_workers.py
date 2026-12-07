@@ -73,7 +73,10 @@ def test_signal_handlers_request_a_graceful_stop():
 
 
 def test_main_requires_a_database(monkeypatch):
-    monkeypatch.setattr(worker, "get_settings", lambda: worker.Settings(_env_file=None))
+    # Explicitly without database, whatever the environment says (CI sets DATABASE_URL).
+    monkeypatch.setattr(
+        worker, "get_settings", lambda: worker.Settings(_env_file=None, database_url=None)
+    )
     assert worker.main([]) == 2
 
 

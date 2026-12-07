@@ -257,6 +257,7 @@ jobs:
 
       - name: Backend test suite against real PostgreSQL (separate test database)
         working-directory: backend
+        timeout-minutes: 10
         run: |
           docker compose exec -T postgres createdb -U "$POSTGRES_USER" cas_tests
           TEST_POSTGRES_URL="${DATABASE_URL%/*}/cas_tests" .venv/bin/pytest -m "not integration" -q

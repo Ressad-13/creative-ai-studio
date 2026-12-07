@@ -1,0 +1,177 @@
+[
+  {
+    "name": "account_created",
+    "method": "POST",
+    "path": "/api/v1/accounts",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "account_email_taken",
+    "method": "POST",
+    "path": "/api/v1/accounts",
+    "status": 409,
+    "content_type": "application/json"
+  },
+  {
+    "name": "account_validation_error",
+    "method": "POST",
+    "path": "/api/v1/accounts",
+    "status": 422,
+    "content_type": "application/json"
+  },
+  {
+    "name": "sign_in_invalid_credentials",
+    "method": "POST",
+    "path": "/api/v1/auth/sessions",
+    "status": 401,
+    "content_type": "application/json"
+  },
+  {
+    "name": "sign_in",
+    "method": "POST",
+    "path": "/api/v1/auth/sessions",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "refresh",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "refresh_reused",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "status": 401,
+    "content_type": "application/json"
+  },
+  {
+    "name": "me_unauthorized",
+    "method": "GET",
+    "path": "/api/v1/accounts/me",
+    "status": 401,
+    "content_type": "application/json"
+  },
+  {
+    "name": "me",
+    "method": "GET",
+    "path": "/api/v1/accounts/me",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "project_created",
+    "method": "POST",
+    "path": "/api/v1/projects",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "project_list",
+    "method": "GET",
+    "path": "/api/v1/projects",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "project_renamed",
+    "method": "PATCH",
+    "path": "/api/v1/projects/{project_id}",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "project_version_conflict",
+    "method": "PATCH",
+    "path": "/api/v1/projects/{project_id}",
+    "status": 409,
+    "content_type": "application/json"
+  },
+  {
+    "name": "project_not_found",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}",
+    "status": 404,
+    "content_type": "application/json"
+  },
+  {
+    "name": "operation_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "operation_list",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "media_created",
+    "method": "POST",
+    "path": "/api/v1/media",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "media_chunk_uploaded",
+    "method": "PUT",
+    "path": "/api/v1/media/{media_id}/content",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "media_offset_mismatch",
+    "method": "PUT",
+    "path": "/api/v1/media/{media_id}/content",
+    "status": 409,
+    "content_type": "application/json"
+  },
+  {
+    "name": "media_upload_status",
+    "method": "GET",
+    "path": "/api/v1/media/{media_id}/upload-status",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "media_last_chunk_uploaded",
+    "method": "PUT",
+    "path": "/api/v1/media/{media_id}/content",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "media_completed",
+    "method": "POST",
+    "path": "/api/v1/media/{media_id}/complete",
+    "status": 202,
+    "content_type": "application/json"
+  },
+  {
+    "name": "media_list",
+    "method": "GET",
+    "path": "/api/v1/media",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "job",
+    "method": "GET",
+    "path": "/api/v1/jobs/{job_id}",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "media_unsupported_type",
+    "method": "POST",
+    "path": "/api/v1/media",
+    "status": 415,
+    "content_type": "application/json"
+  }
+]

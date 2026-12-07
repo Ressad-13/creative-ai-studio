@@ -1,0 +1,34 @@
+import Foundation
+
+/// Account and session operations used by the application.
+public protocol AccountsService: Sendable {
+    func signUp(email: String, password: String, displayName: String) async throws -> Account
+    func signIn(email: String, password: String) async throws -> Account
+    func signOut() async throws
+    func currentAccount() async throws -> Account
+}
+
+/// Project operations used by the application.
+public protocol ProjectsService: Sendable {
+    func listProjects(limit: Int, cursor: String?) async throws -> Page<Project>
+    func project(id: String) async throws -> Project
+    func createProject(name: String, kind: ProjectKind) async throws -> Project
+    /// Renames with If-Match: throws APIError version_conflict when `version` is outdated.
+    func renameProject(id: String, name: String, version: Int) async throws -> Project
+    /// Moves the project to the trash (If-Match: version).
+    func trashProject(id: String, version: Int) async throws
+}
+
+/// Media library operations used by the application.
+public protocol MediaService: Sendable {
+    func listMedia(projectID: String?, limit: Int, cursor: String?) async throws -> Page<Media>
+    func createMedia(
+        filename: String, contentType: String, sizeBytes: Int, checksumSHA256: String, projectID: String?
+    ) async throws -> MediaUpload
+    func uploadState(mediaID: String) async throws -> UploadState
+    /// Sends one chunk to the signed target; returns the server's received_bytes.
+    func uploadChunk(_ data: Data, range: ChunkRange, totalBytes: Int, to target: UploadTarget) async throws -> Int
+    /// Confirms a fully uploaded media; returns the processing job id.
+    func completeUpload(mediaID: String) async throws -> (media: Media, jobID: String)
+    func job(id: String) async throws -> Job
+}

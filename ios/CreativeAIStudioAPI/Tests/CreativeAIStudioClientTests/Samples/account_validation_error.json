@@ -1,0 +1,1 @@
+{"error":{"code":"validation_error","message":"Request validation failed.","details":[{"location":["body","password"],"message":"String should have at least 10 characters"}]}}

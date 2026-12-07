@@ -165,6 +165,33 @@ jobs:
       - name: Unit tests (integration tests run in the integration job)
         run: .venv/bin/pytest -m "not integration" -rs
 
+  swift-client:
+    # Free: standard GitHub-hosted Linux runner with the official Swift image (no macOS).
+    name: iOS · Swift client and core (Linux build and tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      # swift:6.4.3-noble (Docker Hub official image), pinned by digest.
+      image: swift@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Swift contract is derived from contracts/openapi.json
+        run: |
+          apt-get update -qq && apt-get install -y -qq python3 >/dev/null
+          python3 ios/CreativeAIStudioAPI/Scripts/derive_openapi.py --check
+
+      - name: API client package (build and tests)
+        working-directory: ios/CreativeAIStudioAPI
+        run: swift build && swift test
+
+      - name: App core package (build and tests)
+        working-directory: ios/CreativeAIStudio
+        run: swift build && swift test
+
   scope:
     # A claude/<track>-<topic> branch may change only its track's paths
     # (.github/tracks.json, PARALLEL_DEVELOPMENT.md). Pull requests compare with

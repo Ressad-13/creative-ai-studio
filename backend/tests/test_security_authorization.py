@@ -283,11 +283,17 @@ def make_resources(api: TestClient, headers: dict[str, str]) -> dict[str, str]:
     media_id = created["media"]["id"]
     completed = api.post(f"/api/v1/media/{media_id}/complete", headers=headers)
     assert completed.status_code == 202, completed.text
+    # No generation engine is configured: the generation row is written directly.
+    from tests.test_generation_support import insert_generation
+
+    me = api.get("/api/v1/accounts/me", headers=headers).json()["id"]
+    generation_id = insert_generation(api.app.state.database, uuid.UUID(me))
     return {
         "project_id": project_id,
         "version_id": version.json()["id"],
         "media_id": media_id,
         "job_id": completed.json()["job_id"],
+        "generation_id": str(generation_id),
     }
 
 

@@ -47,7 +47,7 @@ BACKOFF_MAX_SECONDS = 15 * 60.0
 LEASE_SECONDS = 15 * 60
 
 # Modules that register job handlers; imported by load_handlers().
-HANDLER_MODULES = ("app.services.previews",)
+HANDLER_MODULES = ("app.services.previews", "app.services.generation")
 # Modules that register maintenance tasks; imported by load_maintenance(). Another
 # track wires its own sweep (for example the projects trash purge) by calling
 # register_maintenance in its module and adding the module name here.

@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     rate_limit_multiplier: int = Field(default=1, ge=1, le=1000)
     # Public base URL of this API, used to build signed upload and download URLs.
     public_api_url: str = "http://localhost:8000"
+    # AI generation engine adapter (app/services/generation_engines.py); none by default.
+    generation_engine: str | None = Field(default=None, max_length=50)
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -63,7 +65,7 @@ class Settings(BaseSettings):
             return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
         return value
 
-    @field_validator("database_url", "redis_url", mode="before")
+    @field_validator("database_url", "redis_url", "generation_engine", mode="before")
     @classmethod
     def _empty_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():

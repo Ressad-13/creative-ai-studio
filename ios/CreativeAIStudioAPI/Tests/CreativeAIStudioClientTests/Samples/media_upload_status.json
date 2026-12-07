@@ -1,0 +1,1 @@
+{"received_bytes":69,"size_bytes":139,"upload":{"url":"http://127.0.0.1:8000/api/v1/media/3057be7a-c11c-4e34-9452-b215eff21d73/content?expires=1796661668&signature=b734e09e299d37cbfd780f51ef889fb3a8af24dbe6446b246d8b6ff8264f0d15","method":"PUT","expires_at":"2026-12-07T16:41:08Z","chunk_size":8388608}}

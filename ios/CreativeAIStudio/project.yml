@@ -1,0 +1,38 @@
+# XcodeGen specification (https://github.com/yonaskolb/XcodeGen, MIT, free).
+# On the owner's Mac: `brew install xcodegen` (or build it from source), then
+# `xcodegen generate` in ios/CreativeAIStudio to create CreativeAIStudio.xcodeproj.
+# UNVERIFIED: XcodeGen and Xcode were not run (no macOS in this environment). The
+# generated .xcodeproj is not committed.
+name: CreativeAIStudio
+options:
+  bundleIdPrefix: studio.creativeai
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  CreativeAIStudio:
+    path: .
+targets:
+  CreativeAIStudioApp:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: CreativeAIStudio
+        product: CreativeAIStudioUI
+      - package: CreativeAIStudio
+        product: CreativeAIStudioCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Creative AI Studio
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSPhotoLibraryUsageDescription: Import photos and videos into your library.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: studio.creativeai.app
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "6.0"
+        # Free personal team signing: set your own team in Xcode (Signing & Capabilities).
+        CODE_SIGN_STYLE: Automatic

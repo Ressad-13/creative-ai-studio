@@ -28,6 +28,13 @@ class MediaCreate(BaseModel):
     project_id: uuid.UUID | None = None
 
 
+class MediaFailure(ResponseModel):
+    code: str = Field(
+        description="For example checksum_mismatch, content_type_mismatch, invalid_image."
+    )
+    message: str
+
+
 class Media(ResponseModel):
     model_config = ConfigDict(
         from_attributes=True, json_schema_serialization_defaults_required=True
@@ -45,6 +52,10 @@ class Media(ResponseModel):
     height: int | None
     duration_ms: int | None
     thumbnail_available: bool
+    error: MediaFailure | None = Field(
+        default=None,
+        description="Why the media failed (its latest failed processing job); null otherwise.",
+    )
     created_at: datetime
     updated_at: datetime
     version: int
@@ -54,7 +65,12 @@ class UploadTarget(ResponseModel):
     url: str = Field(description="Signed URL; no bearer token is needed.")
     method: Literal["PUT"] = "PUT"
     expires_at: datetime
-    chunk_size: int = Field(description="Recommended chunk size for Content-Range uploads.")
+    chunk_size: int = Field(
+        description=(
+            "Maximum size of one request body (one Content-Range chunk); larger bodies "
+            "answer 413 chunk_too_large."
+        )
+    )
 
 
 class MediaCreated(ResponseModel):

@@ -9,6 +9,7 @@ import pytest
 from app.models.jobs import Job
 from app.models.media import Media
 from app.services.media import signature_for, signed_url
+from app.workers.jobs import run_once
 from tests.test_media_support import (
     create_media,
     image_bytes,
@@ -16,6 +17,7 @@ from tests.test_media_support import (
     put_chunk,
     query_of,
     sha256,
+    upload_whole,
 )
 
 
@@ -307,22 +309,85 @@ def test_complete_requires_every_byte(api, headers):
     assert error["received_bytes"] == 4 and error["size_bytes"] == 10
 
 
-def test_checksum_mismatch_fails_the_media_and_deletes_the_content(
+def test_checksum_mismatch_is_detected_by_the_job_which_fails_the_media(
     api, headers, db_session, settings
 ):
+    """POST /complete stays bounded (202); the job verifies the SHA-256 (MED-017)."""
     data = image_bytes()
     created = create_media(api, headers, data, checksum_sha256=sha256(b"something else"))
     api.put(path_and_query(created["upload"]["url"]), content=data)
     media_id = created["media"]["id"]
     response = api.post(f"/api/v1/media/{media_id}/complete", headers=headers)
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "checksum_mismatch"
+    assert response.status_code == 202
+    assert response.json()["media"]["status"] == "processing"
+    job_id = response.json()["job_id"]
+
+    assert run_once(api.app.state.database, settings) == (uuid.UUID(job_id), "failed")
+    error = {
+        "code": "checksum_mismatch",
+        "message": "The file does not match its SHA-256 checksum.",
+    }
+    job = api.get(f"/api/v1/jobs/{job_id}", headers=headers).json()
+    assert job["status"] == "failed" and job["error"] == error and job["attempts"] == 1
+    media = api.get(f"/api/v1/media/{media_id}", headers=headers).json()
+    assert media["status"] == "failed" and media["error"] == error
+    assert media["received_bytes"] == 0 and media["thumbnail_available"] is False
+    listed = api.get("/api/v1/media", params={"status": "failed"}, headers=headers).json()
+    assert [item["error"] for item in listed["items"]] == [error]
     record = db_session.get(Media, uuid.UUID(media_id))
-    assert record.status == "failed"
     assert not (settings.media_storage_path / record.storage_key).exists()
-    assert db_session.query(Job).count() == 0
     response = api.post(f"/api/v1/media/{media_id}/complete", headers=headers)
     assert response.status_code == 409
+    assert api.get(f"/api/v1/media/{media_id}/download", headers=headers).status_code == 409
+
+
+def test_complete_reads_only_the_file_header(api, headers, monkeypatch):
+    """The request never hashes the file: only SNIFF_BYTES are read from storage."""
+    from app.services import media as media_service
+    from app.services.storage import LocalStorage
+
+    data = image_bytes((400, 400))
+    created = create_media(api, headers, data)
+    api.put(path_and_query(created["upload"]["url"]), content=data)
+    reads = []
+    original = LocalStorage.read_range
+
+    def spy(self, key, start=0, length=None):
+        reads.append(length)
+        return original(self, key, start, length)
+
+    monkeypatch.setattr(LocalStorage, "read_range", spy)
+    response = api.post(f"/api/v1/media/{created['media']['id']}/complete", headers=headers)
+    assert response.status_code == 202
+    assert reads == [media_service.SNIFF_BYTES]
+
+
+def test_checksum_progress_and_cancellation_while_hashing(
+    api, headers, db_session, settings, monkeypatch
+):
+    """Hashing reports progress below VERIFIED_PROGRESS and stops once cancelled."""
+    from app.services import media as media_service
+    from app.services.jobs import JobContext
+
+    monkeypatch.setattr(media_service, "HASH_PROGRESS_BYTES", 1)
+    data = b"\x89PNG\r\n\x1a\n" + os.urandom(600_000)  # several storage read blocks
+    completed = upload_whole(api, headers, data)
+    job_id = uuid.UUID(completed["job_id"])
+    seen = []
+    real_progress = JobContext.progress
+
+    def progress(self, value):
+        seen.append(value)
+        if len(seen) == 1:
+            job = db_session.get(Job, job_id)
+            db_session.refresh(job)
+            job.status = "cancelled"
+            db_session.commit()
+        return real_progress(self, value)
+
+    monkeypatch.setattr(JobContext, "progress", progress)
+    assert run_once(api.app.state.database, settings) == (job_id, "cancelled")
+    assert len(seen) == 1 and seen[0] < media_service.VERIFIED_PROGRESS
 
 
 @pytest.mark.parametrize(

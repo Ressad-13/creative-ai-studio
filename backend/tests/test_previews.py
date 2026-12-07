@@ -8,6 +8,7 @@ from app.models.jobs import Job
 from app.models.media import Media
 from app.services import previews
 from app.services.jobs import JobFailure
+from app.services.media import VERIFIED_PROGRESS
 from app.workers.jobs import run_once
 from tests.test_media_support import image_bytes, upload_whole
 
@@ -110,10 +111,33 @@ def test_media_deleted_before_processing(api, headers, settings, db_session):
     assert db_session.get(Job, uuid.UUID(completed["job_id"])).status == "cancelled"
 
 
-def test_cancelling_the_thumbnail_job_leaves_the_media_ready(api, headers, settings, db_session):
+def test_cancelling_after_verification_leaves_the_media_ready(api, headers, settings, db_session):
     completed = upload_whole(api, headers, image_bytes())
+    # The worker verified the checksum (VERIFIED_PROGRESS), then the job is cancelled.
+    job = db_session.get(Job, uuid.UUID(completed["job_id"]))
+    job.status, job.progress = "running", VERIFIED_PROGRESS
+    db_session.commit()
     response = api.post(f"/api/v1/jobs/{completed['job_id']}/cancel", headers=headers)
     assert response.status_code == 200 and response.json()["status"] == "cancelled"
     media = api.get(f"/api/v1/media/{completed['media']['id']}", headers=headers).json()
     assert media["status"] == "ready" and media["thumbnail_available"] is False
     assert run_once(api.app.state.database, settings) is None
+
+
+def test_cancelling_before_verification_returns_the_media_to_pending_upload(
+    api, headers, settings, db_session
+):
+    """An unverified file never becomes ready: the upload can be completed again."""
+    data = image_bytes()
+    completed = upload_whole(api, headers, data)
+    media_id = completed["media"]["id"]
+    response = api.post(f"/api/v1/jobs/{completed['job_id']}/cancel", headers=headers)
+    assert response.status_code == 200 and response.json()["status"] == "cancelled"
+    media = api.get(f"/api/v1/media/{media_id}", headers=headers).json()
+    assert media["status"] == "pending_upload" and media["received_bytes"] == len(data)
+    assert media["error"] is None
+    assert run_once(api.app.state.database, settings) is None
+    response = api.post(f"/api/v1/media/{media_id}/complete", headers=headers)
+    assert response.status_code == 202
+    assert run_once(api.app.state.database, settings)[1] == "succeeded"
+    assert api.get(f"/api/v1/media/{media_id}", headers=headers).json()["status"] == "ready"

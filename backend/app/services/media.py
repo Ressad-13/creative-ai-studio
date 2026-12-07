@@ -3,6 +3,11 @@
 MED-016 resumable upload, MED-017 checksum, MED-025 deletion with the stored
 files, SEC-003 validation (allowlist, size, magic bytes), CLD-004 signed URLs.
 Independent of HTTP: the routes translate the exceptions below to responses.
+
+Completion is bounded: ``complete_upload`` only reads the file size and its
+first bytes (magic bytes, SEC-003), then queues the processing job. The SHA-256
+of the whole file is verified by that job (``verify_checksum``), before the
+thumbnail; a mismatch fails the media and the job with ``checksum_mismatch``.
 """
 
 from __future__ import annotations
@@ -16,9 +21,10 @@ import time
 import unicodedata
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.database import utcnow
@@ -28,9 +34,20 @@ from app.services import jobs as job_service
 from app.services.previews import THUMBNAIL_JOB
 from app.services.storage import ObjectNotFoundError, Storage
 
-# Clients may send any chunk size; this is the recommended one.
-UPLOAD_CHUNK_SIZE = 8 * 1024 * 1024
+if TYPE_CHECKING:
+    from app.services.jobs import JobContext, MaintenanceContext
+
+# The upload chunk size is settings.media_upload_chunk_bytes (routes/media.py).
 SNIFF_BYTES = 64
+# Pending uploads without any activity for this long are purged by the worker.
+ABANDONED_UPLOAD_RETENTION = timedelta(hours=24)
+PURGE_BATCH_SIZE = 200
+# Progress of the processing job once the checksum is verified (the thumbnail follows).
+VERIFIED_PROGRESS = 40
+# Progress is reported (and cancellation checked) every this many hashed bytes.
+HASH_PROGRESS_BYTES = 64 * 1024 * 1024
+# Job error codes of a rejected file (its content is deleted).
+VERIFICATION_ERRORS = frozenset({"checksum_mismatch", "content_type_mismatch"})
 
 ALLOWED_CONTENT_TYPES = frozenset(
     {
@@ -285,10 +302,13 @@ def list_media(
     project_id: uuid.UUID | None,
     limit: int,
     cursor: str | None,
+    status: str | None = None,
 ) -> tuple[list[Media], str | None]:
     query = select(Media).where(Media.owner_id == owner_id)
     if project_id is not None:
         query = query.where(Media.project_id == project_id)
+    if status is not None:
+        query = query.where(Media.status == status)
     if cursor:
         created, ident = decode_cursor(cursor)
         query = query.where(
@@ -304,29 +324,22 @@ def list_media(
 # --- Completion (MED-017, SEC-003) ------------------------------------------------
 
 
-def sha256_of(storage: Storage, key: str) -> str:
-    digest = hashlib.sha256()
-    for block in storage.read_range(key):
-        digest.update(block)
-    return digest.hexdigest()
-
-
 def read_header(storage: Storage, key: str) -> bytes:
     return b"".join(storage.read_range(key, 0, SNIFF_BYTES))
 
 
-def _reject(db: Session, storage: Storage, media: Media, code: str, message: str) -> MediaError:
-    """Mark the media failed, delete its content and commit; returns the error to raise."""
-    storage.delete(media.storage_key)
-    media.status = "failed"
-    media.received_bytes = 0
-    touch(media)
-    db.commit()
-    return MediaError(422, code, message)
+def errors_of(db: Session, owner_id: uuid.UUID, media: list[Media]) -> dict[uuid.UUID, dict]:
+    """The error of each failed media: the one of its latest failed processing job."""
+    failed = [m.id for m in media if m.status == "failed"]
+    return job_service.latest_errors(db, owner_id, failed) if failed else {}
 
 
 def complete_upload(db: Session, storage: Storage, media: Media) -> uuid.UUID:
-    """Verify the uploaded file and enqueue its processing; returns the job id."""
+    """Check the size and magic bytes, then queue the verification and processing job.
+
+    Reads at most SNIFF_BYTES of the file: the SHA-256 is verified by the job.
+    Returns the job id.
+    """
     if media.status != "pending_upload":
         raise MediaError(409, "upload_closed", "This media is not waiting for an upload.")
     media.received_bytes = stored_size(storage, media)
@@ -339,18 +352,23 @@ def complete_upload(db: Session, storage: Storage, media: Media) -> uuid.UUID:
             received_bytes=media.received_bytes,
             size_bytes=media.size_bytes,
         )
-    if not hmac.compare_digest(sha256_of(storage, media.storage_key), media.checksum_sha256):
-        raise _reject(
-            db, storage, media, "checksum_mismatch", "The file does not match its SHA-256 checksum."
-        )
     if media.content_type not in sniff_content_types(read_header(storage, media.storage_key)):
-        raise _reject(
+        message = "The file content does not match its declared type."
+        storage.delete(media.storage_key)
+        media.status = "failed"
+        media.received_bytes = 0
+        touch(media)
+        # Recorded as a failed job, so the media keeps a readable error.
+        job = job_service.record_failure(
             db,
-            storage,
-            media,
-            "content_type_mismatch",
-            "The file content does not match its declared type.",
+            owner_id=media.owner_id,
+            type=THUMBNAIL_JOB,
+            payload={"media_id": str(media.id)},
+            resource_id=media.id,
+            error={"code": "content_type_mismatch", "message": message},
         )
+        db.commit()
+        raise MediaError(422, "content_type_mismatch", message, job_id=str(job.id))
     media.status = "processing"
     touch(media)
     job = job_service.enqueue(
@@ -362,6 +380,40 @@ def complete_upload(db: Session, storage: Storage, media: Media) -> uuid.UUID:
     )
     db.commit()
     return job.id
+
+
+def verify_checksum(ctx: JobContext, media: Media) -> None:
+    """SHA-256 of the stored file against the declared one, inside the processing job.
+
+    Reports progress up to VERIFIED_PROGRESS (and honors cancellation) while
+    hashing. On a mismatch the stored content is deleted and a non-retryable
+    JobFailure ``checksum_mismatch`` is raised (the media becomes failed).
+    """
+    from app.services.jobs import JobFailure
+
+    digest = hashlib.sha256()
+    hashed = reported = 0
+    try:
+        for block in ctx.storage.read_range(media.storage_key):
+            digest.update(block)
+            hashed += len(block)
+            if hashed - reported >= HASH_PROGRESS_BYTES:
+                reported = hashed
+                done = (VERIFIED_PROGRESS - 1) * hashed // max(1, media.size_bytes)
+                ctx.progress(min(VERIFIED_PROGRESS - 1, done))
+    except ObjectNotFoundError as exc:
+        raise JobFailure("file_missing", "The stored file is missing.", retryable=False) from exc
+    if hashed != media.size_bytes or not hmac.compare_digest(
+        digest.hexdigest(), media.checksum_sha256
+    ):
+        ctx.check_cancelled()
+        ctx.storage.delete(media.storage_key)
+        raise JobFailure(
+            "checksum_mismatch",
+            "The file does not match its SHA-256 checksum.",
+            retryable=False,
+        )
+    ctx.progress(VERIFIED_PROGRESS)
 
 
 # --- Deletion (MED-025) ---------------------------------------------------------
@@ -377,6 +429,57 @@ def delete_media(db: Session, storage: Storage, media: Media) -> None:
     db.commit()
     for key in keys:
         storage.delete(key)
+
+
+# --- Maintenance: abandoned uploads ------------------------------------------------
+
+
+def purge_abandoned_uploads(
+    db: Session,
+    storage: Storage,
+    *,
+    retention: timedelta = ABANDONED_UPLOAD_RETENTION,
+    now: datetime | None = None,
+    batch_size: int = PURGE_BATCH_SIZE,
+) -> int:
+    """Delete pending uploads without activity for ``retention``, with their stored bytes.
+
+    Each row is deleted only if it is still pending and still idle (a conditional
+    DELETE), so an upload completed or resumed meanwhile is kept; the bytes are
+    removed after the commit. Returns the number of media purged.
+    """
+    cutoff = (now or utcnow()) - retention
+    idle = (Media.status == "pending_upload") & (Media.updated_at < cutoff)
+    purged = 0
+    while True:
+        rows = db.execute(
+            select(Media.id, Media.owner_id, Media.storage_key)
+            .where(idle)
+            .order_by(Media.updated_at, Media.id)
+            .limit(batch_size)
+        ).all()
+        deleted = [
+            row
+            for row in rows
+            if db.execute(
+                delete(Media)
+                .where(Media.id == row.id, idle)
+                .execution_options(synchronize_session=False)
+            ).rowcount
+        ]
+        db.commit()
+        for row in deleted:
+            storage.delete(row.storage_key)
+            storage.delete(thumbnail_storage_key(row.owner_id, row.id))
+        purged += len(deleted)
+        if len(rows) < batch_size:
+            return purged
+
+
+@job_service.register_maintenance("media.purge_abandoned_uploads")
+def purge_abandoned_uploads_task(ctx: MaintenanceContext) -> int:
+    with ctx.database.sessions() as db:
+        return purge_abandoned_uploads(db, ctx.storage)
 
 
 # --- Download --------------------------------------------------------------------

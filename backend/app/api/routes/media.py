@@ -16,7 +16,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from starlette.requests import ClientDisconnect
 
-from app.api.deps import CurrentUser, DbSession, SettingsDep
+from app.api.deps import CurrentUser, DbSession, SettingsDep, rate_limit
 from app.core.config import Settings
 from app.core.errors import ApiError
 from app.models.media import Media as MediaRecord
@@ -26,7 +26,9 @@ from app.schemas.media import (
     MediaCompleted,
     MediaCreate,
     MediaCreated,
+    MediaFailure,
     MediaList,
+    MediaStatus,
     SignedLink,
     UploadProgress,
     UploadStatus,
@@ -37,6 +39,45 @@ from app.services.media import MediaError
 from app.services.storage import OffsetMismatchError, Storage, get_storage
 
 router = APIRouter(prefix="/api/v1/media", tags=["media"])
+
+# Rate limits (requests per window, one bucket per endpoint). Authenticated routes
+# count per signed-in user; the signed-URL routes count per client IP, with a high
+# limit since a chunked upload or a gallery of thumbnails sends many requests.
+RATE_WINDOW_SECONDS = 60
+READ_LIMIT = 600
+WRITE_LIMIT = 120
+CREATE_LIMIT = 60
+SIGNED_URL_LIMIT = 2400
+
+
+def _per_user(name: str, limit: int):
+    """A per-user limit, declared as an endpoint parameter (``_limit: UserLimit(...)``).
+
+    Not in ``dependencies=[...]``: tests/test_security_rate_limits.py (quality track)
+    exercises those with unauthenticated requests, which per-user limits answer
+    with 401 before counting. tests/test_media_rate_limits.py covers these.
+    """
+    return Annotated[
+        None,
+        rate_limit(f"media_{name}", limit=limit, window_seconds=RATE_WINDOW_SECONDS, per="user"),
+    ]
+
+
+def _per_ip(name: str):
+    return rate_limit(
+        f"media_{name}", limit=SIGNED_URL_LIMIT, window_seconds=RATE_WINDOW_SECONDS, per="ip"
+    )
+
+
+CreateLimit = _per_user("create", CREATE_LIMIT)
+ListLimit = _per_user("list", READ_LIMIT)
+GetLimit = _per_user("get", READ_LIMIT)
+DeleteLimit = _per_user("delete", WRITE_LIMIT)
+UploadStatusLimit = _per_user("upload_status", READ_LIMIT)
+CompleteLimit = _per_user("complete", WRITE_LIMIT)
+DownloadLinkLimit = _per_user("download_link", READ_LIMIT)
+ThumbnailLinkLimit = _per_user("thumbnail_link", READ_LIMIT)
+
 
 # Bytes buffered before each write to storage while streaming an upload.
 WRITE_BUFFER_BYTES = 1024 * 1024
@@ -93,8 +134,26 @@ def _upload_target(request: Request, settings: Settings, media: MediaRecord) -> 
         url=link.url,
         method="PUT",
         expires_at=link.expires_at,
-        chunk_size=media_service.UPLOAD_CHUNK_SIZE,
+        chunk_size=settings.media_upload_chunk_bytes,
     )
+
+
+def _media_out(db: Session, media: MediaRecord) -> Media:
+    return _media_list_out(db, media.owner_id, [media])[0]
+
+
+def _media_list_out(db: Session, owner_id: uuid.UUID, items: list[MediaRecord]) -> list[Media]:
+    errors = media_service.errors_of(db, owner_id, items)
+    out = []
+    for item in items:
+        media = Media.model_validate(item)
+        error = errors.get(item.id)
+        if error is not None:
+            media.error = MediaFailure(
+                code=str(error.get("code", "")), message=str(error.get("message", ""))
+            )
+        out.append(media)
+    return out
 
 
 def _link(request: Request, settings: Settings, resource: str, media: MediaRecord) -> SignedLink:
@@ -112,7 +171,7 @@ def _link(request: Request, settings: Settings, resource: str, media: MediaRecor
     "",
     status_code=status.HTTP_201_CREATED,
     response_model=MediaCreated,
-    responses=error_responses(401, 404, 413, 415),
+    responses=error_responses(401, 404, 413, 415, 429),
     summary="Declare a media file and get its signed upload URL",
 )
 def create_media(
@@ -121,6 +180,7 @@ def create_media(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
+    _limit: CreateLimit,
 ) -> MediaCreated:
     try:
         media = media_service.create_media(
@@ -137,47 +197,55 @@ def create_media(
         _raise(error)
     db.commit()
     return MediaCreated(
-        media=Media.model_validate(media), upload=_upload_target(request, settings, media)
+        media=_media_out(db, media), upload=_upload_target(request, settings, media)
     )
 
 
 @router.get(
     "",
     response_model=MediaList,
-    responses=error_responses(401),
+    responses=error_responses(401, 422, 429),
     summary="List my media, newest first",
+    description=(
+        "Optional filters, combinable with each other and with the cursor: project_id and "
+        "status (for example status=pending_upload to resume uploads after a reload)."
+    ),
 )
 def list_media(
     db: DbSession,
     user: CurrentUser,
+    _limit: ListLimit,
     project_id: uuid.UUID | None = None,
+    media_status: Annotated[
+        MediaStatus | None, Query(alias="status", description="Only media in this status.")
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> MediaList:
     try:
         items, next_cursor = media_service.list_media(
-            db, user.id, project_id=project_id, limit=limit, cursor=cursor
+            db, user.id, project_id=project_id, status=media_status, limit=limit, cursor=cursor
         )
     except MediaError as error:
         _raise(error)
-    return MediaList(items=[Media.model_validate(m) for m in items], next_cursor=next_cursor)
+    return MediaList(items=_media_list_out(db, user.id, items), next_cursor=next_cursor)
 
 
 @router.get(
     "/{media_id}",
     response_model=Media,
-    responses=error_responses(401, 404),
+    responses=error_responses(401, 404, 429),
     summary="Get a media",
 )
-def get_media(media_id: uuid.UUID, db: DbSession, user: CurrentUser) -> Media:
-    return Media.model_validate(_owned(db, media_id, user.id))
+def get_media(media_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: GetLimit) -> Media:
+    return _media_out(db, _owned(db, media_id, user.id))
 
 
 @router.delete(
     "/{media_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
-    responses=error_responses(401, 404, 409),
+    responses=error_responses(401, 404, 409, 429),
     summary="Delete a media, its stored file and its thumbnail",
 )
 def delete_media(
@@ -185,6 +253,7 @@ def delete_media(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
+    _limit: DeleteLimit,
     if_match: Annotated[str | None, Header(description="Expected version.")] = None,
 ) -> Response:
     media = _owned(db, media_id, user.id)
@@ -220,18 +289,40 @@ def _parse_content_range(header: str, size: int) -> tuple[int, int]:
 
 
 class _LimitExceeded(Exception):
-    def __init__(self, beyond_size: bool) -> None:
-        self.beyond_size = beyond_size
+    def __init__(self, reason: str) -> None:
+        self.reason = reason  # "size", "range" or "chunk"
+
+
+def _chunk_too_large(chunk_bytes: int, received_bytes: int) -> ApiError:
+    return ApiError(
+        413,
+        "chunk_too_large",
+        "The request body is larger than the upload chunk size.",
+        chunk_size=chunk_bytes,
+        received_bytes=received_bytes,
+    )
 
 
 async def _stream_to_storage(
-    storage: Storage, key: str, offset: int, limit: int, size: int, chunks: AsyncIterator[bytes]
+    storage: Storage,
+    key: str,
+    offset: int,
+    limit: int,
+    size: int,
+    chunks: AsyncIterator[bytes],
+    *,
+    chunk_end: int | None = None,
 ) -> int:
     """Append the body to storage in bounded buffers; returns the new end offset.
 
-    Bytes beyond ``limit`` are never written. On a disconnection or an
-    oversized body, what was received before is flushed and kept.
+    Bytes beyond ``limit`` (the declared range) or ``chunk_end`` (the chunk size)
+    are never written. On a disconnection or an oversized body, what was
+    received before is flushed and kept.
     """
+    if chunk_end is not None and chunk_end < limit:
+        limit, reason = chunk_end, "chunk"
+    else:
+        reason = "size" if limit >= size else "range"
     position = offset
     buffer = bytearray()
 
@@ -250,7 +341,7 @@ async def _stream_to_storage(
                 # Keep the bytes within the limit, refuse the rest.
                 buffer.extend(chunk[: max(0, allowed)])
                 await flush()
-                raise _LimitExceeded(beyond_size=limit >= size)
+                raise _LimitExceeded(reason)
             buffer.extend(chunk)
             if len(buffer) >= WRITE_BUFFER_BYTES:
                 await flush()
@@ -264,13 +355,16 @@ async def _stream_to_storage(
 @router.put(
     "/{media_id}/content",
     response_model=UploadProgress,
-    responses=error_responses(400, 403, 404, 409, 413),
+    dependencies=[_per_ip("content")],
+    responses=error_responses(400, 403, 404, 409, 413, 429),
     summary="Upload the file or one chunk of it (signed URL)",
     description=(
         "Signed URL from POST /api/v1/media or GET /api/v1/media/{id}/upload-status; no bearer "
         "token. Send the bytes as the body, with Content-Range: bytes <start>-<end>/<total> for "
         "a chunk (a whole file may omit it). <start> must equal received_bytes, otherwise 409 "
-        "offset_mismatch with received_bytes; bytes beyond size_bytes answer 413."
+        "offset_mismatch with received_bytes; bytes beyond size_bytes answer 413 "
+        "file_too_large, and a request body larger than the upload target's chunk_size "
+        "answers 413 chunk_too_large (the bytes within chunk_size are kept)."
     ),
     openapi_extra={
         "requestBody": {"required": True, "content": {"application/octet-stream": BINARY}}
@@ -309,6 +403,11 @@ async def upload_content(
         )
     if content_length is not None and start + content_length > media.size_bytes:
         raise ApiError(413, "file_too_large", "The upload exceeds the declared size.")
+    chunk_bytes = settings.media_upload_chunk_bytes
+    if (content_length is not None and content_length > chunk_bytes) or (
+        content_range and limit - start > chunk_bytes
+    ):
+        raise _chunk_too_large(chunk_bytes, media.received_bytes)
 
     def save(position: int) -> None:
         media.received_bytes = position
@@ -316,14 +415,22 @@ async def upload_content(
 
     try:
         position = await _stream_to_storage(
-            storage, media.storage_key, start, limit, media.size_bytes, request.stream()
+            storage,
+            media.storage_key,
+            start,
+            limit,
+            media.size_bytes,
+            request.stream(),
+            chunk_end=start + chunk_bytes,
         )
     except ClientDisconnect:
         save(await run_in_threadpool(media_service.stored_size, storage, media))
         return UploadProgress(received_bytes=media.received_bytes)
     except _LimitExceeded as exceeded:
         save(await run_in_threadpool(media_service.stored_size, storage, media))
-        if exceeded.beyond_size:
+        if exceeded.reason == "chunk":
+            raise _chunk_too_large(chunk_bytes, media.received_bytes) from None
+        if exceeded.reason == "size":
             raise ApiError(
                 413,
                 "file_too_large",
@@ -351,8 +458,13 @@ async def upload_content(
 @router.get(
     "/{media_id}/upload-status",
     response_model=UploadStatus,
-    responses=error_responses(401, 404),
+    responses=error_responses(401, 404, 429),
     summary="Bytes received so far, to resume an interrupted upload",
+    description=(
+        "Owner only. While the media is pending_upload, also returns a fresh signed upload "
+        "target, so a client can resume with the media id alone (for example after a page "
+        "reload, from GET /api/v1/media?status=pending_upload)."
+    ),
 )
 def upload_status(
     media_id: uuid.UUID,
@@ -360,6 +472,7 @@ def upload_status(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
+    _limit: UploadStatusLimit,
 ) -> UploadStatus:
     media = _owned(db, media_id, user.id)
     upload = None
@@ -378,24 +491,30 @@ def upload_status(
     "/{media_id}/complete",
     status_code=status.HTTP_202_ACCEPTED,
     response_model=MediaCompleted,
-    responses=error_responses(401, 404, 409),
-    summary="Verify the uploaded file and start its processing",
+    responses=error_responses(401, 404, 409, 422, 429),
+    summary="Close the upload and start its verification and processing",
     description=(
-        "Checks that every byte was received (409 upload_incomplete), the SHA-256 checksum "
-        "(422 checksum_mismatch) and the file signature against the declared type (422 "
-        "content_type_mismatch); a rejected file is deleted and the media marked failed. "
-        "Then the media becomes processing and a thumbnail job is queued."
+        "Bounded: checks that every byte was received (409 upload_incomplete) and the file "
+        "signature against the declared type (422 content_type_mismatch, with job_id; the "
+        "file is deleted and the media marked failed). Then the media becomes processing and "
+        "a job is queued (job_id): it verifies the SHA-256 checksum of the whole file, then "
+        "makes the thumbnail. A checksum mismatch makes the job failed with error code "
+        "checksum_mismatch, the media failed with the same error, and deletes the file."
     ),
 )
 def complete_upload(
-    media_id: uuid.UUID, db: DbSession, user: CurrentUser, settings: SettingsDep
+    media_id: uuid.UUID,
+    db: DbSession,
+    user: CurrentUser,
+    settings: SettingsDep,
+    _limit: CompleteLimit,
 ) -> MediaCompleted:
     media = _owned(db, media_id, user.id)
     try:
         job_id = media_service.complete_upload(db, _storage(settings), media)
     except MediaError as error:
         _raise(error)
-    return MediaCompleted(media=Media.model_validate(media), job_id=job_id)
+    return MediaCompleted(media=_media_out(db, media), job_id=job_id)
 
 
 # --- Download and thumbnails (CLD-004, CLD-006) ----------------------------------
@@ -409,7 +528,7 @@ def _require_content(media: MediaRecord) -> None:
 @router.get(
     "/{media_id}/download",
     response_model=SignedLink,
-    responses=error_responses(401, 404, 409),
+    responses=error_responses(401, 404, 409, 429),
     summary="Signed URL to download the original file",
 )
 def download_link(
@@ -418,6 +537,7 @@ def download_link(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
+    _limit: DownloadLinkLimit,
 ) -> SignedLink:
     media = _owned(db, media_id, user.id)
     _require_content(media)
@@ -427,7 +547,7 @@ def download_link(
 @router.get(
     "/{media_id}/thumbnail",
     response_model=SignedLink,
-    responses=error_responses(401, 404),
+    responses=error_responses(401, 404, 429),
     summary="Signed URL to the JPEG thumbnail",
     description="404 thumbnail_not_ready until a thumbnail exists (never for video or audio yet).",
 )
@@ -437,6 +557,7 @@ def thumbnail_link(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
+    _limit: ThumbnailLinkLimit,
 ) -> SignedLink:
     media = _owned(db, media_id, user.id)
     if not media.thumbnail_available:
@@ -480,7 +601,8 @@ def _serve(
 @router.get(
     "/{media_id}/file",
     response_class=Response,
-    responses={**FILE_RESPONSES, **error_responses(403, 404, 409, 416)},
+    dependencies=[_per_ip("file")],
+    responses={**FILE_RESPONSES, **error_responses(403, 404, 409, 416, 429)},
     summary="The original file (signed URL, Range supported)",
 )
 def media_file(
@@ -517,8 +639,9 @@ def media_file(
     responses={
         200: {"description": "JPEG thumbnail.", "content": {"image/jpeg": BINARY}},
         206: {"description": "The requested range.", "content": {"image/jpeg": BINARY}},
-        **error_responses(403, 404, 416),
+        **error_responses(403, 404, 416, 429),
     },
+    dependencies=[_per_ip("thumbnail_file")],
     summary="The JPEG thumbnail (signed URL)",
 )
 def thumbnail_file(

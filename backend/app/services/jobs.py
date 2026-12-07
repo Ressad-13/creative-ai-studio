@@ -14,6 +14,9 @@
   ``retryable=False`` fails at once. Cancellation is honored: a queued job is
   cancelled immediately, a running one at its next ``JobContext.progress``
   call, and a finished handler never overwrites a cancelled status.
+* Maintenance tasks (``register_maintenance``) are periodic sweeps run by the
+  worker between jobs (``run_maintenance``), for example the purge of abandoned
+  uploads. They are idempotent and safe to run from several workers at once.
 """
 
 from __future__ import annotations
@@ -45,6 +48,10 @@ LEASE_SECONDS = 15 * 60
 
 # Modules that register job handlers; imported by load_handlers().
 HANDLER_MODULES = ("app.services.previews",)
+# Modules that register maintenance tasks; imported by load_maintenance(). Another
+# track wires its own sweep (for example the projects trash purge) by calling
+# register_maintenance in its module and adding the module name here.
+MAINTENANCE_MODULES = ("app.services.media",)
 
 
 class JobFailure(Exception):
@@ -151,6 +158,74 @@ def load_handlers() -> None:
         importlib.import_module(module)
 
 
+# --- Maintenance tasks ---------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class MaintenanceContext:
+    """What a maintenance task receives. It opens its own sessions and commits."""
+
+    database: Database
+    settings: Settings
+    storage: Storage
+
+
+# Returns a count of what it did (for the logs), or None.
+MaintenanceTask = Callable[[MaintenanceContext], int | None]
+
+
+@dataclass
+class MaintenanceRegistry:
+    tasks: dict[str, MaintenanceTask] = field(default_factory=dict)
+
+    def register(self, name: str, task: MaintenanceTask) -> None:
+        self.tasks[name] = task
+
+
+maintenance_registry = MaintenanceRegistry()
+
+
+def register_maintenance(name: str) -> Callable[[MaintenanceTask], MaintenanceTask]:
+    """Decorator adding a periodic task to the default maintenance registry."""
+
+    def decorator(task: MaintenanceTask) -> MaintenanceTask:
+        maintenance_registry.register(name, task)
+        return task
+
+    return decorator
+
+
+def load_maintenance() -> None:
+    load_all_models()
+    for module in MAINTENANCE_MODULES:
+        importlib.import_module(module)
+
+
+def run_maintenance(
+    database: Database,
+    settings: Settings,
+    *,
+    storage: Storage | None = None,
+    tasks: MaintenanceRegistry | None = None,
+) -> dict[str, int | None]:
+    """Run every maintenance task once; a failing task is logged and the others still run.
+
+    Returns {task name: its count, or None when it failed or reported nothing}.
+    """
+    if tasks is None:
+        load_maintenance()
+        tasks = maintenance_registry
+    context = MaintenanceContext(database, settings, storage or get_storage(settings))
+    results: dict[str, int | None] = {}
+    for name, task in list(tasks.tasks.items()):
+        try:
+            results[name] = task(context)
+        except Exception:
+            logger.exception("Maintenance task %s failed", name)
+            results[name] = None
+    return results
+
+
 def backoff_seconds(attempts: int) -> float:
     """Delay before retry number ``attempts`` (1, 2, ...): 5 s, 10 s, 20 s ... capped."""
     return min(BACKOFF_MAX_SECONDS, BACKOFF_BASE_SECONDS * 2 ** max(0, attempts - 1))
@@ -183,6 +258,46 @@ def enqueue(
     db.add(job)
     db.flush()
     return job
+
+
+def record_failure(
+    db: Session,
+    *,
+    owner_id: uuid.UUID,
+    type: str,
+    error: dict[str, str],
+    payload: dict[str, Any] | None = None,
+    resource_id: uuid.UUID | None = None,
+) -> Job:
+    """Add a job that already failed (a check done before queuing); the caller commits.
+
+    It is never claimed, and it keeps the error readable like any failed job.
+    """
+    job = enqueue(db, owner_id=owner_id, type=type, payload=payload, resource_id=resource_id)
+    job.status = "failed"
+    job.error = error
+    db.flush()
+    return job
+
+
+def latest_errors(
+    db: Session, owner_id: uuid.UUID, resource_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, dict[str, Any]]:
+    """{resource id: error of its most recent failed job} for one owner's resources."""
+    rows = db.execute(
+        select(Job.resource_id, Job.error)
+        .where(
+            Job.owner_id == owner_id,
+            Job.resource_id.in_(resource_ids),
+            Job.status == "failed",
+        )
+        .order_by(Job.updated_at.desc(), Job.created_at.desc())
+    ).all()
+    errors: dict[uuid.UUID, dict[str, Any]] = {}
+    for resource_id, error in rows:
+        if resource_id is not None and isinstance(error, dict):
+            errors.setdefault(resource_id, error)
+    return errors
 
 
 def get_owned_job(db: Session, job_id: uuid.UUID, owner_id: uuid.UUID) -> Job | None:

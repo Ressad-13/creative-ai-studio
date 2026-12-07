@@ -1,5 +1,13 @@
-"""Thumbnails of imported media (CLD-006, images only for now).
+"""Processing of imported media: checksum verification, then thumbnail (CLD-006).
 
+The job (type ``media.thumbnail``, queued by POST /complete) first verifies the
+SHA-256 of the whole file (app/services/media.py ``verify_checksum``), then
+makes the thumbnail. Cancelling it before the checksum is verified returns the
+media to ``pending_upload`` (it can be completed again); after, the media is
+ready without thumbnail. A failed job marks the media failed; its error code
+(checksum_mismatch, invalid_image, ...) is the media's ``error``.
+
+Thumbnails are for images only for now.
 Images decodable by Pillow (JPEG, PNG, WebP, TIFF) get a JPEG thumbnail of at
 most 512 px, after applying the EXIF orientation; their width and height are
 recorded. HEIC/HEIF images (no decoder installed), videos and audio files are
@@ -98,21 +106,27 @@ def _mark(media: Media, status: str) -> None:
 
 
 def _on_cancel(db: Session, job: Job) -> None:
-    """A cancelled thumbnail leaves a verified media usable, without thumbnail."""
+    """A verified media stays usable without thumbnail; an unverified one waits again."""
+    from app.services.media import VERIFIED_PROGRESS
+
     media = _media_of(db, job)
     if media is not None and media.status == "processing":
-        _mark(media, "ready")
+        _mark(media, "ready" if job.progress >= VERIFIED_PROGRESS else "pending_upload")
 
 
 def _on_failure(db: Session, job: Job) -> None:
+    from app.services.media import VERIFICATION_ERRORS
+
     media = _media_of(db, job)
     if media is not None and media.status == "processing":
         _mark(media, "failed")
+        if (job.error or {}).get("code") in VERIFICATION_ERRORS:
+            media.received_bytes = 0  # the rejected content was deleted
 
 
 @register_handler(THUMBNAIL_JOB, on_cancel=_on_cancel, on_failure=_on_failure)
 def generate_thumbnail(ctx: JobContext) -> dict[str, Any]:
-    from app.services.media import thumbnail_storage_key
+    from app.services.media import thumbnail_storage_key, verify_checksum
 
     try:
         media_id = uuid.UUID(str(ctx.payload.get("media_id")))
@@ -122,12 +136,13 @@ def generate_thumbnail(ctx: JobContext) -> dict[str, Any]:
     if media is None or media.owner_id != ctx.owner_id:
         raise JobFailure("media_not_found", "The media no longer exists.", retryable=False)
 
+    verify_checksum(ctx, media)
     if media.content_type not in PILLOW_IMAGE_TYPES:
         ctx.check_cancelled()
         _mark(media, "ready")
         return {"thumbnail": "unsupported_type"}
 
-    ctx.progress(10)
+    ctx.progress(50)
     try:
         with ctx.storage.open(media.storage_key) as source:
             data, width, height = make_thumbnail(source)

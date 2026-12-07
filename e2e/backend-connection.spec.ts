@@ -13,7 +13,7 @@ test.describe("frontend ↔ backend communication", () => {
 
     // The browser really called the backend, and CORS allowed it.
     expect(response.status()).toBe(200);
-    expect(response.headers()["access-control-allow-origin"]).toBe("http://localhost:3000");
+    expect(response.headers()["access-control-allow-origin"]).toBe(`http://localhost:${process.env.E2E_FRONTEND_PORT ?? "3000"}`);
     const body = await response.json();
 
     const card = page.getByRole("region", { name: "Backend API" });
@@ -59,7 +59,7 @@ test("an HTML error page from a gateway is reported as an HTTP error", async ({ 
   const gateway: Server = createServer((_request, response) => {
     response.writeHead(502, {
       "Content-Type": "text/html",
-      "Access-Control-Allow-Origin": "http://localhost:3000",
+      "Access-Control-Allow-Origin": `http://localhost:${process.env.E2E_FRONTEND_PORT ?? "3000"}`,
     });
     response.end("<html><body><h1>502 Bad Gateway</h1></body></html>");
   });

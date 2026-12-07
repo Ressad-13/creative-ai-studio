@@ -10,7 +10,7 @@ import { backendUrl, tokenBody, withStoredSession } from "./mock-accounts-api";
  * Failures are scripted per test with `hooks`. The live test
  * (e2e/media-live.spec.ts) runs the same screens against the real backend.
  */
-const frontendOrigin = "http://localhost:3000";
+const frontendOrigin = `http://localhost:${process.env.E2E_FRONTEND_PORT ?? "3000"}`;
 const cors = {
   "Access-Control-Allow-Origin": frontendOrigin,
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",

@@ -11,7 +11,7 @@ Shared interfaces for the tracks (PARALLEL_DEVELOPMENT.md):
 * ``rate_limit(name, limit, window_seconds)``: a dependency answering 429.
 """
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -83,14 +83,15 @@ def current_user(session: CurrentSession) -> User:
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
-def rate_limit(name: str, *, limit: int, window_seconds: int):
-    """Dependency limiting each client IP to ``limit`` requests per window for ``name``."""
+def rate_limit(name: str, *, limit: int, window_seconds: int, per: Literal["ip", "user"] = "ip"):
+    """Dependency limiting requests for ``name`` to ``limit`` per window.
 
-    def dependency(
-        request: Request, limiter: Annotated[RateLimiter, Depends(get_rate_limiter)]
-    ) -> None:
-        client = request.client.host if request.client else "unknown"
-        result = limiter.hit(f"{name}:{client}", limit, window_seconds)
+    ``per="ip"`` counts per client IP (public endpoints). ``per="user"`` counts per
+    signed-in user, across all their devices and IPs; it requires a valid bearer
+    token (401 otherwise, before anything is counted).
+    """
+
+    def answer(result) -> None:
         if not result.allowed:
             raise HTTPException(
                 status.HTTP_429_TOO_MANY_REQUESTS,
@@ -98,4 +99,20 @@ def rate_limit(name: str, *, limit: int, window_seconds: int):
                 headers={"Retry-After": str(result.retry_after_seconds)},
             )
 
-    return Depends(dependency)
+    if per == "user":
+
+        def per_user(
+            session: CurrentSession,
+            limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+        ) -> None:
+            answer(limiter.hit(f"{name}:user:{session.user_id}", limit, window_seconds))
+
+        return Depends(per_user)
+
+    def per_ip(
+        request: Request, limiter: Annotated[RateLimiter, Depends(get_rate_limiter)]
+    ) -> None:
+        client = request.client.host if request.client else "unknown"
+        answer(limiter.hit(f"{name}:{client}", limit, window_seconds))
+
+    return Depends(per_ip)

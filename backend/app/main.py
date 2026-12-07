@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import SecretStr
 
 from app.api.router import api_router
+from app.core.body_limit import BodySizeLimitMiddleware
 from app.core.config import API_VERSION, Settings, get_settings
 from app.core.database import Database
 from app.core.errors import catch_unhandled_exceptions, register_exception_handlers
@@ -53,6 +54,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Order matters: middleware added last is outermost. CORS must wrap the
     # error-catching middleware so that 500 responses also carry CORS headers;
     # security headers are added inside it, to every response including 500s.
+    # Innermost: oversized bodies are refused before any route reads them, and the
+    # 413 still gets the security and CORS headers added by the outer layers.
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        max_bytes=settings.max_request_body_bytes,
+        streamed=[r"/api/v1/media/[^/]+/content"],
+    )
     app.middleware("http")(catch_unhandled_exceptions)
     app.middleware("http")(add_security_headers)
     app.add_middleware(

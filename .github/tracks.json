@@ -1,6 +1,6 @@
 {
   "$comment": "Parallel development tracks (PARALLEL_DEVELOPMENT.md). A branch named claude/<track>-<topic> may only change the paths of its track, plus the generated files and its change note. Patterns use fnmatch syntax, where * also matches '/'. Checked by scripts/check_scope.py. Track branches start from base_branch and are integrated by the coordinator after review; nothing is merged automatically.",
-  "base_branch": "claude/integration-1b",
+  "base_branch": "claude/integration-1d",
   "coordinator_branches": [
     "claude/zealous-einstein-abv3hh",
     "claude/integration-*"
@@ -137,22 +137,37 @@
         "PRJ",
         "MED"
       ],
-      "blocked_by": "No macOS build environment without cost decision; DEC-014 open points 1, 2, 4 and 5.",
       "paths": [
         "ios/*"
-      ]
+      ],
+      "blocked_by": "Building the app needs macOS (no paid macOS build, owner decision D4). In wave D, ios/ (Swift client generated on Linux, SwiftUI source structure) is written by the coordination track."
     },
     "quality": {
-      "status": "planned",
+      "status": "open",
       "phase": "1B",
       "catalog": [
         "SEC",
         "PRF"
       ],
       "paths": [
-        "e2e/cross-*.spec.ts",
         "backend/tests/test_integration*.py",
-        "backend/tests/test_security*.py"
+        "backend/tests/test_load*.py",
+        "backend/tests/test_security*.py",
+        "e2e/cross-*.spec.ts",
+        "e2e/large-*.spec.ts",
+        "e2e/webkit-*.spec.ts"
+      ]
+    },
+    "coordination": {
+      "status": "open",
+      "phase": "1D",
+      "catalog": [
+        "CLD",
+        "UIX"
+      ],
+      "paths": [
+        "ios/*",
+        "docs/research/*"
       ]
     }
   }

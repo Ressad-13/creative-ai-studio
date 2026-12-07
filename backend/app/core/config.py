@@ -45,7 +45,12 @@ class Settings(BaseSettings):
     # Media storage (local filesystem backend; S3-compatible storage is a pending decision).
     media_storage_path: Path = Path("var/media")
     media_max_upload_bytes: int = Field(default=5 * 1024**3, gt=0)
+    # Size of each upload chunk sent to the signed upload URL (the client follows it).
+    media_upload_chunk_bytes: int = Field(default=8 * 1024**2, ge=256 * 1024, le=64 * 1024**2)
     signed_url_ttl_seconds: int = Field(default=900, ge=30, le=24 * 3600)
+    # Request bodies (JSON) above this size are refused with 413 before being read
+    # into memory. Media chunks are streamed by their own route, bounded above.
+    max_request_body_bytes: int = Field(default=1024**2, ge=1024, le=64 * 1024**2)
     # Public base URL of this API, used to build signed upload and download URLs.
     public_api_url: str = "http://localhost:8000"
 

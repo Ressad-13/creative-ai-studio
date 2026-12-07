@@ -7,7 +7,7 @@ import type { Page, Request } from "@playwright/test";
  * anything else (e.g. /health) still reaches the real backend.
  */
 export const backendUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const frontendOrigin = "http://localhost:3000";
+const frontendOrigin = `http://localhost:${process.env.E2E_FRONTEND_PORT ?? "3000"}`;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": frontendOrigin,

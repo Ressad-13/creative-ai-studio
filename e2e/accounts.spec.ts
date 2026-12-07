@@ -113,6 +113,17 @@ test.describe("sign-in", () => {
     const persisted = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
     expect(persisted).not.toContain("access-1");
   });
+
+  test("fields are read-only until the page is interactive, so early typing is never lost", async ({ page, request }) => {
+    // Seen with WebKit in CI: React erased text typed into the server-rendered form
+    // before hydration. The server HTML now marks the fields read-only...
+    const html = await (await request.get(accountRoutes.signIn)).text();
+    expect(html).toMatch(/<input[^>]*name="email"[^>]*readOnly|<input[^>]*readOnly[^>]*name="email"/i);
+    // ...and they become editable once React has hydrated.
+    await page.goto(accountRoutes.signIn);
+    await expect(page.getByLabel("Email", { exact: true })).toBeEditable();
+    await expect(page.getByLabel("Password", { exact: true })).toBeEditable();
+  });
 });
 
 test.describe("sign-up", () => {

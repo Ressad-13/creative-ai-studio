@@ -135,7 +135,9 @@ const PAGES = ["/", "/media-library", projectRoutes.list, "/account/settings"];
 test("pages fit the dynamic viewport without horizontal scrolling", async ({ page, request }, testInfo) => {
   await signedIn(page, request, `layout-${testInfo.project.name}`);
   for (const path of PAGES) {
-    await page.goto(path);
+    // WebKit sometimes reports "internal error" when a navigation interrupts the
+    // previous page's pending requests; one retry is enough.
+    await page.goto(path).catch(() => page.goto(path));
     await page.waitForLoadState("networkidle");
     const layout = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
@@ -160,7 +162,9 @@ test("controls are touch targets of at least 44 by 44 px on phones", async ({ pa
   await signedIn(page, request, `touch-${testInfo.project.name}`);
   const small: string[] = [];
   for (const path of PAGES) {
-    await page.goto(path);
+    // WebKit sometimes reports "internal error" when a navigation interrupts the
+    // previous page's pending requests; one retry is enough.
+    await page.goto(path).catch(() => page.goto(path));
     await page.waitForLoadState("networkidle");
     const found = await page.evaluate(() => {
       const out: string[] = [];

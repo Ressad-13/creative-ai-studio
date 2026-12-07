@@ -1,4 +1,7 @@
+"use client";
+
 import type { InputHTMLAttributes, Ref } from "react";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { cn } from "@/lib/cn";
 
 export const inputClasses =
@@ -14,7 +17,10 @@ export const inputClasses =
 export function Input({
   className,
   ref,
+  readOnly,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
-  return <input ref={ref} className={cn(inputClasses, className)} {...props} />;
+  // Read-only until hydrated: React would erase text typed before it takes over.
+  const hydrated = useHydrated();
+  return <input ref={ref} className={cn(inputClasses, className)} readOnly={readOnly || !hydrated} {...props} />;
 }

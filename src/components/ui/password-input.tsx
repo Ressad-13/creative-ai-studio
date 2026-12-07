@@ -4,6 +4,7 @@ import { useState, type InputHTMLAttributes, type Ref } from "react";
 import { cn } from "@/lib/cn";
 import { Icon } from "./icon";
 import { inputClasses } from "./input";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
   id: string;
@@ -13,8 +14,10 @@ type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & 
 };
 
 /** Password input with a 44 px show/hide toggle. Hidden by default. */
-export function PasswordInput({ className, ref, id, ...props }: PasswordInputProps) {
+export function PasswordInput({ className, ref, id, readOnly, ...props }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
+  // Read-only until hydrated: React would erase text typed before it takes over.
+  const hydrated = useHydrated();
   return (
     <div className="relative">
       <input
@@ -25,6 +28,7 @@ export function PasswordInput({ className, ref, id, ...props }: PasswordInputPro
         autoCapitalize="none"
         autoCorrect="off"
         className={cn(inputClasses, "pr-12", className)}
+        readOnly={readOnly || !hydrated}
         {...props}
       />
       <button

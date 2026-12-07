@@ -264,3 +264,29 @@ test("the library fits the viewport and its controls are at least 44 px tall", a
   const chooser = page.getByText("Choose files");
   await expect.poll(async () => (await chooser.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 });
+
+test("files without a server preview say so and keep the original downloadable", async ({ page }) => {
+  await mockMediaApi(page, {
+    items: [
+      mediaItem(1, { filename: "IMG_0001.HEIC", content_type: "image/heic", thumbnail_available: false, width: null, height: null }),
+      mediaItem(2, { filename: "clip.mov", content_type: "video/quicktime", thumbnail_available: false, width: null, height: null }),
+      mediaItem(3, { filename: "voice.m4a", content_type: "audio/mp4", thumbnail_available: false, width: null, height: null }),
+    ],
+  });
+  await page.goto("/media-library");
+  const expectations: [string, RegExp][] = [
+    ["IMG_0001.HEIC", /Preview unavailable for HEIC photos\. The original is kept\./],
+    ["clip.mov", /Preview unavailable for videos\. The original is kept\./],
+    ["voice.m4a", /Preview unavailable for audio files\. The original is kept\./],
+  ];
+  for (const [filename, message] of expectations) {
+    const card = files(page).getByRole("button", { name: new RegExp(`^${filename.replace(".", "\\.")}`) });
+    await expect(card.getByText("No preview", { exact: true })).toBeVisible();
+    await card.click();
+    const dialog = page.getByRole("dialog", { name: filename });
+    await expect(dialog.getByTestId("preview-unavailable")).toHaveText(message);
+    await expect(dialog.getByRole("button", { name: "Download" })).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  }
+});

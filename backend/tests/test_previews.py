@@ -82,16 +82,16 @@ def test_corrupt_image_fails_the_job_and_the_media(api, headers, settings, db_se
 
 
 @pytest.mark.parametrize(
-    ("data", "content_type"),
+    ("data", "content_type", "reason"),
     [
-        (b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic" + b"\x00" * 32, "image/heic"),
-        (b"ID3\x04\x00\x00\x00\x00\x00\x00" + b"\x00" * 32, "audio/mpeg"),
-        (b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 32, "audio/wav"),
-        (b"\x1a\x45\xdf\xa3" + b"\x00" * 32, "video/webm"),
+        (b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic" + b"\x00" * 32, "image/heic", "heic"),
+        (b"ID3\x04\x00\x00\x00\x00\x00\x00" + b"\x00" * 32, "audio/mpeg", "audio"),
+        (b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 32, "audio/wav", "audio"),
+        (b"\x1a\x45\xdf\xa3" + b"\x00" * 32, "video/webm", "video"),
     ],
 )
 def test_types_without_a_thumbnail_decoder_never_claim_one(
-    api, headers, settings, db_session, data, content_type
+    api, headers, settings, db_session, data, content_type, reason
 ):
     completed = upload_whole(api, headers, data, content_type, filename="file")
     assert run_once(api.app.state.database, settings)[1] == "succeeded"
@@ -100,6 +100,10 @@ def test_types_without_a_thumbnail_decoder_never_claim_one(
     media = db_session.get(Media, uuid.UUID(completed["media"]["id"]))
     assert media.status == "ready" and media.thumbnail_key is None
     assert media.width is None and media.height is None
+    # The API says why there is no preview; the original is kept and downloadable.
+    body = api.get(f"/api/v1/media/{media.id}", headers=headers).json()
+    assert body["preview"] == {"status": "unavailable", "reason": reason}
+    assert api.get(f"/api/v1/media/{media.id}/download", headers=headers).status_code == 200
 
 
 def test_media_deleted_before_processing(api, headers, settings, db_session):
@@ -141,3 +145,35 @@ def test_cancelling_before_verification_returns_the_media_to_pending_upload(
     assert response.status_code == 202
     assert run_once(api.app.state.database, settings)[1] == "succeeded"
     assert api.get(f"/api/v1/media/{media_id}", headers=headers).json()["status"] == "ready"
+
+
+@pytest.mark.parametrize(
+    ("content_type", "status", "thumbnail", "expected"),
+    [
+        ("image/jpeg", "ready", True, ("available", None)),
+        ("image/png", "processing", False, ("pending", None)),
+        ("image/webp", "pending_upload", False, ("pending", None)),
+        ("image/jpeg", "failed", False, ("failed", "processing_failed")),
+        ("image/tiff", "ready", False, ("unavailable", "not_generated")),
+        ("image/heic", "processing", False, ("unavailable", "heic")),
+        ("image/heif", "ready", False, ("unavailable", "heic")),
+        ("video/mp4", "ready", False, ("unavailable", "video")),
+        ("video/quicktime", "failed", False, ("unavailable", "video")),
+        ("audio/aac", "ready", False, ("unavailable", "audio")),
+        ("application/octet-stream", "ready", False, ("unavailable", "unsupported_format")),
+    ],
+)
+def test_preview_status_and_reason(content_type, status, thumbnail, expected):
+    from app.schemas.media import media_preview
+
+    preview = media_preview(content_type, status, thumbnail)
+    assert (preview.status, preview.reason) == expected
+
+
+def test_a_failed_image_reports_a_failed_preview(api, headers, settings, db_session):
+    data = b"\xff\xd8\xff\xe0" + b"not really a jpeg" * 20
+    completed = upload_whole(api, headers, data, "image/jpeg", filename="broken.jpg")
+    assert completed["media"]["preview"] == {"status": "pending", "reason": None}
+    run_once(api.app.state.database, settings)
+    body = api.get(f"/api/v1/media/{completed['media']['id']}", headers=headers).json()
+    assert body["preview"] == {"status": "failed", "reason": "processing_failed"}

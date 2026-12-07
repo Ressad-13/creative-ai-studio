@@ -188,6 +188,7 @@ function media(index, overrides = {}) {
     updated_at: "2026-12-06T12:00:00Z",
     version: 1,
     error: null,
+    preview: { status: "available", reason: null },
     ...overrides,
   };
 }

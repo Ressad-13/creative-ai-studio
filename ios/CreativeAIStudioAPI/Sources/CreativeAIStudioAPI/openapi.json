@@ -3,7 +3,7 @@
   "info": {
     "title": "Creative AI Studio API",
     "version": "0.1.0",
-    "x-source-sha256": "fe6076ab7734c8dea8e8a67058ab955bf7fc0ecf824e6eaa02e9b8219430e641",
+    "x-source-sha256": "938490cf7c7bfc52a51d1b8be5283f9dee9f3cb0232a8044f5b9754b5c5a4f58",
     "x-derived-by": "ios/CreativeAIStudioAPI/Scripts/derive_openapi.py"
   },
   "paths": {
@@ -4570,6 +4570,11 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/MediaPreview",
+            "description": "Whether a preview exists, its status and why it is missing.",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -4588,7 +4593,8 @@
           "thumbnail_available",
           "created_at",
           "updated_at",
-          "version"
+          "version",
+          "preview"
         ],
         "title": "Media"
       },
@@ -4715,6 +4721,44 @@
           "next_cursor"
         ],
         "title": "MediaList"
+      },
+      "MediaPreview": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "pending",
+              "unavailable",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "available: a thumbnail exists. pending: it is being made. unavailable: the server makes no preview for this file (the original is kept). failed: processing failed."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "heic",
+              "video",
+              "audio",
+              "unsupported_format",
+              "processing_failed",
+              "not_generated"
+            ],
+            "title": "Reason",
+            "description": "Why there is no preview, null when available or pending. heic, video, audio: format not previewed on the server (the client decodes it); unsupported_format: another format without preview; processing_failed: the media failed; not_generated: no thumbnail was made for this image."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "MediaPreview",
+        "description": "Whether the server has a preview (thumbnail) of the media, and why not."
       },
       "PasswordChange": {
         "properties": {

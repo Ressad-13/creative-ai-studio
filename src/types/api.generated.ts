@@ -948,6 +948,8 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+            /** @description Whether a preview exists, its status and why it is missing. */
+            readonly preview: components["schemas"]["MediaPreview"];
         };
         /** MediaCompleted */
         MediaCompleted: {
@@ -1004,6 +1006,23 @@ export interface components {
             items: components["schemas"]["Media"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * MediaPreview
+         * @description Whether the server has a preview (thumbnail) of the media, and why not.
+         */
+        MediaPreview: {
+            /**
+             * Status
+             * @description available: a thumbnail exists. pending: it is being made. unavailable: the server makes no preview for this file (the original is kept). failed: processing failed.
+             * @enum {string}
+             */
+            status: "available" | "pending" | "unavailable" | "failed";
+            /**
+             * Reason
+             * @description Why there is no preview, null when available or pending. heic, video, audio: format not previewed on the server (the client decodes it); unsupported_format: another format without preview; processing_failed: the media failed; not_generated: no thumbnail was made for this image.
+             */
+            reason: ("heic" | "video" | "audio" | "unsupported_format" | "processing_failed" | "not_generated") | null;
         };
         /** PasswordChange */
         PasswordChange: {

@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 from app.core.database import utcnow
 from app.models.jobs import Job
 from app.models.media import Media
+from app.schemas.media import THUMBNAIL_CONTENT_TYPES
 from app.services.jobs import JobContext, JobFailure, register_handler
 from app.services.storage import ObjectNotFoundError
 
@@ -41,7 +42,7 @@ MAX_IMAGE_PIXELS = 100_000_000
 EXIF_ORIENTATION = 0x0112
 # Orientations 5 to 8 swap width and height.
 ROTATED_ORIENTATIONS = frozenset({5, 6, 7, 8})
-PILLOW_IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp", "image/tiff"})
+PILLOW_IMAGE_TYPES = THUMBNAIL_CONTENT_TYPES
 
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 

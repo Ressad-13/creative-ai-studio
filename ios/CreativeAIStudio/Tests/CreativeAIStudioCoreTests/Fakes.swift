@@ -128,7 +128,8 @@ actor FakeMedia: MediaService {
         let record = Media(
             id: id, projectId: projectID, filename: filename, contentType: contentType, sizeBytes: sizeBytes,
             checksumSha256: checksumSHA256, status: .pendingUpload, receivedBytes: 0, width: nil, height: nil,
-            durationMs: nil, thumbnailAvailable: false, createdAt: Date(), updatedAt: Date(), version: 1
+            durationMs: nil, thumbnailAvailable: false, createdAt: Date(), updatedAt: Date(), version: 1,
+            preview: .init(status: .pending, reason: nil)
         )
         media[id] = record
         content[id] = Data()

@@ -121,7 +121,7 @@ def test_worker_process_loads_every_model(tmp_path) -> None:
     url = f"sqlite:///{tmp_path / 'worker.db'}"
     setup = textwrap.dedent(
         f"""
-        import io, uuid
+        import hashlib, io, uuid
         from pathlib import Path
         from PIL import Image
         from app.core.database import Database
@@ -144,7 +144,8 @@ def test_worker_process_loads_every_model(tmp_path) -> None:
             LocalStorage(Path({str(tmp_path / "media")!r})).put(key, buffer.getvalue())
             db.add(Media(id=media_id, owner_id=user.id, filename="r.png",
                          content_type="image/png", size_bytes=len(buffer.getvalue()),
-                         checksum_sha256="0" * 64, status="processing", storage_key=key))
+                         checksum_sha256=hashlib.sha256(buffer.getvalue()).hexdigest(),
+                         status="processing", storage_key=key))
             jobs.enqueue(db, owner_id=user.id, type="media.thumbnail",
                          payload={{"media_id": str(media_id)}}, resource_id=media_id)
             db.commit()

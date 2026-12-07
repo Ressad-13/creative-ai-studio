@@ -944,6 +944,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1025,6 +1035,16 @@
           },
           "409": {
             "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -1129,6 +1149,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1156,6 +1186,7 @@
           "media"
         ],
         "summary": "List my media, newest first",
+        "description": "Optional filters, combinable with each other and with the cursor: project_id and status (for example status=pending_upload to resume uploads after a reload).",
         "operationId": "list_media_api_v1_media_get",
         "security": [
           {
@@ -1179,6 +1210,30 @@
               ],
               "title": "Project Id"
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending_upload",
+                    "processing",
+                    "ready",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only media in this status.",
+              "title": "Status"
+            },
+            "description": "Only media in this status."
           },
           {
             "name": "limit",
@@ -1233,6 +1288,16 @@
           },
           "422": {
             "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -1301,6 +1366,16 @@
           },
           "404": {
             "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -1406,6 +1481,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1435,7 +1520,7 @@
           "media"
         ],
         "summary": "Upload the file or one chunk of it (signed URL)",
-        "description": "Signed URL from POST /api/v1/media or GET /api/v1/media/{id}/upload-status; no bearer token. Send the bytes as the body, with Content-Range: bytes <start>-<end>/<total> for a chunk (a whole file may omit it). <start> must equal received_bytes, otherwise 409 offset_mismatch with received_bytes; bytes beyond size_bytes answer 413.",
+        "description": "Signed URL from POST /api/v1/media or GET /api/v1/media/{id}/upload-status; no bearer token. Send the bytes as the body, with Content-Range: bytes <start>-<end>/<total> for a chunk (a whole file may omit it). <start> must equal received_bytes, otherwise 409 offset_mismatch with received_bytes; bytes beyond size_bytes answer 413 file_too_large, and a request body larger than the upload target's chunk_size answers 413 chunk_too_large (the bytes within chunk_size are kept).",
         "operationId": "upload_content_api_v1_media__media_id__content_put",
         "parameters": [
           {
@@ -1566,6 +1651,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1606,6 +1701,7 @@
           "media"
         ],
         "summary": "Bytes received so far, to resume an interrupted upload",
+        "description": "Owner only. While the media is pending_upload, also returns a fresh signed upload target, so a client can resume with the media id alone (for example after a page reload, from GET /api/v1/media?status=pending_upload).",
         "operationId": "upload_status_api_v1_media__media_id__upload_status_get",
         "security": [
           {
@@ -1655,6 +1751,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1683,8 +1789,8 @@
         "tags": [
           "media"
         ],
-        "summary": "Verify the uploaded file and start its processing",
-        "description": "Checks that every byte was received (409 upload_incomplete), the SHA-256 checksum (422 checksum_mismatch) and the file signature against the declared type (422 content_type_mismatch); a rejected file is deleted and the media marked failed. Then the media becomes processing and a thumbnail job is queued.",
+        "summary": "Close the upload and start its verification and processing",
+        "description": "Bounded: checks that every byte was received (409 upload_incomplete) and the file signature against the declared type (422 content_type_mismatch, with job_id; the file is deleted and the media marked failed). Then the media becomes processing and a job is queued (job_id): it verifies the SHA-256 checksum of the whole file, then makes the thumbnail. A checksum mismatch makes the job failed with error code checksum_mismatch, the media failed with the same error, and deletes the file.",
         "operationId": "complete_upload_api_v1_media__media_id__complete_post",
         "security": [
           {
@@ -1746,6 +1852,16 @@
           },
           "422": {
             "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -1832,6 +1948,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -1903,6 +2029,16 @@
           },
           "404": {
             "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -2055,6 +2191,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation error",
             "content": {
@@ -2181,6 +2327,16 @@
           },
           "416": {
             "description": "Range not satisfiable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -4502,6 +4658,17 @@
             "type": "boolean",
             "title": "Thumbnail Available"
           },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaFailure"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the media failed (its latest failed processing job); null otherwise."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -4531,6 +4698,7 @@
           "height",
           "duration_ms",
           "thumbnail_available",
+          "error",
           "created_at",
           "updated_at",
           "version"
@@ -4621,6 +4789,25 @@
           "upload"
         ],
         "title": "MediaCreated"
+      },
+      "MediaFailure": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "For example checksum_mismatch, content_type_mismatch, invalid_image."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "MediaFailure"
       },
       "MediaList": {
         "properties": {
@@ -5573,7 +5760,7 @@
           "chunk_size": {
             "type": "integer",
             "title": "Chunk Size",
-            "description": "Recommended chunk size for Content-Range uploads."
+            "description": "Maximum size of one request body (one Content-Range chunk); larger bodies answer 413 chunk_too_large."
           }
         },
         "type": "object",

@@ -17,3 +17,5 @@ Branch: claude/backend-media-consolidation (from claude/integration-1d at 1bb92c
 
 ## Tests
 - New: test_media_concurrency.py (PATCH during processing gets its own version; deletion and cancellation during the thumbnail leave no file; 6 concurrent PATCHes + the worker lose no increment), test_media_orphans.py, test_media_library.py, test_media_raw.py, test_media_errors.py; test_storage.py list_objects.
+- Run (PostgreSQL, TEST_POSTGRES_URL=.../cas_l6_media): test_media*.py, test_previews.py, test_jobs.py, test_workers.py, test_storage.py, test_generation_jobs.py, test_openapi_contract.py, test_security_authorization.py, test_security_rate_limits.py, test_route_discovery.py: 367 passed. New files also pass on SQLite (test_media_concurrency.py takes about 50 s there: SQLite writers wait on each other). ruff check and ruff format --check: clean.
+- Web e2e against this backend: media-live, media-resume-live, media-organisation-live (desktop + mobile) passed (needs CORS_ORIGINS to include the e2e frontend origin).

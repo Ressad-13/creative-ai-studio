@@ -61,7 +61,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="lg:hidden">
             <Brand />
           </div>
-          <SidebarToggle />
+          <div className="hidden lg:block">
+            <SidebarToggle />
+          </div>
           <div className="hidden min-w-0 flex-1 pl-1 lg:block">
             <Suspense fallback={null}>
               <PageContext />

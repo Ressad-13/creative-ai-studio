@@ -34,7 +34,7 @@ export function SidebarToggle() {
         setSidebarCollapsed(document.documentElement, storage, !collapsed);
         listeners.forEach((listener) => listener());
       }}
-      className={buttonClasses({ variant: "ghost", size: "icon" }, "hidden lg:inline-flex")}
+      className={buttonClasses({ variant: "ghost", size: "icon" })}
     >
       <Icon name="sidebar" size={18} />
     </button>

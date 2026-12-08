@@ -199,9 +199,86 @@ const paths = {
       <path d="M14 3.5V7.5h4" />
     </>
   ),
+  // Shell, theme and controls (design system).
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />,
+  monitor: (
+    <>
+      <rect x="3" y="4" width="18" height="12.5" rx="2" />
+      <path d="M8.5 20.5h7M12 16.5v4" />
+    </>
+  ),
+  chevronDown: <path d="m6 9 6 6 6-6" />,
+  chevronUp: <path d="m6 15 6-6 6 6" />,
+  chevronRight: <path d="m9 6 6 6-6 6" />,
+  chevronLeft: <path d="m15 6-6 6 6 6" />,
+  sidebar: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16M5.5 8h1M5.5 11h1" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5.5" cy="12" r="1" fill="currentColor" />
+      <circle cx="12" cy="12" r="1" fill="currentColor" />
+      <circle cx="18.5" cy="12" r="1" fill="currentColor" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8 12 3.5Z" />
+      <path d="m3.5 12 8.5 4.5 8.5-4.5" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M6 4v6M6 14v6M12 4v2M12 10v10M18 4v10M18 18v2" />
+      <path d="M4 12h4M10 8h4M16 16h4" />
+    </>
+  ),
+  swatch: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="17" rx="2" />
+      <path d="m10.5 8.5 4-4a1.5 1.5 0 0 1 2.1 0l2.9 2.9a1.5 1.5 0 0 1 0 2.1l-9 9" />
+      <path d="M10.5 20.5h8a1.5 1.5 0 0 0 1.5-1.5v-4.5a1.5 1.5 0 0 0-1.5-1.5H16" />
+      <circle cx="7" cy="16.5" r=".75" fill="currentColor" />
+    </>
+  ),
+  activity: <path d="M3 12h4l2.5-6 5 12 2.5-6h4" />,
+  bell: (
+    <>
+      <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10Z" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </>
+  ),
+  minus: <path d="M5 12h14" />,
+  grid: (
+    <>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.25" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.25" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.25" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.25" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof paths;
+
+/** Every icon name, for the /design showcase. */
+export const iconNames = Object.keys(paths) as IconName[];
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, "children"> {
   name: IconName;

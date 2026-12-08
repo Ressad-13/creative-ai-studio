@@ -1,96 +1,121 @@
+import Link from "next/link";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { appConfig } from "@/config/app";
-import { moduleGroupLabels, modules } from "@/config/modules";
-import { cn } from "@/lib/cn";
-import type { ModuleGroup } from "@/types/module";
-import { foundationStatus } from "../foundation-status";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { moduleStatusLabels, modules } from "@/config/modules";
+import type { ModuleDefinition } from "@/types/module";
+import { projectRoutes } from "@/modules/projects/routes";
 import { BackendStatus } from "./backend-status";
+import { MediaSummary } from "./media-summary";
 import { ModuleCard } from "./module-card";
 import { RecentProjects } from "./recent-projects";
 
-const groups: ModuleGroup[] = ["create", "generate", "manage", "system"];
+const studios = modules.filter((module) => module.group === "create" || module.group === "generate");
+const tools = modules.filter((module) => module.group === "manage" || module.group === "system");
+const workingStudios = modules.filter((module) => module.status !== "not_started");
 
+/**
+ * Dashboard: real data only. Recent projects and the latest files come from
+ * the projects and media APIs; the studios and their statuses from
+ * src/config/modules.ts. No totals, activity feed or assistant are shown
+ * because no API provides them yet.
+ */
 export function DashboardView() {
-  const completedFoundation = foundationStatus.filter((item) => item.done).length;
-
   return (
     <PageContainer>
       <PageHeader
         eyebrow="Dashboard"
         title="Creative workspace"
-        description={appConfig.description}
+        description="Your projects, your media and the studios of Creative AI Studio, with their real status."
+        actions={
+          <>
+            <ButtonLink href="/media-library" variant="secondary">
+              <Icon name="upload" size={18} />
+              Upload media
+            </ButtonLink>
+            <ButtonLink href={projectRoutes.list}>
+              <Icon name="plus" size={18} />
+              New project
+            </ButtonLink>
+          </>
+        }
       />
 
       <div
         role="note"
-        className="flex gap-3 rounded-lg border border-info/25 bg-info/8 px-4 py-3 text-sm text-fg-muted"
+        className="flex gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted shadow-panel"
       >
         <Icon name="info" className="mt-0.5 shrink-0 text-info" />
         <p>
-          <span className="font-medium text-fg">Foundation build.</span> No creative engine is
-          available yet. Each workspace below shows its planned scope and the roadmap phase in which
-          it is scheduled.
+          <span className="font-medium text-fg">Early build.</span>{" "}
+          {listNames(workingStudios)} {workingStudios.length === 1 ? "is" : "are"}{" "}
+          {moduleStatusLabels.in_progress.toLowerCase()}. The other studios, including AI generation and the AI
+          Creative Director, are not available yet.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <RecentProjects />
-
         <div className="flex flex-col gap-6">
+          <MediaSummary />
           <BackendStatus />
-          <Card>
-            <CardHeader>
-              <CardTitle>Foundation</CardTitle>
-              <span className="font-mono text-xs text-fg-subtle">
-                {completedFoundation}/{foundationStatus.length}
-              </span>
-            </CardHeader>
-            <CardBody>
-              <ul className="flex flex-col gap-2.5">
-                {foundationStatus.map((item) => (
-                  <li key={item.label} className="flex items-start gap-2.5">
-                    <span
-                      className={cn(
-                        "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border",
-                        item.done ? "border-success/40 bg-success/15 text-success" : "border-line",
-                      )}
-                    >
-                      {item.done && <Icon name="check" size={10} strokeWidth={3} />}
-                    </span>
-                    <span className={item.done ? "text-fg" : "text-fg-subtle"}>
-                      {item.label}
-                      <span className="sr-only">{item.done ? " (done)" : " (not started)"}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </CardBody>
-          </Card>
         </div>
       </div>
 
-      {groups.map((group) => {
-        const items = modules.filter((module) => module.group === group);
-        return (
-          <section key={group} aria-labelledby={`group-${group}`} className="flex flex-col gap-3">
-            <h2
-              id={`group-${group}`}
-              className="text-xs font-semibold tracking-[0.08em] text-fg-subtle uppercase"
-            >
-              {moduleGroupLabels[group]}
-            </h2>
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {items.map((module) => (
-                <li key={module.id}>
-                  <ModuleCard module={module} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      <section aria-labelledby="studios-title" className="flex flex-col gap-3">
+        <SectionTitle id="studios-title">Studios</SectionTitle>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {studios.map((module) => (
+            <li key={module.id}>
+              <ModuleCard module={module} featured={module.status !== "not_started"} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="tools-title" className="flex flex-col gap-3">
+        <SectionTitle id="tools-title">Library and tools</SectionTitle>
+        <ul className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2">
+          {tools.map((module) => (
+            <li key={module.id} className="bg-surface">
+              <ToolRow module={module} />
+            </li>
+          ))}
+        </ul>
+      </section>
     </PageContainer>
   );
+}
+
+function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="text-2xs font-semibold tracking-eyebrow text-fg-subtle uppercase">
+      {children}
+    </h2>
+  );
+}
+
+function ToolRow({ module }: { module: ModuleDefinition }) {
+  return (
+    <Link
+      href={`/${module.id}`}
+      className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-(--duration-fast) hover:bg-surface-hover"
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-raised text-fg-muted group-hover:text-accent-fg">
+        <Icon name={module.icon} size={18} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-medium text-fg">{module.name}</span>
+        <span className="truncate text-xs text-fg-muted">{module.summary}</span>
+      </span>
+      <StatusBadge status={module.status} />
+    </Link>
+  );
+}
+
+function listNames(items: readonly ModuleDefinition[]): string {
+  const names = items.map((module) => module.name);
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -45,7 +46,7 @@ export function MobileNav() {
           // Clicking the backdrop (the dialog element itself) closes the drawer.
           if (event.target === event.currentTarget) close();
         }}
-        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(20rem,86vw)] max-w-none border-r border-line bg-surface p-0 text-fg backdrop:bg-black/60 open:animate-fade-in"
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(20rem,86vw)] max-w-none border-r border-line bg-surface p-0 text-fg backdrop:bg-overlay shadow-overlay open:animate-fade-in"
       >
         <div className="flex h-full flex-col">
           <div className="flex h-topbar items-center justify-between border-b border-line px-3">
@@ -59,6 +60,16 @@ export function MobileNav() {
               <SidebarNav onNavigate={close} />
             </Suspense>
           </nav>
+          <div className="border-t border-line px-3 py-3">
+            <Link
+              href="/design"
+              onClick={close}
+              className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg"
+            >
+              <Icon name="swatch" size={18} />
+              Design system
+            </Link>
+          </div>
         </div>
       </dialog>
     </>

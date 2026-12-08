@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { appConfig } from "@/config/app";
+import { cn } from "@/lib/cn";
 
-export function Brand() {
+/** Logo mark and name. `collapsible`: hides the name when the desktop sidebar is collapsed. */
+export function Brand({ collapsible = false }: { collapsible?: boolean }) {
   return (
     <Link
       href="/"
@@ -10,7 +12,7 @@ export function Brand() {
     >
       <span
         aria-hidden
-        className="grid size-7 place-items-center rounded-[7px] bg-linear-135 from-accent to-highlight"
+        className="grid size-7 shrink-0 place-items-center rounded-[8px] bg-linear-135 from-accent to-highlight shadow-[0_1px_0_0_rgb(255_255_255/0.25)_inset]"
       >
         <svg width="16" height="16" viewBox="0 0 16 16" focusable="false">
           <path
@@ -23,7 +25,7 @@ export function Brand() {
           <circle cx="12" cy="8" r="1.4" fill="var(--accent-contrast)" />
         </svg>
       </span>
-      <span className="flex flex-col leading-none">
+      <span className={cn("flex flex-col leading-none", collapsible && "sidebar-collapsed:hidden")}>
         <span className="text-[13px] font-semibold tracking-tight text-fg">{appConfig.name}</span>
         <span className="mt-1 font-mono text-[10px] text-fg-subtle">v{appConfig.version}</span>
       </span>

@@ -1,0 +1,691 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "@/hooks/use-session";
+import { cn } from "@/lib/cn";
+import { signInWithReturn } from "@/modules/accounts/routes";
+import { Notice, type NoticeState } from "@/modules/projects/components/notice";
+import { SessionGate } from "@/modules/projects/components/session-gate";
+import { projectRoutes } from "@/modules/projects/routes";
+import type { SessionManager } from "@/services/auth/session-manager";
+import { mediaApiFor } from "@/services/media/session-media-api";
+import { describeProjectError, type ProjectAction } from "@/services/projects/errors";
+import type { ProjectsService } from "@/services/projects/projects-api";
+import type { Media } from "@/types/media";
+import type { Project } from "@/types/projects";
+import { MediaSources, type MediaProblem, type MediaSourceInfo } from "../media-sources";
+import type { SessionErrorAction, VideoEditSnapshot } from "../model/edit-session";
+import { clipAdd, clipMove, clipRemove, clipSplit, clipTrim, clipVolume } from "../model/operations";
+import {
+  clampMove,
+  clipEnd,
+  clipLength,
+  DEFAULT_ZOOM_INDEX,
+  describeDuration,
+  displayEnd,
+  findClip,
+  formatTimecode,
+  GAIN_DB_MAX,
+  GAIN_DB_MIN,
+  placeNewClip,
+  splitPoint,
+  timelineDuration,
+  trimEndTo,
+  trimStartTo,
+  ZOOM_LEVELS,
+  type TimelineClip,
+  type TrimValues,
+} from "../model/timeline";
+import { videoRoutes } from "../routes";
+import { useTimelinePlayer } from "../use-timeline-player";
+import { useVideoSession } from "../use-video-session";
+import { ClipPicker } from "./clip-picker";
+import { VideoHistoryList, describeVideoHistoryEntry } from "./history-list";
+import { TimelineView } from "./timeline-view";
+import { VideoIcon } from "./video-icons";
+
+/** /video-studio/[projectId]: the timeline editor of one video (or mixed) project. */
+export function VideoEditorView() {
+  const { projectId } = useParams<{ projectId: string }>();
+  return (
+    <div className="mx-auto flex w-full max-w-7xl animate-fade-in flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <Link href={videoRoutes.list} className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm text-fg-muted hover:text-fg">
+        <Icon name="arrowLeft" size={16} />
+        All video projects
+      </Link>
+      <SessionGate returnPath={videoRoutes.editor(projectId)}>
+        {(service) => <ProjectLoader key={projectId} projectId={projectId} service={service} />}
+      </SessionGate>
+    </div>
+  );
+}
+
+type LoadState = { status: "loading" } | { status: "error"; message: string; notFound: boolean } | { status: "ready"; project: Project };
+
+function ProjectLoader({ projectId, service }: { projectId: string; service: ProjectsService }) {
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const { manager } = useSession();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    service.getProject(projectId, controller.signal).then(
+      (project) => setState({ status: "ready", project }),
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        const described = describeProjectError(error, "load");
+        setState({ status: "error", message: described.message, notFound: described.notFound });
+      },
+    );
+    return () => controller.abort();
+  }, [service, projectId, attempt]);
+
+  if (state.status === "loading" || !manager) {
+    return (
+      <div role="status" aria-live="polite" className="flex flex-col gap-4">
+        <span className="sr-only">Loading the video project…</span>
+        <Skeleton className="h-10 w-2/3" />
+        <Skeleton className="aspect-video max-h-[50dvh]" />
+      </div>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">{state.notFound ? "Project not found" : "Video Studio"}</h1>
+        <Alert tone="danger" title={state.notFound ? "This project is not available" : "The project could not be loaded"}>
+          {state.message}
+        </Alert>
+        <div className="flex flex-wrap gap-2">
+          {!state.notFound && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setState({ status: "loading" });
+                setAttempt((value) => value + 1);
+              }}
+            >
+              Try again
+            </Button>
+          )}
+          <ButtonLink href={videoRoutes.list} variant="secondary">
+            Back to video projects
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
+  const { project } = state;
+  if (project.kind !== "video" && project.kind !== "mixed") {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight break-words text-fg">{project.name}</h1>
+        <Alert tone="info" title="Not a video project">
+          The Video Studio edits video and mixed projects only. This project can be managed from Projects.
+        </Alert>
+        <ButtonLink href={projectRoutes.detail(project.id)} variant="secondary">
+          Open in Projects
+        </ButtonLink>
+      </div>
+    );
+  }
+  return <VideoEditor project={project} service={service} manager={manager} />;
+}
+
+const errorActions: Record<SessionErrorAction, ProjectAction> = {
+  load: "video_state",
+  refresh: "video_state",
+  edit: "video_edit",
+  undo: "undo",
+  redo: "redo",
+};
+
+function noticeOf(snapshot: VideoEditSnapshot): (NoticeState & { sessionEnded?: boolean }) | null {
+  if (snapshot.error) {
+    const described = describeProjectError(snapshot.error.error, errorActions[snapshot.error.action]);
+    const titles: Record<SessionErrorAction, string> = {
+      load: "The timeline could not be loaded",
+      refresh: "The latest timeline could not be loaded",
+      edit: "The edit was not saved",
+      undo: "Undo failed",
+      redo: "Redo failed",
+    };
+    return { tone: "danger", title: titles[snapshot.error.action], text: described.message, sessionEnded: described.sessionEnded };
+  }
+  const notice = snapshot.notice;
+  if (!notice) return null;
+  switch (notice.kind) {
+    case "nothing_to_undo":
+      return { tone: "info", title: "There is nothing to undo." };
+    case "nothing_to_redo":
+      return { tone: "info", title: "There is nothing to redo." };
+    case "conflict":
+      return {
+        tone: "warning",
+        title: "This timeline changed in another tab or on another device",
+        text: notice.rebased ? "The latest timeline was loaded and your edit was applied on top of it." : "The latest timeline was loaded. Check it and try again.",
+      };
+    case "undone":
+      return { tone: "success", title: "Undone", text: describeVideoHistoryEntry(notice.operation) };
+    case "redone":
+      return { tone: "success", title: "Redone", text: describeVideoHistoryEntry(notice.operation) };
+  }
+}
+
+function isTextField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
+  return target instanceof HTMLInputElement && !["range", "checkbox", "radio", "button", "file"].includes(target.type);
+}
+
+const isActivatable = (target: EventTarget | null) =>
+  target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement || (target instanceof HTMLInputElement && target.type !== "range");
+
+const problemTexts: Record<MediaProblem, { title: string; text: (info: MediaSourceInfo) => string }> = {
+  decode: {
+    title: "This browser cannot play this clip",
+    text: (info) =>
+      /quicktime|hevc|h265/i.test(info.media?.content_type ?? "") || /\.(mov|hevc)$/i.test(info.media?.filename ?? "")
+        ? "It may use HEVC (H.265), the format of many iPhone videos, which Safari plays but not every browser does. Open the project in Safari, or use another clip. The original file is kept unchanged."
+        : "Its format or codec cannot be decoded here. Try another browser, or use another clip. The original file is kept unchanged.",
+  },
+  network: { title: "This clip could not be downloaded", text: () => "Check your connection and try again. The original file is kept unchanged." },
+  missing: { title: "This clip's video is no longer in your library", text: () => "It was deleted from the media library. Remove the clip or add another video." },
+  blocked: {
+    title: "Video playback is blocked by the app's security settings",
+    text: () =>
+      "The page's Content-Security-Policy does not allow videos from the server yet, so the preview cannot play. The timeline still works and every edit is saved.",
+  },
+};
+
+function VideoEditor({ project, service, manager }: { project: Project; service: ProjectsService; manager: SessionManager }) {
+  const api = useMemo(() => mediaApiFor(manager), [manager]);
+  const { session, snapshot } = useVideoSession(service, project.id);
+  const [sources] = useState(() => new MediaSources(api));
+  useEffect(() => {
+    sources.activate();
+    return () => sources.dispose();
+  }, [sources]);
+  const media = useSyncExternalStore(sources.subscribe, sources.getSnapshot, sources.getSnapshot);
+  const { durations, infos } = media;
+  const timeline = snapshot.timeline;
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
+  const [snapping, setSnapping] = useState(true);
+  const [message, setMessage] = useState<NoticeState | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const readOnly = project.deleted_at !== null;
+  const ready = snapshot.status === "ready";
+  const historyBusy = snapshot.history.busy !== null;
+  const editingDisabled = readOnly || !ready || historyBusy;
+  const selected = findClip(timeline, selectedId) ?? null;
+
+  const mediaKey = [...new Set(timeline.clips.map((clip) => clip.mediaId))].sort().join(",");
+  useEffect(() => {
+    if (mediaKey) sources.ensure(mediaKey.split(","));
+  }, [sources, mediaKey]);
+
+  const hasProblem = useCallback((mediaId: string) => infos[mediaId]?.problem != null, [infos]);
+  const nameOf = useCallback((mediaId: string) => infos[mediaId]?.media?.filename ?? "Video", [infos]);
+  const player = useTimelinePlayer({ videoRef, timeline, durations, sources, problemFor: hasProblem });
+  const { playheadMs } = player;
+
+  // --- Edits -------------------------------------------------------------------
+
+  const apply = (operation: Parameters<typeof session.apply>[0], options?: { immediate?: boolean }) => {
+    if (editingDisabled) return false;
+    setMessage(null);
+    const applied = session.apply(operation, options);
+    if (!applied) setMessage({ tone: "warning", title: "This edit is not possible", text: "The clip changed meanwhile. Nothing was sent." });
+    return applied;
+  };
+
+  const addMedia = (item: Media) => {
+    sources.seed(item);
+    const placement = placeNewClip(timeline, durations, { track: selected?.track ?? 0, playheadMs });
+    const clipId = session.createId();
+    setPicking(false);
+    if (apply(clipAdd({ clipId, mediaId: item.id, ...placement }), { immediate: true })) {
+      setSelectedId(clipId);
+      setMessage({ tone: "success", title: `${item.filename} added`, text: `On track ${placement.track + 1} at ${formatTimecode(placement.startMs)}.` });
+    }
+  };
+
+  const move = (clip: TimelineClip, startMs: number, track: number) => {
+    const changes: { startMs?: number; track?: number } = {};
+    if (startMs !== clip.startMs) changes.startMs = startMs;
+    if (track !== clip.track) changes.track = track;
+    if (changes.startMs !== undefined || changes.track !== undefined) apply(clipMove(clip.clipId, changes));
+  };
+
+  const trim = (clip: TimelineClip, values: TrimValues) => apply(clipTrim(clip.clipId, values));
+
+  const split = (clip: TimelineClip | null) => {
+    if (!clip) return;
+    const atMs = splitPoint(clip, playheadMs, durations);
+    if (atMs === null) {
+      setMessage({ tone: "info", title: "Move the playhead inside the clip to split it" });
+      return;
+    }
+    const newClipId = session.createId();
+    if (apply(clipSplit(clip.clipId, atMs, newClipId), { immediate: true })) {
+      setMessage({ tone: "success", title: "Clip split", text: `Cut at ${formatTimecode(playheadMs)}. The part after the cut is selected.` });
+      setSelectedId(newClipId);
+    }
+  };
+
+  const remove = (clip: TimelineClip | null) => {
+    if (!clip) return;
+    if (apply(clipRemove(clip.clipId), { immediate: true })) {
+      setSelectedId(null);
+      setMessage({ tone: "success", title: "Clip removed", text: "Undo brings it back. The video stays in your media library." });
+    }
+  };
+
+  const trimToPlayhead = (clip: TimelineClip | null, side: "start" | "end") => {
+    if (!clip) return;
+    const values = side === "start" ? trimStartTo(clip, playheadMs, durations) : trimEndTo(clip, playheadMs, durations);
+    if (values.inMs === clip.inMs && values.outMs === clip.outMs) {
+      setMessage({ tone: "info", title: "Move the playhead inside the clip to trim it there" });
+      return;
+    }
+    trim(clip, values);
+  };
+
+  // --- Keyboard ----------------------------------------------------------------
+
+  const keyRef = useRef({ split, remove, trimToPlayhead, selected, toggle: player.toggle });
+  useEffect(() => {
+    keyRef.current = { split, remove, trimToPlayhead, selected, toggle: player.toggle };
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTextField(event.target) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      const actions = keyRef.current;
+      if ((event.metaKey || event.ctrlKey) && (key === "z" || key === "y")) {
+        event.preventDefault();
+        if (readOnly) return;
+        if (key === "y" || event.shiftKey) void session.redo();
+        else void session.undo();
+        return;
+      }
+      if (event.metaKey || event.ctrlKey) return;
+      if ((key === " " && !isActivatable(event.target) && !(event.target instanceof HTMLInputElement)) || key === "k") {
+        event.preventDefault();
+        actions.toggle();
+      } else if (actions.selected && !readOnly) {
+        if (key === "s") actions.split(actions.selected);
+        else if (key === "delete" || key === "backspace") {
+          event.preventDefault();
+          actions.remove(actions.selected);
+        } else if (key === "[") actions.trimToPlayhead(actions.selected, "start");
+        else if (key === "]") actions.trimToPlayhead(actions.selected, "end");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [session, readOnly]);
+
+  useEffect(() => {
+    if (!snapshot.saving) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [snapshot.saving]);
+
+  // --- Render ------------------------------------------------------------------
+
+  const notice = noticeOf(snapshot) ?? message;
+  const sessionEnded = noticeOf(snapshot)?.sessionEnded;
+  const totalMs = timelineDuration(timeline, durations);
+  const shown = player.shownClip;
+  const shownInfo = shown ? infos[shown.mediaId] : undefined;
+  const shownProblem = shownInfo?.problem ?? null;
+  const empty = timeline.clips.length === 0;
+  const showPicker = ready && !readOnly && (picking || empty);
+
+  return (
+    <>
+      <header className="flex flex-col gap-1">
+        <p className="text-xs font-medium tracking-[0.08em] text-accent uppercase">Video Studio</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-xl font-semibold tracking-tight break-words text-fg sm:text-2xl">{project.name}</h1>
+          {readOnly && <Pill tone="warning">In trash</Pill>}
+          <span role="status" aria-live="polite" className="text-sm text-fg-muted" data-testid="save-status">
+            {!ready ? "" : snapshot.saving ? "Saving…" : "All changes saved"}
+          </span>
+        </div>
+      </header>
+
+      {readOnly && (
+        <Alert tone="warning" title="This project is in the trash">
+          Restore it from <Link href={projectRoutes.list} className="underline">Projects</Link> to edit the timeline. It is shown read-only.
+        </Alert>
+      )}
+
+      <div role="toolbar" aria-label="Editor" className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="secondary"
+          disabled={readOnly || !snapshot.history.canUndo}
+          aria-disabled={snapshot.history.busy === "undo" || undefined}
+          aria-keyshortcuts="Control+Z Meta+Z"
+          onClick={() => void session.undo()}
+        >
+          <Icon name="undo" size={18} />
+          {snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={readOnly || !snapshot.history.canRedo}
+          aria-disabled={snapshot.history.busy === "redo" || undefined}
+          aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
+          onClick={() => void session.redo()}
+        >
+          <Icon name="redo" size={18} />
+          {snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
+        </Button>
+        {ready && !readOnly && !empty && !picking && (
+          <Button variant="secondary" disabled={historyBusy} onClick={() => setPicking(true)}>
+            <Icon name="plus" size={18} />
+            Add clip
+          </Button>
+        )}
+      </div>
+
+      <Notice notice={notice} />
+      {sessionEnded && (
+        <ButtonLink href={signInWithReturn(videoRoutes.editor(project.id))} variant="secondary" className="self-start">
+          Sign in again
+        </ButtonLink>
+      )}
+
+      {snapshot.status === "loading" ? (
+        <div role="status" aria-live="polite">
+          <span className="sr-only">Loading the timeline…</span>
+          <Skeleton className="aspect-video max-h-[50dvh]" />
+        </div>
+      ) : snapshot.status === "error" ? (
+        <Button variant="secondary" className="self-start" onClick={() => void session.load()}>
+          Try again
+        </Button>
+      ) : (
+        <>
+          {showPicker && (
+            <ClipPicker api={api} projectId={project.id} disabled={historyBusy} onChoose={addMedia} onCancel={empty ? undefined : () => setPicking(false)} />
+          )}
+          {!empty && (
+            <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+              <section aria-label="Preview" className="flex min-w-0 flex-col gap-2">
+                <div className="relative mx-auto aspect-video w-full max-h-[50dvh] overflow-hidden rounded-lg border border-line bg-black">
+                  <video
+                    ref={videoRef}
+                    playsInline
+                    preload="auto"
+                    aria-label="Timeline preview"
+                    data-testid="preview-video"
+                    className={cn("h-full w-full object-contain", (!shown || shownProblem) && "invisible")}
+                    onLoadedMetadata={(event) => shown && sources.reportDuration(shown.mediaId, event.currentTarget.duration)}
+                    onDurationChange={(event) => shown && sources.reportDuration(shown.mediaId, event.currentTarget.duration)}
+                    onError={(event) => shown && sources.reportError(shown.mediaId, event.currentTarget)}
+                  />
+                  {shown && shownProblem && shownInfo && (
+                    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-3" data-testid="clip-problem">
+                      <div className="flex max-w-md flex-col items-start gap-2">
+                        <Alert tone={shownProblem === "network" || shownProblem === "missing" ? "danger" : "warning"} title={problemTexts[shownProblem].title}>
+                          {problemTexts[shownProblem].text(shownInfo)}
+                        </Alert>
+                        {shownProblem === "network" && (
+                          <Button variant="secondary" size="sm" onClick={() => void sources.retry(shown.mediaId)}>
+                            Try again
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {!shown && (
+                    <p className="absolute inset-0 flex items-center justify-center text-sm text-fg-subtle" data-testid="preview-gap">
+                      No clip at the playhead
+                    </p>
+                  )}
+                  {player.buffering && (
+                    <p role="status" className="absolute top-2 left-2 rounded bg-black/70 px-2 py-1 text-xs text-white">
+                      Loading…
+                    </p>
+                  )}
+                </div>
+                {media.blockedByPolicy && !shownProblem && (
+                  <Alert tone="warning" title={problemTexts.blocked.title}>
+                    {problemTexts.blocked.text(shownInfo ?? { media: null, url: null, durationMs: null, problem: null, loading: false })}
+                  </Alert>
+                )}
+                <div role="group" aria-label="Playback" className="flex flex-wrap items-center gap-2">
+                  <Button variant="secondary" size="icon" aria-label="Go to start" onClick={() => player.seek(0)}>
+                    <VideoIcon name="toStart" size={18} />
+                  </Button>
+                  <Button variant="primary" className="min-w-28" aria-keyshortcuts="Space K" onClick={player.toggle}>
+                    <Icon name={player.playing ? "pause" : "play"} size={18} />
+                    {player.playing ? "Pause" : "Play"}
+                  </Button>
+                  <span className="font-mono text-sm text-fg tabular-nums" data-testid="timecode">
+                    {formatTimecode(playheadMs)}
+                    <span className="text-fg-subtle"> / {totalMs === null ? `${formatTimecode(displayEnd(timeline, durations))}+` : formatTimecode(totalMs)}</span>
+                  </span>
+                </div>
+              </section>
+
+              <aside className="flex min-w-0 flex-col gap-4 lg:row-span-2">
+                <section aria-labelledby="clip-title" className="rounded-lg border border-line bg-surface p-4">
+                  <h2 id="clip-title" className="mb-2 text-sm font-semibold text-fg">
+                    {selected ? "Selected clip" : "Clip"}
+                  </h2>
+                  {selected ? (
+                    <ClipInspector
+                      clip={selected}
+                      info={infos[selected.mediaId]}
+                      durations={durations}
+                      disabled={editingDisabled}
+                      canSplit={splitPoint(selected, playheadMs, durations) !== null}
+                      onSplit={() => split(selected)}
+                      onRemove={() => remove(selected)}
+                      onMove={(startMs, track) => {
+                        const target = clampMove(selected, durations, startMs, track);
+                        move(selected, target.startMs, target.track);
+                      }}
+                      onToPlayhead={() => move(selected, clampMove(selected, durations, playheadMs, selected.track).startMs, selected.track)}
+                      onTrimToPlayhead={(side) => trimToPlayhead(selected, side)}
+                      onVolume={(changes) => apply(clipVolume(selected.clipId, changes))}
+                    />
+                  ) : (
+                    <p className="text-sm text-fg-muted">Select a clip on the timeline to move, trim, split or change its volume.</p>
+                  )}
+                </section>
+                <section aria-labelledby="history-title" className="rounded-lg border border-line bg-surface p-4">
+                  <h2 id="history-title" className="mb-2 text-sm font-semibold text-fg">
+                    History
+                  </h2>
+                  <VideoHistoryList items={snapshot.recent} head={snapshot.headSequence} />
+                </section>
+              </aside>
+
+              <section aria-label="Timeline" className="flex min-w-0 flex-col gap-2">
+                <div role="toolbar" aria-label="Timeline tools" className="flex flex-wrap items-center gap-2">
+                  <Button variant="secondary" size="icon" aria-label="Zoom out" disabled={zoomIndex === 0} onClick={() => setZoomIndex((value) => Math.max(0, value - 1))}>
+                    <VideoIcon name="zoomOut" size={18} />
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    aria-label="Zoom in"
+                    disabled={zoomIndex === ZOOM_LEVELS.length - 1}
+                    onClick={() => setZoomIndex((value) => Math.min(ZOOM_LEVELS.length - 1, value + 1))}
+                  >
+                    <VideoIcon name="zoomIn" size={18} />
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    aria-pressed={snapping}
+                    className="aria-pressed:border-accent aria-pressed:text-accent"
+                    onClick={() => setSnapping((value) => !value)}
+                  >
+                    <VideoIcon name="magnet" size={18} />
+                    Snap
+                  </Button>
+                  <Button variant="secondary" disabled={editingDisabled || !selected} aria-keyshortcuts="S" onClick={() => split(selected)}>
+                    <VideoIcon name="split" size={18} />
+                    Split
+                  </Button>
+                </div>
+                <TimelineView
+                  timeline={timeline}
+                  durations={durations}
+                  nameOf={nameOf}
+                  hasProblem={hasProblem}
+                  selectedId={selected?.clipId ?? null}
+                  onSelect={setSelectedId}
+                  playheadMs={playheadMs}
+                  onSeek={player.seek}
+                  follow={player.playing}
+                  pxPerSecond={ZOOM_LEVELS[zoomIndex]}
+                  snapping={snapping}
+                  disabled={editingDisabled}
+                  onMove={move}
+                  onTrim={trim}
+                />
+                <p className="text-xs text-fg-subtle">
+                  The preview plays the cut in your browser (no effects, no export yet). The server never re-encodes your videos.
+                </p>
+              </section>
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function ClipInspector({
+  clip,
+  info,
+  durations,
+  disabled,
+  canSplit,
+  onSplit,
+  onRemove,
+  onMove,
+  onToPlayhead,
+  onTrimToPlayhead,
+  onVolume,
+}: {
+  clip: TimelineClip;
+  info: MediaSourceInfo | undefined;
+  durations: Parameters<typeof clipLength>[1];
+  disabled: boolean;
+  canSplit: boolean;
+  onSplit: () => void;
+  onRemove: () => void;
+  onMove: (startMs: number, track: number) => void;
+  onToPlayhead: () => void;
+  onTrimToPlayhead: (side: "start" | "end") => void;
+  onVolume: (changes: { gainDb?: number; muted?: boolean }) => void;
+}) {
+  const length = clipLength(clip, durations);
+  const end = clipEnd(clip, durations);
+  const step = 100;
+  return (
+    <div className="flex flex-col gap-3" data-testid="clip-inspector">
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium text-fg">{info?.media?.filename ?? "Video"}</p>
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-fg-muted tabular-nums">
+          <dt>Track</dt>
+          <dd data-testid="clip-track">{clip.track + 1}</dd>
+          <dt>Start</dt>
+          <dd data-testid="clip-start">{formatTimecode(clip.startMs)}</dd>
+          <dt>Length</dt>
+          <dd data-testid="clip-length">{length === null ? "Unknown until the video loads" : `${formatTimecode(length)} (${describeDuration(length)})`}</dd>
+          <dt>Source</dt>
+          <dd>
+            {formatTimecode(clip.inMs)} – {clip.outMs === null ? (end === null ? "end" : `end (${formatTimecode(clip.inMs + (length ?? 0))})`) : formatTimecode(clip.outMs)}
+          </dd>
+        </dl>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2">
+        <Button variant="secondary" size="icon" aria-label="Move earlier" disabled={disabled || clip.startMs === 0} onClick={() => onMove(clip.startMs - step, clip.track)}>
+          <VideoIcon name="nudgeLeft" size={18} />
+        </Button>
+        <Button variant="secondary" size="icon" aria-label="Move later" disabled={disabled} onClick={() => onMove(clip.startMs + step, clip.track)}>
+          <VideoIcon name="nudgeRight" size={18} />
+        </Button>
+        <Button variant="secondary" size="icon" aria-label="Move to the track above" disabled={disabled || clip.track === 0} onClick={() => onMove(clip.startMs, clip.track - 1)}>
+          <VideoIcon name="trackUp" size={18} />
+        </Button>
+        <Button variant="secondary" size="icon" aria-label="Move to the track below" disabled={disabled || clip.track === 7} onClick={() => onMove(clip.startMs, clip.track + 1)}>
+          <VideoIcon name="trackDown" size={18} />
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" disabled={disabled} onClick={onToPlayhead}>
+          Start at playhead
+        </Button>
+        <Button variant="secondary" disabled={disabled || !canSplit} aria-keyshortcuts="S" onClick={onSplit}>
+          <VideoIcon name="split" size={18} />
+          Split here
+        </Button>
+        <Button variant="secondary" disabled={disabled} aria-keyshortcuts="[" onClick={() => onTrimToPlayhead("start")}>
+          <VideoIcon name="trimStart" size={18} />
+          Trim start
+        </Button>
+        <Button variant="secondary" disabled={disabled} aria-keyshortcuts="]" onClick={() => onTrimToPlayhead("end")}>
+          <VideoIcon name="trimEnd" size={18} />
+          Trim end
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor={`gain-${clip.clipId}`} className="text-sm text-fg">
+            Volume
+          </label>
+          <span className="font-mono text-xs text-fg-muted tabular-nums" data-testid="clip-gain">
+            {clip.gainDb > 0 ? "+" : ""}
+            {clip.gainDb.toFixed(1)} dB
+          </span>
+        </div>
+        <input
+          id={`gain-${clip.clipId}`}
+          type="range"
+          min={GAIN_DB_MIN}
+          max={GAIN_DB_MAX}
+          step={0.5}
+          value={clip.gainDb}
+          disabled={disabled}
+          aria-valuetext={`${clip.gainDb.toFixed(1)} decibels`}
+          className="h-11 w-full accent-[var(--accent)]"
+          onChange={(event) => onVolume({ gainDb: Number(event.currentTarget.value) })}
+        />
+        {clip.gainDb > 0 && <p className="text-xs text-fg-subtle">Boosts above 0 dB are saved; the browser preview plays them at the original level.</p>}
+        <Button variant="secondary" aria-pressed={clip.muted} disabled={disabled} className="aria-pressed:border-accent aria-pressed:text-accent" onClick={() => onVolume({ muted: !clip.muted })}>
+          <VideoIcon name={clip.muted ? "mute" : "volume"} size={18} />
+          {clip.muted ? "Muted" : "Mute"}
+        </Button>
+      </div>
+
+      <Button variant="dangerOutline" disabled={disabled} aria-keyshortcuts="Delete" onClick={onRemove}>
+        <Icon name="trash" size={18} />
+        Remove clip
+      </Button>
+    </div>
+  );
+}
+

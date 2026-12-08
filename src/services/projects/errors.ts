@@ -23,7 +23,9 @@ export type ProjectAction =
   | "restore_version"
   | "delete_version"
   | "photo_state"
-  | "photo_edit";
+  | "photo_edit"
+  | "audio_state"
+  | "audio_edit";
 
 export interface ProjectError {
   message: string;
@@ -41,6 +43,17 @@ export interface ProjectError {
 const notFoundMessages: Partial<Record<ProjectAction, string>> = {
   delete_version: "This version no longer exists. The list has been refreshed.",
   restore_version: "This version no longer exists. The list has been refreshed.",
+};
+
+/** Messages of the audio studio codes (backend/app/services/projects_audio.py); they take precedence for audio actions. */
+const audioMessages: Record<string, string> = {
+  not_an_audio_project: "This project is not an audio project. Open it from Projects, or create an audio project.",
+  media_not_found: "This recording is no longer in your media library. Choose another one.",
+  media_not_audio: "This file is not an audio file. Choose a recording.",
+  media_not_ready: "This recording is still being processed. Try again in a moment.",
+  time_outside_media: "This time is outside the recording. Nothing was changed.",
+  region_not_found: "This region no longer exists (it may have been removed on another device). The latest state has been loaded.",
+  too_many_regions: "An audio project holds at most 500 regions. Remove a region first.",
 };
 
 function detailFieldErrors(details: { location: (string | number)[]; message: string }[]): Record<string, string> {
@@ -77,6 +90,10 @@ export function describeProjectError(error: unknown, action: ProjectAction): Pro
       code: code ?? "not_found",
       notFound: true,
     });
+  }
+  if (action === "audio_state" || action === "audio_edit") {
+    const audio = audioMessages[code ?? ""];
+    if (audio) return result(audio, { code });
   }
   switch (code) {
     case "version_conflict":

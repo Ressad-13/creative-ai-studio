@@ -173,9 +173,21 @@ test("a large upload interrupted by a page reload resumes from the server's offs
   await expect(page.getByText("No files yet.")).toBeVisible({ timeout: 30_000 });
   const megabytes = Math.min(LARGE_MB, 200);
   const name = `reload-${testInfo.project.name}.mp4`;
+  // Hold every chunk after the 4th until the reload, so the upload is really cut
+  // half way whatever the runner's speed (a fast runner otherwise finished it).
+  let chunks = 0;
+  const hold = "**/api/v1/media/*/content?*";
+  await page.route(hold, async (route) => {
+    chunks += 1;
+    if (chunks <= 4) return route.continue();
+    await new Promise(() => {}); // never answered: the reload aborts it
+  });
   await chooseGeneratedFile(page.getByLabel("Choose files"), name, megabytes);
-  await expect.poll(() => contentRanges(requests).length, { timeout: 120_000 }).toBeGreaterThanOrEqual(4);
+  await expect.poll(() => contentRanges(requests).length, { timeout: 120_000 }).toBeGreaterThanOrEqual(5);
+  // Reload while the hold is in place (the navigation aborts the held chunk);
+  // removing the route first would release it and let the upload finish.
   await page.reload();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   const received = (await mediaNamed(request, authorization, name))!.received_bytes;
   expect(received).toBeGreaterThan(0);
   expect(received).toBeLessThan(megabytes * MiB);

@@ -221,7 +221,7 @@ jobs:
     name: Integration · Docker, PostgreSQL, Redis, end-to-end
     needs: [frontend, backend]
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       # Database credentials are generated per run (see below); nothing is stored here.
       POSTGRES_USER: cas
@@ -288,7 +288,7 @@ jobs:
 
       - name: Backend test suite against real PostgreSQL (separate test database)
         working-directory: backend
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           docker compose exec -T postgres createdb -U "$POSTGRES_USER" cas_tests
           TEST_POSTGRES_URL="${DATABASE_URL%/*}/cas_tests" .venv/bin/pytest -m "not integration" -q

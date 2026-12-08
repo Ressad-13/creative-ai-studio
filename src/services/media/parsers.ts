@@ -51,8 +51,25 @@ function mediaFailure(body: Json): Media["error"] {
 }
 
 const previewStatuses = new Set(["available", "pending", "unavailable", "failed"]);
-const previewReasons = new Set(["heic", "video", "audio", "unsupported_format", "processing_failed", "not_generated"]);
+const previewReasons = new Set([
+  "heic",
+  "raw",
+  "video",
+  "audio",
+  "unsupported_format",
+  "processing_failed",
+  "not_generated",
+]);
 const thumbnailTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/tiff"]);
+/** Camera RAW types (RAW_CONTENT_TYPES in backend/app/schemas/media.py). */
+export const RAW_MEDIA_TYPES: ReadonlySet<string> = new Set([
+  "image/x-adobe-dng",
+  "image/x-canon-cr2",
+  "image/x-canon-cr3",
+  "image/x-nikon-nef",
+  "image/x-sony-arw",
+  "image/x-fuji-raf",
+]);
 
 /** Same rules as the server (app.schemas.media.media_preview), for a backend that predates `preview`. */
 export function derivePreview(contentType: string, status: string, thumbnailAvailable: boolean): Media["preview"] {
@@ -61,7 +78,9 @@ export function derivePreview(contentType: string, status: string, thumbnailAvai
     const reason =
       contentType === "image/heic" || contentType === "image/heif"
         ? "heic"
-        : contentType.startsWith("video/")
+        : RAW_MEDIA_TYPES.has(contentType)
+          ? "raw"
+          : contentType.startsWith("video/")
           ? "video"
           : contentType.startsWith("audio/")
             ? "audio"

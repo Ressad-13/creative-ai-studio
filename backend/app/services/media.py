@@ -16,6 +16,7 @@ import base64
 import binascii
 import hashlib
 import hmac
+import json
 import re
 import time
 import unicodedata
@@ -24,13 +25,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
-from sqlalchemy import and_, delete, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.database import utcnow
 from app.models.media import Media
 from app.models.projects import Project
-from app.schemas.media import MetadataSource
+from app.schemas.media import RAW_CONTENT_TYPES, MediaKind, MediaSort, MetadataSource
 from app.services import jobs as job_service
 from app.services.previews import (
     MAX_IMAGE_PIXELS,
@@ -63,6 +64,8 @@ ALLOWED_CONTENT_TYPES = frozenset(
         "image/heic",
         "image/heif",
         "image/tiff",
+        # Camera RAW: stored only, never decoded on the server (schemas/media.py).
+        *RAW_CONTENT_TYPES,
         "video/mp4",
         "video/quicktime",
         "video/webm",
@@ -73,6 +76,17 @@ ALLOWED_CONTENT_TYPES = frozenset(
         "audio/x-wav",
         "audio/flac",
         "audio/ogg",
+    }
+)
+
+# Types whose files start with a TIFF header.
+TIFF_BASED_TYPES = frozenset(
+    {
+        "image/tiff",
+        "image/x-adobe-dng",
+        "image/x-nikon-nef",
+        "image/x-sony-arw",
+        "image/x-canon-cr2",
     }
 )
 
@@ -123,9 +137,14 @@ def sniff_content_types(header: bytes) -> frozenset[str]:
     if header[:4] == b"RIFF" and header[8:12] == b"WAVE":
         return frozenset({"audio/wav", "audio/x-wav"})
     if header[:4] in (b"II*\x00", b"MM\x00*"):
-        return frozenset({"image/tiff"})
+        # DNG, NEF, ARW and CR2 camera RAW files are TIFF containers.
+        return TIFF_BASED_TYPES
+    if header.startswith(b"FUJIFILMCCD-RAW"):
+        return frozenset({"image/x-fuji-raf"})
     if header[4:8] == b"ftyp":
         brand = header[8:12]
+        if brand == b"crx ":
+            return frozenset({"image/x-canon-cr3"})
         if brand in {b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"mif1", b"msf1"}:
             return frozenset({"image/heic", "image/heif"})
         return frozenset({"video/mp4", "video/quicktime", "audio/mp4"})
@@ -265,8 +284,42 @@ def create_media(
     return media
 
 
-def get_owned_media(db: Session, media_id: uuid.UUID, owner_id: uuid.UUID) -> Media | None:
-    return db.scalar(select(Media).where(Media.id == media_id, Media.owner_id == owner_id))
+def get_owned_media(
+    db: Session, media_id: uuid.UUID, owner_id: uuid.UUID, *, for_update: bool = False
+) -> Media | None:
+    """The owner's media; ``for_update`` locks its row until the transaction ends.
+
+    Lock order: a transaction that locks both a job and its media locks the job
+    first (job cancellation, deletion, the processing job), so these never deadlock.
+    """
+    query = select(Media).where(Media.id == media_id, Media.owner_id == owner_id)
+    if for_update:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return db.scalar(query)
+
+
+def parse_if_match(value: str | None) -> int | None:
+    """The version of an If-Match header (3, "3" or W/"3"); None when absent.
+
+    Raises MediaError 422 invalid_if_match otherwise (same rule as the projects API).
+    """
+    if value is None:
+        return None
+    text = value.strip()
+    if text.startswith("W/"):
+        text = text[2:]
+    text = text.strip('"')
+    if not text.isdigit():
+        raise MediaError(422, "invalid_if_match", "If-Match must be a media version number.")
+    return int(text)
+
+
+def check_version(media: Media, expected: int | None) -> None:
+    """Optimistic concurrency: ``expected`` comes from If-Match (None: no check)."""
+    if expected is not None and expected != media.version:
+        raise MediaError(
+            409, "version_conflict", "The media has changed.", current_version=media.version
+        )
 
 
 def stored_size(storage: Storage, media: Media) -> int:
@@ -283,22 +336,115 @@ def touch(media: Media) -> None:
 
 # --- Listing --------------------------------------------------------------------
 
+DEFAULT_SORT: MediaSort = "created_desc"
+# Sort order -> (sort key column, descending). Ties are broken by the id, in the
+# same direction, so every order is total and cursor pagination is stable.
+SORT_KEYS: dict[str, tuple[object, bool]] = {
+    "created_desc": (Media.created_at, True),
+    "created_asc": (Media.created_at, False),
+    # Case-insensitive name order (the cursor stores the lowercased name).
+    "name_asc": (func.lower(Media.filename), False),
+    "name_desc": (func.lower(Media.filename), True),
+    "size_desc": (Media.size_bytes, True),
+    "size_asc": (Media.size_bytes, False),
+}
+MAX_SEARCH_LENGTH = 100
 
-def encode_cursor(media: Media) -> str:
-    raw = f"{media.created_at.astimezone(UTC).isoformat()}|{media.id}"
+
+def _b64(raw: str) -> str:
     return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
 
 
-def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
+def _cursor_value(sort: str, value: object) -> object:
+    if isinstance(value, datetime):
+        if value.tzinfo is None:  # SQLite returns naive UTC timestamps
+            value = value.replace(tzinfo=UTC)
+        return value.astimezone(UTC).isoformat()
+    return value
+
+
+def encode_cursor(media: Media, sort: str = DEFAULT_SORT, key: object = None) -> str:
+    """Opaque cursor after ``media`` for ``sort``; it records the sort and its key.
+
+    ``key`` is the sort key as the database computed it (for names, the
+    database's lower(filename)); it defaults to the media's own value. The
+    newest-first cursor keeps its original format (created_at|id), so cursors
+    issued before sort orders existed stay valid.
+    """
+    if key is None:
+        key = (
+            media.created_at
+            if sort.startswith("created")
+            else media.filename.lower()
+            if sort.startswith("name")
+            else media.size_bytes
+        )
+    value = _cursor_value(sort, key)
+    if sort == DEFAULT_SORT:
+        return _b64(f"{value}|{media.id}")
+    return _b64(json.dumps([sort, value, str(media.id)], ensure_ascii=False))
+
+
+def _invalid_cursor(exc: Exception | None = None) -> MediaError:
+    error = MediaError(422, "invalid_cursor", "The cursor is invalid.")
+    error.__cause__ = exc
+    return error
+
+
+def _parse_moment(text: object) -> datetime:
+    if not isinstance(text, str):
+        raise ValueError("not a timestamp")
+    moment = datetime.fromisoformat(text)
+    if moment.tzinfo is None:
+        raise ValueError("naive")
+    return moment
+
+
+def decode_cursor(cursor: str, sort: str = DEFAULT_SORT) -> tuple[object, uuid.UUID]:
+    """(sort key, id) of a cursor issued for ``sort``.
+
+    Raises MediaError 422 invalid_cursor when malformed, and 422
+    cursor_sort_mismatch when it was issued for another sort order.
+    """
     try:
         padded = cursor + "=" * (-len(cursor) % 4)
-        created, _, ident = base64.urlsafe_b64decode(padded.encode()).decode().partition("|")
-        moment = datetime.fromisoformat(created)
-        if moment.tzinfo is None:
-            raise ValueError("naive")
-        return moment, uuid.UUID(ident)
-    except (ValueError, binascii.Error, UnicodeDecodeError) as exc:
-        raise MediaError(422, "invalid_cursor", "The cursor is invalid.") from exc
+        raw = base64.urlsafe_b64decode(padded.encode()).decode()
+        if raw.startswith("["):
+            issued, value, ident = json.loads(raw)
+        else:
+            issued = DEFAULT_SORT
+            value, _, ident = raw.partition("|")
+        if issued not in SORT_KEYS:
+            raise ValueError("unknown sort")
+        if issued != sort:
+            raise MediaError(
+                422,
+                "cursor_sort_mismatch",
+                "The cursor belongs to another sort order; restart from the first page.",
+                cursor_sort=issued,
+                sort=sort,
+            )
+        key: object
+        if sort.startswith("created"):
+            key = _parse_moment(value)
+        elif sort.startswith("name"):
+            if not isinstance(value, str):
+                raise ValueError("not a name")
+            key = value
+        else:
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise ValueError("not a size")
+            key = value
+        return key, uuid.UUID(str(ident))
+    except MediaError:
+        raise
+    except (ValueError, TypeError, binascii.Error, UnicodeDecodeError) as exc:
+        raise _invalid_cursor(exc) from exc
+
+
+def escape_like(text: str) -> str:
+    """``text`` with the LIKE wildcards escaped (escape character: backslash)."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def list_media(
@@ -309,22 +455,45 @@ def list_media(
     limit: int,
     cursor: str | None,
     status: str | None = None,
+    q: str | None = None,
+    kind: MediaKind | None = None,
+    sort: MediaSort = DEFAULT_SORT,
 ) -> tuple[list[Media], str | None]:
+    """One page of the owner's media; returns (items, next cursor or None).
+
+    ``q`` keeps the media whose filename contains it (case-insensitive, wildcards
+    taken literally); ``kind`` keeps images, videos or audio (from content_type).
+    """
+    if sort not in SORT_KEYS:
+        raise MediaError(422, "invalid_sort", "This sort order is not supported.")
+    column, descending = SORT_KEYS[sort]
     query = select(Media).where(Media.owner_id == owner_id)
     if project_id is not None:
         query = query.where(Media.project_id == project_id)
     if status is not None:
         query = query.where(Media.status == status)
+    if q is not None and q.strip():
+        pattern = f"%{escape_like(q.strip().lower())}%"
+        query = query.where(func.lower(Media.filename).like(pattern, escape="\\"))
+    if kind is not None:
+        query = query.where(Media.content_type.like(f"{kind}/%"))
     if cursor:
-        created, ident = decode_cursor(cursor)
-        query = query.where(
-            or_(Media.created_at < created, and_(Media.created_at == created, Media.id < ident))
-        )
-    rows = list(
-        db.scalars(query.order_by(Media.created_at.desc(), Media.id.desc()).limit(limit + 1))
-    )
-    next_cursor = encode_cursor(rows[limit - 1]) if len(rows) > limit else None
-    return rows[:limit], next_cursor
+        key, ident = decode_cursor(cursor, sort)
+        if descending:
+            after = or_(column < key, and_(column == key, Media.id < ident))  # type: ignore[operator]
+        else:
+            after = or_(column > key, and_(column == key, Media.id > ident))  # type: ignore[operator]
+        query = query.where(after)
+    if descending:
+        order = (column.desc(), Media.id.desc())  # type: ignore[attr-defined]
+    else:
+        order = (column.asc(), Media.id.asc())  # type: ignore[attr-defined]
+    rows = db.execute(query.add_columns(column).order_by(*order).limit(limit + 1)).all()
+    next_cursor = None
+    if len(rows) > limit:
+        last, key = rows[limit - 1]
+        next_cursor = encode_cursor(last, sort, key)
+    return [row[0] for row in rows[:limit]], next_cursor
 
 
 # --- Completion (MED-017, SEC-003) ------------------------------------------------
@@ -534,13 +703,31 @@ def report_metadata(db: Session, media: Media, values: dict[str, int | None]) ->
 # --- Deletion (MED-025) ---------------------------------------------------------
 
 
-def delete_media(db: Session, storage: Storage, media: Media) -> None:
-    """Delete the record, its stored file and thumbnail, and cancel its jobs; commits."""
+def delete_media(
+    db: Session, storage: Storage, media: Media, *, expected_version: int | None = None
+) -> None:
+    """Delete the record, its stored file and thumbnail, and cancel its jobs; commits.
+
+    The jobs are cancelled first, then the media row is locked and reloaded (the
+    lock order of app/services/previews.py), so ``expected_version`` (If-Match)
+    is checked against the committed state, never a copy a running processing
+    job changed meanwhile. Raises MediaError 409 version_conflict (nothing is
+    changed) or 404 not_found when the media vanished.
+    """
     job_service.cancel_for_resource(db, media.id)
-    keys = {media.storage_key, thumbnail_storage_key(media.owner_id, media.id)}
-    if media.thumbnail_key:
-        keys.add(media.thumbnail_key)
-    db.delete(media)
+    locked = get_owned_media(db, media.id, media.owner_id, for_update=True)
+    if locked is None:
+        db.rollback()
+        raise MediaError(404, "not_found", "Media not found.")
+    try:
+        check_version(locked, expected_version)
+    except MediaError:
+        db.rollback()
+        raise
+    keys = {locked.storage_key, thumbnail_storage_key(locked.owner_id, locked.id)}
+    if locked.thumbnail_key:
+        keys.add(locked.thumbnail_key)
+    db.delete(locked)
     db.commit()
     for key in keys:
         storage.delete(key)
@@ -595,6 +782,68 @@ def purge_abandoned_uploads(
 def purge_abandoned_uploads_task(ctx: MaintenanceContext) -> int:
     with ctx.database.sessions() as db:
         return purge_abandoned_uploads(db, ctx.storage)
+
+
+# --- Maintenance: orphaned stored objects -------------------------------------------
+
+# Stored objects without a media row are deleted once older than this: a file is
+# written before its media row is committed (a generation result), so a younger
+# object may belong to a transaction still in progress.
+ORPHAN_SAFETY_DELAY = timedelta(hours=24)
+ORPHAN_BATCH_SIZE = 500
+MEDIA_STORAGE_PREFIX = "media"
+_MEDIA_OBJECT_KEY = re.compile(r"^media/([0-9a-f]{32})/([0-9a-f]{32})/[^/]+$")
+
+
+def purge_orphaned_objects(
+    db: Session,
+    storage: Storage,
+    *,
+    safety_delay: timedelta = ORPHAN_SAFETY_DELAY,
+    now: datetime | None = None,
+    batch_size: int = ORPHAN_BATCH_SIZE,
+) -> int:
+    """Delete stored originals and thumbnails whose media row no longer exists.
+
+    Covers files left by a generation cancelled between its storage write and
+    its commit, by failed uploads or by a deletion interrupted after its commit.
+    Only keys of the media layout (media/<owner>/<media>/<name>) last modified
+    before ``now - safety_delay`` are candidates, and an object is kept whenever
+    a media row with its media id exists, whatever its state. Returns the number
+    of objects deleted.
+    """
+    cutoff = (now or utcnow()) - safety_delay
+    deleted = 0
+    batch: dict[uuid.UUID, list[str]] = {}
+
+    def flush() -> int:
+        if not batch:
+            return 0
+        existing = set(db.scalars(select(Media.id).where(Media.id.in_(list(batch)))))
+        db.rollback()  # read only: release the snapshot
+        count = 0
+        for media_id, keys in batch.items():
+            if media_id in existing:
+                continue
+            for key in keys:
+                count += int(storage.delete(key))
+        batch.clear()
+        return count
+
+    for item in storage.list_objects(MEDIA_STORAGE_PREFIX):
+        match = _MEDIA_OBJECT_KEY.match(item.key)
+        if match is None or item.modified_at >= cutoff:
+            continue
+        batch.setdefault(uuid.UUID(match.group(2)), []).append(item.key)
+        if len(batch) >= batch_size:
+            deleted += flush()
+    return deleted + flush()
+
+
+@job_service.register_maintenance("media.purge_orphaned_objects")
+def purge_orphaned_objects_task(ctx: MaintenanceContext) -> int:
+    with ctx.database.sessions() as db:
+        return purge_orphaned_objects(db, ctx.storage)
 
 
 # --- Download --------------------------------------------------------------------

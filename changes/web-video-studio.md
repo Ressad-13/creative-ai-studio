@@ -26,7 +26,12 @@ Status proposed: Video Studio module `not_started` -> `in_progress` (coordinator
 - Module status: video-studio -> in_progress.
 
 ## Tests run (commands and results)
-- See the final section (updated before the last commit).
+- `npm run test:unit`: 250 passed, 0 failed (new: video-studio-model 27, video-studio-session 12).
+- `NEXT_PUBLIC_API_URL=http://127.0.0.1:8501 npm run typecheck`: no error. `npx eslint src e2e tests`: no problem.
+- `E2E_FRONTEND_PORT=3501 NEXT_PUBLIC_API_URL=http://127.0.0.1:8501 PUBLIC_API_URL=http://127.0.0.1:8501 npx playwright test e2e/video-studio.spec.ts`: 27 passed, 1 skipped (mouse drag on mobile); `--repeat-each=3`: 81 passed.
+- Same env + `e2e/photo-studio.spec.ts e2e/projects.spec.ts e2e/dashboard.spec.ts e2e/media-library.spec.ts` (shared projects service touched): 121 passed, 1 skipped.
+- Live, same env + `DATABASE_URL=postgresql+psycopg://cas@localhost:55432/cas_l4_video REDIS_URL=redis://localhost:56379/4 CORS_ORIGINS=http://localhost:3501` after `alembic upgrade head`: `e2e/video-studio-live.spec.ts e2e/backend-connection.spec.ts`: 14 passed (a first run on a cold dev server timed out on sign-up and navigation; passed on the rerun).
+- `python3 scripts/check_scope.py --base claude/integration-1d`: all files within track web.
 
 ## Limits and manual validation needed
 - No export, no effects, no transitions, no audio-only tracks; >0 dB gains are saved but the browser preview caps at the original level (HTMLMediaElement volume <= 1).

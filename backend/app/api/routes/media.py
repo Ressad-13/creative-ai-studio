@@ -1,4 +1,5 @@
-"""Media library API (/api/v1/media): import, upload, download, thumbnails, deletion.
+"""Media library API (/api/v1/media): import, upload, download, thumbnails, deletion,
+client-reported metadata.
 
 Uploads and downloads go through short-lived signed URLs (CLD-004), like
 presigned object storage URLs: they need no bearer token, and the signature
@@ -28,6 +29,7 @@ from app.schemas.media import (
     MediaCreated,
     MediaFailure,
     MediaList,
+    MediaMetadataUpdate,
     MediaStatus,
     SignedLink,
     UploadProgress,
@@ -77,6 +79,7 @@ UploadStatusLimit = _per_user("upload_status", READ_LIMIT)
 CompleteLimit = _per_user("complete", WRITE_LIMIT)
 DownloadLinkLimit = _per_user("download_link", READ_LIMIT)
 ThumbnailLinkLimit = _per_user("thumbnail_link", READ_LIMIT)
+MetadataLimit = _per_user("metadata", WRITE_LIMIT)
 
 
 # Bytes buffered before each write to storage while streaming an upload.
@@ -144,9 +147,11 @@ def _media_out(db: Session, media: MediaRecord) -> Media:
 
 def _media_list_out(db: Session, owner_id: uuid.UUID, items: list[MediaRecord]) -> list[Media]:
     errors = media_service.errors_of(db, owner_id, items)
+    sources = media_service.metadata_sources(db, owner_id, items)
     out = []
     for item in items:
         media = Media.model_validate(item)
+        media.metadata_source = sources.get(item.id)
         error = errors.get(item.id)
         if error is not None:
             media.error = MediaFailure(
@@ -257,12 +262,54 @@ def delete_media(
     if_match: Annotated[str | None, Header(description="Expected version.")] = None,
 ) -> Response:
     media = _owned(db, media_id, user.id)
+    _check_version(media, if_match)
+    media_service.delete_media(db, _storage(settings), media)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _check_version(media: MediaRecord, if_match: str | None) -> None:
     if if_match is not None and if_match.strip().strip('"') != str(media.version):
         raise ApiError(
             409, "version_conflict", "The media has changed.", current_version=media.version
         )
-    media_service.delete_media(db, _storage(settings), media)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.patch(
+    "/{media_id}/metadata",
+    response_model=Media,
+    responses=error_responses(401, 404, 409, 422, 429),
+    summary="Report the duration and dimensions read by the client",
+    description=(
+        "Owner only. The client reports what it read while decoding the file on the device "
+        "(the server never decodes H.264, HEVC, AAC or HEIC): duration_ms for video and "
+        "audio, width and height (together) for video and HEIC/HEIF images. Omitted or "
+        "null fields are unchanged. Only ranges are checked: 1 ms to 24 hours, 1 to 65535 "
+        "pixels per side and at most 100 million pixels (422 validation_error or "
+        "invalid_metadata). 422 metadata_not_applicable for a field meaningless for the "
+        "type (with fields); 409 metadata_measured_by_server for a value the server measures "
+        "itself (width and height of JPEG, PNG, WebP and TIFF images, the duration of a WAV "
+        "file read by the server), never overwritten; 409 media_not_ready before the upload "
+        "is complete; 409 version_conflict when If-Match is outdated. A change increments "
+        "the version and sets metadata_source to client."
+    ),
+)
+def report_metadata(
+    media_id: uuid.UUID,
+    body: MediaMetadataUpdate,
+    db: DbSession,
+    user: CurrentUser,
+    _limit: MetadataLimit,
+    if_match: Annotated[str | None, Header(description="Expected version.")] = None,
+) -> Media:
+    media = _owned(db, media_id, user.id)
+    _check_version(media, if_match)
+    try:
+        changed = media_service.report_metadata(db, media, body.model_dump())
+    except MediaError as error:
+        _raise(error)
+    if changed:
+        db.commit()
+    return _media_out(db, media)
 
 
 # --- Upload (MED-016, PRF-011) ---------------------------------------------------

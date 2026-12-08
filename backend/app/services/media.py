@@ -30,8 +30,14 @@ from sqlalchemy.orm import Session
 from app.core.database import utcnow
 from app.models.media import Media
 from app.models.projects import Project
+from app.schemas.media import MetadataSource
 from app.services import jobs as job_service
-from app.services.previews import THUMBNAIL_JOB
+from app.services.previews import (
+    MAX_IMAGE_PIXELS,
+    PILLOW_IMAGE_TYPES,
+    THUMBNAIL_JOB,
+    WAV_CONTENT_TYPES,
+)
 from app.services.storage import ObjectNotFoundError, Storage
 
 if TYPE_CHECKING:
@@ -414,6 +420,115 @@ def verify_checksum(ctx: JobContext, media: Media) -> None:
             retryable=False,
         )
     ctx.progress(VERIFIED_PROGRESS)
+
+
+# --- Client-reported metadata (V3) ---------------------------------------------
+
+METADATA_FIELDS = ("duration_ms", "width", "height")
+# Statuses in which the owner's client can report metadata (the file was received).
+METADATA_STATUSES = frozenset({"processing", "ready"})
+
+
+def applicable_metadata(content_type: str) -> frozenset[str]:
+    """The metadata fields that make sense for a type (whoever measures them)."""
+    if content_type.startswith("video/"):
+        return frozenset(METADATA_FIELDS)
+    if content_type.startswith("image/"):
+        return frozenset({"width", "height"})
+    if content_type.startswith("audio/"):
+        return frozenset({"duration_ms"})
+    return frozenset()
+
+
+def server_measured_wav(db: Session, owner_id: uuid.UUID, media: list[Media]) -> set[uuid.UUID]:
+    """The WAV media whose duration was measured by the server (its processing job)."""
+    candidates = [
+        m.id for m in media if m.content_type in WAV_CONTENT_TYPES and m.duration_ms is not None
+    ]
+    if not candidates:
+        return set()
+    results = job_service.latest_results(db, owner_id, candidates, THUMBNAIL_JOB)
+    return {ident for ident, result in results.items() if "duration_ms" in result}
+
+
+def server_metadata(media: Media, wav_measured: bool) -> frozenset[str]:
+    """The fields the server measures itself for this media (never set by a client)."""
+    if media.content_type in PILLOW_IMAGE_TYPES:
+        return frozenset({"width", "height"})
+    if wav_measured:
+        return frozenset({"duration_ms"})
+    return frozenset()
+
+
+def metadata_sources(
+    db: Session, owner_id: uuid.UUID, media: list[Media]
+) -> dict[uuid.UUID, MetadataSource | None]:
+    """The metadata source of each media: server, client or None (derived, no column).
+
+    Pillow images are only measured by the server; a WAV duration is the
+    server's when its processing job recorded one; any other value was reported
+    by the owner's client.
+    """
+    measured = server_measured_wav(db, owner_id, media)
+    sources: dict[uuid.UUID, MetadataSource | None] = {}
+    for item in media:
+        if item.width is None and item.height is None and item.duration_ms is None:
+            sources[item.id] = None
+        elif item.content_type in PILLOW_IMAGE_TYPES or item.id in measured:
+            sources[item.id] = "server"
+        else:
+            sources[item.id] = "client"
+    return sources
+
+
+def report_metadata(db: Session, media: Media, values: dict[str, int | None]) -> bool:
+    """Record metadata read by the owner's client; True when something changed.
+
+    Only ranges and consistency are checked (the server never decodes these
+    formats). Raises MediaError: 409 media_not_ready (no file received yet),
+    422 invalid_metadata, 422 metadata_not_applicable (field meaningless for the
+    type), 409 metadata_measured_by_server (the server measures it itself).
+    Does not commit.
+    """
+    provided = {name: value for name, value in values.items() if value is not None}
+    if media.status not in METADATA_STATUSES:
+        raise MediaError(409, "media_not_ready", "The file is not available yet.")
+    if not provided:
+        raise MediaError(422, "invalid_metadata", "Send at least one metadata field.")
+    if ("width" in provided) != ("height" in provided):
+        raise MediaError(422, "invalid_metadata", "Width and height must be sent together.")
+    if "width" in provided and provided["width"] * provided["height"] > MAX_IMAGE_PIXELS:
+        raise MediaError(
+            422,
+            "invalid_metadata",
+            "The picture has too many pixels.",
+            max_pixels=MAX_IMAGE_PIXELS,
+        )
+    not_applicable = sorted(set(provided) - applicable_metadata(media.content_type))
+    if not_applicable:
+        raise MediaError(
+            422,
+            "metadata_not_applicable",
+            "This metadata does not apply to this type of file.",
+            fields=not_applicable,
+        )
+    wav_measured = media.id in server_measured_wav(db, media.owner_id, [media])
+    measured = sorted(set(provided) & server_metadata(media, wav_measured))
+    if measured:
+        raise MediaError(
+            409,
+            "metadata_measured_by_server",
+            "The server measures this metadata itself.",
+            fields=measured,
+        )
+    changed = False
+    for name, value in provided.items():
+        if getattr(media, name) != value:
+            setattr(media, name, value)
+            changed = True
+    if changed:
+        touch(media)
+    return changed
 
 
 # --- Deletion (MED-025) ---------------------------------------------------------

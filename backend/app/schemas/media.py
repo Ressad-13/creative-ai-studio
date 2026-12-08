@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from app.schemas.base import ResponseModel
+from app.schemas.base import RequestModel, ResponseModel
 
 MediaStatus = Literal["pending_upload", "processing", "ready", "failed"]
 
@@ -62,6 +62,42 @@ def media_preview(content_type: str, status: str, thumbnail_available: bool) -> 
     return MediaPreview(status="unavailable", reason="not_generated")
 
 
+MetadataSource = Literal["server", "client"]
+
+# Limits of client-reported metadata (PATCH /api/v1/media/{id}/metadata).
+MAX_REPORTED_DURATION_MS = 24 * 60 * 60 * 1000
+MAX_REPORTED_DIMENSION = 65_535
+
+
+class MediaMetadataUpdate(RequestModel):
+    """Metadata the owner's client read while decoding the file on the device.
+
+    Omitted (or null) fields are left unchanged. Ranges only are checked: the
+    server does not decode these formats, so it cannot verify the values.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    duration_ms: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_REPORTED_DURATION_MS,
+        description="Duration in milliseconds (video and audio; at most 24 hours).",
+    )
+    width: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_REPORTED_DIMENSION,
+        description="Displayed width in pixels (video, HEIC/HEIF); sent with height.",
+    )
+    height: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_REPORTED_DIMENSION,
+        description="Displayed height in pixels (video, HEIC/HEIF); sent with width.",
+    )
+
+
 class MediaCreate(BaseModel):
     # Not a RequestModel: the filename is sanitized (NUL removed) by the media service.
     model_config = ConfigDict(extra="forbid")
@@ -102,6 +138,15 @@ class Media(ResponseModel):
     width: int | None
     height: int | None
     duration_ms: int | None
+    metadata_source: MetadataSource | None = Field(
+        default=None,
+        description=(
+            "Who measured width, height and duration_ms: server (decoded by the server: "
+            "JPEG, PNG, WebP, TIFF images, WAV duration), client (reported by the owner's "
+            "client with PATCH /api/v1/media/{id}/metadata, range-checked only), or null "
+            "when none is known."
+        ),
+    )
     thumbnail_available: bool
     error: MediaFailure | None = Field(
         default=None,

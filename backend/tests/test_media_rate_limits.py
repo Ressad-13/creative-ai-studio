@@ -93,7 +93,7 @@ def assert_429(response, window: int) -> None:
 
 
 def test_every_media_and_jobs_route_is_limited_with_named_constants(app):
-    assert len(ROUTES) == 13  # 11 media routes, 2 jobs routes
+    assert len(ROUTES) == 14  # 12 media routes, 2 jobs routes
     names = [values["name"] for _, _, values in ROUTES]
     assert len(names) == len(set(names)), "two endpoints share a rate-limit bucket"
     document = app.openapi()

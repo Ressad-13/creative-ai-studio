@@ -41,7 +41,13 @@ public final class MediaLibraryModel {
     }
 
     /// True while a media is processed on the server: the screen polls until it is not.
-    public var needsPolling: Bool { items.contains { $0.status == .processing || $0.status == .pendingUpload } }
+    public var needsPolling: Bool {
+        items.contains { $0.status == .processing || $0.status == .pendingUpload || $0.preview.status == .pending }
+    }
+
+    /// The preview status of a media, with its message (HEIC, video and audio are
+    /// decoded on the device; the original is always kept).
+    public func previewStatus(of media: Media) -> MediaPreviewStatus { media.previewStatus }
 
     /// Uploads a file copied into the upload directory: checksum, media record, chunks,
     /// confirmation. The record is persisted first, so the upload can resume after a crash.

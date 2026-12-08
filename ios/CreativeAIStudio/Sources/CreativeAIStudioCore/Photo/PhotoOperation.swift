@@ -5,7 +5,7 @@ import Foundation
 /// Values are absolute: an operation sets the fields it names and leaves the others as
 /// they were; a crop replaces the whole crop. That makes a retry harmless and lets the
 /// client apply an edit locally before the server confirms it.
-public enum PhotoOperation: Equatable, Hashable, Sendable {
+public enum PhotoOperation: StudioOperation, Hashable {
     /// photo.source: the image the edits apply to (an image media of the owner, ready).
     case source(mediaID: String)
     /// photo.adjust: a non-empty subset of the adjust fields.

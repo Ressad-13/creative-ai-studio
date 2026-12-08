@@ -54,6 +54,24 @@ public struct APIErrorCode: RawRepresentable, Hashable, Sendable, ExpressibleByS
     public static let mediaNotReady: Self = "media_not_ready"
     public static let thumbnailNotReady: Self = "thumbnail_not_ready"
     public static let jobNotCancellable: Self = "job_not_cancellable"
+    // Video and audio operations and states.
+    public static let notAVideoProject: Self = "not_a_video_project"
+    public static let notAnAudioProject: Self = "not_an_audio_project"
+    public static let mediaNotAVideo: Self = "media_not_a_video"
+    public static let mediaNotAudio: Self = "media_not_audio"
+    public static let clipNotFound: Self = "clip_not_found"
+    public static let clipAlreadyExists: Self = "clip_already_exists"
+    public static let tooManyClips: Self = "too_many_clips"
+    public static let timeOutsideClip: Self = "time_outside_clip"
+    public static let timeOutsideMedia: Self = "time_outside_media"
+    public static let regionNotFound: Self = "region_not_found"
+    public static let tooManyRegions: Self = "too_many_regions"
+    // Generation.
+    public static let generationEngineUnavailable: Self = "generation_engine_unavailable"
+    public static let generationNotCancellable: Self = "generation_not_cancellable"
+    public static let idempotencyKeyReused: Self = "idempotency_key_reused"
+    public static let inputMediaUnavailable: Self = "input_media_unavailable"
+    public static let inputMediaUnsupported: Self = "input_media_unsupported"
 }
 
 /// An error answered by the API, mapped from its ErrorResponse body.

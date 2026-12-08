@@ -15,6 +15,36 @@ public protocol PhotoEditingService: Sendable {
     func redo(projectID: String, baseSequence: Int, clientOperationID: String, authorDevice: String?) async throws -> Int
 }
 
+/// The photo editor's backend over any PhotoEditingService.
+public struct PhotoOperationLog: OperationLogBackend {
+    public typealias State = PhotoEditState
+    private let service: any PhotoEditingService
+
+    public init(_ service: any PhotoEditingService) { self.service = service }
+
+    public func snapshot(projectID: String) async throws -> PhotoStateSnapshot {
+        try await service.photoState(projectID: projectID)
+    }
+
+    public func append(
+        _ operation: PhotoOperation, projectID: String, baseSequence: Int, clientOperationID: String,
+        authorDevice: String?
+    ) async throws -> Int {
+        try await service.append(
+            operation, projectID: projectID, baseSequence: baseSequence, clientOperationID: clientOperationID,
+            authorDevice: authorDevice
+        )
+    }
+
+    public func undo(projectID: String, baseSequence: Int, clientOperationID: String, authorDevice: String?) async throws -> Int {
+        try await service.undo(projectID: projectID, baseSequence: baseSequence, clientOperationID: clientOperationID, authorDevice: authorDevice)
+    }
+
+    public func redo(projectID: String, baseSequence: Int, clientOperationID: String, authorDevice: String?) async throws -> Int {
+        try await service.redo(projectID: projectID, baseSequence: baseSequence, clientOperationID: clientOperationID, authorDevice: authorDevice)
+    }
+}
+
 public enum PhotoEditingError: Error, Equatable, Sendable {
     /// The server's photo state is of a newer contract than this app understands.
     case unsupportedSchemaVersion(Int)
@@ -56,7 +86,7 @@ public struct StudioPhotoEditingService: PhotoEditingService {
     }
 }
 
-extension PhotoStateSnapshot {
+extension StateSnapshot where State == PhotoEditState {
     /// Maps the API's PhotoState; refuses a schema_version this client does not know.
     public init(_ response: PhotoStateResponse) throws {
         guard response.schemaVersion == PhotoEditState.supportedSchemaVersion else {

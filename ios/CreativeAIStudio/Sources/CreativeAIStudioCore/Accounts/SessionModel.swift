@@ -68,6 +68,18 @@ public final class SessionModel {
         state = .signedOut
     }
 
+    /// Reloads the account (after an e-mail confirmation: email_verified changes).
+    public func reloadAccount() async {
+        guard case .signedIn = state else { return }
+        do {
+            state = .signedIn(try await accounts.currentAccount())
+        } catch let error as APIError where error.status == 401 {
+            state = .signedOut  // the middleware could not refresh the session
+        } catch {
+            message = UserMessage.from(error)
+        }
+    }
+
     /// Called by the authentication middleware when the refresh token was refused.
     public func sessionExpired() {
         state = .signedOut

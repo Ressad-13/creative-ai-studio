@@ -53,3 +53,47 @@ public protocol OperationsService: Sendable {
     /// GET /api/v1/projects/{id}/photo-state (409 not_a_photo_project for other kinds).
     func photoState(projectID: String) async throws -> PhotoStateResponse
 }
+
+/// Password reset and e-mail verification (public endpoints, except the resend).
+public protocol AccountRecoveryService: Sendable {
+    /// POST /api/v1/auth/password-reset: always accepted (202), whether the address exists or not.
+    func requestPasswordReset(email: String) async throws
+    /// POST /api/v1/auth/password-reset/confirm with the token received by e-mail (400 invalid_token).
+    func confirmPasswordReset(token: String, newPassword: String) async throws
+    /// POST /api/v1/accounts/me/verification-email (signed in).
+    func resendVerificationEmail() async throws
+    /// POST /api/v1/accounts/email-verification with the token received by e-mail.
+    func confirmEmail(token: String) async throws
+}
+
+/// The original file of a media, through a short-lived signed link.
+public protocol MediaDownloadService: Sendable {
+    /// GET /api/v1/media/{id}: the media record (type, size, checksum, preview status).
+    func media(id: String) async throws -> Media
+    /// GET /api/v1/media/{id}/download (409 media_not_ready before processing).
+    func downloadLink(mediaID: String) async throws -> SignedLink
+    /// Downloads the file a signed link points to, refusing more than `maxBytes`.
+    func download(_ link: SignedLink, maxBytes: Int) async throws -> Data
+}
+
+/// The video and audio states replayed from the operation log, and the operation catalog.
+public protocol StudioStatesService: Sendable {
+    /// GET /api/v1/projects/{id}/video-state (409 not_a_video_project unless video or mixed).
+    func videoState(projectID: String) async throws -> VideoStateResponse
+    /// GET /api/v1/projects/{id}/audio-state (409 not_an_audio_project unless audio or mixed).
+    func audioState(projectID: String) async throws -> AudioStateResponse
+    /// GET /api/v1/projects/operation-types.
+    func operationCatalog() async throws -> OperationCatalog
+}
+
+/// AI generation (no engine is configured by default: capabilities are then empty).
+public protocol GenerationsService: Sendable {
+    func generationCapabilities() async throws -> GenerationCapabilities
+    func listGenerations(projectID: String?, limit: Int, cursor: String?) async throws -> Page<Generation>
+    func generation(id: String) async throws -> Generation
+    /// 503 generation_engine_unavailable without an engine; the same idempotency key
+    /// returns the stored generation (200) instead of a second one.
+    func createGeneration(_ request: GenerationRequest, idempotencyKey: String) async throws -> Generation
+    /// 409 generation_not_cancellable once finished.
+    func cancelGeneration(id: String) async throws -> Generation
+}

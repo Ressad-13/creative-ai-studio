@@ -115,14 +115,24 @@ struct MediaCell: View {
             Rectangle().fill(.quaternary)
             // Thumbnail: GET /api/v1/media/{id}/thumbnail gives a signed URL (to wire
             // with AsyncImage once the signed link is fetched per cell).
-            Image(systemName: media.contentType.hasPrefix("video/") ? "video" : "photo")
+            Image(systemName: media.contentType.hasPrefix("video/") ? "video"
+                : media.contentType.hasPrefix("audio/") ? "waveform" : "photo")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            if media.status == .processing { ProgressView() }
+            if media.status == .processing || media.previewStatus == .pending { ProgressView() }
+            if let note = media.previewStatus.message {
+                // HEIC/video/audio: decoded on the device; the original is always kept.
+                Text(note.text)
+                    .font(.caption2)
+                    .lineLimit(3)
+                    .padding(4)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityElement()
         .accessibilityLabel(media.filename)
+        .accessibilityHint(media.previewStatus.message?.text ?? "")
     }
 }
 #endif

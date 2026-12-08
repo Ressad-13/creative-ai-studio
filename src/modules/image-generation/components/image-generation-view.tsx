@@ -229,7 +229,7 @@ function GenerationForm({
               rows={4}
               value={form.prompt}
               onChange={(event) => set("prompt", event.target.value)}
-              className={cn(inputClasses, "h-auto min-h-28 py-2 leading-relaxed")}
+              className={cn(inputClasses.replace("h-11 ", ""), "min-h-28 py-2 leading-relaxed")}
             />
           )}
         </FormField>

@@ -9,6 +9,7 @@ import {
 } from "@/types/projects";
 import type { AudioState } from "@/types/audio";
 import type { PhotoState } from "@/types/photo";
+import type { VideoClipState, VideoState } from "@/types/video";
 
 /**
  * Runtime validation of the projects API payloads. Each parser throws on an
@@ -196,6 +197,64 @@ export function parsePhotoState(body: unknown): PhotoState {
 
 function isTimeMs(value: unknown): value is number {
   return isCount(value);
+}
+
+const isNullableCount = (value: unknown): value is number | null => value === null || isCount(value);
+
+function parseVideoClip(body: unknown): VideoClipState {
+  if (
+    !isRecord(body) ||
+    !isNonEmptyString(body.clip_id) ||
+    !isNonEmptyString(body.media_id) ||
+    !isCount(body.track) ||
+    !isCount(body.start_ms) ||
+    !isCount(body.in_ms) ||
+    !isNullableCount(body.out_ms) ||
+    !(body.duration_ms === undefined || isNullableCount(body.duration_ms)) ||
+    !(body.end_ms === undefined || isNullableCount(body.end_ms)) ||
+    !(body.gain_db === undefined || isFiniteNumber(body.gain_db)) ||
+    !(body.muted === undefined || typeof body.muted === "boolean")
+  ) {
+    invalid("video clip");
+  }
+  const duration = body.out_ms === null ? null : (body.out_ms as number) - body.in_ms;
+  return {
+    clip_id: body.clip_id,
+    media_id: body.media_id,
+    track: body.track,
+    start_ms: body.start_ms,
+    in_ms: body.in_ms,
+    out_ms: body.out_ms as number | null,
+    duration_ms: (body.duration_ms as number | null | undefined) ?? duration,
+    end_ms: (body.end_ms as number | null | undefined) ?? (duration === null ? null : body.start_ms + duration),
+    gain_db: (body.gain_db as number | undefined) ?? 0,
+    muted: (body.muted as boolean | undefined) ?? false,
+  };
+}
+
+/** GET /api/v1/projects/{id}/video-state (schema_version 1; unknown extra fields are ignored). */
+export function parseVideoState(body: unknown): VideoState {
+  if (
+    !isRecord(body) ||
+    !isCount(body.schema_version) ||
+    !isNonEmptyString(body.project_id) ||
+    !isCount(body.head_sequence) ||
+    !Array.isArray(body.clips) ||
+    !isNullableCount(body.duration_ms) ||
+    !isSequenceList(body.applied_sequences) ||
+    !isSequenceList(body.ignored_sequences)
+  ) {
+    invalid("video state");
+  }
+  return {
+    schema_version: body.schema_version,
+    project_id: body.project_id,
+    head_sequence: body.head_sequence,
+    clips: body.clips.map(parseVideoClip),
+    duration_ms: body.duration_ms,
+    applied_sequences: body.applied_sequences,
+    ignored_sequences: body.ignored_sequences,
+  };
 }
 
 /** GET /api/v1/projects/{id}/audio-state (schema_version 1; unknown extra fields are ignored). */

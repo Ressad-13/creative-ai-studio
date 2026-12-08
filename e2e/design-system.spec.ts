@@ -155,6 +155,9 @@ test("keyboard focus is clearly visible", async ({ page }) => {
 test("reduced motion stops animations and transitions", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/design");
+  // The showcase renders on the client: wait for the elements before reading styles.
+  await expect(page.locator(".animate-spin").first()).toBeAttached();
+  await expect(page.locator("main button").first()).toBeVisible();
   const motion = await page.evaluate(() => {
     const spinner = document.querySelector(".animate-spin")!;
     const button = document.querySelector("main button")!;

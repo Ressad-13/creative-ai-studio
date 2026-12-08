@@ -176,8 +176,15 @@ test("lists files with thumbnails or placeholders, filters by status and loads m
   await expect(filters.getByRole("button", { name: "Failed" })).toHaveAttribute("aria-pressed", "true");
   await expect(files(page).getByRole("listitem")).toHaveCount(1);
   await expect(files(page).getByRole("button", { name: /^bad\.png, Failed/ })).toBeVisible();
+  // The status filter is applied by the server and kept in the URL.
+  await expect(page).toHaveURL(/\/media-library\?status=failed$/);
+  const failedPage = api.callsTo("GET", /^\/api\/v1\/media$/).at(-1);
+  expect(new URLSearchParams(failedPage?.search).get("status")).toBe("failed");
   await filters.getByRole("button", { name: "All" }).click();
-  await expect(files(page).getByRole("listitem")).toHaveCount(5);
+  await expect(page).toHaveURL(/\/media-library$/);
+  // Back to the first page of every file.
+  await expect(files(page).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Load more files" })).toBeVisible();
 });
 
 test("filters by project with ?project_id= and uploads into that project", async ({ page }) => {

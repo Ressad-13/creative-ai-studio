@@ -1591,6 +1591,19 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** KeyframeState */
+        KeyframeState: {
+            /** At Ms */
+            at_ms: number;
+            /** Value */
+            value: number;
+            /**
+             * Easing
+             * @default linear
+             * @enum {string}
+             */
+            easing: "linear" | "ease";
+        };
         /** LivenessResponse */
         LivenessResponse: {
             /**
@@ -2402,6 +2415,38 @@ export interface components {
              * @default false
              */
             muted: boolean;
+            /**
+             * Media Kind
+             * @description Kind of the clip's media (null when it is no longer in the library).
+             */
+            media_kind: ("video" | "audio") | null;
+            transition_in: components["schemas"]["VideoTransitionState"] | null;
+            transition_out: components["schemas"]["VideoTransitionState"] | null;
+            effects: components["schemas"]["VideoEffectsState"];
+            keyframes: components["schemas"]["VideoKeyframesState"];
+        };
+        /** VideoEffectsState */
+        VideoEffectsState: {
+            /**
+             * Brightness
+             * @default 0
+             */
+            brightness: number;
+            /**
+             * Contrast
+             * @default 0
+             */
+            contrast: number;
+            /**
+             * Saturation
+             * @default 0
+             */
+            saturation: number;
+            /**
+             * Temperature
+             * @default 0
+             */
+            temperature: number;
         };
         /** VideoGenerationCreate */
         VideoGenerationCreate: {
@@ -2426,6 +2471,17 @@ export interface components {
              */
             kind: "video";
             parameters?: components["schemas"]["VideoParameters"];
+        };
+        /** VideoKeyframesState */
+        VideoKeyframesState: {
+            /** Opacity */
+            opacity: components["schemas"]["KeyframeState"][];
+            /** Scale */
+            scale: components["schemas"]["KeyframeState"][];
+            /** X */
+            x: components["schemas"]["KeyframeState"][];
+            /** Y */
+            y: components["schemas"]["KeyframeState"][];
         };
         /** VideoParameters */
         VideoParameters: {
@@ -2475,8 +2531,18 @@ export interface components {
              */
             clips: components["schemas"]["VideoClipState"][];
             /**
+             * Tracks
+             * @description Settings of every track: 0..7 video, 8..15 audio.
+             */
+            tracks: components["schemas"]["VideoTrackState"][];
+            /**
+             * Texts
+             * @description Text layers ordered by start_ms, then text_id.
+             */
+            texts: components["schemas"]["VideoTextState"][];
+            /**
              * Duration Ms
-             * @description End of the last clip, 0 for an empty timeline, null when a clip's end is unknown.
+             * @description End of the last clip or text, 0 for an empty timeline, null when a clip's end is unknown.
              */
             duration_ms: number | null;
             /**
@@ -2489,6 +2555,81 @@ export interface components {
              * @description Effective operations that are not registered video operations, or that could not apply (unknown clip, clip id already used, invalid stored parameters), in order.
              */
             ignored_sequences: number[];
+        };
+        /** VideoTextState */
+        VideoTextState: {
+            /**
+             * Text Id
+             * Format: uuid
+             */
+            text_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "title" | "subtitle";
+            /** Start Ms */
+            start_ms: number;
+            /** Duration Ms */
+            duration_ms: number;
+            /** End Ms */
+            end_ms: number;
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Size */
+            size: number;
+            /** Color */
+            color: string;
+            /** Background */
+            background: string | null;
+            /**
+             * Align
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
+            /** Bold */
+            bold: boolean;
+            /** Italic */
+            italic: boolean;
+        };
+        /** VideoTrackState */
+        VideoTrackState: {
+            /** Track */
+            track: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "video" | "audio";
+            /**
+             * Gain Db
+             * @default 0
+             */
+            gain_db: number;
+            /**
+             * Muted
+             * @default false
+             */
+            muted: boolean;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
+        /** VideoTransitionState */
+        VideoTransitionState: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fade" | "crossfade";
+            /** Duration Ms */
+            duration_ms: number;
         };
     };
     responses: never;

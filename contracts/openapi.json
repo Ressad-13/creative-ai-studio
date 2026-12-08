@@ -6958,6 +6958,34 @@
         ],
         "title": "JobError"
       },
+      "KeyframeState": {
+        "properties": {
+          "at_ms": {
+            "type": "integer",
+            "title": "At Ms"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "easing": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "ease"
+            ],
+            "title": "Easing",
+            "default": "linear"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at_ms",
+          "value",
+          "easing"
+        ],
+        "title": "KeyframeState"
+      },
       "LivenessResponse": {
         "properties": {
           "status": {
@@ -8564,6 +8592,48 @@
             "type": "boolean",
             "title": "Muted",
             "default": false
+          },
+          "media_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "video",
+                  "audio"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Kind",
+            "description": "Kind of the clip's media (null when it is no longer in the library)."
+          },
+          "transition_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoTransitionState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transition_out": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoTransitionState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effects": {
+            "$ref": "#/components/schemas/VideoEffectsState"
+          },
+          "keyframes": {
+            "$ref": "#/components/schemas/VideoKeyframesState"
           }
         },
         "type": "object",
@@ -8577,9 +8647,46 @@
           "duration_ms",
           "end_ms",
           "gain_db",
-          "muted"
+          "muted",
+          "media_kind",
+          "transition_in",
+          "transition_out",
+          "effects",
+          "keyframes"
         ],
         "title": "VideoClipState"
+      },
+      "VideoEffectsState": {
+        "properties": {
+          "brightness": {
+            "type": "integer",
+            "title": "Brightness",
+            "default": 0
+          },
+          "contrast": {
+            "type": "integer",
+            "title": "Contrast",
+            "default": 0
+          },
+          "saturation": {
+            "type": "integer",
+            "title": "Saturation",
+            "default": 0
+          },
+          "temperature": {
+            "type": "integer",
+            "title": "Temperature",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "brightness",
+          "contrast",
+          "saturation",
+          "temperature"
+        ],
+        "title": "VideoEffectsState"
       },
       "VideoGenerationCreate": {
         "properties": {
@@ -8629,6 +8736,46 @@
           "kind"
         ],
         "title": "VideoGenerationCreate"
+      },
+      "VideoKeyframesState": {
+        "properties": {
+          "opacity": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "Opacity"
+          },
+          "scale": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "Scale"
+          },
+          "x": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "X"
+          },
+          "y": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "Y"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opacity",
+          "scale",
+          "x",
+          "y"
+        ],
+        "title": "VideoKeyframesState"
       },
       "VideoParameters": {
         "properties": {
@@ -8795,6 +8942,22 @@
             "title": "Clips",
             "description": "Ordered by track, start_ms, then clip_id."
           },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/VideoTrackState"
+            },
+            "type": "array",
+            "title": "Tracks",
+            "description": "Settings of every track: 0..7 video, 8..15 audio."
+          },
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/VideoTextState"
+            },
+            "type": "array",
+            "title": "Texts",
+            "description": "Text layers ordered by start_ms, then text_id."
+          },
           "duration_ms": {
             "anyOf": [
               {
@@ -8805,7 +8968,7 @@
               }
             ],
             "title": "Duration Ms",
-            "description": "End of the last clip, 0 for an empty timeline, null when a clip's end is unknown."
+            "description": "End of the last clip or text, 0 for an empty timeline, null when a clip's end is unknown."
           },
           "applied_sequences": {
             "items": {
@@ -8830,11 +8993,170 @@
           "project_id",
           "head_sequence",
           "clips",
+          "tracks",
+          "texts",
           "duration_ms",
           "applied_sequences",
           "ignored_sequences"
         ],
         "title": "VideoState"
+      },
+      "VideoTextState": {
+        "properties": {
+          "text_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Text Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "title",
+              "subtitle"
+            ],
+            "title": "Kind"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align"
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold"
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text_id",
+          "kind",
+          "start_ms",
+          "duration_ms",
+          "end_ms",
+          "text",
+          "x",
+          "y",
+          "size",
+          "color",
+          "background",
+          "align",
+          "bold",
+          "italic"
+        ],
+        "title": "VideoTextState"
+      },
+      "VideoTrackState": {
+        "properties": {
+          "track": {
+            "type": "integer",
+            "title": "Track"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio"
+            ],
+            "title": "Kind"
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted",
+            "default": false
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "track",
+          "kind",
+          "gain_db",
+          "muted",
+          "hidden"
+        ],
+        "title": "VideoTrackState"
+      },
+      "VideoTransitionState": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fade",
+              "crossfade"
+            ],
+            "title": "Kind"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "duration_ms"
+        ],
+        "title": "VideoTransitionState"
       }
     },
     "securitySchemes": {

@@ -28,12 +28,38 @@ Types:
 
 Clips on the same track may overlap: v1 does not arbitrate (the client decides
 what it allows). At most ``MAX_CLIPS`` clips and ``TRACK_COUNT`` tracks.
+
+Multitrack additions (still contract version 1: types and optional fields are
+only added). Tracks 0..7 are video tracks (0 on top of the picture), tracks
+8..15 audio tracks: a video media may go on any track (on an audio track only
+its sound is used), an audio media only on an audio track.
+
+* ``video.track_set``       ``{"track", "gain_db"?, "muted"?, "hidden"?}``: settings of
+  one track (volume, mute, picture hidden).
+* ``video.clip_transition`` ``{"clip_id", "edge": "in"|"out", "kind", "duration_ms"}``:
+  ``fade`` (from / to black, sound faded too) or ``crossfade`` (the clip dissolves
+  over what lies under it: a lower track or the clip it overlaps on its track);
+  ``none`` removes the transition of that edge.
+* ``video.clip_effects``    ``brightness``, ``contrast``, ``saturation``,
+  ``temperature`` (-100..100, 0 neutral), applied by the client's preview and export.
+* ``video.clip_keyframes``  ``{"clip_id", "property", "keyframes": [{"at_ms", "value",
+  "easing"?}]}``: replaces the keyframes of one property (opacity 0..1, scale
+  0.1..4, x and y -1..1 as a fraction of the frame); ``at_ms`` counts from the
+  clip's start on the timeline; an empty list clears the property.
+* ``video.text_add`` / ``video.text_update`` / ``video.text_remove``: text layers
+  (titles and subtitles) with a timeline start, a duration, a position and a style.
+* ``video.subtitles_import`` ``{"items": [...], "replace"?}``: adds many subtitles at
+  once (one undoable step per operation); ``replace`` first removes every subtitle.
+
+The server never decodes, renders or encodes media: these values only describe
+the edit; the browser renders the preview and the export.
 """
 
 from __future__ import annotations
 
+import re
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, model_validator
 
@@ -47,11 +73,39 @@ from app.schemas.operations_parameters import (
 VIDEO_NAMESPACE = "video."
 VIDEO_STATE_SCHEMA_VERSION = 1
 
-TRACK_COUNT = 8
+VIDEO_TRACK_COUNT = 8
+AUDIO_TRACK_COUNT = 8
+FIRST_AUDIO_TRACK = VIDEO_TRACK_COUNT
+TRACK_COUNT = VIDEO_TRACK_COUNT + AUDIO_TRACK_COUNT
 MAX_CLIPS = 500
+MAX_TEXTS = 2000
+MAX_TEXT_LENGTH = 1000
+MAX_IMPORT_ITEMS = 500
+MAX_TRANSITION_MS = 10_000
+MAX_KEYFRAMES = 64
+GRADE_RANGE = (-100, 100)
+KEYFRAME_RANGES: dict[str, tuple[float, float]] = {
+    "opacity": (0.0, 1.0),
+    "scale": (0.1, 4.0),
+    "x": (-1.0, 1.0),
+    "y": (-1.0, 1.0),
+}
 GAIN_DB_RANGE = (-60.0, 12.0)
 
-Track = Annotated[int, Field(ge=0, le=TRACK_COUNT - 1, description="Track index, 0 at the top.")]
+Track = Annotated[
+    int,
+    Field(
+        ge=0,
+        le=TRACK_COUNT - 1,
+        description="Track index: 0..7 video tracks (0 at the top), 8..15 audio tracks.",
+    ),
+]
+
+
+def is_audio_track(track: int) -> bool:
+    return track >= FIRST_AUDIO_TRACK
+
+
 GainDb = Annotated[
     float,
     Field(ge=GAIN_DB_RANGE[0], le=GAIN_DB_RANGE[1], allow_inf_nan=False, description="Decibels."),
@@ -162,6 +216,256 @@ class VideoClipVolumeParameters(OperationParameters):
         return self
 
 
+# --- Multitrack, transitions, effects, keyframes, text layers ----------------
+
+
+class VideoTrackSetParameters(OperationParameters):
+    """Set the settings of one track: gain_db (-60..12, 0 = unchanged) and muted
+    apply to the sound of every clip on it, hidden hides its picture (video
+    tracks). At least one setting is required."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "anyOf": [{"required": ["gain_db"]}, {"required": ["muted"]}, {"required": ["hidden"]}]
+        }
+    )
+
+    track: Track
+    gain_db: GainDb = None  # type: ignore[assignment]
+    muted: bool = None  # type: ignore[assignment]
+    hidden: bool = None  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _something_to_set(self):
+        if not {"gain_db", "muted", "hidden"} & self.model_fields_set:
+            raise ValueError("gain_db, muted or hidden is required")
+        return self
+
+
+TransitionKind = Literal["none", "fade", "crossfade"]
+
+
+class VideoClipTransitionParameters(OperationParameters):
+    """Set the transition of one edge of a clip: fade (from or to black, the
+    sound fades too) or crossfade (the clip dissolves over what lies under it);
+    none removes it. duration_ms (1..10000) is required unless kind is none."""
+
+    clip_id: uuid.UUID
+    edge: Literal["in", "out"]
+    kind: TransitionKind
+    duration_ms: Annotated[int, Field(ge=0, le=MAX_TRANSITION_MS)] = 0
+
+    @model_validator(mode="after")
+    def _duration(self):
+        if self.kind != "none" and self.duration_ms < 1:
+            raise ValueError("duration_ms must be at least 1 for a transition")
+        return self
+
+
+Grade = Annotated[
+    int, Field(ge=GRADE_RANGE[0], le=GRADE_RANGE[1], description="-100..100, 0 is neutral.")
+]
+GRADE_FIELDS = ("brightness", "contrast", "saturation", "temperature")
+
+
+class VideoClipEffectsParameters(OperationParameters):
+    """Set the colour grading of a clip: brightness, contrast, saturation and
+    temperature (integers -100..100, 0 = unchanged). At least one is required.
+    The client applies them to the preview and the export."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"anyOf": [{"required": [name]} for name in GRADE_FIELDS]}
+    )
+
+    clip_id: uuid.UUID
+    brightness: Grade = None  # type: ignore[assignment]
+    contrast: Grade = None  # type: ignore[assignment]
+    saturation: Grade = None  # type: ignore[assignment]
+    temperature: Grade = None  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _something_to_set(self):
+        if not set(GRADE_FIELDS) & self.model_fields_set:
+            raise ValueError("brightness, contrast, saturation or temperature is required")
+        return self
+
+
+KeyframeProperty = Literal["opacity", "scale", "x", "y"]
+
+
+class Keyframe(OperationParameters):
+    at_ms: TimeMs = Field(description="Time from the clip's start on the timeline.")
+    value: float = Field(allow_inf_nan=False)
+    easing: Literal["linear", "ease"] = Field(
+        default="linear", description="Interpolation towards the next keyframe."
+    )
+
+
+class VideoClipKeyframesParameters(OperationParameters):
+    """Replace the keyframes of one property of a clip (opacity 0..1, scale
+    0.1..4, x and y -1..1 as a fraction of the frame size). at_ms counts from the
+    clip's start on the timeline and must be strictly increasing; at most 64
+    keyframes; an empty list clears the property. Values are interpolated
+    between keyframes (linear, or ease = smoothstep) and held before the first
+    and after the last."""
+
+    clip_id: uuid.UUID
+    property: KeyframeProperty
+    keyframes: Annotated[list[Keyframe], Field(max_length=MAX_KEYFRAMES)]
+
+    @model_validator(mode="after")
+    def _ordered_in_range(self):
+        low, high = KEYFRAME_RANGES[self.property]
+        previous = -1
+        for keyframe in self.keyframes:
+            if keyframe.at_ms <= previous:
+                raise ValueError("keyframes must have strictly increasing at_ms")
+            if not low <= keyframe.value <= high:
+                raise ValueError(f"{self.property} values must lie within {low}..{high}")
+            previous = keyframe.at_ms
+        return self
+
+
+TextKind = Literal["title", "subtitle"]
+_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")
+Color = Annotated[str, Field(pattern=_COLOR.pattern, description="#RRGGBB or #RRGGBBAA.")]
+TextContent = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_LENGTH)]
+Position = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+TextDuration = Annotated[int, Field(ge=1, le=MAX_TIME_MS)]
+TEXT_STYLE_FIELDS = ("x", "y", "size", "color", "background", "align", "bold", "italic")
+
+# Defaults of the style fields by kind, applied by the replay.
+TEXT_DEFAULTS: dict[str, dict[str, object]] = {
+    "title": {
+        "x": 0.5,
+        "y": 0.5,
+        "size": 72,
+        "color": "#FFFFFF",
+        "background": None,
+        "align": "center",
+        "bold": True,
+        "italic": False,
+    },
+    "subtitle": {
+        "x": 0.5,
+        "y": 0.88,
+        "size": 44,
+        "color": "#FFFFFF",
+        "background": "#000000A6",
+        "align": "center",
+        "bold": False,
+        "italic": False,
+    },
+}
+
+
+def _check_text(value: str | None) -> None:
+    if value is not None and not value.strip():
+        raise ValueError("text must not be blank")
+
+
+class _TextStyle(OperationParameters):
+    x: Position = Field(None, description="Horizontal centre, 0 left .. 1 right.")  # type: ignore[assignment]
+    y: Position = Field(None, description="Vertical centre, 0 top .. 1 bottom.")  # type: ignore[assignment]
+    size: Annotated[int, Field(ge=8, le=300)] = Field(  # type: ignore[assignment]
+        None, description="Font size in pixels of a 1080-pixel-high frame."
+    )
+    color: Color = None  # type: ignore[assignment]
+    background: Color | None = Field(None, description="Box behind the text; null = none.")
+    align: Literal["left", "center", "right"] = None  # type: ignore[assignment]
+    bold: bool = None  # type: ignore[assignment]
+    italic: bool = None  # type: ignore[assignment]
+
+
+class VideoTextAddParameters(_TextStyle):
+    """Add a text layer (text_id generated by the client, unused in the project):
+    a title or a subtitle shown from start_ms for duration_ms, drawn above the
+    video tracks. Style fields left out take the defaults of the kind (titles
+    centred, subtitles near the bottom on a dark box)."""
+
+    text_id: uuid.UUID
+    kind: TextKind = "title"
+    start_ms: TimeMs
+    duration_ms: TextDuration
+    text: TextContent
+
+    @model_validator(mode="after")
+    def _content(self):
+        _check_text(self.text)
+        return self
+
+
+class VideoTextUpdateParameters(_TextStyle):
+    """Set fields of a text layer (timing, content or style); at least one."""
+
+    text_id: uuid.UUID
+    start_ms: TimeMs = None  # type: ignore[assignment]
+    duration_ms: TextDuration = None  # type: ignore[assignment]
+    text: TextContent = None  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _something_to_set(self):
+        if not self.model_fields_set - {"text_id"}:
+            raise ValueError("at least one field to set is required")
+        _check_text(self.text)
+        return self
+
+
+class VideoTextRemoveParameters(OperationParameters):
+    """Remove a text layer."""
+
+    text_id: uuid.UUID
+
+
+class SubtitleItem(OperationParameters):
+    text_id: uuid.UUID
+    start_ms: TimeMs
+    duration_ms: TextDuration
+    text: TextContent
+
+    @model_validator(mode="after")
+    def _content(self):
+        _check_text(self.text)
+        return self
+
+
+class VideoSubtitlesImportParameters(OperationParameters):
+    """Add subtitles in one step (e.g. parsed from an SRT or WebVTT file by the
+    client): at most 500 items per operation, text ids unused and distinct.
+    replace=true first removes every subtitle of the project (titles stay)."""
+
+    items: Annotated[list[SubtitleItem], Field(max_length=MAX_IMPORT_ITEMS)]
+    replace: bool = False
+
+    @model_validator(mode="after")
+    def _distinct(self):
+        ids = [item.text_id for item in self.items]
+        if len(set(ids)) != len(ids):
+            raise ValueError("text ids must be distinct")
+        if not ids and not self.replace:
+            raise ValueError("items must not be empty unless replace is true")
+        return self
+
+
+def keyframe_value(keyframes: list[dict[str, object]], at_ms: float) -> float | None:
+    """The interpolated value of a property at ``at_ms`` (None without keyframes)."""
+    if not keyframes:
+        return None
+    first, last = keyframes[0], keyframes[-1]
+    if at_ms <= first["at_ms"]:  # type: ignore[operator]
+        return float(first["value"])  # type: ignore[arg-type]
+    if at_ms >= last["at_ms"]:  # type: ignore[operator]
+        return float(last["value"])  # type: ignore[arg-type]
+    for a, b in zip(keyframes, keyframes[1:], strict=False):
+        a_at, b_at = a["at_ms"], b["at_ms"]
+        if a_at <= at_ms <= b_at:  # type: ignore[operator]
+            u = (at_ms - a_at) / (b_at - a_at)  # type: ignore[operator]
+            if a.get("easing") == "ease":
+                u = u * u * (3 - 2 * u)
+            return float(a["value"]) + (float(b["value"]) - float(a["value"])) * u  # type: ignore[arg-type]
+    return float(last["value"])  # type: ignore[arg-type]
+
+
 # The registry: type -> parameters model. Unknown video.* types are refused.
 VIDEO_OPERATION_TYPES: dict[str, type[OperationParameters]] = {
     "video.clip_add": VideoClipAddParameters,
@@ -170,10 +474,43 @@ VIDEO_OPERATION_TYPES: dict[str, type[OperationParameters]] = {
     "video.clip_split": VideoClipSplitParameters,
     "video.clip_remove": VideoClipRemoveParameters,
     "video.clip_volume": VideoClipVolumeParameters,
+    "video.track_set": VideoTrackSetParameters,
+    "video.clip_transition": VideoClipTransitionParameters,
+    "video.clip_effects": VideoClipEffectsParameters,
+    "video.clip_keyframes": VideoClipKeyframesParameters,
+    "video.text_add": VideoTextAddParameters,
+    "video.text_update": VideoTextUpdateParameters,
+    "video.text_remove": VideoTextRemoveParameters,
+    "video.subtitles_import": VideoSubtitlesImportParameters,
 }
 
 
 # --- Video timeline state (GET /api/v1/projects/{id}/video-state) ------------
+
+
+class VideoTransitionState(ResponseModel):
+    kind: Literal["fade", "crossfade"]
+    duration_ms: int
+
+
+class VideoEffectsState(ResponseModel):
+    brightness: int = 0
+    contrast: int = 0
+    saturation: int = 0
+    temperature: int = 0
+
+
+class KeyframeState(ResponseModel):
+    at_ms: int
+    value: float
+    easing: Literal["linear", "ease"] = "linear"
+
+
+class VideoKeyframesState(ResponseModel):
+    opacity: list[KeyframeState] = Field(default_factory=list)
+    scale: list[KeyframeState] = Field(default_factory=list)
+    x: list[KeyframeState] = Field(default_factory=list)
+    y: list[KeyframeState] = Field(default_factory=list)
 
 
 class VideoClipState(ResponseModel):
@@ -190,6 +527,39 @@ class VideoClipState(ResponseModel):
     end_ms: int | None = Field(description="start_ms + duration_ms, or null.")
     gain_db: float = 0.0
     muted: bool = False
+    media_kind: Literal["video", "audio"] | None = Field(
+        default=None,
+        description="Kind of the clip's media (null when it is no longer in the library).",
+    )
+    transition_in: VideoTransitionState | None = None
+    transition_out: VideoTransitionState | None = None
+    effects: VideoEffectsState = Field(default_factory=lambda: VideoEffectsState())
+    keyframes: VideoKeyframesState = Field(default_factory=lambda: VideoKeyframesState())
+
+
+class VideoTrackState(ResponseModel):
+    track: int
+    kind: Literal["video", "audio"]
+    gain_db: float = 0.0
+    muted: bool = False
+    hidden: bool = False
+
+
+class VideoTextState(ResponseModel):
+    text_id: uuid.UUID
+    kind: TextKind
+    start_ms: int
+    duration_ms: int
+    end_ms: int
+    text: str
+    x: float
+    y: float
+    size: int
+    color: str
+    background: str | None
+    align: Literal["left", "center", "right"]
+    bold: bool
+    italic: bool
 
 
 class VideoState(ResponseModel):
@@ -200,9 +570,16 @@ class VideoState(ResponseModel):
     project_id: uuid.UUID
     head_sequence: int = Field(description="The state is computed from the log up to here.")
     clips: list[VideoClipState] = Field(description="Ordered by track, start_ms, then clip_id.")
+    tracks: list[VideoTrackState] = Field(
+        default_factory=list,
+        description="Settings of every track: 0..7 video, 8..15 audio.",
+    )
+    texts: list[VideoTextState] = Field(
+        default_factory=list, description="Text layers ordered by start_ms, then text_id."
+    )
     duration_ms: int | None = Field(
-        description="End of the last clip, 0 for an empty timeline, null when a clip's end is "
-        "unknown."
+        description="End of the last clip or text, 0 for an empty timeline, null when a clip's "
+        "end is unknown."
     )
     applied_sequences: list[int] = Field(
         description="Sequences of the effective video operations, in order."

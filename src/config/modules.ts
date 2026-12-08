@@ -7,7 +7,9 @@ import type { ModuleDefinition, ModuleGroup, ModuleStatus } from "@/types/module
  * routes. Statuses must reflect the real state of the codebase: Photo Studio is
  * "in_progress" (import, viewer, non-destructive edits with undo/redo; no export,
  * layers or AI tools yet); Audio Studio is "in_progress" (waveform, gain, fades,
- * trim, regions, preview playback; no export or effects); the other creative
+ * trim, regions, preview playback; no export or effects); Video Studio is
+ * "in_progress" (multitrack timeline, clip edits, browser preview; no export,
+ * effects or transitions); the other creative
  * modules are "not_started" (Image Generation has a page, but no engine is
  * configured on any server, so nothing can be generated).
  * Capability lists describe planned scope (FEATURES.md), not working features.
@@ -37,7 +39,7 @@ export const modules = [
     summary: "Multitrack timeline editing and rendering.",
     group: "create",
     icon: "video",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 5,
     plannedCapabilities: [
       "Multitrack video and audio timeline",

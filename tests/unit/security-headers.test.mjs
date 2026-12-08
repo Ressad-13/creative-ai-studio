@@ -21,6 +21,7 @@ describe("securityHeaders", () => {
   it("production CSP allows only the app and the configured backend", () => {
     const csp = directives(contentSecurityPolicy({ apiOrigin: "https://api.example.com", development: false }));
     assert.deepEqual(csp["connect-src"], ["'self'", "https://api.example.com"]);
+    assert.deepEqual(csp["media-src"], ["'self'", "https://api.example.com", "blob:"]);
     assert.deepEqual(csp["default-src"], ["'self'"]);
     assert.deepEqual(csp["object-src"], ["'none'"]);
     assert.deepEqual(csp["frame-ancestors"], ["'none'"]);

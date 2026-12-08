@@ -17,10 +17,9 @@ import { videoRoutes } from "../src/modules/video-studio/routes";
  * drag and trim, split at the playhead, volume, undo/redo, playback of the cut,
  * an undecodable clip, conflicts.
  *
- * The app's Content-Security-Policy (src/config/security-headers.ts,
- * coordinator-owned) has no media-src yet, so <video> cannot load files from
- * the API origin: the tests that play video bypass the CSP, and one test
- * without the bypass checks that the editor says so clearly.
+ * The app's Content-Security-Policy (src/config/security-headers.ts) allows
+ * media from the API origin (media-src), so these tests run with the real
+ * policy: reading a clip's length proves <video> loaded the signed file URL.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -64,7 +63,6 @@ async function openWithClip(page: Page, options: Parameters<typeof setup>[1] = {
 }
 
 test.describe("with media playback allowed", () => {
-  test.use({ bypassCSP: true });
 
   test("adds a ready video of the library as video.clip_add with a client UUID and reads its length", async ({ page }) => {
     const { video, library } = await openWithClip(page);
@@ -273,13 +271,13 @@ test("explains that a photo project is not edited here", async ({ page }) => {
   await expect(page.getByText("Not a video project")).toBeVisible();
 });
 
-test("without a media-src in the page's security policy, the preview says playback is blocked", async ({ page }) => {
+test("the app's security policy lets the preview load clips from the API", async ({ page }) => {
   const { video } = await setup(page);
   await page.goto(videoRoutes.editor(project.id));
   await page.getByRole("button", { name: "Add red.webm" }).click();
-  await expect(page.getByText("Video playback is blocked by the app's security settings").first()).toBeVisible();
+  await expect(page.getByTestId("clip-length")).toContainText("0:02.0");
+  await expect(page.getByText("Video playback is blocked by the app's security settings")).toHaveCount(0);
   await saved(page);
-  // Editing still works.
   expect(video.stateOf(project.id).clips).toHaveLength(1);
 });
 

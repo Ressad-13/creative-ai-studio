@@ -11,9 +11,9 @@ import { expect, test } from "@playwright/test";
  * playhead and mute as video.* operations -> GET video-state reflects them ->
  * undo/redo through the API.
  *
- * The page's Content-Security-Policy has no media-src yet (coordinator file
- * src/config/security-headers.ts), so this test bypasses the CSP to let the
- * <video> element load the signed file URL of the API.
+ * The page's Content-Security-Policy allows media from the API origin
+ * (media-src in src/config/security-headers.ts), so the <video> element loads
+ * the signed file URL with the real policy.
  *
  * Needs a backend with DATABASE_URL and the migrations applied (skipped
  * otherwise) and E2E_WORKER_DATABASE_URL or DATABASE_URL to run the worker
@@ -44,7 +44,6 @@ function runWorker() {
   execFileSync(".venv/bin/python", ["-c", WORKER_SCRIPT], { cwd: path.join(process.cwd(), "backend"), env, timeout: 60_000 });
 }
 
-test.use({ bypassCSP: true });
 
 test("a video project is edited through the real API: add, split, mute, undo and redo", async ({ page, request }, testInfo) => {
   test.setTimeout(150_000);

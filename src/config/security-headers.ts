@@ -24,6 +24,8 @@ export function contentSecurityPolicy({ apiOrigin, development }: SecurityHeader
     "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'"],
     "connect-src": ["'self'", apiOrigin, ...(development ? ["ws:", "wss:"] : [])],
+    // <video>/<audio> elements play originals from signed API URLs (decoded on the device).
+    "media-src": ["'self'", apiOrigin, "blob:"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

@@ -11,6 +11,7 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "./icon";
@@ -24,7 +25,7 @@ const MenuContext = createContext<MenuContextValue | null>(null);
 interface MenuProps {
   /** Renders the trigger; spread the props on a <button>. */
   trigger: (props: {
-    ref: (element: HTMLButtonElement | null) => void;
+    ref: RefObject<HTMLButtonElement | null>;
     id: string;
     "aria-haspopup": "menu";
     "aria-expanded": boolean;
@@ -129,9 +130,7 @@ export function Menu({ trigger, label, align = "end", side = "bottom", className
     <MenuContext value={{ close }}>
       <div className="relative">
         {trigger({
-          ref: (element) => {
-            triggerRef.current = element;
-          },
+          ref: triggerRef,
           id: triggerId,
           "aria-haspopup": "menu",
           "aria-expanded": open,

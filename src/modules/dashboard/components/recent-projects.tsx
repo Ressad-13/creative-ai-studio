@@ -5,9 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
+import { accountRoutes } from "@/modules/accounts/routes";
 import { formatDateTime, kindLabels } from "@/modules/projects/format";
 import { projectRoutes } from "@/modules/projects/routes";
 import type { SessionManager } from "@/services/auth/session-manager";
@@ -24,8 +26,7 @@ export const RECENT_PROJECTS_COUNT = 6;
 /**
  * "Recent projects" card of the dashboard (DSH). Signed in: the latest
  * updated projects with a cover thumbnail when the project has a ready image,
- * loaded only when the row becomes visible. Signed out: the placeholder of the
- * foundation build, unchanged.
+ * loaded only when the row becomes visible. Signed out: an invitation to sign in.
  */
 export function RecentProjects() {
   const session = useSession();
@@ -60,17 +61,16 @@ function ProjectsCard({ title = "Projects", action, children }: { title?: string
 function SignedOutProjects() {
   return (
     <ProjectsCard>
-      <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-line px-6 py-10 text-center">
-        <span className="grid size-11 place-items-center rounded-full bg-surface-raised text-fg-subtle">
-          <Icon name="projects" />
-        </span>
-        <div>
-          <p className="font-medium text-fg">No projects yet</p>
-          <p className="mt-1 max-w-sm text-fg-muted">
-            Project creation, saving and reopening are scheduled for roadmap stage 1B (shared backend) and phase 2 (web application).
-          </p>
-        </div>
-      </div>
+      <EmptyState
+        icon="projects"
+        title="Sign in to see your projects"
+        description="Projects keep your edits, history and versions together. They are private to your account."
+        actions={
+          <ButtonLink href={accountRoutes.signIn} variant="primary">
+            Sign in
+          </ButtonLink>
+        }
+      />
     </ProjectsCard>
   );
 }
@@ -114,7 +114,7 @@ function SignedInRecentProjects({ manager }: { manager: SessionManager }) {
   const allLink = (
     <Link
       href={projectRoutes.list}
-      className="-my-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
+      className="-my-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent-fg underline-offset-4 hover:underline"
     >
       All projects
       <Icon name="arrowRight" size={16} />
@@ -139,19 +139,17 @@ function SignedInRecentProjects({ manager }: { manager: SessionManager }) {
           </Button>
         </Alert>
       ) : state.items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-line px-6 py-10 text-center">
-          <span className="grid size-11 place-items-center rounded-full bg-surface-raised text-fg-subtle">
-            <Icon name="projects" />
-          </span>
-          <div>
-            <p className="font-medium text-fg">No projects yet</p>
-            <p className="mt-1 max-w-sm text-fg-muted">Create a project to keep your edits, history and versions in one place.</p>
-          </div>
-          <ButtonLink href={projectRoutes.list} variant="primary">
-            <Icon name="plus" size={18} />
-            Create a project
-          </ButtonLink>
-        </div>
+        <EmptyState
+          icon="projects"
+          title="No projects yet"
+          description="Create a project to keep your edits, history and versions in one place."
+          actions={
+            <ButtonLink href={projectRoutes.list} variant="primary">
+              <Icon name="plus" size={18} />
+              Create a project
+            </ButtonLink>
+          }
+        />
       ) : (
         <ul aria-labelledby="recent-projects-title" className="-mx-2 flex flex-col">
           {state.items.map((project) => (

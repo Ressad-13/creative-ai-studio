@@ -72,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       role={assertive ? "alert" : "status"}
       aria-live={assertive ? "assertive" : "polite"}
       aria-label={assertive ? "Error notifications" : "Notifications"}
-      className="contents"
+      className="flex w-full flex-col items-center gap-2 sm:items-end"
     >
       {toasts
         .filter((toast) => (toast.tone === "danger") === assertive)

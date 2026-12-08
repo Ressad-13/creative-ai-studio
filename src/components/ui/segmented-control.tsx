@@ -85,7 +85,8 @@ export function SegmentedControl<T extends string>({
             className={cn(
               "inline-flex items-center justify-center gap-1.5 rounded-[calc(var(--radius-md)-2px)] px-3 text-sm font-medium",
               "transition-[background-color,color,box-shadow] duration-(--duration-fast) ease-standard",
-              size === "md" ? "min-h-10 min-w-10" : "min-h-8 min-w-8 pointer-coarse:min-h-10 pointer-coarse:min-w-10",
+              size === "md" ? "min-h-10 min-w-10" : "min-h-8 min-w-8",
+              "pointer-coarse:min-h-11 pointer-coarse:min-w-11",
               selected
                 ? "bg-surface-raised text-fg shadow-raised ring-1 ring-line-strong"
                 : "text-fg-muted hover:text-fg",

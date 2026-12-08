@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, useEffect, useId, useRef, useState, type ReactElement } from "react";
+import { cloneElement, useEffect, useId, useState, type ReactElement } from "react";
 import { cn } from "@/lib/cn";
 
 type TriggerProps = {
@@ -27,36 +27,33 @@ export function Tooltip({
   children: ReactElement<TriggerProps>;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // idle → waiting (hover delay) → open. Focus opens at once.
+  const [phase, setPhase] = useState<"idle" | "waiting" | "open">("idle");
+  const open = phase === "open";
+
+  useEffect(() => {
+    if (phase !== "waiting") return;
+    const timer = setTimeout(() => setPhase("open"), 400);
+    return () => clearTimeout(timer);
+  }, [phase]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setPhase("idle");
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-
-  const show = (delay: number) => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(true), delay);
-  };
-  const hide = () => {
-    if (timer.current) clearTimeout(timer.current);
-    setOpen(false);
-  };
+  const show = (delayed: boolean) => setPhase((current) => (current === "open" ? current : delayed ? "waiting" : "open"));
+  const hide = () => setPhase("idle");
 
   const trigger = cloneElement(children, {
     "aria-describedby": [children.props["aria-describedby"], id].filter(Boolean).join(" "),
     onPointerEnter: () => {
       children.props.onPointerEnter?.();
-      show(400);
+      show(true);
     },
     onPointerLeave: () => {
       children.props.onPointerLeave?.();
@@ -64,7 +61,7 @@ export function Tooltip({
     },
     onFocus: () => {
       children.props.onFocus?.();
-      show(0);
+      show(false);
     },
     onBlur: () => {
       children.props.onBlur?.();

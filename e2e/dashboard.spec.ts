@@ -36,12 +36,11 @@ async function signedIn(page: Page, handlers: Record<string, MockHandler | MockH
 const recent = (page: Page) => page.getByRole("list", { name: "Recent projects" });
 
 test.describe("dashboard recent projects", () => {
-  test("signed out: the projects placeholder is unchanged", async ({ page }) => {
+  test("signed out: the projects card invites to sign in", async ({ page }) => {
     await mockAccountsApi(page, {});
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 2, name: "Projects", exact: true })).toBeVisible();
-    await expect(page.getByText("No projects yet")).toBeVisible();
-    await expect(page.getByText(/scheduled for roadmap stage 1B/)).toBeVisible();
+    await expect(page.getByText("Sign in to see your projects")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recent projects" })).toHaveCount(0);
   });
 
@@ -81,7 +80,11 @@ test.describe("dashboard recent projects", () => {
     await expect(links.nth(1).getByTestId("project-cover")).toHaveAttribute("data-cover", "icon");
     await expect(links.nth(2).getByTestId("project-cover")).toHaveAttribute("data-cover", "icon");
 
-    const coverQueries = mediaApi.callsTo("GET", /^\/api\/v1\/media$/).map((call) => new URLSearchParams(call.search));
+    // Cover lookups carry a project_id (the "Media library" card lists the latest files without one).
+    const coverQueries = mediaApi
+      .callsTo("GET", /^\/api\/v1\/media$/)
+      .map((call) => new URLSearchParams(call.search))
+      .filter((query) => query.has("project_id"));
     expect(coverQueries.length).toBeGreaterThanOrEqual(3);
     for (const query of coverQueries) {
       expect(query.get("limit")).toBe("1");

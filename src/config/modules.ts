@@ -6,7 +6,10 @@ import type { ModuleDefinition, ModuleGroup, ModuleStatus } from "@/types/module
  * This is the single source of truth for navigation, the dashboard and module
  * routes. Statuses must reflect the real state of the codebase: Photo Studio is
  * "in_progress" (import, viewer, non-destructive edits with undo/redo; no export,
- * layers or AI tools yet); the other creative modules are "not_started".
+ * layers or AI tools yet); Audio Studio is "in_progress" (waveform, gain, fades,
+ * trim, regions, preview playback; no export or effects); the other creative
+ * modules are "not_started" (Image Generation has a page, but no engine is
+ * configured on any server, so nothing can be generated).
  * Capability lists describe planned scope (FEATURES.md), not working features.
  * roadmapPhase follows the 7-phase ROADMAP.md (revised 2026-12-06): 2 web
  * application, 5 photo/video/audio studios, 6 AI and advanced processing.
@@ -49,7 +52,7 @@ export const modules = [
     summary: "Audio editing, processing and synchronization.",
     group: "create",
     icon: "audio",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 5,
     plannedCapabilities: [
       "Waveform visualization and multitrack editing",

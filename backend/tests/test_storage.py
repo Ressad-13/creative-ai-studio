@@ -119,3 +119,22 @@ def test_get_storage_uses_the_configured_path(settings):
     storage = get_storage(settings)
     assert isinstance(storage, LocalStorage)
     assert storage.root == settings.media_storage_path.resolve()
+
+
+def test_list_objects_lists_regular_files_under_a_prefix(storage, tmp_path):
+    import time
+
+    storage.put("media/a/b/original", b"abc")
+    storage.put("media/a/c/thumbnail.jpg", b"t")
+    storage.put("other/x", b"x")
+    moment = time.time() - 3600
+    os.utime(storage.path_for("media/a/b/original"), (moment, moment))
+    outside = tmp_path / "outside"
+    outside.write_bytes(b"secret")
+    (storage.root / "media" / "a" / "link").symlink_to(outside)
+
+    listed = {item.key: item for item in storage.list_objects("media")}
+    assert set(listed) == {"media/a/b/original", "media/a/c/thumbnail.jpg"}
+    assert listed["media/a/b/original"].size == 3
+    assert abs(listed["media/a/b/original"].modified_at.timestamp() - moment) < 2
+    assert list(storage.list_objects("missing")) == []

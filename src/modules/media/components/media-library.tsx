@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,7 +9,8 @@ import { describeMediaError } from "@/services/media/errors";
 import { mediaApiFor } from "@/services/media/session-media-api";
 import type { QueueItem } from "@/services/media/upload-queue";
 import type { Media } from "@/types/media";
-import { statusFilters, type StatusFilter } from "../status";
+import { hasActiveFilters } from "../library-query";
+import { useLibraryQuery } from "../use-library-query";
 import { useMediaList } from "../use-media-list";
 import { usePendingUploads } from "../use-pending-uploads";
 import { useUploadQueue } from "../use-upload-queue";
@@ -17,28 +18,21 @@ import { MediaDetailPanel } from "./media-detail-panel";
 import { MediaGrid } from "./media-grid";
 import { PendingUploads } from "./pending-uploads";
 import { Icon } from "@/components/ui/icon";
+import { LibraryToolbar } from "./library-toolbar";
 import { UploadDropzone } from "./upload-dropzone";
 import { UploadQueueList } from "./upload-queue-list";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Optional ?project_id= filter (read in the browser, so the page stays prerendered). */
-function useProjectIdParam(): { projectId: string | null; ready: boolean } {
-  const [state, setState] = useState<{ projectId: string | null; ready: boolean }>({ projectId: null, ready: false });
-  useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get("project_id");
-    // The URL is only readable after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState({ projectId: value && UUID.test(value) ? value.toLowerCase() : null, ready: true });
-  }, []);
-  return state;
+function noResultsMessage(search: string, otherFilters: boolean): string {
+  if (!search) return "No files match these filters.";
+  return `No files match \u201c${search}\u201d${otherFilters ? " with these filters" : ""}.`;
 }
 
 export function MediaLibrary({ manager }: { manager: SessionManager }) {
   const api = useMemo(() => mediaApiFor(manager), [manager]);
-  const { projectId, ready } = useProjectIdParam();
-  const list = useMediaList(api, projectId, ready);
-  const [filter, setFilter] = useState<StatusFilter>("all");
+  const { query, ready, update } = useLibraryQuery();
+  const { projectId } = query;
+  const list = useMediaList(api, query, ready);
+  const filtered = hasActiveFilters(query);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const { upsert, remove } = list;
@@ -57,7 +51,7 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
   // An unfinished upload resumed in this page is shown in the queue only.
   const pendingItems = pending.items.filter((media) => !uploads.some((item) => item.snapshot.media?.id === media.id));
 
-  const visible = filter === "all" ? list.items : list.items.filter((item) => item.status === filter);
+  const visible = list.items;
   const selected = list.items.find((item) => item.id === selectedId) ?? null;
 
   const open = (media: Media, trigger: HTMLElement) => {
@@ -119,25 +113,10 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
       </section>
 
       <section aria-labelledby="library-heading" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 id="library-heading" tabIndex={-1} className="text-base font-semibold text-fg outline-none">
-            Your files
-          </h2>
-          <div role="group" aria-label="Filter by status" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-            {statusFilters.map((option) => (
-              <Button
-                key={option.value}
-                size="md"
-                variant={filter === option.value ? "primary" : "secondary"}
-                aria-pressed={filter === option.value}
-                onClick={() => setFilter(option.value)}
-                className="shrink-0"
-              >
-                {option.label}
-              </Button>
-            ))}
-          </div>
-        </div>
+        <h2 id="library-heading" tabIndex={-1} className="text-base font-semibold text-fg outline-none">
+          Your files
+        </h2>
+        <LibraryToolbar query={query} onChange={update} />
 
         {list.status === "loading" ? (
           <div role="status" aria-live="polite" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -156,22 +135,31 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
           </Alert>
         ) : (
           <>
-            {list.items.length === 0 ? (
+            <p role="status" aria-live="polite" className="sr-only" data-testid="library-results">
+              {visible.length === 0
+                ? filtered
+                  ? "No files match."
+                  : ""
+                : `${visible.length}${list.nextCursor ? " or more" : ""} files shown.`}
+            </p>
+            {visible.length === 0 && !filtered ? (
               <p className="rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-fg-muted">
-                No files yet. Upload a photo, a video or an audio file to start your library.
+                {projectId
+                  ? "No files in this project yet. Upload a photo, a video or an audio file to add one."
+                  : "No files yet. Upload a photo, a video or an audio file to start your library."}
               </p>
             ) : visible.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-fg-muted">
-                No loaded file has this status{list.nextCursor ? ": load more files to search further." : "."}
-              </p>
+              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-line px-4 py-10 text-center">
+                <p className="text-sm text-fg-muted">
+                  {noResultsMessage(query.q.trim(), Boolean(query.kind || query.status))}
+                </p>
+                <Button variant="secondary" onClick={() => update({ q: "", kind: null, status: null })}>
+                  Clear search and filters
+                </Button>
+              </div>
             ) : (
               <MediaGrid api={api} items={visible} onOpen={open} />
             )}
-            {filter !== "all" && list.items.length > 0 ? (
-              <p className="text-xs text-fg-subtle">
-                The filter applies to the {list.items.length} files loaded so far.
-              </p>
-            ) : null}
             {list.error && list.status === "ready" ? (
               <Alert tone="danger" title="More files could not be loaded.">
                 {describeMediaError(list.error).message}

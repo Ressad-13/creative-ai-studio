@@ -28,8 +28,10 @@ from app.schemas.media import (
     MediaCreate,
     MediaCreated,
     MediaFailure,
+    MediaKind,
     MediaList,
     MediaMetadataUpdate,
+    MediaSort,
     MediaStatus,
     SignedLink,
     UploadProgress,
@@ -111,8 +113,10 @@ def _not_found() -> ApiError:
     return ApiError(404, "not_found", "Media not found.")
 
 
-def _owned(db: Session, media_id: uuid.UUID, user_id: uuid.UUID) -> MediaRecord:
-    media = media_service.get_owned_media(db, media_id, user_id)
+def _owned(
+    db: Session, media_id: uuid.UUID, user_id: uuid.UUID, *, for_update: bool = False
+) -> MediaRecord:
+    media = media_service.get_owned_media(db, media_id, user_id, for_update=for_update)
     if media is None:
         raise _not_found()
     return media
@@ -210,10 +214,16 @@ def create_media(
     "",
     response_model=MediaList,
     responses=error_responses(401, 422, 429),
-    summary="List my media, newest first",
+    summary="List my media, newest first by default",
     description=(
-        "Optional filters, combinable with each other and with the cursor: project_id and "
-        "status (for example status=pending_upload to resume uploads after a reload)."
+        "Optional filters, combinable with each other and with the cursor: project_id, "
+        "status (for example status=pending_upload to resume uploads after a reload), q "
+        "(filename contains, case-insensitive; % and _ are taken literally) and kind "
+        "(image, video or audio, from content_type). sort orders the page: created_desc "
+        "(default, newest first), created_asc, name_asc, name_desc (case-insensitive), "
+        "size_desc, size_asc; ties are ordered by id. next_cursor encodes the sort and its "
+        "key: send it back with the same sort and filters (422 cursor_sort_mismatch for a "
+        "cursor of another sort, 422 invalid_cursor for a malformed one)."
     ),
 )
 def list_media(
@@ -224,12 +234,31 @@ def list_media(
     media_status: Annotated[
         MediaStatus | None, Query(alias="status", description="Only media in this status.")
     ] = None,
+    q: Annotated[
+        str | None,
+        Query(
+            max_length=media_service.MAX_SEARCH_LENGTH,
+            description="Only media whose filename contains this text (case-insensitive).",
+        ),
+    ] = None,
+    kind: Annotated[
+        MediaKind | None, Query(description="Only images, videos or audio files.")
+    ] = None,
+    sort: Annotated[MediaSort, Query(description="Sort order.")] = "created_desc",
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    cursor: Annotated[str | None, Query(max_length=200)] = None,
+    cursor: Annotated[str | None, Query(max_length=2048)] = None,
 ) -> MediaList:
     try:
         items, next_cursor = media_service.list_media(
-            db, user.id, project_id=project_id, status=media_status, limit=limit, cursor=cursor
+            db,
+            user.id,
+            project_id=project_id,
+            status=media_status,
+            q=q,
+            kind=kind,
+            sort=sort,
+            limit=limit,
+            cursor=cursor,
         )
     except MediaError as error:
         _raise(error)
@@ -246,11 +275,31 @@ def get_media(media_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: Get
     return _media_out(db, _owned(db, media_id, user.id))
 
 
+IfMatch = Annotated[
+    str | None,
+    Header(
+        alias="If-Match",
+        description=(
+            'Expected media version, e.g. 3 or "3"; else no check. 422 invalid_if_match when '
+            "it is not a version number, 409 version_conflict when outdated."
+        ),
+    ),
+]
+
+
+def _expected_version(if_match: str | None) -> int | None:
+    try:
+        return media_service.parse_if_match(if_match)
+    except MediaError as error:
+        _raise(error)
+    return None
+
+
 @router.delete(
     "/{media_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
-    responses=error_responses(401, 404, 409, 429),
+    responses=error_responses(401, 404, 409, 422, 429),
     summary="Delete a media, its stored file and its thumbnail",
 )
 def delete_media(
@@ -259,19 +308,16 @@ def delete_media(
     user: CurrentUser,
     settings: SettingsDep,
     _limit: DeleteLimit,
-    if_match: Annotated[str | None, Header(description="Expected version.")] = None,
+    if_match: IfMatch = None,
 ) -> Response:
+    expected = _expected_version(if_match)
     media = _owned(db, media_id, user.id)
-    _check_version(media, if_match)
-    media_service.delete_media(db, _storage(settings), media)
+    try:
+        media_service.check_version(media, expected)
+        media_service.delete_media(db, _storage(settings), media, expected_version=expected)
+    except MediaError as error:
+        _raise(error)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-def _check_version(media: MediaRecord, if_match: str | None) -> None:
-    if if_match is not None and if_match.strip().strip('"') != str(media.version):
-        raise ApiError(
-            409, "version_conflict", "The media has changed.", current_version=media.version
-        )
 
 
 @router.patch(
@@ -299,16 +345,21 @@ def report_metadata(
     db: DbSession,
     user: CurrentUser,
     _limit: MetadataLimit,
-    if_match: Annotated[str | None, Header(description="Expected version.")] = None,
+    if_match: IfMatch = None,
 ) -> Media:
-    media = _owned(db, media_id, user.id)
-    _check_version(media, if_match)
+    expected = _expected_version(if_match)
+    # Locked until the commit: a processing job finishing meanwhile waits, then
+    # bumps the version from this change (app/services/previews.py).
+    media = _owned(db, media_id, user.id, for_update=True)
     try:
+        media_service.check_version(media, expected)
         changed = media_service.report_metadata(db, media, body.model_dump())
     except MediaError as error:
         _raise(error)
     if changed:
         db.commit()
+    else:
+        db.rollback()  # release the row lock
     return _media_out(db, media)
 
 
@@ -556,7 +607,8 @@ def complete_upload(
     settings: SettingsDep,
     _limit: CompleteLimit,
 ) -> MediaCompleted:
-    media = _owned(db, media_id, user.id)
+    # Locked: two concurrent completions never queue two processing jobs.
+    media = _owned(db, media_id, user.id, for_update=True)
     try:
         job_id = media_service.complete_upload(db, _storage(settings), media)
     except MediaError as error:

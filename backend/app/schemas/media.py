@@ -9,15 +9,32 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 from app.schemas.base import RequestModel, ResponseModel
 
 MediaStatus = Literal["pending_upload", "processing", "ready", "failed"]
+# Library filters and sort orders (GET /api/v1/media).
+MediaKind = Literal["image", "video", "audio"]
+MediaSort = Literal["created_desc", "created_asc", "name_asc", "name_desc", "size_desc", "size_asc"]
 
 # Formats the server makes a thumbnail for (the worker decodes them with Pillow).
 # Other allowed formats (HEIC/HEIF, video, audio) are never decoded on the server:
 # they are decoded on the client (iPhone, browser) and the original is kept as is.
 THUMBNAIL_CONTENT_TYPES = frozenset({"image/jpeg", "image/png", "image/webp", "image/tiff"})
 
+# Camera RAW originals: accepted for storage only, never decoded on the server
+# (the device decodes them); the original is kept as is. The MIME types are the
+# ones Apple platforms (Safari, iOS, macOS) report for these files.
+RAW_CONTENT_TYPES = frozenset(
+    {
+        "image/x-adobe-dng",
+        "image/x-canon-cr2",
+        "image/x-canon-cr3",
+        "image/x-nikon-nef",
+        "image/x-sony-arw",
+        "image/x-fuji-raf",
+    }
+)
+
 PreviewStatus = Literal["available", "pending", "unavailable", "failed"]
 PreviewReason = Literal[
-    "heic", "video", "audio", "unsupported_format", "processing_failed", "not_generated"
+    "heic", "raw", "video", "audio", "unsupported_format", "processing_failed", "not_generated"
 ]
 
 
@@ -34,7 +51,9 @@ class MediaPreview(ResponseModel):
     reason: PreviewReason | None = Field(
         description=(
             "Why there is no preview, null when available or pending. heic, video, audio: "
-            "format not previewed on the server (the client decodes it); unsupported_format: "
+            "format not previewed on the server (the client decodes it); raw: camera RAW "
+            "photo, never decoded on the server (decoded on the device, the original is "
+            "kept); unsupported_format: "
             "another format without preview; processing_failed: the media failed; "
             "not_generated: no thumbnail was made for this image."
         )
@@ -48,6 +67,8 @@ def media_preview(content_type: str, status: str, thumbnail_available: bool) -> 
         reason: PreviewReason
         if content_type in ("image/heic", "image/heif"):
             reason = "heic"
+        elif content_type in RAW_CONTENT_TYPES:
+            reason = "raw"
         elif content_type.startswith("video/"):
             reason = "video"
         elif content_type.startswith("audio/"):

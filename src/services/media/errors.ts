@@ -37,6 +37,8 @@ const MESSAGES: Record<string, { message: string; retryable: boolean }> = {
   media_not_ready: { message: "This file is not available yet: it is still being uploaded or checked.", retryable: true },
   thumbnail_not_ready: { message: "No thumbnail is available for this file yet.", retryable: true },
   invalid_cursor: { message: "The list position is no longer valid. Reload the library.", retryable: false },
+  cursor_sort_mismatch: { message: "The sort order changed. Reload the library.", retryable: false },
+  invalid_if_match: { message: "This file changed in the meantime. Reload the library and try again.", retryable: false },
   version_conflict: { message: "This file changed in the meantime. Reload the library and try again.", retryable: false },
   job_not_cancellable: { message: "This processing has already finished.", retryable: false },
   project_not_found: { message: "The selected project does not exist.", retryable: false },

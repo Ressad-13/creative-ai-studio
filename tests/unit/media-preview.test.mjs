@@ -35,6 +35,13 @@ describe("media preview", () => {
     assert.deepEqual(media.preview, { status: "unavailable", reason: "heic" });
   });
 
+  it("accepts the raw reason of a camera RAW photo", () => {
+    const media = parseMedia(
+      body({ content_type: "image/x-nikon-nef", preview: { status: "unavailable", reason: "raw" } }),
+    );
+    assert.deepEqual(media.preview, { status: "unavailable", reason: "raw" });
+  });
+
   it("refuses unknown preview values", () => {
     assert.throws(() => parseMedia(body({ preview: { status: "maybe", reason: null } })), /preview\.status/);
     assert.throws(() => parseMedia(body({ preview: { status: "unavailable", reason: "gif" } })), /preview\.reason/);
@@ -48,6 +55,8 @@ describe("media preview", () => {
       [["image/jpeg", "failed", false], { status: "failed", reason: "processing_failed" }],
       [["image/tiff", "ready", false], { status: "unavailable", reason: "not_generated" }],
       [["image/heif", "processing", false], { status: "unavailable", reason: "heic" }],
+      [["image/x-adobe-dng", "ready", false], { status: "unavailable", reason: "raw" }],
+      [["image/x-fuji-raf", "processing", false], { status: "unavailable", reason: "raw" }],
       [["video/mp4", "ready", false], { status: "unavailable", reason: "video" }],
       [["audio/aac", "ready", false], { status: "unavailable", reason: "audio" }],
       [["application/pdf", "ready", false], { status: "unavailable", reason: "unsupported_format" }],
@@ -58,6 +67,7 @@ describe("media preview", () => {
   it("explains a missing preview and says the original is kept", () => {
     const message = (status, reason) => previewUnavailableMessage({ preview: { status, reason } });
     assert.match(message("unavailable", "heic"), /HEIC.*original is kept/);
+    assert.equal(message("unavailable", "raw"), "Preview unavailable for RAW photos. The original is kept.");
     assert.match(message("unavailable", "video"), /videos.*original is kept/);
     assert.match(message("unavailable", "audio"), /audio.*original is kept/);
     assert.match(message("unavailable", "unsupported_format"), /this format.*original is kept/);

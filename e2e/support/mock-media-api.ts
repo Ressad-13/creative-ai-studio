@@ -99,6 +99,18 @@ export interface RecordedMediaCall {
 
 let idCounter = 1000;
 
+/** The server's sort orders (ties by id in the same direction); the mock's cursor stays an offset. */
+function sorted(items: MockMedia[], sort: string): MockMedia[] {
+  const key = (item: MockMedia): string | number =>
+    sort.startsWith("name") ? item.filename.toLowerCase() : sort.startsWith("size") ? item.size_bytes : item.created_at;
+  const direction = sort.endsWith("asc") ? 1 : -1;
+  return [...items].sort((a, b) => {
+    const [x, y] = [key(a), key(b)];
+    const compared = x < y ? -1 : x > y ? 1 : a.id.localeCompare(b.id);
+    return compared * direction;
+  });
+}
+
 export async function mockMediaApi(page: Page, options: MockMediaOptions = {}) {
   const { pageSize = 24, chunkSize = 8 * 1024 * 1024, signedIn = true, hooks = {}, honorStatusFilter = true, fallbackOthers = false } = options;
   const media = new Map<string, MockMedia>((options.items ?? []).map((item) => [item.id, { ...item }]));
@@ -269,7 +281,16 @@ export async function mockMediaApi(page: Page, options: MockMediaOptions = {}) {
       const status = honorStatusFilter ? url.searchParams.get("status") : null;
       const limit = Number(url.searchParams.get("limit") ?? pageSize);
       const cursor = url.searchParams.get("cursor");
-      const all = order().filter((item) => (!projectId || item.project_id === projectId) && (!status || item.status === status));
+      const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+      const kind = url.searchParams.get("kind");
+      const sort = url.searchParams.get("sort") ?? "created_desc";
+      const all = sorted(order(), sort).filter(
+        (item) =>
+          (!projectId || item.project_id === projectId) &&
+          (!status || item.status === status) &&
+          (!q || item.filename.toLowerCase().includes(q)) &&
+          (!kind || item.content_type.startsWith(`${kind}/`)),
+      );
       const start = cursor ? Number(cursor) : 0;
       const items = all.slice(start, start + Math.min(limit, pageSize));
       const next = start + items.length < all.length ? String(start + items.length) : null;

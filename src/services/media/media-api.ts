@@ -7,6 +7,8 @@ import type {
   MediaCreate,
   MediaCreated,
   MediaList,
+  MediaListKind,
+  MediaListSort,
   MediaStatus,
   SignedLink,
   UploadStatus,
@@ -42,6 +44,11 @@ export interface ListMediaQuery {
   projectId?: string | null;
   /** Server-side status filter. Older backends ignore it: callers that need it also filter on `status`. */
   status?: MediaStatus | null;
+  /** Filename contains (case-insensitive, on the server). Blank is ignored. */
+  q?: string | null;
+  kind?: MediaListKind | null;
+  /** Default (omitted from the URL): created_desc. A cursor only works with the sort that issued it. */
+  sort?: MediaListSort | null;
   limit?: number;
   cursor?: string | null;
 }
@@ -58,10 +65,13 @@ export interface MediaApi {
   job(id: string, signal?: AbortSignal): Promise<Job>;
 }
 
-export function listQueryString({ projectId, status, limit, cursor }: ListMediaQuery = {}): string {
+export function listQueryString({ projectId, status, q, kind, sort, limit, cursor }: ListMediaQuery = {}): string {
   const params = new URLSearchParams();
   if (projectId) params.set("project_id", projectId);
   if (status) params.set("status", status);
+  if (q && q.trim()) params.set("q", q.trim());
+  if (kind) params.set("kind", kind);
+  if (sort && sort !== "created_desc") params.set("sort", sort);
   if (limit !== undefined) params.set("limit", String(limit));
   if (cursor) params.set("cursor", cursor);
   const query = params.toString();

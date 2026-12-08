@@ -498,8 +498,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List my media, newest first
-         * @description Optional filters, combinable with each other and with the cursor: project_id and status (for example status=pending_upload to resume uploads after a reload).
+         * List my media, newest first by default
+         * @description Optional filters, combinable with each other and with the cursor: project_id, status (for example status=pending_upload to resume uploads after a reload), q (filename contains, case-insensitive; % and _ are taken literally) and kind (image, video or audio, from content_type). sort orders the page: created_desc (default, newest first), created_asc, name_asc, name_desc (case-insensitive), size_desc, size_asc; ties are ordered by id. next_cursor encodes the sort and its key: send it back with the same sort and filters (422 cursor_sort_mismatch for a cursor of another sort, 422 invalid_cursor for a malformed one).
          */
         get: operations["list_media_api_v1_media_get"];
         put?: never;
@@ -1746,9 +1746,9 @@ export interface components {
             status: "available" | "pending" | "unavailable" | "failed";
             /**
              * Reason
-             * @description Why there is no preview, null when available or pending. heic, video, audio: format not previewed on the server (the client decodes it); unsupported_format: another format without preview; processing_failed: the media failed; not_generated: no thumbnail was made for this image.
+             * @description Why there is no preview, null when available or pending. heic, video, audio: format not previewed on the server (the client decodes it); raw: camera RAW photo, never decoded on the server (decoded on the device, the original is kept); unsupported_format: another format without preview; processing_failed: the media failed; not_generated: no thumbnail was made for this image.
              */
-            reason: ("heic" | "video" | "audio" | "unsupported_format" | "processing_failed" | "not_generated") | null;
+            reason: ("heic" | "raw" | "video" | "audio" | "unsupported_format" | "processing_failed" | "not_generated") | null;
         };
         /** OperationCatalog */
         OperationCatalog: {
@@ -4007,6 +4007,12 @@ export interface operations {
                 project_id?: string | null;
                 /** @description Only media in this status. */
                 status?: ("pending_upload" | "processing" | "ready" | "failed") | null;
+                /** @description Only media whose filename contains this text (case-insensitive). */
+                q?: string | null;
+                /** @description Only images, videos or audio files. */
+                kind?: ("image" | "video" | "audio") | null;
+                /** @description Sort order. */
+                sort?: "created_desc" | "created_asc" | "name_asc" | "name_desc" | "size_desc" | "size_asc";
                 limit?: number;
                 cursor?: string | null;
             };
@@ -4221,8 +4227,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Expected version. */
-                "if-match"?: string | null;
+                /** @description Expected media version, e.g. 3 or "3"; else no check. 422 invalid_if_match when it is not a version number, 409 version_conflict when outdated. */
+                "If-Match"?: string | null;
             };
             path: {
                 media_id: string;
@@ -4298,8 +4304,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Expected version. */
-                "if-match"?: string | null;
+                /** @description Expected media version, e.g. 3 or "3"; else no check. 422 invalid_if_match when it is not a version number, 409 version_conflict when outdated. */
+                "If-Match"?: string | null;
             };
             path: {
                 media_id: string;

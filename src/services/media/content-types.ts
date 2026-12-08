@@ -15,6 +15,13 @@ const EXTENSION_TYPES: Record<string, string> = {
   heif: "image/heif",
   tif: "image/tiff",
   tiff: "image/tiff",
+  // Camera RAW: most browsers leave File.type empty (or generic) for these.
+  dng: "image/x-adobe-dng",
+  cr2: "image/x-canon-cr2",
+  cr3: "image/x-canon-cr3",
+  nef: "image/x-nikon-nef",
+  arw: "image/x-sony-arw",
+  raf: "image/x-fuji-raf",
   mp4: "video/mp4",
   m4v: "video/mp4",
   mov: "video/quicktime",

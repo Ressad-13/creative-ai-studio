@@ -21,6 +21,8 @@ import re
 import shutil
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
@@ -64,6 +66,15 @@ def validate_key(key: str) -> str:
     return key
 
 
+@dataclass(frozen=True)
+class StoredObject:
+    """One stored object, as listed by ``Storage.list_objects``."""
+
+    key: str
+    size: int
+    modified_at: datetime
+
+
 class Storage(ABC):
     """Operations the media services need from a storage backend."""
 
@@ -98,6 +109,14 @@ class Storage(ABC):
     @abstractmethod
     def delete_prefix(self, prefix: str) -> None:
         """Remove every object whose key starts with ``prefix/`` (idempotent)."""
+
+    @abstractmethod
+    def list_objects(self, prefix: str) -> Iterator[StoredObject]:
+        """Every object whose key starts with ``prefix/``, in no particular order.
+
+        Lazy (maps to paginated listings on object storage); objects added or
+        removed while iterating may or may not be listed.
+        """
 
 
 class LocalStorage(Storage):
@@ -204,6 +223,25 @@ class LocalStorage(Storage):
 
     def delete_prefix(self, prefix: str) -> None:
         shutil.rmtree(self.path_for(prefix), ignore_errors=True)
+
+    def list_objects(self, prefix: str) -> Iterator[StoredObject]:
+        base = self.path_for(prefix)
+        # Symbolic links are never followed nor listed: only regular files are objects.
+        for directory, _subdirectories, files in os.walk(base, followlinks=False):
+            for name in files:
+                path = Path(directory) / name
+                key = path.relative_to(self.root).as_posix()
+                try:
+                    info = path.lstat()
+                    validate_key(key)
+                except (FileNotFoundError, InvalidKeyError):
+                    continue  # removed meanwhile, or not a key this storage writes
+                if not path.is_symlink() and path.is_file():
+                    yield StoredObject(
+                        key=key,
+                        size=info.st_size,
+                        modified_at=datetime.fromtimestamp(info.st_mtime, UTC),
+                    )
 
 
 def get_storage(settings: Settings) -> Storage:

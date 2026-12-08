@@ -46,3 +46,21 @@ public struct UploadState: Sendable, Equatable {
         self.target = target
     }
 }
+
+// Studios, generation, media links (contract at integration 576fc9f).
+public typealias VideoStateResponse = Components.Schemas.VideoState
+public typealias VideoClipResponse = Components.Schemas.VideoClipState
+public typealias AudioStateResponse = Components.Schemas.AudioState
+public typealias OperationCatalog = Components.Schemas.OperationCatalog
+public typealias SignedLink = Components.Schemas.SignedLink
+public typealias MediaPreview = Components.Schemas.MediaPreview
+public typealias Generation = Components.Schemas.Generation
+public typealias GenerationKind = Components.Schemas.Generation.KindPayload
+public typealias GenerationStatus = Components.Schemas.Generation.StatusPayload
+public typealias GenerationCapabilities = Components.Schemas.GenerationCapabilities
+public typealias ImageGenerationRequest = Components.Schemas.ImageGenerationCreate
+public typealias VideoGenerationRequest = Components.Schemas.VideoGenerationCreate
+public typealias ImageGenerationParameters = Components.Schemas.ImageParameters
+public typealias VideoGenerationParameters = Components.Schemas.VideoParameters
+/// The body of POST /api/v1/generations (discriminated by kind).
+public typealias GenerationRequest = Operations.CreateGenerationApiV1GenerationsPost.Input.Body.JsonPayload

@@ -285,5 +285,173 @@
     "path": "/api/v1/projects/{project_id}/photo-state",
     "status": 409,
     "content_type": "application/json"
+  },
+  {
+    "name": "operation_catalog",
+    "method": "GET",
+    "path": "/api/v1/projects/operation-types",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "media_download_link",
+    "method": "GET",
+    "path": "/api/v1/media/{media_id}/download",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_project_created",
+    "method": "POST",
+    "path": "/api/v1/projects",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_state_empty",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}/video-state",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_clip_add_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_clip_trim_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_clip_split_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_clip_volume_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_clip_not_found",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 422,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_time_outside_media",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 422,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_state",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}/video-state",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "audio_project_created",
+    "method": "POST",
+    "path": "/api/v1/projects",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "audio_source_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "audio_gain_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "audio_fade_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "audio_trim_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "audio_region_set_created",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 201,
+    "content_type": "application/json"
+  },
+  {
+    "name": "audio_region_not_found",
+    "method": "POST",
+    "path": "/api/v1/projects/{project_id}/operations",
+    "status": 422,
+    "content_type": "application/json"
+  },
+  {
+    "name": "audio_state",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}/audio-state",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "video_state_not_a_video_project",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}/video-state",
+    "status": 409,
+    "content_type": "application/json"
+  },
+  {
+    "name": "audio_state_not_an_audio_project",
+    "method": "GET",
+    "path": "/api/v1/projects/{project_id}/audio-state",
+    "status": 409,
+    "content_type": "application/json"
+  },
+  {
+    "name": "generation_engines",
+    "method": "GET",
+    "path": "/api/v1/generations/engines",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "generation_list",
+    "method": "GET",
+    "path": "/api/v1/generations",
+    "status": 200,
+    "content_type": "application/json"
+  },
+  {
+    "name": "generation_engine_unavailable",
+    "method": "POST",
+    "path": "/api/v1/generations",
+    "status": 503,
+    "content_type": "application/json"
   }
 ]

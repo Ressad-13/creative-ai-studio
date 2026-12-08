@@ -7,9 +7,9 @@ import OpenAPIRuntime
 /// `client` must carry the AuthenticationMiddleware (APIClientFactory.authenticatedClient);
 /// `publicClient` is used for sign-up and sign-in.
 public struct StudioService: AccountsService, ProjectsService, MediaService, OperationsService {
-    private let client: Client
-    private let publicClient: Client
-    private let tokens: any TokenStore
+    let client: Client
+    let publicClient: Client
+    let tokens: any TokenStore
 
     public init(client: Client, publicClient: Client, tokens: any TokenStore) {
         self.client = client

@@ -44,6 +44,7 @@ extension StudioService: AccountRecoveryService, MediaDownloadService, StudioSta
         switch try await publicClient.confirmEmailApiV1AccountsEmailVerificationPost(body: .json(.init(token: token))) {
         case .noContent: return
         case .badRequest(let r): throw APIError(status: 400, response: try r.body.json)
+        case .conflict(let r): throw APIError(status: 409, response: try r.body.json)
         case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
         case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
         case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)

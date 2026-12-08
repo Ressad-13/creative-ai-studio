@@ -29,6 +29,12 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSPhotoLibraryUsageDescription: Import photos and videos into your library.
+        # Deep links (DeepLink in CreativeAIStudioCore): creativeaistudio://projects/{id}...
+        # Universal links (https e-mail links) need an associated domain and a paid
+        # membership; not configured.
+        CFBundleURLTypes:
+          - CFBundleURLName: studio.creativeai.app
+            CFBundleURLSchemes: [creativeaistudio]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: studio.creativeai.app

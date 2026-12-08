@@ -3,20 +3,22 @@ import CreativeAIStudioClient
 import CreativeAIStudioCore
 import SwiftUI
 
-/// Projects list with pagination, creation and pull to refresh.
+/// Projects list with pagination, creation and pull to refresh; its stack (project,
+/// studio) is NavigationModel.projectsPath, so deep links and restoration open it.
 struct ProjectsListView: View {
     @State var model: ProjectsListModel
-    let service: any ProjectsService
+    let environment: AppEnvironment
+    @Bindable var navigation: NavigationModel
     @State private var newName = ""
     @State private var newKind: ProjectKind = .photo
     @State private var showingNew = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $navigation.projectsPath) {
             List {
                 MessageBanner(message: model.message) { model.message = nil }
                 ForEach(model.projects, id: \.id) { project in
-                    NavigationLink(value: project.id) {
+                    NavigationLink(value: AppRoute.project(id: project.id)) {
                         VStack(alignment: .leading) {
                             Text(project.name).font(.headline)
                             Text(project.kind.rawValue.capitalized).font(.subheadline).foregroundStyle(.secondary)
@@ -25,7 +27,10 @@ struct ProjectsListView: View {
                     }
                     .swipeActions {
                         Button("Move to trash", systemImage: "trash", role: .destructive) {
-                            Task { await model.trash(project) }
+                            Task {
+                                await model.trash(project)
+                                navigation.forgetProject(project.id)
+                            }
                         }
                     }
                 }
@@ -39,10 +44,8 @@ struct ProjectsListView: View {
                 }
             }
             .navigationTitle("Projects")
-            .navigationDestination(for: String.self) { id in
-                if let project = model.projects.first(where: { $0.id == id }) {
-                    ProjectDetailView(model: ProjectDetailModel(project: project, service: service)) { model.replace($0) }
-                }
+            .navigationDestination(for: AppRoute.self) { route in
+                ProjectRouteView(route: route, environment: environment, navigation: navigation) { model.replace($0) }
             }
             .toolbar {
                 Button("New project", systemImage: "plus") { showingNew = true }
@@ -73,6 +76,76 @@ struct ProjectsListView: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// A route of the projects stack: loads the project (deep links may name one that is
+/// not in the loaded page), then shows its detail or one of its studios.
+struct ProjectRouteView: View {
+    let route: AppRoute
+    let environment: AppEnvironment
+    let navigation: NavigationModel
+    let onChange: (Project) -> Void
+    @State private var project: Project?
+    @State private var message: UserMessage?
+
+    var body: some View {
+        Group {
+            if let project {
+                switch route {
+                case .project:
+                    ProjectDetailView(model: ProjectDetailModel(project: project, service: environment.service), navigation: navigation, onChange: onChange)
+                case .studio(_, let kind):
+                    StudioView(kind: kind, project: project, environment: environment)
+                case .generations:
+                    EmptyView()
+                }
+            } else if let message {
+                ContentUnavailableView(message.text, systemImage: "exclamationmark.triangle")
+            } else {
+                ProgressView()
+            }
+        }
+        .task(id: route) { await load() }
+    }
+
+    private func load() async {
+        let id: String
+        switch route {
+        case .project(let projectID), .studio(let projectID, _): id = projectID
+        case .generations: return
+        }
+        do {
+            project = try await environment.service.project(id: id)
+        } catch {
+            message = UserMessage.from(error)
+            if (error as? APIError)?.status == 404 { navigation.forgetProject(id) }
+        }
+    }
+}
+
+/// The studio of a kind for a project.
+struct StudioView: View {
+    let kind: StudioKind
+    let project: Project
+    let environment: AppEnvironment
+
+    var body: some View {
+        switch kind {
+        case .photo:
+            #if canImport(CoreImage)
+            PhotoStudioScreen(
+                editor: PhotoEditorModel(projectID: project.id, service: environment.photoEditing, authorDevice: environment.configuration.deviceName),
+                loader: PhotoSourceLoader(service: environment.service, decoder: CoreImagePhotoDecoder(), cache: AppEnvironment.originalsCache())
+            )
+            #else
+            ContentUnavailableView("Photo studio unavailable", systemImage: "photo")
+            #endif
+        case .video:
+            VideoStudioView(model: VideoEditorModel(projectID: project.id, backend: environment.videoEditing, authorDevice: environment.configuration.deviceName), downloads: environment.service)
+        case .audio:
+            AudioStudioView(model: AudioEditorModel(projectID: project.id, backend: environment.audioEditing, authorDevice: environment.configuration.deviceName), downloads: environment.service)
         }
     }
 }

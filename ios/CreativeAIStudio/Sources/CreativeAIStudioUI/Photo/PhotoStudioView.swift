@@ -5,6 +5,29 @@ import CoreImage
 import CreativeAIStudioCore
 import SwiftUI
 
+/// The photo studio of a project: loads the photo state, then the original of its
+/// source media (signed download, cache, ImageIO decoding on the device, HEIC included)
+/// through PhotoSourceLoader. An unsupported format shows a message; the original is kept.
+struct PhotoStudioScreen: View {
+    @State var editor: PhotoEditorModel
+    @State var loader: PhotoSourceLoader<CoreImagePhotoDecoder>
+
+    var body: some View {
+        PhotoStudioView(model: editor, source: loader.image)
+            .overlay(alignment: .top) {
+                if let message = loader.message {
+                    Text(message.text).font(.callout).padding().background(.thinMaterial, in: .rect(cornerRadius: 8))
+                        .padding()
+                }
+                if case .loading = loader.phase { ProgressView("Opening the original") }
+            }
+            .task(id: editor.state.sourceMediaID) {
+                guard editor.isLoaded else { return }
+                await loader.load(sourceMediaID: editor.state.sourceMediaID)
+            }
+    }
+}
+
 /// Photo studio: viewer with zoom and pan, tool panel, undo and redo.
 ///
 /// `source` is the decoded original (on the device, e.g. from the media download);

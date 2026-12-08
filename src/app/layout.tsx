@@ -1,12 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { AppShell } from "@/components/layout/app-shell";
+import { ThemeProvider } from "@/components/layout/theme-provider";
+import { ToastProvider } from "@/components/feedback/toast";
 import { appConfig } from "@/config/app";
+import { sidebarBootScript } from "@/lib/sidebar";
+import { THEME_CANVAS, themeBootScript } from "@/lib/theme";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+/*
+ * Geist and Geist Mono (SIL OFL 1.1), self-hosted from public/fonts/geist
+ * (licence and source in public/fonts/geist/). next/font/local serves them
+ * from this origin with a size-adjusted fallback: no external request.
+ */
+const geistSans = localFont({
+  src: "../../public/fonts/geist/Geist-Variable.woff2",
+  variable: "--font-geist-sans",
+  weight: "100 900",
+  display: "swap",
+});
+const geistMono = localFont({
+  src: "../../public/fonts/geist/GeistMono-Variable.woff2",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+  display: "swap",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: { default: appConfig.name, template: `%s · ${appConfig.name}` },
@@ -15,21 +35,35 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0d12",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: THEME_CANVAS.dark },
+    { media: "(prefers-color-scheme: light)", color: THEME_CANVAS.light },
+  ],
+  colorScheme: "dark light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // data-theme is set by the boot script before first paint: React must not
+    // warn about the attributes it adds before hydration.
     <html
       lang="en"
       data-theme="dark"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Inline on purpose (CSP script-src allows 'unsafe-inline', src/config/security-headers.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript() + sidebarBootScript() }} />
+      </head>
       <body className="min-h-full">
-        <SessionProvider>
-          <AppShell>{children}</AppShell>
-        </SessionProvider>
+        <ThemeProvider>
+          <SessionProvider>
+            <ToastProvider>
+              <AppShell>{children}</AppShell>
+            </ToastProvider>
+          </SessionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

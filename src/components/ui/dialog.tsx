@@ -64,8 +64,8 @@ export function Dialog({ open, onClose, title, description, children, className 
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-line bg-surface p-0 text-fg shadow-panel",
-        "backdrop:bg-black/60 open:animate-fade-in",
+        "m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-surface p-0 text-fg shadow-overlay",
+        "backdrop:bg-overlay open:animate-pop-in",
         className,
       )}
     >

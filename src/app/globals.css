@@ -1,80 +1,102 @@
 @import "tailwindcss";
 
 /*
- * Design tokens
- * -------------
- * Semantic tokens are CSS variables so a theme is a single block of values.
- * Components only use the semantic Tailwind utilities generated below
+ * Design tokens — Creative AI Studio
+ * ----------------------------------
+ * Semantic tokens are CSS variables, so a theme is one block of values.
+ * Components use the semantic Tailwind utilities generated below
  * (bg-surface, text-fg-muted, border-line, bg-accent…), never raw colors.
  *
- * The dark theme is the default production workspace. A light token set is
- * defined so a theme switch can be added later without touching components;
- * no switch is exposed in the UI yet.
+ * Themes: <html data-theme="dark|light"> is set before first paint by the
+ * inline boot script of src/app/layout.tsx (src/lib/theme.ts), from the
+ * preference stored in localStorage or the system setting. Without
+ * JavaScript the dark tokens of :root apply.
+ *
+ * Contrast: every text/background pair listed in tests/unit/design-tokens.test.mjs
+ * is checked against WCAG AA in both themes. Keep that list in sync.
+ *
+ * Surfaces step from the canvas upwards:
+ *   surface-sunken (wells, viewers) < canvas < surface (panels)
+ *   < surface-raised (controls, cards in panels) < surface-hover.
  */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --canvas: #0b0d12;
-  --surface: #12151c;
-  --surface-raised: #181c25;
-  --surface-hover: #1f2430;
-  --line: #262b37;
-  --line-strong: #383f50;
+  --canvas: #0c0d10;
+  --surface-sunken: #08090b;
+  --surface: #131418;
+  --surface-raised: #1a1c21;
+  --surface-hover: #23252c;
+  --overlay: rgb(4 5 7 / 0.68);
+  --line: #25272e;
+  --line-strong: #393c47;
 
-  --fg: #eceef3;
-  --fg-muted: #a6acba;
-  --fg-subtle: #7f8698;
+  --fg: #ededf0;
+  --fg-muted: #a8aab5;
+  --fg-subtle: #8e919d;
 
-  --accent: #8b7cff;
-  --accent-hover: #a094ff;
-  --accent-contrast: #0b0d12;
-  --accent-soft: rgb(139 124 255 / 0.14);
+  --accent: #9d8cff;
+  --accent-hover: #b3a6ff;
+  --accent-contrast: #0c0d10;
+  --accent-soft: rgb(157 140 255 / 0.14);
+  --accent-fg: #b9aeff;
   --highlight: #ff9f5a;
 
-  --success: #3dd68c;
-  --warning: #f5b544;
-  --danger: #f2555a;
-  --info: #5ab4ff;
+  --success: #4ad295;
+  --warning: #f2b84b;
+  --danger: #ff6b6b;
+  --info: #62b6ff;
 
-  --focus-ring: #b3a9ff;
-  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --focus-ring: #c4baff;
+
+  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.035) inset, 0 8px 24px -14px rgb(0 0 0 / 0.7);
+  --shadow-raised: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 12px 32px -12px rgb(0 0 0 / 0.75);
+  --shadow-overlay: 0 0 0 1px rgb(255 255 255 / 0.04), 0 24px 64px -16px rgb(0 0 0 / 0.85);
 }
 
 [data-theme="light"] {
   color-scheme: light;
 
-  --canvas: #f4f5f8;
+  --canvas: #f6f5f2;
+  --surface-sunken: #ebe9e4;
   --surface: #ffffff;
-  --surface-raised: #f0f1f5;
-  --surface-hover: #e7e9ef;
-  --line: #dde0e8;
-  --line-strong: #c4c9d4;
+  --surface-raised: #f2f1ed;
+  --surface-hover: #e8e6e0;
+  --overlay: rgb(24 22 18 / 0.42);
+  --line: #e0ddd6;
+  --line-strong: #c6c2b8;
 
-  --fg: #14161c;
-  --fg-muted: #4b5161;
-  --fg-subtle: #646a7a;
+  --fg: #17171a;
+  --fg-muted: #4b4b53;
+  --fg-subtle: #63636b;
 
-  --accent: #5b4ae6;
-  --accent-hover: #4b3ad6;
+  --accent: #5b45e0;
+  --accent-hover: #4a35cc;
   --accent-contrast: #ffffff;
-  --accent-soft: rgb(91 74 230 / 0.1);
-  --highlight: #d9641a;
+  --accent-soft: rgb(91 69 224 / 0.1);
+  --accent-fg: #4d39cf;
+  --highlight: #c95a12;
 
-  --success: #12854f;
-  --warning: #a86a00;
-  --danger: #c62f35;
-  --info: #1a6fc2;
+  --success: #0c7343;
+  --warning: #855400;
+  --danger: #b42a29;
+  --info: #1767b8;
 
-  --focus-ring: #5b4ae6;
-  --shadow-panel: 0 1px 2px 0 rgb(20 22 28 / 0.06);
+  --focus-ring: #5b45e0;
+
+  --shadow-panel: 0 1px 2px 0 rgb(23 23 26 / 0.05), 0 1px 0 0 rgb(23 23 26 / 0.02);
+  --shadow-raised: 0 2px 4px -1px rgb(23 23 26 / 0.06), 0 8px 20px -8px rgb(23 23 26 / 0.12);
+  --shadow-overlay: 0 0 0 1px rgb(23 23 26 / 0.06), 0 24px 56px -16px rgb(23 23 26 / 0.28);
 }
 
 @theme inline {
   --color-canvas: var(--canvas);
+  --color-surface-sunken: var(--surface-sunken);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-hover: var(--surface-hover);
+  --color-overlay: var(--overlay);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
@@ -84,25 +106,66 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-contrast: var(--accent-contrast);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
   --color-highlight: var(--highlight);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  --color-focus-ring: var(--focus-ring);
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --shadow-panel: var(--shadow-panel);
+  --shadow-raised: var(--shadow-raised);
+  --shadow-overlay: var(--shadow-overlay);
 
-  --animate-fade-in: fade-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade-in: fade-in var(--duration-slow) var(--ease-emphasized) both;
+  --animate-pop-in: pop-in var(--duration-base) var(--ease-emphasized) both;
+  --animate-sheet-in: sheet-in var(--duration-slow) var(--ease-emphasized) both;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-spin: spin 0.9s linear infinite;
+  --animate-indeterminate: indeterminate 1.4s var(--ease-standard) infinite;
 }
 
-/* Layout constants shared by the shell. */
+/* Static scales (theme independent). */
 @theme {
+  /* Layout constants shared by the shell. */
   --spacing-sidebar: 15.5rem;
+  --spacing-sidebar-collapsed: 4.25rem;
   --spacing-topbar: 3.5rem;
+
+  /* Typography: Geist (UI) and Geist Mono (values, code), self-hosted. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.75rem;
+  --text-heading--letter-spacing: -0.012em;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.125rem;
+  --text-title--letter-spacing: -0.02em;
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.875rem;
+  --text-display--letter-spacing: -0.028em;
+  --tracking-eyebrow: 0.08em;
+
+  /* Radii: controls sm/md, cards lg, sheets and dialogs xl. */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Easings. Durations are the --duration-* variables below. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+:root {
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 280ms;
 }
 
 @keyframes fade-in {
@@ -116,6 +179,28 @@
   }
 }
 
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
 @keyframes shimmer {
   0%,
   100% {
@@ -126,16 +211,26 @@
   }
 }
 
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    background-color: var(--canvas);
   }
 
   body {
     background-color: var(--canvas);
     color: var(--fg);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
+    font-feature-settings: "ss01", "cv11";
   }
 
   ::selection {
@@ -148,9 +243,25 @@
     outline-offset: 2px;
     border-radius: 6px;
   }
+
+  /* Thin themed scrollbars for panels. */
+  * {
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  input[type="range"] {
+    accent-color: var(--accent);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+
   *,
   *::before,
   *::after {
@@ -160,3 +271,49 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Range slider (src/components/ui/slider.tsx): filled track up to --fill. */
+@layer components {
+  .ds-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: linear-gradient(to right, var(--accent) var(--fill, 50%), var(--surface-hover) var(--fill, 50%));
+  }
+  .ds-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--surface-hover);
+  }
+  .ds-slider::-moz-range-progress {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--accent);
+  }
+  .ds-slider::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -7px;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: var(--fg);
+    border: 3px solid var(--accent);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+  .ds-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: var(--fg);
+    border: 3px solid var(--accent);
+  }
+  .ds-slider:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+  }
+  .ds-slider:focus-visible {
+    outline-offset: 0;
+  }
+}
+
+/* Collapsed desktop sidebar: <html data-sidebar="collapsed">, set before paint. */
+@custom-variant sidebar-collapsed (&:where([data-sidebar="collapsed"], [data-sidebar="collapsed"] *));

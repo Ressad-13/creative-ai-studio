@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 export const inputClasses =
   "h-11 w-full min-w-0 rounded-md border border-line bg-surface-raised px-3 text-base text-fg sm:text-sm " +
   "placeholder:text-fg-subtle transition-[border-color,box-shadow] duration-150 ease-out " +
-  "hover:border-line-strong focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 " +
+  "hover:border-line-strong focus-visible:border-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-accent/30 " +
   "disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:ring-danger/40";
 
 /**

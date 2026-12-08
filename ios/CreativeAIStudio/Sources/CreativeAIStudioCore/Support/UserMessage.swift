@@ -18,6 +18,12 @@ public struct UserMessage: Equatable, Sendable, Identifiable {
         if case PhotoEditingError.unsupportedSchemaVersion = error {
             return .init(key: "photo.unsupported_version", text: "This photo was edited with a newer version of the app. Update the app to edit it.")
         }
+        if case StudioStateError.unsupportedSchemaVersion(let namespace, _) = error {
+            return .init(key: "\(namespace).unsupported_version", text: "This project was edited with a newer version of the app. Update the app to edit it.")
+        }
+        if case StudioOperationError.invalid = error {
+            return .init(key: "studio.invalid_value", text: "This value is outside the allowed range.")
+        }
         guard let error = error as? APIError else {
             if error is URLError || (error as NSError).domain == NSURLErrorDomain {
                 return .init(key: "error.offline", text: "The server cannot be reached. Check the connection and try again.")
@@ -43,6 +49,14 @@ public struct UserMessage: Equatable, Sendable, Identifiable {
             return .init(key: "error.nothing_to_redo", text: "There is nothing to redo.")
         case .notAPhotoProject:
             return .init(key: "error.not_a_photo_project", text: "This project is not a photo project.")
+        case .notAVideoProject:
+            return .init(key: "error.not_a_video_project", text: "This project has no video timeline.")
+        case .notAnAudioProject:
+            return .init(key: "error.not_an_audio_project", text: "This project has no audio edit.")
+        case .invalidToken:
+            return .init(key: "error.invalid_token", text: "This link is invalid or has expired. Ask for a new one.")
+        case .generationEngineUnavailable:
+            return .init(key: "generation.not_available", text: "Generation is not available on this server.")
         case .unsupportedMediaType:
             return .init(key: "error.unsupported_media", text: "This file type is not supported.")
         case .fileTooLarge, .requestTooLarge:

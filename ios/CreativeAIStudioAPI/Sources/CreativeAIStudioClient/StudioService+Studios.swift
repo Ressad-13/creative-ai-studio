@@ -53,6 +53,18 @@ extension StudioService: AccountRecoveryService, MediaDownloadService, StudioSta
 
     // MARK: Media download
 
+    public func media(id: String) async throws -> Media {
+        switch try await client.getMediaApiV1MediaMediaIdGet(path: .init(mediaId: id)) {
+        case .ok(let ok): return try ok.body.json
+        case .unauthorized(let r): throw APIError(status: 401, response: try r.body.json)
+        case .notFound(let r): throw APIError(status: 404, response: try r.body.json)
+        case .unprocessableContent(let r): throw APIError(status: 422, response: try r.body.json)
+        case .internalServerError(let r): throw APIError(status: 500, response: try r.body.json)
+        case .tooManyRequests(let r): throw APIError(status: 429, response: try r.body.json)
+        case .undocumented(let status, let payload): throw await APIError(status: status, payload: payload)
+        }
+    }
+
     public func downloadLink(mediaID: String) async throws -> SignedLink {
         switch try await client.downloadLinkApiV1MediaMediaIdDownloadGet(path: .init(mediaId: mediaID)) {
         case .ok(let ok): return try ok.body.json

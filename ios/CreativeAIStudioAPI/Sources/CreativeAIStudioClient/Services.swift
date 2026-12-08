@@ -68,6 +68,8 @@ public protocol AccountRecoveryService: Sendable {
 
 /// The original file of a media, through a short-lived signed link.
 public protocol MediaDownloadService: Sendable {
+    /// GET /api/v1/media/{id}: the media record (type, size, checksum, preview status).
+    func media(id: String) async throws -> Media
     /// GET /api/v1/media/{id}/download (409 media_not_ready before processing).
     func downloadLink(mediaID: String) async throws -> SignedLink
     /// Downloads the file a signed link points to, refusing more than `maxBytes`.

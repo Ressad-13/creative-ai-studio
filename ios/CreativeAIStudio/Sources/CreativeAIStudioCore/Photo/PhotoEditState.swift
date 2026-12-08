@@ -259,30 +259,10 @@ public struct PhotoEditState: Codable, Equatable, Hashable, Sendable {
 
 /// The photo state at a point of the project's history, with the log positions it was
 /// computed from (the rest of the backend's PhotoState).
-public struct PhotoStateSnapshot: Equatable, Sendable {
-    public var projectID: String
-    public var schemaVersion: Int
-    /// The state is computed from the log up to here; the next edit is based on it.
-    public var headSequence: Int
-    public var state: PhotoEditState
-    /// Sequences of the effective photo operations, in order.
-    public var appliedSequences: [Int]
-    /// Effective operations that are not registered photo operations (other namespaces...).
-    public var ignoredSequences: [Int]
+public typealias PhotoStateSnapshot = StateSnapshot<PhotoEditState>
 
-    public init(
-        projectID: String, schemaVersion: Int = PhotoEditState.supportedSchemaVersion, headSequence: Int,
-        state: PhotoEditState, appliedSequences: [Int] = [], ignoredSequences: [Int] = []
-    ) {
-        self.projectID = projectID
-        self.schemaVersion = schemaVersion
-        self.headSequence = headSequence
-        self.state = state
-        self.appliedSequences = appliedSequences
-        self.ignoredSequences = ignoredSequences
-    }
-
-    /// Whether the backend has an effective edit left to undo (it answers 409
-    /// nothing_to_undo when none remains; every effective operation counts).
-    public var hasEffectiveEdits: Bool { !appliedSequences.isEmpty || !ignoredSequences.isEmpty }
+extension PhotoEditState: EditableState {
+    public typealias Operation = PhotoOperation
+    public static var empty: PhotoEditState { .neutral }
+    public static var messageNamespace: String { "photo" }
 }

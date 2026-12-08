@@ -222,6 +222,7 @@ describe("audio operation registry: apply, diff, merge", () => {
     assert.equal(ops.formatTime(0), "0:00.000");
     assert.equal(ops.formatTime(62345), "1:02.345");
     assert.equal(ops.formatTime(62345, 1), "1:02.3");
+    assert.equal(ops.formatTime(749.9999999, 1), "0:00.8");
     assert.equal(ops.formatTime(3723400, 1), "1:02:03.4");
     assert.equal(ops.spokenTime(62300), "1 minute 2.3 seconds");
     assert.equal(ops.describeAudioOperation({ type: "audio.gain", parameters: { gain_db: 3 } }), "Gain +3.0 dB");

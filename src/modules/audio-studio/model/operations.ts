@@ -252,7 +252,8 @@ export function mergeAudioOperations(earlier: AudioOperationInput, later: AudioO
 /** "1:02.345" (minutes, seconds, milliseconds) or "1:02:03.4" past an hour. */
 export function formatTime(ms: number, decimals: 0 | 1 | 2 | 3 = 3): string {
   const sign = ms < 0 ? "-" : "";
-  const value = Math.abs(ms);
+  // Whole milliseconds first, so float noise (749.9999…) cannot flip a rounding.
+  const value = Math.round(Math.abs(ms));
   const factor = 10 ** (3 - decimals);
   const rounded = Math.round(value / factor) * factor;
   const hours = Math.floor(rounded / 3_600_000);

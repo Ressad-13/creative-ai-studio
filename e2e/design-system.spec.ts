@@ -121,7 +121,8 @@ test("pages fit the viewport without horizontal scrolling in both themes", async
     for (const path of ["/", "/design", "/photo-studio", "/video-studio", "/ai-assistant"]) {
       await page.goto(path);
       // Signed out, the studios redirect to the sign-in page once the session
-      // check is done: let that finish so the next goto does not interrupt it.
+      // check is done: wait for that redirect so the next goto does not interrupt it.
+      if (path.endsWith("-studio")) await page.waitForURL(/\/account\/sign-in/);
       await page.waitForLoadState("networkidle");
       // By role: Next.js keeps the previous route hidden in the DOM after the redirect.
       await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
@@ -225,7 +226,8 @@ test("design showcase controls are 44 px touch targets on phones", async ({ page
   const small = await page.evaluate(() => {
     const out: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>('button, a[href], select, input:not([type="hidden"]), [role="radio"], [role="tab"]')) {
-      const box = el.getBoundingClientRect();
+      // Layout size, not the painted box: an entrance animation's transform would shrink it.
+      const box = { width: el.offsetWidth, height: el.offsetHeight };
       if (box.width === 0 || box.height === 0 || el.closest("[aria-hidden='true'], .sr-only")) continue;
       if (box.width < 44 || box.height < 44) out.push(`${el.tagName} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`);
     }

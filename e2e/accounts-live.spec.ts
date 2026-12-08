@@ -35,7 +35,11 @@ test("an account can be created, used and signed into again through the real API
   await profile.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile saved.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page
+    .getByRole("region", { name: "Sessions" })
+    .getByRole("button", { name: "Sign out of this device" })
+    .click();
+  await expect(page.getByText("You are signed out.")).toBeVisible();
   await page.goto("/account/sign-in");
   const signIn = page.getByRole("form", { name: "Sign in" });
   await signIn.getByLabel("Email", { exact: true }).fill(email);

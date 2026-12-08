@@ -1,6 +1,16 @@
 import { ApiError, isApiError, type ApiClient, type ApiResult, type RequestOptions } from "@/services/api/client";
 import type { AccountCreateRequest, AccountResponse, TokenResponse } from "@/types/accounts";
 import * as accountsApi from "./accounts-api";
+import {
+  accountSettingsPaths,
+  parseAccountExport,
+  parseEmailChangeResponse,
+  parseSessionList,
+  parseSessionsRevoked,
+  type AccountExport,
+  type ActiveSession,
+  type EmailChangeResponse,
+} from "./account-settings";
 import { parseAccountResponse } from "./parsers";
 import type { RefreshTokenStore } from "./token-storage";
 
@@ -320,6 +330,47 @@ export class SessionManager {
   async verifyEmail(token: string): Promise<void> {
     await accountsApi.verifyEmail(this.client, token);
     if (this.snapshot.status === "signed_in") await this.reloadAccount().catch(() => undefined);
+  }
+
+  // ---- Active sessions, email change, data export ------------------------
+
+  async listSessions(): Promise<ActiveSession[]> {
+    const { data } = await this.authorizedRequest(accountSettingsPaths.sessions, { parse: parseSessionList });
+    return data;
+  }
+
+  /** Revokes one session; revoking the current one signs out locally too. */
+  async revokeSession(session: Pick<ActiveSession, "id" | "current">): Promise<void> {
+    await this.authorizedRequest(accountSettingsPaths.session(session.id), { method: "DELETE" });
+    if (session.current) this.clearLocal();
+  }
+
+  /** "Sign out everywhere else": returns how many sessions were signed out. */
+  async signOutOtherSessions(): Promise<number> {
+    const { data } = await this.authorizedRequest(accountSettingsPaths.otherSessions, {
+      method: "DELETE",
+      parse: parseSessionsRevoked,
+    });
+    return data.revoked;
+  }
+
+  /** Sends a confirmation link to the new address; the email changes once it is opened. */
+  async requestEmailChange(newEmail: string, currentPassword: string): Promise<EmailChangeResponse> {
+    const { data } = await this.authorizedRequest(accountSettingsPaths.emailChange, {
+      method: "POST",
+      body: { new_email: newEmail, current_password: currentPassword },
+      parse: parseEmailChangeResponse,
+      timeoutMs: accountsApi.AUTH_TIMEOUT_MS,
+    });
+    return data;
+  }
+
+  async exportData(): Promise<AccountExport> {
+    const { data } = await this.authorizedRequest(accountSettingsPaths.export, {
+      parse: parseAccountExport,
+      timeoutMs: 60_000,
+    });
+    return data;
   }
 
   requestPasswordReset(email: string): Promise<void> {

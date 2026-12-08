@@ -414,8 +414,8 @@
         "tags": [
           "accounts"
         ],
-        "summary": "Confirm the email address",
-        "description": "Consumes the token of a verification email (valid 24 hours, single use). 400 with code invalid_token when it is unknown, used or expired. No authentication needed.",
+        "summary": "Confirm the email address (verification or email change)",
+        "description": "Consumes the token of a verification email or of an email-change email (both valid 24 hours, single use). An email-change token switches the account to the new address, marks it verified, cancels pending verification and password-reset links and notifies the previous address. 400 with code invalid_token when the token is unknown, used or expired; 409 with code email_taken when another account took the new address in the meantime. No authentication needed.",
         "operationId": "confirm_email_api_v1_accounts_email_verification_post",
         "requestBody": {
           "content": {
@@ -433,6 +433,16 @@
           },
           "400": {
             "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
             "content": {
               "application/json": {
                 "schema": {
@@ -474,7 +484,186 @@
         }
       }
     },
+    "/api/v1/accounts/me/email-change": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Ask to change the email address",
+        "description": "Checks the current password (401, code invalid_credentials; 429 with code too_many_attempts after repeated failures), then sends a confirmation link (valid 24 hours, single use) to the new address; the address changes only once the link is confirmed with POST /api/v1/accounts/email-verification. A new request replaces the previous link. The answer is the same whether or not another account uses the new address (that address then gets a notice without link). 422 with code email_unchanged for the current address. At most 5 requests per hour per account (429, code too_many_requests).",
+        "operationId": "request_email_change_api_v1_accounts_me_email_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailChangeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/accounts/me/export": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Export my data (data protection)",
+        "description": "Returns the account's own data as one JSON document: the account, its sessions (never their tokens), projects with their versions, media metadata and generation requests. No file contents and no storage locations: media files are downloaded from the media endpoints. Served as an attachment. At most 5 exports per hour per account (429, code too_many_requests).",
+        "operationId": "export_me_api_v1_accounts_me_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/sessions": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "My active sessions",
+        "description": "Lists the signed-in devices of the account (sessions neither signed out nor expired), the current one first. Tokens are never returned.",
+        "operationId": "list_sessions_api_v1_auth_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
       "post": {
         "tags": [
           "auth"
@@ -656,6 +845,145 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/auth/sessions/others": {
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign out everywhere else",
+        "description": "Revokes every session of the account except the current one; answers how many were signed out.",
+        "operationId": "sign_out_others_api_v1_auth_sessions_others_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionsRevoked"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/sessions/{session_id}": {
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign out one session",
+        "description": "Revokes one of the account's sessions (it may be the current one). 404 with code session_not_found for an unknown id, a session already ended or one of another account.",
+        "operationId": "revoke_one_session_api_v1_auth_sessions__session_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/auth/password-reset": {
@@ -5142,6 +5470,69 @@
         ],
         "title": "AccountDeletion"
       },
+      "AccountExport": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "creative-ai-studio.account-export",
+            "title": "Format",
+            "default": "creative-ai-studio.account-export"
+          },
+          "format_version": {
+            "type": "integer",
+            "title": "Format Version",
+            "default": 1
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exported At"
+          },
+          "account": {
+            "$ref": "#/components/schemas/ExportedAccount"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedProject"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedMedia"
+            },
+            "type": "array",
+            "title": "Media"
+          },
+          "generations": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedGeneration"
+            },
+            "type": "array",
+            "title": "Generations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "format_version",
+          "exported_at",
+          "account",
+          "sessions",
+          "projects",
+          "media",
+          "generations"
+        ],
+        "title": "AccountExport"
+      },
       "AccountResponse": {
         "properties": {
           "id": {
@@ -5409,6 +5800,48 @@
         ],
         "title": "DependencyCheck"
       },
+      "EmailChangeRequest": {
+        "properties": {
+          "new_email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "New Email"
+          },
+          "current_password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Current Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_email",
+          "current_password"
+        ],
+        "title": "EmailChangeRequest"
+      },
+      "EmailChangeResponse": {
+        "properties": {
+          "new_email": {
+            "type": "string",
+            "title": "New Email",
+            "description": "The requested address, normalized."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "The confirmation link stops working after this."
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_email",
+          "expires_at"
+        ],
+        "title": "EmailChangeResponse"
+      },
       "EmailVerification": {
         "properties": {
           "token": {
@@ -5499,6 +5932,417 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "ExportedAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Verified At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "email_verified_at",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "title": "ExportedAccount"
+      },
+      "ExportedGeneration": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          },
+          "input_media_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Input Media Ids"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "Status of the generation's job."
+          },
+          "result_media_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Media Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "project_id",
+          "kind",
+          "prompt",
+          "parameters",
+          "input_media_ids",
+          "engine",
+          "status",
+          "result_media_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ExportedGeneration"
+      },
+      "ExportedMedia": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "checksum_sha256": {
+            "type": "string",
+            "title": "Checksum Sha256"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "project_id",
+          "filename",
+          "content_type",
+          "size_bytes",
+          "checksum_sha256",
+          "status",
+          "width",
+          "height",
+          "duration_ms",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ExportedMedia"
+      },
+      "ExportedProject": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "head_sequence": {
+            "type": "integer",
+            "title": "Head Sequence"
+          },
+          "operation_count": {
+            "type": "integer",
+            "title": "Operation Count"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedProjectVersion"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "version",
+          "head_sequence",
+          "operation_count",
+          "versions",
+          "deleted_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ExportedProject"
+      },
+      "ExportedProjectVersion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "sequence",
+          "created_at"
+        ],
+        "title": "ExportedProjectVersion"
+      },
+      "ExportedSession": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "device_label": {
+            "type": "string",
+            "title": "Device Label"
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Used At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "device_label",
+          "user_agent",
+          "created_at",
+          "last_used_at",
+          "revoked_at",
+          "current"
+        ],
+        "title": "ExportedSession"
       },
       "Generation": {
         "properties": {
@@ -7341,6 +8185,91 @@
           "refresh_token"
         ],
         "title": "RefreshRequest"
+      },
+      "SessionList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SessionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SessionList"
+      },
+      "SessionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "device_label": {
+            "type": "string",
+            "title": "Device Label",
+            "description": "Readable label derived from the User-Agent, e.g. 'Safari on iPhone'."
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent",
+            "description": "User-Agent sent at sign-in (255 characters max)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Sign-in time."
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Used At",
+            "description": "Last sign-in or token refresh of this session (refreshed about every access-token lifetime while the device is in use)."
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "True for the session making this request."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "device_label",
+          "user_agent",
+          "created_at",
+          "last_used_at",
+          "current"
+        ],
+        "title": "SessionResponse",
+        "description": "A signed-in device. Tokens are never returned, only metadata."
+      },
+      "SessionsRevoked": {
+        "properties": {
+          "revoked": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revoked",
+            "description": "Number of sessions signed out."
+          }
+        },
+        "type": "object",
+        "required": [
+          "revoked"
+        ],
+        "title": "SessionsRevoked"
       },
       "SignIn": {
         "properties": {

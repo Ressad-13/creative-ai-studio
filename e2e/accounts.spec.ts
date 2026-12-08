@@ -7,6 +7,7 @@ import {
   tokenBody,
   withStoredSession,
 } from "./support/mock-accounts-api";
+import { sessionBody } from "./support/mock-account-settings";
 import { accountRoutes, signInWithReturn } from "../src/modules/accounts/routes";
 
 /**
@@ -204,9 +205,10 @@ test.describe("account", () => {
       "GET /api/v1/accounts/me": { status: 200, body: accountBody({ display_name: "Ada L.", version: 2 }) },
     });
     await page.goto(accountRoutes.settings);
+    const emailSection = page.getByRole("region", { name: "Email" });
+    await expect(emailSection.getByText("ada@example.com", { exact: true })).toBeVisible();
+    await expect(emailSection.getByText("Not verified")).toBeVisible();
     const profile = page.getByRole("region", { name: "Profile" });
-    await expect(profile.getByText("ada@example.com", { exact: true })).toBeVisible();
-    await expect(profile.getByText("Not verified")).toBeVisible();
 
     const name = profile.getByLabel("Display name (optional)");
     await expect(name).toHaveValue("Ada");
@@ -262,7 +264,7 @@ test.describe("account", () => {
       "POST /api/v1/accounts/me/deletion": { status: 204 },
     });
     await page.goto(accountRoutes.settings);
-    const section = page.getByRole("region", { name: "Delete account" });
+    const section = page.getByRole("region", { name: "Danger zone" });
     await section.getByRole("button", { name: "Delete my account…" }).click();
     const confirmForm = section.getByRole("form", { name: "Confirm account deletion" });
     const password = confirmForm.getByLabel("Password", { exact: true });
@@ -275,9 +277,19 @@ test.describe("account", () => {
     await section.getByRole("button", { name: "Delete my account…" }).click();
     await section.getByRole("button", { name: "Permanently delete my account" }).click();
     await expect(password).toHaveAccessibleDescription(/Enter your password to confirm/);
+    const phrase = confirmForm.getByLabel("Type DELETE to confirm");
+    await expect(phrase).toHaveAccessibleDescription(/Type DELETE to confirm/);
     expect(api.callsTo("POST", "/api/v1/accounts/me/deletion")).toHaveLength(0);
 
+    // The typed confirmation must match exactly.
     await password.fill("correct horse battery");
+    await phrase.fill("delete");
+    await section.getByRole("button", { name: "Permanently delete my account" }).click();
+    await expect(phrase).toBeFocused();
+    await expect(phrase).toHaveAccessibleDescription(/capital letters/);
+    expect(api.callsTo("POST", "/api/v1/accounts/me/deletion")).toHaveLength(0);
+
+    await phrase.fill("DELETE");
     await section.getByRole("button", { name: "Permanently delete my account" }).click();
     await expect(page.getByText("Your account has been deleted.")).toBeVisible();
     expect(api.callsTo("POST", "/api/v1/accounts/me/deletion")[0].body).toEqual({
@@ -291,9 +303,13 @@ test.describe("account", () => {
     await mockAccountsApi(page, {
       "POST /api/v1/auth/refresh": { status: 200, body: tokenBody("1") },
       "DELETE /api/v1/auth/sessions/current": "abort",
+      "GET /api/v1/auth/sessions": { status: 200, body: { items: [sessionBody({ current: true })] } },
     });
     await page.goto(accountRoutes.settings);
-    await page.getByRole("region", { name: "Session" }).getByRole("button", { name: "Sign out" }).click();
+    await page
+      .getByRole("region", { name: "Sessions" })
+      .getByRole("button", { name: "Sign out of this device" })
+      .click();
     await expect(page.getByText("You are signed out.")).toBeVisible();
     expect(await storedToken(page)).toBeNull();
   });

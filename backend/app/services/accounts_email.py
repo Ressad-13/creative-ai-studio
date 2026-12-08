@@ -4,6 +4,8 @@ No real email is sent: choosing a paid provider is an owner decision. A
 provider is added later by implementing ``EmailSender.send`` and setting it on
 ``app.state.accounts_email_sender`` (app/services/accounts_context.py).
 
+Messages without a link (notices) carry an empty ``token``.
+
 * ``LoggingEmailSender`` (default): logs the recipient, kind and subject.
   The body, which holds the single-use token, is logged only in development
   (so a developer can follow the link); never in test or production logs.
@@ -23,6 +25,9 @@ logger = logging.getLogger("app.accounts.email")
 
 KIND_EMAIL_VERIFICATION = "email_verification"
 KIND_PASSWORD_RESET = "password_reset"  # noqa: S105 (a label, not a secret)
+KIND_EMAIL_CHANGE = "email_change"
+KIND_EMAIL_CHANGE_UNAVAILABLE = "email_change_unavailable"
+KIND_EMAIL_CHANGED_NOTICE = "email_changed_notice"
 
 
 @dataclass(frozen=True)
@@ -103,4 +108,49 @@ def password_reset_email(to: str, token: str, base_url: str) -> EmailMessage:
             "If you did not ask for a reset, ignore this email: your password is unchanged."
         ),
         token=token,
+    )
+
+
+def email_change_email(to: str, token: str, base_url: str) -> EmailMessage:
+    link = _link(base_url, "/account/verify-email", token)
+    return EmailMessage(
+        to=to,
+        kind=KIND_EMAIL_CHANGE,
+        subject="Confirm your new email address",
+        body=(
+            "Confirm that this address becomes the email of your Creative AI Studio account "
+            f"by opening this link (valid 24 hours, single use):\n{link}\n\n"
+            "If you did not ask for this change, ignore this email: nothing changes."
+        ),
+        token=token,
+    )
+
+
+def email_change_unavailable_email(to: str) -> EmailMessage:
+    """Sent to the requested address when an account already uses it (no link)."""
+    return EmailMessage(
+        to=to,
+        kind=KIND_EMAIL_CHANGE_UNAVAILABLE,
+        subject="Email change request",
+        body=(
+            "Someone asked to use this address for a Creative AI Studio account, but an "
+            "account already uses it, so nothing was changed. If this was you, sign in "
+            "with this address instead. Otherwise, ignore this email."
+        ),
+        token="",
+    )
+
+
+def email_changed_notice(to: str, new_email: str) -> EmailMessage:
+    """Sent to the previous address once the change is confirmed (no link)."""
+    return EmailMessage(
+        to=to,
+        kind=KIND_EMAIL_CHANGED_NOTICE,
+        subject="Your email address was changed",
+        body=(
+            "The email address of your Creative AI Studio account was changed to "
+            f"{new_email}. If you did not make this change, reset your password from the "
+            "new address or contact support."
+        ),
+        token="",
     )

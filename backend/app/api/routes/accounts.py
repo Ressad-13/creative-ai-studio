@@ -1,4 +1,5 @@
-"""Accounts: sign-up, profile, password change, deletion, email verification."""
+"""Accounts: sign-up, profile, password change, deletion, email verification,
+email change and data export."""
 
 from typing import Annotated
 
@@ -19,11 +20,15 @@ from app.schemas.accounts import (
     AccountDeletion,
     AccountResponse,
     AccountUpdate,
+    EmailChangeRequest,
+    EmailChangeResponse,
     EmailVerification,
     PasswordChange,
 )
+from app.schemas.accounts_export import AccountExport
 from app.schemas.errors import error_responses
 from app.services import accounts as service
+from app.services import accounts_export as export_service
 from app.services import media as media_service
 from app.services.accounts_context import EmailSenderDep, PasswordHasherDep
 from app.services.storage import get_storage
@@ -33,6 +38,19 @@ router = APIRouter(prefix="/api/v1/accounts", tags=["accounts"])
 LimiterDep = Annotated[RateLimiter, Depends(get_rate_limiter)]
 VERIFICATION_EMAILS_PER_USER = 5
 VERIFICATION_EMAILS_WINDOW_SECONDS = 60 * 60
+EMAIL_CHANGES_PER_USER = 5
+EMAIL_CHANGES_WINDOW_SECONDS = 60 * 60
+
+
+def _hit_user_limit(limiter: RateLimiter, key: str, limit: int, window: int) -> None:
+    result = limiter.hit(key, limit, window)
+    if not result.allowed:
+        raise ApiError(
+            429,
+            "too_many_requests",
+            "Too many requests. Try again later.",
+            headers={"Retry-After": str(result.retry_after_seconds)},
+        )
 
 
 def _etag(response: Response, version: int) -> None:
@@ -178,18 +196,12 @@ def resend_verification_email(
     sender: EmailSenderDep,
     limiter: LimiterDep,
 ) -> Response:
-    result = limiter.hit(
+    _hit_user_limit(
+        limiter,
         f"accounts_verification_email_user:{user.id}",
         VERIFICATION_EMAILS_PER_USER,
         VERIFICATION_EMAILS_WINDOW_SECONDS,
     )
-    if not result.allowed:
-        raise ApiError(
-            429,
-            "too_many_requests",
-            "Too many requests. Try again later.",
-            headers={"Retry-After": str(result.retry_after_seconds)},
-        )
     if user.email_verified_at is None:
         service.send_verification_email(db, user, sender, settings)
         db.commit()
@@ -199,15 +211,92 @@ def resend_verification_email(
 @router.post(
     "/email-verification",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=error_responses(400, 429),
+    responses=error_responses(400, 409, 429),
     dependencies=[rate_limit("accounts_email_verification", limit=20, window_seconds=900)],
-    summary="Confirm the email address",
+    summary="Confirm the email address (verification or email change)",
     description=(
-        "Consumes the token of a verification email (valid 24 hours, single use). 400 with "
-        "code invalid_token when it is unknown, used or expired. No authentication needed."
+        "Consumes the token of a verification email or of an email-change email (both valid "
+        "24 hours, single use). An email-change token switches the account to the new "
+        "address, marks it verified, cancels pending verification and password-reset links "
+        "and notifies the previous address. 400 with code invalid_token when the token is "
+        "unknown, used or expired; 409 with code email_taken when another account took the "
+        "new address in the meantime. No authentication needed."
     ),
 )
-def confirm_email(body: EmailVerification, db: DbSession) -> Response:
-    service.verify_email(db, body.token)
+def confirm_email(body: EmailVerification, db: DbSession, sender: EmailSenderDep) -> Response:
+    notice = service.verify_email(db, body.token)
     db.commit()
+    if notice is not None:
+        sender.send(notice)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/me/email-change",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=EmailChangeResponse,
+    responses=error_responses(401, 422, 429),
+    dependencies=[rate_limit("accounts_email_change", limit=20, window_seconds=900)],
+    summary="Ask to change the email address",
+    description=(
+        "Checks the current password (401, code invalid_credentials; 429 with code "
+        "too_many_attempts after repeated failures), then sends a confirmation link (valid 24 "
+        "hours, single use) to the new address; the address changes only once the link is "
+        "confirmed with POST /api/v1/accounts/email-verification. A new request replaces the "
+        "previous link. The answer is the same whether or not another account uses the new "
+        "address (that address then gets a notice without link). 422 with code "
+        "email_unchanged for the current address. At most 5 requests per hour per account "
+        "(429, code too_many_requests)."
+    ),
+)
+def request_email_change(
+    body: EmailChangeRequest,
+    user: CurrentUser,
+    db: DbSession,
+    settings: SettingsDep,
+    hasher: PasswordHasherDep,
+    sender: EmailSenderDep,
+    limiter: LimiterDep,
+) -> EmailChangeResponse:
+    service.check_password_of_signed_in_user(db, user, body.current_password, hasher, limiter)
+    if body.new_email == user.email:
+        raise ApiError(
+            422, "email_unchanged", "The new email address is the same as the current one."
+        )
+    _hit_user_limit(
+        limiter,
+        f"accounts_email_change_user:{user.id}",
+        EMAIL_CHANGES_PER_USER,
+        EMAIL_CHANGES_WINDOW_SECONDS,
+    )
+    message, expires_at = service.request_email_change(db, user, body.new_email, settings=settings)
+    db.commit()
+    if message is not None:
+        sender.send(message)
+    return EmailChangeResponse(new_email=body.new_email, expires_at=expires_at)
+
+
+@router.get(
+    "/me/export",
+    response_model=AccountExport,
+    responses=error_responses(401, 429),
+    dependencies=[rate_limit("accounts_export", limit=5, window_seconds=3600, per="user")],
+    summary="Export my data (data protection)",
+    description=(
+        "Returns the account's own data as one JSON document: the account, its sessions "
+        "(never their tokens), projects with their versions, media metadata and generation "
+        "requests. No file contents and no storage locations: media files are downloaded "
+        "from the media endpoints. Served as an attachment. At most 5 exports per hour per "
+        "account (429, code too_many_requests)."
+    ),
+)
+def export_me(
+    user: CurrentUser, session: CurrentSession, db: DbSession, response: Response
+) -> AccountExport:
+    export = export_service.build_export(db, user, session)
+    stamp = export.exported_at.strftime("%Y%m%d-%H%M%S")
+    response.headers["Content-Disposition"] = (
+        f'attachment; filename="creative-ai-studio-export-{stamp}.json"'
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return export

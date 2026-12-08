@@ -1,4 +1,5 @@
-"""Account flows: sign-up, profile, password change, deletion, email verification.
+"""Account flows: sign-up, profile, password change, deletion, email verification
+and email change.
 
 Routes commit; these functions only change the session (flush where needed).
 """
@@ -6,29 +7,40 @@ Routes commit; these functions only change the session (flush where needed).
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.auth import hash_token, new_token, revoke_session
+from app.core.auth import hash_token, new_token
 from app.core.config import Settings
 from app.core.database import utcnow
 from app.core.errors import ApiError
 from app.core.rate_limit import RateLimiter
 from app.models.accounts import (
+    PURPOSE_EMAIL_CHANGE,
     PURPOSE_EMAIL_VERIFICATION,
+    PURPOSE_PASSWORD_RESET,
     AccountToken,
     PasswordCredential,
 )
 from app.models.users import AuthSession, User
 from app.schemas.accounts import AccountResponse
 from app.services.accounts_context import web_app_url
-from app.services.accounts_email import EmailSender, verification_email
+from app.services.accounts_email import (
+    EmailMessage,
+    EmailSender,
+    email_change_email,
+    email_change_unavailable_email,
+    email_changed_notice,
+    verification_email,
+)
 from app.services.accounts_passwords import PasswordHasher
+from app.services.accounts_sessions import revoke_other_sessions
 
 EMAIL_VERIFICATION_TTL = timedelta(hours=24)
+EMAIL_CHANGE_TTL = timedelta(hours=24)
 PASSWORD_RESET_TTL = timedelta(hours=1)
 # Password checks of a signed-in user (password change, deletion).
 PASSWORD_CHECK_LIMIT = 10
@@ -93,18 +105,30 @@ def check_password_of_signed_in_user(
 # --- One-time tokens ----------------------------------------------------------
 
 
-def issue_account_token(db: Session, user: User, purpose: str, ttl: timedelta) -> str:
-    """Create a single-use token; earlier unused tokens of the same purpose stop working."""
-    now = utcnow()
+def invalidate_account_tokens(db: Session, user: User, *purposes: str) -> None:
+    """Mark the unused tokens of these purposes as used (they stop working)."""
     db.execute(
         update(AccountToken)
         .where(
             AccountToken.user_id == user.id,
-            AccountToken.purpose == purpose,
+            AccountToken.purpose.in_(purposes),
             AccountToken.used_at.is_(None),
         )
-        .values(used_at=now)
+        .values(used_at=utcnow())
     )
+
+
+def issue_account_token(
+    db: Session,
+    user: User,
+    purpose: str,
+    ttl: timedelta,
+    *,
+    new_email: str | None = None,
+) -> str:
+    """Create a single-use token; earlier unused tokens of the same purpose stop working."""
+    invalidate_account_tokens(db, user, purpose)
+    now = utcnow()
     token = new_token()
     db.add(
         AccountToken(
@@ -114,17 +138,22 @@ def issue_account_token(db: Session, user: User, purpose: str, ttl: timedelta) -
             token_hash=hash_token(token),
             created_at=now,
             expires_at=now + ttl,
+            new_email=new_email,
         )
     )
     db.flush()
     return token
 
 
-def consume_account_token(db: Session, token: str, purpose: str) -> User:
-    """Mark a valid token as used and return its user, or raise 400 invalid_token."""
+def consume_account_token(db: Session, token: str, *purposes: str) -> tuple[User, AccountToken]:
+    """Mark a valid token as used and return its user and record, or raise 400 invalid_token.
+
+    The token is looked up by its SHA-256 hash (never compared in clear), so the
+    lookup time does not depend on how much of a guessed token is right.
+    """
     record = db.scalar(
         select(AccountToken)
-        .where(AccountToken.token_hash == hash_token(token), AccountToken.purpose == purpose)
+        .where(AccountToken.token_hash == hash_token(token), AccountToken.purpose.in_(purposes))
         .with_for_update()
     )
     now = utcnow()
@@ -134,7 +163,7 @@ def consume_account_token(db: Session, token: str, purpose: str) -> User:
     if user is None or not user.is_active:
         raise invalid_token()
     record.used_at = now
-    return user
+    return user, record
 
 
 # --- Flows --------------------------------------------------------------------
@@ -159,7 +188,7 @@ def create_account(
 ) -> User:
     """Create a user with a password and send the verification email. Commits."""
     if db.scalar(select(User.id).where(User.email == email)) is not None:
-        raise ApiError(409, "email_taken", "An account already exists with this email address.")
+        raise email_taken()
     now = utcnow()
     user = User(
         id=uuid.uuid4(),
@@ -174,9 +203,7 @@ def create_account(
         db.flush()
     except IntegrityError:  # created concurrently
         db.rollback()
-        raise ApiError(
-            409, "email_taken", "An account already exists with this email address."
-        ) from None
+        raise email_taken() from None
     set_password(db, user, password, hasher)
     token = issue_account_token(db, user, PURPOSE_EMAIL_VERIFICATION, EMAIL_VERIFICATION_TTL)
     db.commit()
@@ -220,20 +247,71 @@ def change_password(
 ) -> int:
     """Set a new password and revoke every other session; returns how many were revoked."""
     set_password(db, user, new_password, hasher)
-    revoked = 0
-    for session in user.sessions:
-        if session.id != current.id and session.revoked_at is None:
-            revoke_session(session)
-            revoked += 1
-    return revoked
+    return revoke_other_sessions(user, current)
 
 
-def verify_email(db: Session, token: str) -> User:
-    user = consume_account_token(db, token, PURPOSE_EMAIL_VERIFICATION)
-    if user.email_verified_at is None:
-        user.email_verified_at = utcnow()
-        user.version += 1
-    return user
+def email_taken() -> ApiError:
+    return ApiError(409, "email_taken", "An account already exists with this email address.")
+
+
+def request_email_change(
+    db: Session, user: User, new_email: str, *, settings: Settings
+) -> tuple[EmailMessage | None, datetime]:
+    """Prepare an email change to ``new_email`` (password already checked).
+
+    Returns the message to send once committed and the link's expiry. When
+    another account uses the address, no token is created and that address only
+    gets a notice without link, so the answer is the same either way.
+    """
+    if new_email == user.email:
+        raise ApiError(
+            422, "email_unchanged", "The new email address is the same as the current one."
+        )
+    expires_at = utcnow() + EMAIL_CHANGE_TTL
+    if db.scalar(select(User.id).where(User.email == new_email)) is not None:
+        # A pending change to another address is cancelled either way.
+        invalidate_account_tokens(db, user, PURPOSE_EMAIL_CHANGE)
+        return email_change_unavailable_email(new_email), expires_at
+    token = issue_account_token(
+        db, user, PURPOSE_EMAIL_CHANGE, EMAIL_CHANGE_TTL, new_email=new_email
+    )
+    return email_change_email(new_email, token, web_app_url(settings)), expires_at
+
+
+def verify_email(db: Session, token: str) -> EmailMessage | None:
+    """Consume a verification or email-change token; returns a notice to send after commit.
+
+    An email-change token switches the address (marked verified: the link was
+    received there), cancels pending verification and reset links (sent to the
+    old address) and returns the notice for the previous address.
+    """
+    user, record = consume_account_token(
+        db, token, PURPOSE_EMAIL_VERIFICATION, PURPOSE_EMAIL_CHANGE
+    )
+    now = utcnow()
+    if record.purpose == PURPOSE_EMAIL_VERIFICATION:
+        if user.email_verified_at is None:
+            user.email_verified_at = now
+            user.version += 1
+        return None
+    new_email = record.new_email
+    if not new_email:
+        raise invalid_token()
+    taken = db.scalar(select(User.id).where(User.email == new_email, User.id != user.id))
+    if taken is not None:
+        db.commit()  # the token stays used
+        raise email_taken()
+    old_email = user.email
+    user.email = new_email
+    user.email_verified_at = now
+    user.version += 1
+    invalidate_account_tokens(db, user, PURPOSE_EMAIL_VERIFICATION, PURPOSE_PASSWORD_RESET)
+    try:
+        db.flush()
+    except IntegrityError:  # the address was taken concurrently
+        db.rollback()
+        raise email_taken() from None
+    return email_changed_notice(old_email, new_email)
 
 
 def delete_account(db: Session, user: User) -> None:

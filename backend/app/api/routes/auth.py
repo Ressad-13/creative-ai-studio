@@ -1,10 +1,18 @@
-"""Authentication: sign-in, refresh, sign-out and password reset."""
+"""Authentication: sign-in, refresh, sign-out, active sessions and password reset."""
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
-from app.api.deps import CurrentSession, DbSession, SettingsDep, get_rate_limiter, rate_limit
+from app.api.deps import (
+    CurrentSession,
+    CurrentUser,
+    DbSession,
+    SettingsDep,
+    get_rate_limiter,
+    rate_limit,
+)
 from app.core.auth import IssuedTokens, revoke_session
 from app.core.rate_limit import RateLimiter
 from app.models.users import User
@@ -12,10 +20,13 @@ from app.schemas.auth import (
     PasswordResetConfirm,
     PasswordResetRequest,
     RefreshRequest,
+    SessionList,
+    SessionsRevoked,
     SignIn,
     TokenResponse,
 )
 from app.schemas.errors import error_responses
+from app.services import accounts_sessions as sessions_service
 from app.services import auth as service
 from app.services.accounts import account_response
 from app.services.accounts_context import EmailSenderDep, PasswordHasherDep
@@ -96,6 +107,55 @@ def refresh(body: RefreshRequest, db: DbSession, settings: SettingsDep) -> Token
 )
 def sign_out(session: CurrentSession, db: DbSession) -> Response:
     revoke_session(session)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/sessions",
+    response_model=SessionList,
+    responses=error_responses(401),
+    summary="My active sessions",
+    description=(
+        "Lists the signed-in devices of the account (sessions neither signed out nor "
+        "expired), the current one first. Tokens are never returned."
+    ),
+)
+def list_sessions(user: CurrentUser, session: CurrentSession, db: DbSession) -> SessionList:
+    return SessionList(items=sessions_service.list_sessions(db, user, session))
+
+
+@router.delete(
+    "/sessions/others",
+    response_model=SessionsRevoked,
+    responses=error_responses(401, 429),
+    dependencies=[rate_limit("auth_sign_out_others", limit=20, window_seconds=900)],
+    summary="Sign out everywhere else",
+    description=(
+        "Revokes every session of the account except the current one; answers how many "
+        "were signed out."
+    ),
+)
+def sign_out_others(user: CurrentUser, session: CurrentSession, db: DbSession) -> SessionsRevoked:
+    revoked = sessions_service.revoke_other_sessions(user, session)
+    db.commit()
+    return SessionsRevoked(revoked=revoked)
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(401, 404, 429),
+    dependencies=[rate_limit("auth_revoke_session", limit=30, window_seconds=900, per="user")],
+    summary="Sign out one session",
+    description=(
+        "Revokes one of the account's sessions (it may be the current one). 404 with code "
+        "session_not_found for an unknown id, a session already ended or one of another "
+        "account."
+    ),
+)
+def revoke_one_session(session_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Response:
+    sessions_service.revoke_owned_session(db, user, session_id)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

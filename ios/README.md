@@ -60,7 +60,12 @@ Test samples are real responses of the backend, regenerated with
   `received_bytes` and `current_version`.
 * `StudioService`: accounts, projects (If-Match), media (create, chunk upload to the
   signed URL, upload status, complete, jobs), operation log (append with
-  client_operation_id, undo, redo) and photo state (`OperationsService`).
+  client_operation_id, undo, redo) and photo state (`OperationsService`); account
+  recovery (password reset request/confirm, verification e-mail resend/confirm:
+  `AccountRecoveryService`); media record, signed download link and download of the
+  original without bearer token (`MediaDownloadService`, `SignedFileURL`); video state,
+  audio state and operation catalog (`StudioStatesService`); generation engines, list,
+  get, create with Idempotency-Key, cancel (`GenerationsService`).
 * `UploadPlan`, `ResumableUploader`: Content-Range chunks resumed from the server's
   received_bytes; recovers from offset_mismatch and expired signatures.
 * `SHA256Hasher`: CryptoKit on Apple platforms, portable code elsewhere (NIST vectors).
@@ -76,8 +81,8 @@ against their sha256 digests and extracted outside the repository
 or the tarball from swift.org, or `docker run -v "$PWD":/src -w /src swift:6.4.3-noble`.
 
 ```
-cd ios/CreativeAIStudioAPI && swift build && swift test    # 42 tests
-cd ios/CreativeAIStudio    && swift build && swift test    # 45 tests
+cd ios/CreativeAIStudioAPI && swift build && swift test    # 49 tests
+cd ios/CreativeAIStudio    && swift build && swift test    # 80 tests
 ```
 
 Dependencies (resolved in Package.resolved, all from GitHub, no binary):
@@ -107,6 +112,50 @@ swift-collections (Apache-2.0).
   through the backend then reload, nothing_to_undo / nothing_to_redo handled.
 * `PhotoStudioView` (UI target): viewer with zoom/pan, tool panel, undo/redo/retry;
   not yet linked from the project screen (needs the media download and decoding).
+
+## Application structure and studios (CreativeAIStudioCore)
+
+* Navigation (`Navigation/AppNavigation.swift`): `AppTab` (Projects, Media, Studios,
+  Account), one stack per section (`AppRoute`), `DeepLink` parsing
+  (`creativeaistudio://projects/{id}[/studio/{photo|video|audio}]`,
+  `creativeaistudio://studios/generation`, and the backend's e-mail links
+  `/account/verify-email?token=` and `/account/reset-password?token=` on https),
+  `NavigationModel` (deep links, studio availability by project kind, restoration of
+  the selected tab and stacks through `NavigationStateStore`; tokens are never stored;
+  damaged or incoherent snapshots start at the root).
+* Shared operation-log editor (`Studio/OperationLogEditor.swift`):
+  `OperationLogEditor<State: EditableState>` holds what PhotoEditorModel did (optimistic
+  preview, serialized commits with client_operation_id, sequence_conflict reload and one
+  resend if the edit still applies, retry with the same id, undo/redo through the
+  backend). `PhotoEditorModel` now wraps it; `VideoEditorModel` and `AudioEditorModel`
+  are the same editor over `VideoEditState` / `AudioEditState`. `APIOperationLog`
+  connects any studio to the API (operation log + state endpoint).
+* Video: `VideoEditState` (VideoState schema 1: clips ordered like the server, derived
+  durations), `VideoOperation` (video.clip_add/trim/move/split/remove/volume with the
+  backend's validation and exact JSON, explicit `out_ms: null`), local replay identical to
+  the server's (checked against real samples), timeline refusals (unknown clip, id in use,
+  split outside the clip, 500 clips). Media duration checks stay on the server.
+* Audio: `AudioEditState` (AudioState schema 1), `AudioOperation`
+  (audio.source/gain/fade/trim/region_set/region_remove; labels trimmed, 100 code points).
+* Photo source: `PhotoSourceLoader` (media record, ready check, format check before
+  download, size limit, signed download, SHA-256 check against the record, cache keyed
+  by id and checksum, decoding through `PhotoDecoder`). `CoreImagePhotoDecoder`
+  (ImageIO/CoreImage, HEIC decoded natively) is Apple-only. Unsupported formats give
+  a clear message; the original is never changed.
+* Generation: `GenerationModel` (capabilities; with no engine: "Generation is not
+  available on this server", nothing sent, nothing simulated; drafts validated like the
+  backend; idempotent retry; cancel; polling of active generations).
+* Accounts: `AccountRecoveryModel` + `PasswordResetForm`; `SessionModel.reloadAccount()`.
+  Token refresh stays in the API package's middleware (tested there).
+* Media: `Media.previewStatus` / `MediaLibraryModel.previewStatus(of:)` from
+  Media.preview (HEIC, video, audio: decoded on the device, original kept).
+* UI target (not compiled): `MainSections` tab view bound to NavigationModel,
+  `onOpenURL`, project detail with studio buttons, `PhotoStudioScreen` (loader + photo
+  studio), `VideoStudioView` (timeline placeholder drawing the real clips, AVPlayer on the
+  clip under the playhead), `AudioStudioView` (waveform placeholder, AVPlayer),
+  `GenerationView`, `AccountSectionView` and password reset sheet. project.yml registers
+  the `creativeaistudio` URL scheme (universal links need an associated domain, i.e. the
+  paid program: not configured).
 
 ## Open the application on the owner's Mac (free)
 
@@ -148,10 +197,16 @@ Verified on Linux (swift build and swift test pass, no warnings):
   interruption, error messages;
 * photo studio core: state decoding of real backend samples, operation validation and
   JSON, render plan geometry, tool registry, editor model against an in-memory backend
-  with the server's sequence, idempotency and undo/redo rules.
+  with the server's sequence, idempotency and undo/redo rules;
+* video and audio cores (local replay equal to the real server states), the generic
+  editor with both, photo source loader with fakes, navigation and deep links,
+  generation model, account recovery, media preview statuses; StudioService calls
+  against 24 more real backend samples (video/audio operations and states, catalog,
+  engines, generation without engine, download link).
 
 Not verified (needs macOS and Xcode):
-* CoreImagePhotoRenderer (CoreImage) and its filter mappings;
+* CoreImagePhotoRenderer (CoreImage) and its filter mappings; CoreImagePhotoDecoder
+  (ImageIO, HEIC); AVFoundation playback in the video and audio skeletons;
 * everything under Sources/CreativeAIStudioUI (SwiftUI, PhotosUI) and
   App/CreativeAIStudioApp.swift: written against the iOS 17 SDK, never compiled;
 * KeychainTokenStore (Security framework) and the CryptoKit branch of SHA256Hasher;

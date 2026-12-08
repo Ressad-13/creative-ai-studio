@@ -136,7 +136,9 @@ def insert_ready_media(database, owner_id: str, content_type: str, duration_ms: 
         return str(media.id)
 
 
-def capture_studios(capture, headers: dict[str, str], database, owner_id: str, image_id: str) -> None:
+def capture_studios(
+    capture, headers: dict[str, str], database, owner_id: str, image_id: str
+) -> None:
     """Video and audio studio samples, the operation catalog, generation without an engine
     and the download link of a media (after the photo samples, so they do not change)."""
     capture(
@@ -156,7 +158,12 @@ def capture_studios(capture, headers: dict[str, str], database, owner_id: str, i
 
     def project(name: str, kind: str) -> str:
         return capture(
-            name, "POST", "/api/v1/projects", "/api/v1/projects", json={"name": kind, "kind": kind}, headers=headers
+            name,
+            "POST",
+            "/api/v1/projects",
+            "/api/v1/projects",
+            json={"name": kind, "kind": kind},
+            headers=headers,
         ).json()["id"]
 
     def append(pid: str, name: str, type_: str, parameters: dict, base: int) -> int:
@@ -178,21 +185,54 @@ def capture_studios(capture, headers: dict[str, str], database, owner_id: str, i
 
     video_template = "/api/v1/projects/{project_id}/video-state"
     vid = project("video_project_created", "video")
-    capture("video_state_empty", "GET", video_template, f"/api/v1/projects/{vid}/video-state", headers=headers)
+    capture(
+        "video_state_empty",
+        "GET",
+        video_template,
+        f"/api/v1/projects/{vid}/video-state",
+        headers=headers,
+    )
     video_media = insert_ready_media(database, owner_id, "video/mp4", 10_000)
     clip, second = str(uuid.uuid4()), str(uuid.uuid4())
-    head = append(vid, "video_clip_add_created", "video.clip_add",
-                  {"clip_id": clip, "media_id": video_media, "track": 0, "start_ms": 0}, 0)
-    head = append(vid, "video_clip_trim_created", "video.clip_trim",
-                  {"clip_id": clip, "in_ms": 1000, "out_ms": 9000}, head)
-    head = append(vid, "video_clip_split_created", "video.clip_split",
-                  {"clip_id": clip, "at_ms": 4000, "new_clip_id": second}, head)
-    head = append(vid, "video_clip_volume_created", "video.clip_volume",
-                  {"clip_id": second, "gain_db": -6.5, "muted": False}, head)
+    head = append(
+        vid,
+        "video_clip_add_created",
+        "video.clip_add",
+        {"clip_id": clip, "media_id": video_media, "track": 0, "start_ms": 0},
+        0,
+    )
+    head = append(
+        vid,
+        "video_clip_trim_created",
+        "video.clip_trim",
+        {"clip_id": clip, "in_ms": 1000, "out_ms": 9000},
+        head,
+    )
+    head = append(
+        vid,
+        "video_clip_split_created",
+        "video.clip_split",
+        {"clip_id": clip, "at_ms": 4000, "new_clip_id": second},
+        head,
+    )
+    head = append(
+        vid,
+        "video_clip_volume_created",
+        "video.clip_volume",
+        {"clip_id": second, "gain_db": -6.5, "muted": False},
+        head,
+    )
     append(vid, "video_clip_not_found", "video.clip_remove", {"clip_id": str(uuid.uuid4())}, head)
-    append(vid, "video_time_outside_media", "video.clip_trim",
-           {"clip_id": clip, "in_ms": 0, "out_ms": 20_000}, head)
-    capture("video_state", "GET", video_template, f"/api/v1/projects/{vid}/video-state", headers=headers)
+    append(
+        vid,
+        "video_time_outside_media",
+        "video.clip_trim",
+        {"clip_id": clip, "in_ms": 0, "out_ms": 20_000},
+        head,
+    )
+    capture(
+        "video_state", "GET", video_template, f"/api/v1/projects/{vid}/video-state", headers=headers
+    )
 
     audio_template = "/api/v1/projects/{project_id}/audio-state"
     aid = project("audio_project_created", "audio")
@@ -202,18 +242,48 @@ def capture_studios(capture, headers: dict[str, str], database, owner_id: str, i
     head = append(aid, "audio_gain_created", "audio.gain", {"gain_db": 3.5}, head)
     head = append(aid, "audio_fade_created", "audio.fade", {"fade_in_ms": 500}, head)
     head = append(aid, "audio_trim_created", "audio.trim", {"in_ms": 2000, "out_ms": None}, head)
-    head = append(aid, "audio_region_set_created", "audio.region_set",
-                  {"region_id": region, "start_ms": 5000, "end_ms": 9000, "label": " Intro "}, head)
-    append(aid, "audio_region_not_found", "audio.region_remove", {"region_id": str(uuid.uuid4())}, head)
-    capture("audio_state", "GET", audio_template, f"/api/v1/projects/{aid}/audio-state", headers=headers)
-    capture("video_state_not_a_video_project", "GET", video_template,
-            f"/api/v1/projects/{aid}/video-state", headers=headers)
-    capture("audio_state_not_an_audio_project", "GET", audio_template,
-            f"/api/v1/projects/{vid}/audio-state", headers=headers)
+    head = append(
+        aid,
+        "audio_region_set_created",
+        "audio.region_set",
+        {"region_id": region, "start_ms": 5000, "end_ms": 9000, "label": " Intro "},
+        head,
+    )
+    append(
+        aid, "audio_region_not_found", "audio.region_remove", {"region_id": str(uuid.uuid4())}, head
+    )
+    capture(
+        "audio_state", "GET", audio_template, f"/api/v1/projects/{aid}/audio-state", headers=headers
+    )
+    capture(
+        "video_state_not_a_video_project",
+        "GET",
+        video_template,
+        f"/api/v1/projects/{aid}/video-state",
+        headers=headers,
+    )
+    capture(
+        "audio_state_not_an_audio_project",
+        "GET",
+        audio_template,
+        f"/api/v1/projects/{vid}/audio-state",
+        headers=headers,
+    )
 
-    capture("generation_engines", "GET", "/api/v1/generations/engines", "/api/v1/generations/engines",
-            headers=headers)
-    capture("generation_list", "GET", "/api/v1/generations", "/api/v1/generations?limit=10", headers=headers)
+    capture(
+        "generation_engines",
+        "GET",
+        "/api/v1/generations/engines",
+        "/api/v1/generations/engines",
+        headers=headers,
+    )
+    capture(
+        "generation_list",
+        "GET",
+        "/api/v1/generations",
+        "/api/v1/generations?limit=10",
+        headers=headers,
+    )
     capture(
         "generation_engine_unavailable",
         "POST",

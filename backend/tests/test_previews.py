@@ -177,3 +177,22 @@ def test_a_failed_image_reports_a_failed_preview(api, headers, settings, db_sess
     run_once(api.app.state.database, settings)
     body = api.get(f"/api/v1/media/{completed['media']['id']}", headers=headers).json()
     assert body["preview"] == {"status": "failed", "reason": "processing_failed"}
+
+
+def test_wav_metadata_reads_the_header_only():
+    import wave
+
+    output = io.BytesIO()
+    with wave.open(output, "wb") as wav:
+        wav.setnchannels(2)
+        wav.setsampwidth(1)
+        wav.setframerate(44_100)
+        wav.writeframes(bytes(44_100 * 2 // 4))  # 250 ms
+    data = output.getvalue()
+    header = data[: data.index(b"data") + 8]  # no sample at all
+    assert previews.read_wav_metadata(header, len(data)) == {
+        "duration_ms": 250,
+        "sample_rate": 44_100,
+        "channels": 2,
+        "sample_width": 1,
+    }

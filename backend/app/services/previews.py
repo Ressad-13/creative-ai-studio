@@ -13,13 +13,24 @@ most 512 px, after applying the EXIF orientation; their width and height are
 recorded. HEIC/HEIF images (no decoder installed), videos and audio files are
 marked ready without a thumbnail and the job result says so
 ({"thumbnail": "unsupported_type"}): video frames need FFmpeg, a later decision.
+
+WAV files (audio/wav, audio/x-wav) also get their duration measured with
+Python's standard ``wave`` module (A3): only the header, read from the first
+WAV_HEADER_MAX_BYTES of the file, is parsed (no sample is decoded). The job
+result then adds duration_ms, sample_rate, channels and sample_width. A WAV
+header that cannot be read (compressed or unusual WAV, header too far, ...) is
+logged and leaves the duration null: it never fails the media. Other audio
+formats (MP3, AAC, FLAC, Ogg) are never read on the server.
 """
 
 from __future__ import annotations
 
 import io
+import logging
+import struct
 import uuid
 import warnings
+import wave
 from typing import Any
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -31,7 +42,9 @@ from app.models.jobs import Job
 from app.models.media import Media
 from app.schemas.media import THUMBNAIL_CONTENT_TYPES
 from app.services.jobs import JobContext, JobFailure, register_handler
-from app.services.storage import ObjectNotFoundError
+from app.services.storage import ObjectNotFoundError, Storage
+
+logger = logging.getLogger("app.services.previews")
 
 THUMBNAIL_JOB = "media.thumbnail"
 THUMBNAIL_MAX_SIZE = 512
@@ -43,6 +56,9 @@ EXIF_ORIENTATION = 0x0112
 # Orientations 5 to 8 swap width and height.
 ROTATED_ORIENTATIONS = frozenset({5, 6, 7, 8})
 PILLOW_IMAGE_TYPES = THUMBNAIL_CONTENT_TYPES
+WAV_CONTENT_TYPES = frozenset({"audio/wav", "audio/x-wav"})
+# Only this many first bytes of a WAV file are read: its header must fit in them.
+WAV_HEADER_MAX_BYTES = 1024 * 1024
 
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
@@ -87,6 +103,50 @@ def make_thumbnail(source: io.BufferedIOBase | Any) -> tuple[bytes, int, int]:
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
         raise JobFailure("invalid_image", "The image cannot be decoded.", retryable=False) from exc
     return output.getvalue(), width, height
+
+
+def read_wav_metadata(header: bytes, size_bytes: int) -> dict[str, int] | None:
+    """Duration and format of a PCM WAV file from its first bytes; None if unreadable.
+
+    ``header`` holds the beginning of the file (at most WAV_HEADER_MAX_BYTES), up
+    to and including the start of the data chunk; ``size_bytes`` is the size of
+    the whole file. The frame count declared by the header is capped by the
+    bytes actually present after it, so a header claiming more data (or the
+    0xFFFFFFFF of a streamed recording) never inflates the duration.
+    """
+    source = io.BytesIO(header)
+    try:
+        with wave.open(source, "rb") as wav:
+            rate = wav.getframerate()
+            channels = wav.getnchannels()
+            sample_width = wav.getsampwidth()
+            frames = wav.getnframes()
+            data_start = source.tell()
+    except (wave.Error, EOFError, struct.error, ValueError, OSError):
+        return None
+    if rate <= 0 or channels <= 0 or sample_width <= 0 or frames < 0:
+        return None
+    present = max(0, size_bytes - data_start) // (channels * sample_width)
+    frames = min(frames, present)
+    return {
+        "duration_ms": frames * 1000 // rate,
+        "sample_rate": rate,
+        "channels": channels,
+        "sample_width": sample_width,
+    }
+
+
+def measure_wav(storage: Storage, media: Media) -> dict[str, int] | None:
+    """WAV metadata of a stored media, or None (logged) when it cannot be read."""
+    try:
+        header = b"".join(storage.read_range(media.storage_key, 0, WAV_HEADER_MAX_BYTES))
+    except ObjectNotFoundError:
+        logger.warning("media %s: WAV file missing, duration not measured", media.id)
+        return None
+    metadata = read_wav_metadata(header, media.size_bytes)
+    if metadata is None:
+        logger.warning("media %s: WAV header unreadable, duration not measured", media.id)
+    return metadata
 
 
 def _media(db: Session, media_id: uuid.UUID) -> Media | None:
@@ -139,9 +199,18 @@ def generate_thumbnail(ctx: JobContext) -> dict[str, Any]:
 
     verify_checksum(ctx, media)
     if media.content_type not in PILLOW_IMAGE_TYPES:
+        result: dict[str, Any] = {"thumbnail": "unsupported_type"}
+        audio = None
+        if media.content_type in WAV_CONTENT_TYPES:
+            ctx.progress(50)
+            audio = measure_wav(ctx.storage, media)
         ctx.check_cancelled()
+        if audio is not None:
+            # Server-measured: replaces a duration the client may have reported.
+            media.duration_ms = audio["duration_ms"]
+            result.update(audio)
         _mark(media, "ready")
-        return {"thumbnail": "unsupported_type"}
+        return result
 
     ctx.progress(50)
     try:

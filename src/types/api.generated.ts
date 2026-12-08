@@ -445,6 +445,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/{media_id}/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Report the duration and dimensions read by the client
+         * @description Owner only. The client reports what it read while decoding the file on the device (the server never decodes H.264, HEVC, AAC or HEIC): duration_ms for video and audio, width and height (together) for video and HEIC/HEIF images. Omitted or null fields are unchanged. Only ranges are checked: 1 ms to 24 hours, 1 to 65535 pixels per side and at most 100 million pixels (422 validation_error or invalid_metadata). 422 metadata_not_applicable for a field meaningless for the type (with fields); 409 metadata_measured_by_server for a value the server measures itself (width and height of JPEG, PNG, WebP and TIFF images, the duration of a WAV file read by the server), never overwritten; 409 media_not_ready before the upload is complete; 409 version_conflict when If-Match is outdated. A change increments the version and sets metadata_source to client.
+         */
+        patch: operations["report_metadata_api_v1_media__media_id__metadata_patch"];
+        trace?: never;
+    };
     "/api/v1/media/{media_id}/content": {
         parameters: {
             query?: never;
@@ -1300,6 +1320,11 @@ export interface components {
             height: number | null;
             /** Duration Ms */
             duration_ms: number | null;
+            /**
+             * Metadata Source
+             * @description Who measured width, height and duration_ms: server (decoded by the server: JPEG, PNG, WebP, TIFF images, WAV duration), client (reported by the owner's client with PATCH /api/v1/media/{id}/metadata, range-checked only), or null when none is known.
+             */
+            metadata_source: ("server" | "client") | null;
             /** Thumbnail Available */
             thumbnail_available: boolean;
             /** @description Why the media failed (its latest failed processing job); null otherwise. */
@@ -1374,6 +1399,30 @@ export interface components {
             items: components["schemas"]["Media"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * MediaMetadataUpdate
+         * @description Metadata the owner's client read while decoding the file on the device.
+         *
+         *     Omitted (or null) fields are left unchanged. Ranges only are checked: the
+         *     server does not decode these formats, so it cannot verify the values.
+         */
+        MediaMetadataUpdate: {
+            /**
+             * Duration Ms
+             * @description Duration in milliseconds (video and audio; at most 24 hours).
+             */
+            duration_ms?: number | null;
+            /**
+             * Width
+             * @description Displayed width in pixels (video, HEIC/HEIF); sent with height.
+             */
+            width?: number | null;
+            /**
+             * Height
+             * @description Displayed height in pixels (video, HEIC/HEIF); sent with width.
+             */
+            height?: number | null;
         };
         /**
          * MediaPreview
@@ -3562,6 +3611,89 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (or owned by another user) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict (for example an outdated version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_metadata_api_v1_media__media_id__metadata_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Expected version. */
+                "if-match"?: string | null;
+            };
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaMetadataUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Media"];
+                };
             };
             /** @description Missing, invalid or expired access token */
             401: {

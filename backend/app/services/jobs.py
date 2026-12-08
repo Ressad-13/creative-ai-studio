@@ -300,6 +300,27 @@ def latest_errors(
     return errors
 
 
+def latest_results(
+    db: Session, owner_id: uuid.UUID, resource_ids: list[uuid.UUID], type: str
+) -> dict[uuid.UUID, dict[str, Any]]:
+    """{resource id: result of its most recent succeeded job of ``type``} for one owner."""
+    rows = db.execute(
+        select(Job.resource_id, Job.result)
+        .where(
+            Job.owner_id == owner_id,
+            Job.resource_id.in_(resource_ids),
+            Job.type == type,
+            Job.status == "succeeded",
+        )
+        .order_by(Job.updated_at.desc(), Job.created_at.desc())
+    ).all()
+    results: dict[uuid.UUID, dict[str, Any]] = {}
+    for resource_id, result in rows:
+        if resource_id is not None and isinstance(result, dict):
+            results.setdefault(resource_id, result)
+    return results
+
+
 def get_owned_job(db: Session, job_id: uuid.UUID, owner_id: uuid.UUID) -> Job | None:
     return db.scalar(select(Job).where(Job.id == job_id, Job.owner_id == owner_id))
 

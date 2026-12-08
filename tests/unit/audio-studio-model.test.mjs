@@ -375,3 +375,12 @@ describe("playback plan (preview of gain, fades and trim)", () => {
     assert.equal(playback.playbackStart(plan, 4000), 1000);
   });
 });
+
+describe("decoded duration", () => {
+  it("rounds to whole milliseconds, so resampling noise does not lose the last one", () => {
+    assert.equal(timeline.decodedDurationMs(1.9999999), 2000);
+    assert.equal(timeline.decodedDurationMs(2), 2000);
+    assert.equal(timeline.decodedDurationMs(0.0004), 0);
+    assert.equal(timeline.decodedDurationMs(1.2346), 1235);
+  });
+});

@@ -14,6 +14,15 @@ export interface Viewport {
 export const MIN_MS_PER_PX = 1;
 export const ZOOM_FACTOR = 2;
 
+/**
+ * A decoded buffer's duration in whole milliseconds. Rounded, not floored:
+ * WebKit decodes at its own sample rate, so a 2 s file can report 1.99999 s,
+ * which a floor would turn into 1999 ms (trim and region ends then miss the end).
+ */
+export function decodedDurationMs(seconds: number): number {
+  return Math.max(0, Math.round(seconds * 1000));
+}
+
 export function fitViewport(durationMs: number, width: number): Viewport {
   return { startMs: 0, msPerPx: Math.max(MIN_MS_PER_PX, durationMs / Math.max(1, width)) };
 }

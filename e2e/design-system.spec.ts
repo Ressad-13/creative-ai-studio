@@ -120,7 +120,11 @@ test("pages fit the viewport without horizontal scrolling in both themes", async
     await page.addInitScript((value) => window.localStorage.setItem("cas.theme", value), scheme);
     for (const path of ["/", "/design", "/photo-studio", "/video-studio", "/ai-assistant"]) {
       await page.goto(path);
-      await expect(page.locator("main h1")).toBeVisible();
+      // Signed out, the studios redirect to the sign-in page once the session
+      // check is done: let that finish so the next goto does not interrupt it.
+      await page.waitForLoadState("networkidle");
+      // By role: Next.js keeps the previous route hidden in the DOM after the redirect.
+      await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `${scheme} ${path}`).toBeLessThanOrEqual(0);
     }

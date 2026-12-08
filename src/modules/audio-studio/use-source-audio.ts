@@ -5,6 +5,7 @@ import { isApiError } from "@/services/api/client";
 import type { MediaApi } from "@/services/media/media-api";
 import type { Media } from "@/types/media";
 import { audioSupported, decodeAudio, peaksOf, recordingCache, type DecodedRecording } from "./audio-engine";
+import { decodedDurationMs } from "./model/timeline";
 
 export type SourceAudioState =
   | { status: "none" }
@@ -63,7 +64,7 @@ export function useSourceAudio(api: MediaApi, mediaId: string | null, attempt = 
       try {
         const buffer = await decodeAudio(bytes);
         const peaks = await peaksOf(buffer, controller.signal);
-        recording = { buffer, peaks, durationMs: Math.floor(buffer.duration * 1000) };
+        recording = { buffer, peaks, durationMs: decodedDurationMs(buffer.duration) };
       } catch {
         if (controller.signal.aborted) return;
         setState({ status: "error", reason: "decode", contentType, media: await mediaPromise });

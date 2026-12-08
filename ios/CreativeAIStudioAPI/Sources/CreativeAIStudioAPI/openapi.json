@@ -3,7 +3,7 @@
   "info": {
     "title": "Creative AI Studio API",
     "version": "0.1.0",
-    "x-source-sha256": "a371687cf95a1667a5244ea8872607c4f270901003dd3aec8a2795bb8d130729",
+    "x-source-sha256": "083b3157599ffb14d642ba0f673917a52815b5419fcea7aa69e4beca43ef1e7c",
     "x-derived-by": "ios/CreativeAIStudioAPI/Scripts/derive_openapi.py"
   },
   "paths": {
@@ -2048,8 +2048,8 @@
         "tags": [
           "media"
         ],
-        "summary": "List my media, newest first",
-        "description": "Optional filters, combinable with each other and with the cursor: project_id and status (for example status=pending_upload to resume uploads after a reload).",
+        "summary": "List my media, newest first by default",
+        "description": "Optional filters, combinable with each other and with the cursor: project_id, status (for example status=pending_upload to resume uploads after a reload), q (filename contains, case-insensitive; % and _ are taken literally) and kind (image, video or audio, from content_type). sort orders the page: created_desc (default, newest first), created_asc, name_asc, name_desc (case-insensitive), size_desc, size_asc; ties are ordered by id. next_cursor encodes the sort and its key: send it back with the same sort and filters (422 cursor_sort_mismatch for a cursor of another sort, 422 invalid_cursor for a malformed one).",
         "operationId": "list_media_api_v1_media_get",
         "security": [
           {
@@ -2091,6 +2091,60 @@
             "description": "Only media in this status."
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 100,
+              "description": "Only media whose filename contains this text (case-insensitive).",
+              "title": "Q"
+            },
+            "description": "Only media whose filename contains this text (case-insensitive)."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "image",
+                "video",
+                "audio"
+              ],
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Only images, videos or audio files.",
+              "title": "Kind"
+            },
+            "description": "Only images, videos or audio files."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "created_desc",
+                "created_asc",
+                "name_asc",
+                "name_desc",
+                "size_desc",
+                "size_asc"
+              ],
+              "type": "string",
+              "description": "Sort order.",
+              "default": "created_desc",
+              "title": "Sort"
+            },
+            "description": "Sort order."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -2111,7 +2165,7 @@
                 "string",
                 "null"
               ],
-              "maxLength": 200,
+              "maxLength": 2048,
               "title": "Cursor"
             }
           }
@@ -2280,7 +2334,7 @@
             }
           },
           {
-            "name": "if-match",
+            "name": "If-Match",
             "in": "header",
             "required": false,
             "schema": {
@@ -2288,10 +2342,10 @@
                 "string",
                 "null"
               ],
-              "description": "Expected version.",
+              "description": "Expected media version, e.g. 3 or \"3\"; else no check. 422 invalid_if_match when it is not a version number, 409 version_conflict when outdated.",
               "title": "If-Match"
             },
-            "description": "Expected version."
+            "description": "Expected media version, e.g. 3 or \"3\"; else no check. 422 invalid_if_match when it is not a version number, 409 version_conflict when outdated."
           }
         ],
         "responses": {
@@ -2328,8 +2382,8 @@
               }
             }
           },
-          "429": {
-            "description": "Too many requests; retry after the Retry-After header",
+          "422": {
+            "description": "Validation error",
             "content": {
               "application/json": {
                 "schema": {
@@ -2338,8 +2392,8 @@
               }
             }
           },
-          "422": {
-            "description": "Validation error",
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -2386,7 +2440,7 @@
             }
           },
           {
-            "name": "if-match",
+            "name": "If-Match",
             "in": "header",
             "required": false,
             "schema": {
@@ -2394,10 +2448,10 @@
                 "string",
                 "null"
               ],
-              "description": "Expected version.",
+              "description": "Expected media version, e.g. 3 or \"3\"; else no check. 422 invalid_if_match when it is not a version number, 409 version_conflict when outdated.",
               "title": "If-Match"
             },
-            "description": "Expected version."
+            "description": "Expected media version, e.g. 3 or \"3\"; else no check. 422 invalid_if_match when it is not a version number, 409 version_conflict when outdated."
           }
         ],
         "requestBody": {
@@ -6999,6 +7053,7 @@
             ],
             "enum": [
               "heic",
+              "raw",
               "video",
               "audio",
               "unsupported_format",
@@ -7006,7 +7061,7 @@
               "not_generated"
             ],
             "title": "Reason",
-            "description": "Why there is no preview, null when available or pending. heic, video, audio: format not previewed on the server (the client decodes it); unsupported_format: another format without preview; processing_failed: the media failed; not_generated: no thumbnail was made for this image."
+            "description": "Why there is no preview, null when available or pending. heic, video, audio: format not previewed on the server (the client decodes it); raw: camera RAW photo, never decoded on the server (decoded on the device, the original is kept); unsupported_format: another format without preview; processing_failed: the media failed; not_generated: no thumbnail was made for this image."
           }
         },
         "type": "object",

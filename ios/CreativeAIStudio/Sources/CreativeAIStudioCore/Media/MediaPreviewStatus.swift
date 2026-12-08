@@ -43,6 +43,10 @@ extension Media {
                 return .decodedOnDevice(UserMessage(
                     key: "media.preview.heic", text: "HEIC photo: decoded on this device. The original is kept."
                 ))
+            case .raw:
+                return .decodedOnDevice(UserMessage(
+                    key: "media.preview.raw", text: "RAW photo: decoded on this device. The original is kept."
+                ))
             case .video:
                 return .decodedOnDevice(UserMessage(
                     key: "media.preview.video", text: "Video: previewed on this device. The original is kept."

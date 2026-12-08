@@ -182,7 +182,7 @@ private let projectID = "6f1c2b9e-3a4d-4c5e-8f70-1a2b3c4d5e6f"
     @Test func previewStatusesHaveUserMessages() throws {
         #expect(media(.available, nil).previewStatus == .thumbnail)
         #expect(media(.pending, nil).previewStatus == .pending)
-        for reason in [MediaPreview.ReasonPayload.heic, .video, .audio] {
+        for reason in [MediaPreview.ReasonPayload.heic, .raw, .video, .audio] {
             guard case .decodedOnDevice(let message) = media(.unavailable, reason).previewStatus else {
                 Issue.record("\(reason) is decoded on the device")
                 continue

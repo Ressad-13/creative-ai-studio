@@ -330,7 +330,16 @@ def stored_size(storage: Storage, media: Media) -> int:
 
 
 def touch(media: Media) -> None:
-    media.version += 1
+    """Record a change: the version is incremented by the database itself.
+
+    ``version = version + 1`` is evaluated on the row being updated, so no
+    change is lost even when this copy is stale (callers that check If-Match
+    also hold the row lock, see get_owned_media).
+    """
+    if media.version is None:  # not flushed yet: a new media starts at version 1
+        media.version = 1
+    else:
+        media.version = Media.version + 1
     media.updated_at = utcnow()
 
 

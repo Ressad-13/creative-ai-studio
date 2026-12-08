@@ -44,7 +44,6 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.database import utcnow
 from app.models.jobs import Job
 from app.models.media import Media
 from app.schemas.media import THUMBNAIL_CONTENT_TYPES
@@ -173,9 +172,10 @@ def _media_of(db: Session, job: Job) -> Media | None:
 
 
 def _mark(media: Media, status: str) -> None:
+    from app.services.media import touch
+
     media.status = status
-    media.version += 1
-    media.updated_at = utcnow()
+    touch(media)
 
 
 def _lock_for_update(ctx: JobContext, media_id: uuid.UUID) -> Media:

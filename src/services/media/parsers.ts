@@ -83,6 +83,16 @@ function mediaPreview(body: Json, contentType: string, status: string, thumbnail
   return { status: previewStatus, reason } as Media["preview"];
 }
 
+const metadataSources = new Set(["server", "client"]);
+
+/** Who measured width/height/duration: the server, the client, or nobody yet (null; also for an older backend). */
+function metadataSource(body: Json): Media["metadata_source"] {
+  if (body.metadata_source === undefined || body.metadata_source === null) return null;
+  const value = str(body, "metadata_source");
+  if (!metadataSources.has(value)) throw new TypeError("metadata_source: unknown value");
+  return value as Media["metadata_source"];
+}
+
 export function parseMedia(value: unknown): Media {
   const body = record(value, "media");
   const status = str(body, "status");
@@ -105,6 +115,7 @@ export function parseMedia(value: unknown): Media {
     updated_at: str(body, "updated_at"),
     version: int(body, "version"),
     error: mediaFailure(body),
+    metadata_source: metadataSource(body),
     preview: mediaPreview(body, str(body, "content_type"), status, body.thumbnail_available),
   };
 }

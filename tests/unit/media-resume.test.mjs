@@ -189,6 +189,7 @@ function media(index, overrides = {}) {
     version: 1,
     error: null,
     preview: { status: "available", reason: null },
+    metadata_source: "server",
     ...overrides,
   };
 }

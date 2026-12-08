@@ -3,7 +3,7 @@
   "info": {
     "title": "Creative AI Studio API",
     "version": "0.1.0",
-    "x-source-sha256": "a2dd803dbc69df64c18a51a4503ed33d593b17affe55d996e19f62066b273edf",
+    "x-source-sha256": "74636c1d1c8c5acbeaed77503fd9f6f48ac5ece1e9e797dbd4643451c9eb173f",
     "x-derived-by": "ios/CreativeAIStudioAPI/Scripts/derive_openapi.py"
   },
   "paths": {
@@ -2012,6 +2012,129 @@
           },
           "422": {
             "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{media_id}/metadata": {
+      "patch": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Report the duration and dimensions read by the client",
+        "description": "Owner only. The client reports what it read while decoding the file on the device (the server never decodes H.264, HEVC, AAC or HEIC): duration_ms for video and audio, width and height (together) for video and HEIC/HEIF images. Omitted or null fields are unchanged. Only ranges are checked: 1 ms to 24 hours, 1 to 65535 pixels per side and at most 100 million pixels (422 validation_error or invalid_metadata). 422 metadata_not_applicable for a field meaningless for the type (with fields); 409 metadata_measured_by_server for a value the server measures itself (width and height of JPEG, PNG, WebP and TIFF images, the duration of a WAV file read by the server), never overwritten; 409 media_not_ready before the upload is complete; 409 version_conflict when If-Match is outdated. A change increments the version and sets metadata_source to client.",
+        "operationId": "report_metadata_api_v1_media__media_id__metadata_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Media Id"
+            }
+          },
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Expected version.",
+              "title": "If-Match"
+            },
+            "description": "Expected version."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaMetadataUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
             "content": {
               "application/json": {
                 "schema": {
@@ -5832,6 +5955,18 @@
             ],
             "title": "Duration Ms"
           },
+          "metadata_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "server",
+              "client"
+            ],
+            "title": "Metadata Source",
+            "description": "Who measured width, height and duration_ms: server (decoded by the server: JPEG, PNG, WebP, TIFF images, WAV duration), client (reported by the owner's client with PATCH /api/v1/media/{id}/metadata, range-checked only), or null when none is known."
+          },
           "thumbnail_available": {
             "type": "boolean",
             "title": "Thumbnail Available"
@@ -5873,6 +6008,7 @@
           "width",
           "height",
           "duration_ms",
+          "metadata_source",
           "thumbnail_available",
           "created_at",
           "updated_at",
@@ -6004,6 +6140,44 @@
           "next_cursor"
         ],
         "title": "MediaList"
+      },
+      "MediaMetadataUpdate": {
+        "properties": {
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 86400000.0,
+            "minimum": 1.0,
+            "title": "Duration Ms",
+            "description": "Duration in milliseconds (video and audio; at most 24 hours)."
+          },
+          "width": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "description": "Displayed width in pixels (video, HEIC/HEIF); sent with height."
+          },
+          "height": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Height",
+            "description": "Displayed height in pixels (video, HEIC/HEIF); sent with width."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MediaMetadataUpdate",
+        "description": "Metadata the owner's client read while decoding the file on the device.\n\nOmitted (or null) fields are left unchanged. Ranges only are checked: the\nserver does not decode these formats, so it cannot verify the values."
       },
       "MediaPreview": {
         "properties": {

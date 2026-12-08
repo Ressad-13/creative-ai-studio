@@ -10,8 +10,10 @@ import type {
   ProjectVersion,
   ProjectVersionPage,
 } from "@/types/projects";
+import type { AudioState } from "@/types/audio";
 import type { PhotoState } from "@/types/photo";
 import {
+  parseAudioState,
   parseOperation,
   parsePhotoState,
   parseOperationPage,
@@ -104,6 +106,7 @@ export const projectPaths = {
   redo: (id: string) => `${root}/${encodeURIComponent(id)}/operations/redo`,
   versions: (id: string) => `${root}/${encodeURIComponent(id)}/versions`,
   photoState: (id: string) => `${root}/${encodeURIComponent(id)}/photo-state`,
+  audioState: (id: string) => `${root}/${encodeURIComponent(id)}/audio-state`,
   version: (id: string, versionId: string) =>
     `${root}/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`,
   restoreVersion: (id: string, versionId: string) =>
@@ -309,6 +312,11 @@ export function createProjectsService(requester: ProjectsRequester, options: Pro
     /** The photo edit state at the head (409 not_a_photo_project for other kinds). */
     getPhotoState(id: string, signal?: AbortSignal): Promise<PhotoState> {
       return read(projectPaths.photoState(id), parsePhotoState, signal);
+    },
+
+    /** The audio edit state at the head (409 not_an_audio_project unless the kind is audio or mixed). */
+    getAudioState(id: string, signal?: AbortSignal): Promise<AudioState> {
+      return read(projectPaths.audioState(id), parseAudioState, signal);
     },
 
     undo(id: string, baseSequence: number, signal?: AbortSignal): Promise<HistoryOutcome> {

@@ -7,6 +7,7 @@ import {
   type ProjectVersion,
   type ProjectVersionPage,
 } from "@/types/projects";
+import type { AudioState } from "@/types/audio";
 import type { PhotoState } from "@/types/photo";
 
 /**
@@ -188,6 +189,67 @@ export function parsePhotoState(body: unknown): PhotoState {
     },
     rotation: { quarter_turns: rotation.quarter_turns, angle: rotation.angle },
     flip: { horizontal: flip.horizontal, vertical: flip.vertical },
+    applied_sequences: body.applied_sequences,
+    ignored_sequences: body.ignored_sequences,
+  };
+}
+
+function isTimeMs(value: unknown): value is number {
+  return isCount(value);
+}
+
+/** GET /api/v1/projects/{id}/audio-state (schema_version 1; unknown extra fields are ignored). */
+export function parseAudioState(body: unknown): AudioState {
+  if (
+    !isRecord(body) ||
+    !isCount(body.schema_version) ||
+    !isNonEmptyString(body.project_id) ||
+    !isCount(body.head_sequence) ||
+    !(body.source_media_id === null || isNonEmptyString(body.source_media_id)) ||
+    !isFiniteNumber(body.gain_db) ||
+    !isRecord(body.fade) ||
+    !isRecord(body.trim) ||
+    !Array.isArray(body.regions) ||
+    !isSequenceList(body.applied_sequences) ||
+    !isSequenceList(body.ignored_sequences)
+  ) {
+    invalid("audio state");
+  }
+  const { fade, trim } = body;
+  if (
+    !isTimeMs(fade.fade_in_ms) ||
+    !isTimeMs(fade.fade_out_ms) ||
+    !isTimeMs(trim.in_ms) ||
+    !(trim.out_ms === null || trim.out_ms === undefined || isTimeMs(trim.out_ms))
+  ) {
+    invalid("audio state");
+  }
+  const regions = body.regions.map((region: unknown) => {
+    if (
+      !isRecord(region) ||
+      !isNonEmptyString(region.region_id) ||
+      !isTimeMs(region.start_ms) ||
+      !isTimeMs(region.end_ms) ||
+      !(region.label === null || region.label === undefined || typeof region.label === "string")
+    ) {
+      invalid("audio region");
+    }
+    return {
+      region_id: region.region_id,
+      start_ms: region.start_ms,
+      end_ms: region.end_ms,
+      label: (region.label as string | null | undefined) ?? null,
+    };
+  });
+  return {
+    schema_version: body.schema_version,
+    project_id: body.project_id,
+    head_sequence: body.head_sequence,
+    source_media_id: body.source_media_id as string | null,
+    gain_db: body.gain_db,
+    fade: { fade_in_ms: fade.fade_in_ms, fade_out_ms: fade.fade_out_ms },
+    trim: { in_ms: trim.in_ms, out_ms: (trim.out_ms as number | null | undefined) ?? null },
+    regions,
     applied_sequences: body.applied_sequences,
     ignored_sequences: body.ignored_sequences,
   };

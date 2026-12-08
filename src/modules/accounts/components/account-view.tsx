@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardBody } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Pill } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { isApiError } from "@/services/api/client";
@@ -16,16 +15,22 @@ import type { AccountResponse } from "@/types/accounts";
 import { describeAccountError } from "../error-messages";
 import { useAccountForm, useClearOnHide } from "../use-account-form";
 import {
+  DELETE_CONFIRMATION_PHRASE,
   collectErrors,
   normalizeDisplayName,
+  validateDeleteConfirmation,
   passwordPolicyHint,
   validateNewPassword,
   validatePasswordConfirmation,
   validateRequired,
 } from "../validation";
 import { accountRoutes, signInWithReturn } from "../routes";
+import { DataSection } from "./data-section";
+import { EmailSection } from "./email-section";
+import { SessionsSection } from "./sessions-section";
+import { SettingsSection as Section } from "./settings-section";
 
-/** /account: profile, password, sign-out and deletion. */
+/** /account/settings: profile, email, password, sessions, data export and deletion. */
 export function AccountView() {
   const session = useSession();
   const [deleted, setDeleted] = useState(false);
@@ -106,25 +111,12 @@ function SignedIn({ manager, account, onDeleted }: SignedInProps) {
   return (
     <>
       <ProfileCard manager={manager} account={account} />
+      <EmailSection manager={manager} account={account} />
       <PasswordCard manager={manager} />
-      <SignOutCard manager={manager} />
+      <SessionsSection manager={manager} />
+      <DataSection manager={manager} />
       <DeleteAccountCard manager={manager} onDeleted={onDeleted} />
     </>
-  );
-}
-
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id}>
-      <Card>
-        <CardHeader>
-          <CardTitle id={id} className="text-base">
-            {title}
-          </CardTitle>
-        </CardHeader>
-        <CardBody className="flex flex-col gap-4">{children}</CardBody>
-      </Card>
-    </section>
   );
 }
 
@@ -135,7 +127,6 @@ function ProfileCard({ manager, account }: { manager: SessionManager; account: A
   const [displayName, setDisplayName] = useState(account.display_name ?? "");
   const [baseVersion, setBaseVersion] = useState(account.version);
   const [saved, setSaved] = useState(false);
-  const [verification, setVerification] = useState<"idle" | "pending" | "sent" | { error: string }>("idle");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -160,54 +151,8 @@ function ProfileCard({ manager, account }: { manager: SessionManager; account: A
     setSaved(ok);
   }
 
-  async function sendVerification() {
-    setVerification("pending");
-    try {
-      await manager.requestVerificationEmail();
-      setVerification("sent");
-    } catch (error) {
-      setVerification({ error: describeAccountError(error, "verification_email").message });
-    }
-  }
-
   return (
     <Section id="profile-title" title="Profile">
-      <dl className="flex flex-col gap-1">
-        <dt className="text-xs text-fg-subtle">Email</dt>
-        <dd className="flex flex-wrap items-center gap-2 text-sm break-all text-fg">
-          <span>{account.email}</span>
-          {account.email_verified ? (
-            <Pill tone="success">Verified</Pill>
-          ) : (
-            <Pill tone="warning">Not verified</Pill>
-          )}
-        </dd>
-      </dl>
-
-      {!account.email_verified && (
-        <div className="flex flex-col gap-3">
-          {verification === "sent" ? (
-            <Alert tone="success" title="Verification email sent.">
-              Open the link in the email to verify your address.
-            </Alert>
-          ) : typeof verification === "object" ? (
-            <Alert tone="danger" title="The email could not be sent">
-              {verification.error}
-            </Alert>
-          ) : null}
-          {verification !== "sent" && (
-            <Button
-              variant="secondary"
-              className="self-start"
-              aria-disabled={verification === "pending" || undefined}
-              onClick={() => verification !== "pending" && sendVerification()}
-            >
-              {verification === "pending" ? "Sending…" : "Send the verification email"}
-            </Button>
-          )}
-        </div>
-      )}
-
       <form noValidate onSubmit={handleSubmit} aria-label="Profile" className="flex flex-col gap-4">
         {form.formError && (
           <Alert
@@ -289,7 +234,11 @@ function PasswordCard({ manager }: { manager: SessionManager }) {
             {form.formError}
           </Alert>
         )}
-        {changed && <Alert tone="success" title="Your password has been changed." />}
+        {changed && (
+          <Alert tone="success" title="Your password has been changed.">
+            Your other sessions have been signed out; this one stays signed in.
+          </Alert>
+        )}
         <FormField
           id={form.fieldId("current_password")}
           label="Current password"
@@ -356,51 +305,36 @@ function PasswordCard({ manager }: { manager: SessionManager }) {
   );
 }
 
-function SignOutCard({ manager }: { manager: SessionManager }) {
-  const [pending, setPending] = useState(false);
-  return (
-    <Section id="sign-out-title" title="Session">
-      <p>Sign out of this browser. Your account and your work are kept.</p>
-      <Button
-        variant="secondary"
-        className="self-start"
-        aria-disabled={pending || undefined}
-        onClick={async () => {
-          if (pending) return;
-          setPending(true);
-          // Always succeeds locally, even when the server cannot be reached.
-          await manager.signOut();
-        }}
-      >
-        {pending ? "Signing out…" : "Sign out"}
-      </Button>
-    </Section>
-  );
-}
-
-const deleteFields = ["password"] as const;
+const deleteFields = ["password", "confirmation"] as const;
 
 function DeleteAccountCard({ manager, onDeleted }: { manager: SessionManager; onDeleted: () => void }) {
   const form = useAccountForm({ formId: "delete-account", fields: deleteFields, context: "delete_account" });
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
+  const [phrase, setPhrase] = useState("");
   useClearOnHide(() => {
     setPassword("");
+    setPhrase("");
     setConfirming(false);
   });
 
   function cancel() {
     setConfirming(false);
     setPassword("");
+    setPhrase("");
     form.reset();
     form.focus("delete-account-start");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form.validate(collectErrors([["password", validateRequired(password, "Enter your password to confirm.")]]))) {
-      return;
-    }
+    const valid = form.validate(
+      collectErrors([
+        ["password", validateRequired(password, "Enter your password to confirm.")],
+        ["confirmation", validateDeleteConfirmation(phrase)],
+      ]),
+    );
+    if (!valid) return;
     await form.submit(async () => {
       await manager.deleteAccount(password);
       onDeleted();
@@ -409,9 +343,10 @@ function DeleteAccountCard({ manager, onDeleted }: { manager: SessionManager; on
   }
 
   return (
-    <Section id="delete-title" title="Delete account">
-      <p>
-        Deleting your account permanently removes it and all its data. This cannot be undone.
+    <Section id="delete-title" title="Danger zone">
+      <p className="text-sm text-fg-muted">
+        Deleting your account permanently removes it with its projects, media, generations and sessions. This
+        cannot be undone. Download your data first if you want to keep a copy.
       </p>
       {!confirming ? (
         <Button
@@ -433,7 +368,7 @@ function DeleteAccountCard({ manager, onDeleted }: { manager: SessionManager; on
           className="flex flex-col gap-4 rounded-md border border-danger/35 bg-danger/5 p-4"
         >
           <Alert tone="warning" title="Are you sure?">
-            Enter your password and confirm. Your account will be deleted immediately.
+            Enter your password and type {DELETE_CONFIRMATION_PHRASE}. Your account will be deleted immediately.
           </Alert>
           {form.formError && (
             <Alert id={form.alertId} tone="danger" title="The account was not deleted">
@@ -450,6 +385,28 @@ function DeleteAccountCard({ manager, onDeleted }: { manager: SessionManager; on
                 onChange={(event) => {
                   setPassword(event.target.value);
                   form.clearFieldError("password");
+                }}
+              />
+            )}
+          </FormField>
+          <FormField
+            id={form.fieldId("confirmation")}
+            label={`Type ${DELETE_CONFIRMATION_PHRASE} to confirm`}
+            error={form.fieldErrors.confirmation}
+            required
+          >
+            {(control) => (
+              <Input
+                {...control}
+                type="text"
+                name="confirmation"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                value={phrase}
+                onChange={(event) => {
+                  setPhrase(event.target.value);
+                  form.clearFieldError("confirmation");
                 }}
               />
             )}

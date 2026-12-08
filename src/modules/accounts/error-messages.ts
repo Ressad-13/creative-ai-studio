@@ -14,7 +14,10 @@ export type AccountFormContext =
   | "reset_confirm"
   | "verify_email"
   | "verification_email"
-  | "sign_out";
+  | "sign_out"
+  | "email_change"
+  | "sessions"
+  | "export";
 
 export interface FormError {
   /** Message for the form-level alert. */
@@ -39,6 +42,7 @@ export function formatRetryDelay(seconds: number): string {
 const passwordField: Partial<Record<AccountFormContext, string>> = {
   change_password: "current_password",
   delete_account: "password",
+  email_change: "current_password",
 };
 
 /** Maps 422 details ({location: ["body", "email"], message}) to fields. */
@@ -83,7 +87,27 @@ export function describeAccountError(error: unknown, context: AccountFormContext
   }
 
   switch (code) {
+    case "email_unchanged":
+      return {
+        message: "This is already your email address.",
+        fieldErrors: { new_email: "Enter a different email address." },
+        code,
+      };
+    case "session_not_found":
+      return {
+        message: "This session has already ended. The list has been refreshed.",
+        fieldErrors: {},
+        code,
+      };
     case "email_taken":
+      if (context === "verify_email") {
+        return {
+          message:
+            "Another account now uses this email address, so your address was not changed. Start a new email change from your account page.",
+          fieldErrors: {},
+          code,
+        };
+      }
       return {
         message: "An account already exists with this email address.",
         fieldErrors: { email: "This email address is already in use. Sign in or reset your password." },

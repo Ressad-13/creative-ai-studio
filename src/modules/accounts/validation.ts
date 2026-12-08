@@ -78,3 +78,22 @@ export function safeRedirectPath(
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
   return value;
 }
+
+/** A new email address: valid and different from the current one (case-insensitive). */
+export function validateNewEmail(value: string, currentEmail: string): string | null {
+  const invalid = validateEmail(value);
+  if (invalid) return invalid === "Enter your email address." ? "Enter the new email address." : invalid;
+  if (value.trim().toLowerCase() === currentEmail.trim().toLowerCase()) return "Enter a different email address.";
+  return null;
+}
+
+/** Phrase to type before an account can be deleted. */
+export const DELETE_CONFIRMATION_PHRASE = "DELETE";
+
+export function validateDeleteConfirmation(value: string): string | null {
+  if (value.trim() === "") return `Type ${DELETE_CONFIRMATION_PHRASE} to confirm.`;
+  if (value.trim() !== DELETE_CONFIRMATION_PHRASE) {
+    return `Type ${DELETE_CONFIRMATION_PHRASE} in capital letters, exactly as shown.`;
+  }
+  return null;
+}

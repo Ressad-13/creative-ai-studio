@@ -92,3 +92,13 @@ class AccountDeletion(RequestModel):
 
 class EmailVerification(RequestModel):
     token: str = Field(min_length=1, max_length=256)
+
+
+class EmailChangeRequest(RequestModel):
+    new_email: Email
+    current_password: AnyPassword
+
+
+class EmailChangeResponse(ResponseModel):
+    new_email: str = Field(description="The requested address, normalized.")
+    expires_at: datetime = Field(description="The confirmation link stops working after this.")

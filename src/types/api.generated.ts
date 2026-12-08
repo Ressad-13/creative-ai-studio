@@ -118,10 +118,50 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Confirm the email address
-         * @description Consumes the token of a verification email (valid 24 hours, single use). 400 with code invalid_token when it is unknown, used or expired. No authentication needed.
+         * Confirm the email address (verification or email change)
+         * @description Consumes the token of a verification email or of an email-change email (both valid 24 hours, single use). An email-change token switches the account to the new address, marks it verified, cancels pending verification and password-reset links and notifies the previous address. 400 with code invalid_token when the token is unknown, used or expired; 409 with code email_taken when another account took the new address in the meantime. No authentication needed.
          */
         post: operations["confirm_email_api_v1_accounts_email_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/me/email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to change the email address
+         * @description Checks the current password (401, code invalid_credentials; 429 with code too_many_attempts after repeated failures), then sends a confirmation link (valid 24 hours, single use) to the new address; the address changes only once the link is confirmed with POST /api/v1/accounts/email-verification. A new request replaces the previous link. The answer is the same whether or not another account uses the new address (that address then gets a notice without link). 422 with code email_unchanged for the current address. At most 5 requests per hour per account (429, code too_many_requests).
+         */
+        post: operations["request_email_change_api_v1_accounts_me_email_change_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export my data (data protection)
+         * @description Returns the account's own data as one JSON document: the account, its sessions (never their tokens), projects with their versions, media metadata and generation requests. No file contents and no storage locations: media files are downloaded from the media endpoints. Served as an attachment. At most 5 exports per hour per account (429, code too_many_requests).
+         */
+        get: operations["export_me_api_v1_accounts_me_export_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -135,7 +175,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * My active sessions
+         * @description Lists the signed-in devices of the account (sessions neither signed out nor expired), the current one first. Tokens are never returned.
+         */
+        get: operations["list_sessions_api_v1_auth_sessions_get"];
         put?: never;
         /**
          * Sign in
@@ -183,6 +227,46 @@ export interface paths {
          * @description Revokes the current session: its access and refresh tokens stop working.
          */
         delete: operations["sign_out_api_v1_auth_sessions_current_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign out everywhere else
+         * @description Revokes every session of the account except the current one; answers how many were signed out.
+         */
+        delete: operations["sign_out_others_api_v1_auth_sessions_others_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign out one session
+         * @description Revokes one of the account's sessions (it may be the current one). 404 with code session_not_found for an unknown id, a session already ended or one of another account.
+         */
+        delete: operations["revoke_one_session_api_v1_auth_sessions__session_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -885,6 +969,34 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** AccountExport */
+        AccountExport: {
+            /**
+             * Format
+             * @default creative-ai-studio.account-export
+             * @constant
+             */
+            format: "creative-ai-studio.account-export";
+            /**
+             * Format Version
+             * @default 1
+             */
+            format_version: number;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            account: components["schemas"]["ExportedAccount"];
+            /** Sessions */
+            sessions: components["schemas"]["ExportedSession"][];
+            /** Projects */
+            projects: components["schemas"]["ExportedProject"][];
+            /** Media */
+            media: components["schemas"]["ExportedMedia"][];
+            /** Generations */
+            generations: components["schemas"]["ExportedGeneration"][];
+        };
         /** AccountResponse */
         AccountResponse: {
             /**
@@ -1015,6 +1127,27 @@ export interface components {
              */
             detail: string | null;
         };
+        /** EmailChangeRequest */
+        EmailChangeRequest: {
+            /** New Email */
+            new_email: string;
+            /** Current Password */
+            current_password: string;
+        };
+        /** EmailChangeResponse */
+        EmailChangeResponse: {
+            /**
+             * New Email
+             * @description The requested address, normalized.
+             */
+            new_email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description The confirmation link stops working after this.
+             */
+            expires_at: string;
+        };
         /** EmailVerification */
         EmailVerification: {
             /** Token */
@@ -1050,6 +1183,182 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /** ExportedAccount */
+        ExportedAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /** Email Verified At */
+            email_verified_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** ExportedGeneration */
+        ExportedGeneration: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Kind */
+            kind: string;
+            /** Prompt */
+            prompt: string;
+            /** Parameters */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** Input Media Ids */
+            input_media_ids: string[];
+            /** Engine */
+            engine: string;
+            /**
+             * Status
+             * @description Status of the generation's job.
+             */
+            status: string | null;
+            /** Result Media Id */
+            result_media_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ExportedMedia */
+        ExportedMedia: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Checksum Sha256 */
+            checksum_sha256: string;
+            /** Status */
+            status: string;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ExportedProject */
+        ExportedProject: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Version */
+            version: number;
+            /** Head Sequence */
+            head_sequence: number;
+            /** Operation Count */
+            operation_count: number;
+            /** Versions */
+            versions: components["schemas"]["ExportedProjectVersion"][];
+            /** Deleted At */
+            deleted_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ExportedProjectVersion */
+        ExportedProjectVersion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sequence */
+            sequence: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExportedSession */
+        ExportedSession: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Device Label */
+            device_label: string;
+            /** User Agent */
+            user_agent: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Last Used At
+             * Format: date-time
+             */
+            last_used_at: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Current */
+            current: boolean;
         };
         /** Generation */
         Generation: {
@@ -1864,6 +2173,57 @@ export interface components {
             /** Refresh Token */
             refresh_token: string;
         };
+        /** SessionList */
+        SessionList: {
+            /** Items */
+            items: components["schemas"]["SessionResponse"][];
+        };
+        /**
+         * SessionResponse
+         * @description A signed-in device. Tokens are never returned, only metadata.
+         */
+        SessionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Device Label
+             * @description Readable label derived from the User-Agent, e.g. 'Safari on iPhone'.
+             */
+            device_label: string;
+            /**
+             * User Agent
+             * @description User-Agent sent at sign-in (255 characters max).
+             */
+            user_agent: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @description Sign-in time.
+             */
+            created_at: string;
+            /**
+             * Last Used At
+             * Format: date-time
+             * @description Last sign-in or token refresh of this session (refreshed about every access-token lifetime while the device is in use).
+             */
+            last_used_at: string;
+            /**
+             * Current
+             * @description True for the session making this request.
+             */
+            current: boolean;
+        };
+        /** SessionsRevoked */
+        SessionsRevoked: {
+            /**
+             * Revoked
+             * @description Number of sessions signed out.
+             */
+            revoked: number;
+        };
         /** SignIn */
         SignIn: {
             /** Email */
@@ -2441,6 +2801,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflict (for example an outdated version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation error */
             422: {
                 headers: {
@@ -2452,6 +2821,151 @@ export interface operations {
             };
             /** @description Too many requests; retry after the Retry-After header */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_email_change_api_v1_accounts_me_email_change_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_me_api_v1_accounts_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountExport"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_auth_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionList"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2608,6 +3122,118 @@ export interface operations {
             };
             /** @description Missing, invalid or expired access token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sign_out_others_api_v1_auth_sessions_others_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionsRevoked"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_one_session_api_v1_auth_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (or owned by another user) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests; retry after the Retry-After header */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

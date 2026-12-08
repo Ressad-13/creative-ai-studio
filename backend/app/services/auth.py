@@ -101,7 +101,7 @@ def confirm_password_reset(
     db: Session, token: str, new_password: str, *, hasher: PasswordHasher
 ) -> User:
     """Set the new password and revoke every session. The caller commits."""
-    user = consume_account_token(db, token, PURPOSE_PASSWORD_RESET)
+    user, _ = consume_account_token(db, token, PURPOSE_PASSWORD_RESET)
     set_password(db, user, new_password, hasher)
     revoke_all_sessions(user)
     # The link was received at this address: it is proven to be the user's.

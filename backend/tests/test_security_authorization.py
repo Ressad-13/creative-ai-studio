@@ -288,7 +288,9 @@ def make_resources(api: TestClient, headers: dict[str, str]) -> dict[str, str]:
 
     me = api.get("/api/v1/accounts/me", headers=headers).json()["id"]
     generation_id = insert_generation(api.app.state.database, uuid.UUID(me))
+    sessions = api.get("/api/v1/auth/sessions", headers=headers).json()["items"]
     return {
+        "session_id": sessions[0]["id"],
         "project_id": project_id,
         "version_id": version.json()["id"],
         "media_id": media_id,

@@ -11,9 +11,11 @@ import type {
   ProjectVersionPage,
 } from "@/types/projects";
 import type { PhotoState } from "@/types/photo";
+import type { VideoState } from "@/types/video";
 import {
   parseOperation,
   parsePhotoState,
+  parseVideoState,
   parseOperationPage,
   parseProject,
   parseProjectPage,
@@ -104,6 +106,7 @@ export const projectPaths = {
   redo: (id: string) => `${root}/${encodeURIComponent(id)}/operations/redo`,
   versions: (id: string) => `${root}/${encodeURIComponent(id)}/versions`,
   photoState: (id: string) => `${root}/${encodeURIComponent(id)}/photo-state`,
+  videoState: (id: string) => `${root}/${encodeURIComponent(id)}/video-state`,
   version: (id: string, versionId: string) =>
     `${root}/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`,
   restoreVersion: (id: string, versionId: string) =>
@@ -309,6 +312,11 @@ export function createProjectsService(requester: ProjectsRequester, options: Pro
     /** The photo edit state at the head (409 not_a_photo_project for other kinds). */
     getPhotoState(id: string, signal?: AbortSignal): Promise<PhotoState> {
       return read(projectPaths.photoState(id), parsePhotoState, signal);
+    },
+
+    /** The video timeline at the head (409 not_a_video_project unless the kind is video or mixed). */
+    getVideoState(id: string, signal?: AbortSignal): Promise<VideoState> {
+      return read(projectPaths.videoState(id), parseVideoState, signal);
     },
 
     undo(id: string, baseSequence: number, signal?: AbortSignal): Promise<HistoryOutcome> {

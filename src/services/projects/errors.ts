@@ -23,7 +23,9 @@ export type ProjectAction =
   | "restore_version"
   | "delete_version"
   | "photo_state"
-  | "photo_edit";
+  | "photo_edit"
+  | "video_state"
+  | "video_edit";
 
 export interface ProjectError {
   message: string;
@@ -97,11 +99,27 @@ export function describeProjectError(error: unknown, action: ProjectAction): Pro
     case "not_a_photo_project":
       return result("This project is not a photo project. Open it from Projects, or create a photo project.", { code });
     case "media_not_found":
+      if (action === "video_edit") return result("This video is no longer in your media library. Choose another one.", { code });
       return result("This image is no longer in your media library. Choose another one.", { code });
     case "media_not_an_image":
       return result("This file is not an image. Choose a photo.", { code });
     case "media_not_ready":
+      if (action === "video_edit") return result("This video is still being processed. Try again in a moment.", { code });
       return result("This image is still being processed. Try again in a moment.", { code });
+    case "not_a_video_project":
+      return result("This project is not a video project. Open it from Projects, or create a video project.", { code });
+    case "media_not_a_video":
+      return result("This file is not a video. Choose a video.", { code });
+    case "time_outside_media":
+      return result("This point is outside the video. Nothing was changed.", { code });
+    case "time_outside_clip":
+      return result("The cut must fall inside the clip. Move the playhead into the clip and try again.", { code });
+    case "clip_not_found":
+      return result("This clip is no longer on the timeline (it may have been changed elsewhere). The timeline has been reloaded.", { code });
+    case "clip_already_exists":
+      return result("This clip was already added. The timeline has been reloaded.", { code });
+    case "too_many_clips":
+      return result("A timeline holds at most 500 clips. Remove a clip before adding another.", { code });
     case "invalid_operation_parameters":
     case "unknown_operation_type":
       return result("The edit was refused by the server. Nothing was changed.", { code });

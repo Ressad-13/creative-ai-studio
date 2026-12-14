@@ -183,6 +183,20 @@
         "backend/app/models/generation*.py",
         "backend/tests/test_generation*.py"
       ]
+    },
+    "backend-workflows": {
+      "status": "open",
+      "phase": "6",
+      "catalog": [
+        "AUT"
+      ],
+      "paths": [
+        "backend/app/api/routes/workflows*.py",
+        "backend/app/schemas/workflows*.py",
+        "backend/app/services/workflows*.py",
+        "backend/app/models/workflows*.py",
+        "backend/tests/test_workflows*.py"
+      ]
     }
   }
 }

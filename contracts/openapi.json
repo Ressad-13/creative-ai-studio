@@ -5653,6 +5653,146 @@
         "type": "object",
         "title": "AccountUpdate"
       },
+      "AudioClipState": {
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clip Id"
+          },
+          "track_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Track Id"
+          },
+          "media_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Media Id",
+            "description": "It may have been deleted from the library since."
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms",
+            "description": "Position on the timeline."
+          },
+          "in_ms": {
+            "type": "integer",
+            "title": "In Ms",
+            "description": "Start of the range in the media."
+          },
+          "out_ms": {
+            "type": "integer",
+            "title": "Out Ms",
+            "description": "End of the range in the media."
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "fade_in_ms": {
+            "type": "integer",
+            "title": "Fade In Ms",
+            "default": 0
+          },
+          "fade_out_ms": {
+            "type": "integer",
+            "title": "Fade Out Ms",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "clip_id",
+          "track_id",
+          "media_id",
+          "start_ms",
+          "in_ms",
+          "out_ms",
+          "gain_db",
+          "fade_in_ms",
+          "fade_out_ms"
+        ],
+        "title": "AudioClipState"
+      },
+      "AudioCompressorState": {
+        "properties": {
+          "threshold_db": {
+            "type": "number",
+            "title": "Threshold Db"
+          },
+          "ratio": {
+            "type": "number",
+            "title": "Ratio"
+          },
+          "attack_ms": {
+            "type": "number",
+            "title": "Attack Ms"
+          },
+          "release_ms": {
+            "type": "number",
+            "title": "Release Ms"
+          },
+          "knee_db": {
+            "type": "number",
+            "title": "Knee Db",
+            "default": 6.0
+          },
+          "makeup_db": {
+            "type": "number",
+            "title": "Makeup Db",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold_db",
+          "ratio",
+          "attack_ms",
+          "release_ms",
+          "knee_db",
+          "makeup_db"
+        ],
+        "title": "AudioCompressorState"
+      },
+      "AudioEqBandState": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "highpass",
+              "lowshelf",
+              "peaking",
+              "highshelf",
+              "lowpass"
+            ],
+            "title": "Type"
+          },
+          "frequency_hz": {
+            "type": "number",
+            "title": "Frequency Hz"
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "q": {
+            "type": "number",
+            "title": "Q",
+            "default": 0.71
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "frequency_hz",
+          "gain_db",
+          "q"
+        ],
+        "title": "AudioEqBandState"
+      },
       "AudioFadeState": {
         "properties": {
           "fade_in_ms": {
@@ -5672,6 +5812,50 @@
           "fade_out_ms"
         ],
         "title": "AudioFadeState"
+      },
+      "AudioLimiterState": {
+        "properties": {
+          "ceiling_db": {
+            "type": "number",
+            "title": "Ceiling Db"
+          },
+          "release_ms": {
+            "type": "number",
+            "title": "Release Ms",
+            "default": 100.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "ceiling_db",
+          "release_ms"
+        ],
+        "title": "AudioLimiterState"
+      },
+      "AudioMasterState": {
+        "properties": {
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "limiter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudioLimiterState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "gain_db",
+          "limiter"
+        ],
+        "title": "AudioMasterState"
       },
       "AudioRegionState": {
         "properties": {
@@ -5708,6 +5892,30 @@
           "label"
         ],
         "title": "AudioRegionState"
+      },
+      "AudioReverbState": {
+        "properties": {
+          "mix": {
+            "type": "number",
+            "title": "Mix"
+          },
+          "decay_s": {
+            "type": "number",
+            "title": "Decay S"
+          },
+          "pre_delay_ms": {
+            "type": "number",
+            "title": "Pre Delay Ms",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "mix",
+          "decay_s",
+          "pre_delay_ms"
+        ],
+        "title": "AudioReverbState"
       },
       "AudioState": {
         "properties": {
@@ -5759,6 +5967,25 @@
             "title": "Regions",
             "description": "Ordered by start_ms, then region_id."
           },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/AudioTrackState"
+            },
+            "type": "array",
+            "title": "Tracks",
+            "description": "Multitrack mix: ordered by position, then track_id."
+          },
+          "clips": {
+            "items": {
+              "$ref": "#/components/schemas/AudioClipState"
+            },
+            "type": "array",
+            "title": "Clips",
+            "description": "Clips of the tracks, ordered by start_ms, then clip_id."
+          },
+          "master": {
+            "$ref": "#/components/schemas/AudioMasterState"
+          },
           "applied_sequences": {
             "items": {
               "type": "integer"
@@ -5786,10 +6013,106 @@
           "fade",
           "trim",
           "regions",
+          "tracks",
+          "clips",
+          "master",
           "applied_sequences",
           "ignored_sequences"
         ],
         "title": "AudioState"
+      },
+      "AudioTrackEffectsState": {
+        "properties": {
+          "eq": {
+            "items": {
+              "$ref": "#/components/schemas/AudioEqBandState"
+            },
+            "type": "array",
+            "title": "Eq"
+          },
+          "compressor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudioCompressorState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reverb": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudioReverbState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "eq",
+          "compressor",
+          "reverb"
+        ],
+        "title": "AudioTrackEffectsState"
+      },
+      "AudioTrackState": {
+        "properties": {
+          "track_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Track Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db"
+          },
+          "pan": {
+            "type": "number",
+            "title": "Pan"
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted"
+          },
+          "solo": {
+            "type": "boolean",
+            "title": "Solo"
+          },
+          "effects": {
+            "$ref": "#/components/schemas/AudioTrackEffectsState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "track_id",
+          "name",
+          "position",
+          "gain_db",
+          "pan",
+          "muted",
+          "solo",
+          "effects"
+        ],
+        "title": "AudioTrackState"
       },
       "AudioTrimState": {
         "properties": {

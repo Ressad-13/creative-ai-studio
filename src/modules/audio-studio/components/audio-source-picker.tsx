@@ -26,6 +26,10 @@ interface AudioSourcePickerProps {
   disabled: boolean;
   onChoose: (media: Media) => void;
   onCancel?: () => void;
+  /** Texts when the picker is used for something else than the recording to edit (e.g. a clip of the mix). */
+  title?: string;
+  description?: string;
+  chooseVerb?: string;
 }
 
 type ListState = { status: "loading" | "ready" | "error"; items: Media[]; nextCursor: string | null; error?: unknown; loadingMore?: boolean };
@@ -35,7 +39,7 @@ type ListState = { status: "loading" | "ready" | "error"; items: Media[]; nextCu
  * library, or a new upload (the media upload service, attached to the
  * project). The caller sends the choice as an audio.source operation.
  */
-export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, onChoose, onCancel }: AudioSourcePickerProps) {
+export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, onChoose, onCancel, title, description, chooseVerb = "Edit" }: AudioSourcePickerProps) {
   const [list, setList] = useState<ListState>({ status: "loading", items: [], nextCursor: null });
   const [attempt, setAttempt] = useState(0);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
@@ -88,10 +92,10 @@ export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, on
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="audio-source-title" className="text-base font-semibold text-fg">
-            {currentMediaId ? "Change the recording" : "Choose a recording to edit"}
+            {title ?? (currentMediaId ? "Change the recording" : "Choose a recording to edit")}
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
-            Pick an audio file from your media library or upload one. Your edits never change the original file.
+            {description ?? "Pick an audio file from your media library or upload one. Your edits never change the original file."}
           </p>
         </div>
         {onCancel && (
@@ -173,7 +177,7 @@ export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, on
                     type="button"
                     disabled={disabled}
                     aria-pressed={current}
-                    aria-label={`Edit ${media.filename}${current ? " (current recording)" : ""}`}
+                    aria-label={`${chooseVerb} ${media.filename}${current ? " (current recording)" : ""}`}
                     onClick={() => onChoose(media)}
                     className="flex min-h-14 w-full items-center gap-3 rounded-md border border-line bg-surface-raised px-3 py-2 text-left hover:border-line-strong disabled:opacity-60 aria-pressed:border-accent"
                   >

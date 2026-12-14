@@ -25,13 +25,25 @@ from app.core.errors import ApiError
 from app.models.projects import Project
 from app.schemas.operations_audio import (
     AUDIO_OPERATION_TYPES,
+    MAX_CLIPS,
     MAX_REGIONS,
+    MAX_TRACKS,
+    AudioClipRemoveParameters,
+    AudioClipSetParameters,
+    AudioClipState,
     AudioFadeState,
+    AudioMasterParameters,
+    AudioMasterState,
     AudioRegionRemoveParameters,
     AudioRegionSetParameters,
     AudioRegionState,
     AudioSourceParameters,
     AudioState,
+    AudioTrackEffectsParameters,
+    AudioTrackEffectsState,
+    AudioTrackRemoveParameters,
+    AudioTrackSetParameters,
+    AudioTrackState,
     AudioTrimParameters,
     AudioTrimState,
 )
@@ -64,6 +76,10 @@ def _empty() -> dict[str, Any]:
         "fade": {},
         "trim": {},
         "regions": {},
+        "tracks": {},
+        "effects": {},
+        "clips": {},
+        "master": {},
     }
 
 
@@ -85,7 +101,63 @@ def _apply(state: dict[str, Any], type: str, p: Any) -> bool:
     elif type == "audio.region_remove":
         if state["regions"].pop(p.region_id, None) is None:
             return False
+    elif type in _MIX_APPLY:
+        return _MIX_APPLY[type](state, p)
     return True
+
+
+def _track_set(state: dict[str, Any], p: AudioTrackSetParameters) -> bool:
+    tracks = state["tracks"]
+    if p.track_id not in tracks and len(tracks) >= MAX_TRACKS:
+        return False
+    tracks[p.track_id] = p.model_dump(exclude={"track_id"})
+    return True
+
+
+def _track_remove(state: dict[str, Any], p: AudioTrackRemoveParameters) -> bool:
+    if state["tracks"].pop(p.track_id, None) is None:
+        return False
+    state["effects"].pop(p.track_id, None)
+    state["clips"] = {
+        clip_id: clip for clip_id, clip in state["clips"].items() if clip["track_id"] != p.track_id
+    }
+    return True
+
+
+def _clip_set(state: dict[str, Any], p: AudioClipSetParameters) -> bool:
+    clips = state["clips"]
+    if p.track_id not in state["tracks"]:
+        return False
+    if p.clip_id not in clips and len(clips) >= MAX_CLIPS:
+        return False
+    clips[p.clip_id] = p.model_dump(exclude={"clip_id"})
+    return True
+
+
+def _clip_remove(state: dict[str, Any], p: AudioClipRemoveParameters) -> bool:
+    return state["clips"].pop(p.clip_id, None) is not None
+
+
+def _track_effects(state: dict[str, Any], p: AudioTrackEffectsParameters) -> bool:
+    if p.track_id not in state["tracks"]:
+        return False
+    state["effects"][p.track_id] = p.model_dump(exclude={"track_id"})
+    return True
+
+
+def _master(state: dict[str, Any], p: AudioMasterParameters) -> bool:
+    state["master"] = p.model_dump()
+    return True
+
+
+_MIX_APPLY: dict[str, Any] = {
+    "audio.track_set": _track_set,
+    "audio.track_remove": _track_remove,
+    "audio.clip_set": _clip_set,
+    "audio.clip_remove": _clip_remove,
+    "audio.track_effects": _track_effects,
+    "audio.master": _master,
+}
 
 
 def replay_audio(log: list[Any]) -> tuple[dict[str, Any], list[int], list[int]]:
@@ -115,12 +187,26 @@ def replay_audio_state(log: list[Any]) -> dict[str, Any]:
         for region_id, region in state["regions"].items()
     ]
     regions.sort(key=lambda r: (r.start_ms, str(r.region_id)))
+    tracks = [
+        AudioTrackState(
+            track_id=track_id,
+            effects=AudioTrackEffectsState(**state["effects"].get(track_id, {})),
+            **track,
+        )
+        for track_id, track in state["tracks"].items()
+    ]
+    tracks.sort(key=lambda t: (t.position, str(t.track_id)))
+    clips = [AudioClipState(clip_id=clip_id, **clip) for clip_id, clip in state["clips"].items()]
+    clips.sort(key=lambda c: (c.start_ms, str(c.clip_id)))
     return {
         "source_media_id": state["source_media_id"],
         "gain_db": state["gain_db"],
         "fade": AudioFadeState(**state["fade"]),
         "trim": AudioTrimState(**state["trim"]),
         "regions": regions,
+        "tracks": tracks,
+        "clips": clips,
+        "master": AudioMasterState(**state["master"]),
         "applied_sequences": applied,
         "ignored_sequences": ignored,
     }
@@ -151,10 +237,28 @@ def check_audio_operation(db: Session, project: Project, type: str, model: BaseM
         )
         return
     if not isinstance(
-        model, AudioTrimParameters | AudioRegionSetParameters | AudioRegionRemoveParameters
+        model,
+        AudioTrimParameters
+        | AudioRegionSetParameters
+        | AudioRegionRemoveParameters
+        | AudioTrackSetParameters
+        | AudioTrackRemoveParameters
+        | AudioClipSetParameters
+        | AudioClipRemoveParameters
+        | AudioTrackEffectsParameters,
     ):
-        return  # gain and fade do not depend on the state
+        return  # gain, fade and master do not depend on the state
     state, _, _ = replay_audio(load_log(db, project, project.head_sequence))
+    if isinstance(
+        model,
+        AudioTrackSetParameters
+        | AudioTrackRemoveParameters
+        | AudioClipSetParameters
+        | AudioClipRemoveParameters
+        | AudioTrackEffectsParameters,
+    ):
+        _check_mix_operation(db, project, state, model)
+        return
     regions: dict[uuid.UUID, Any] = state["regions"]
     if isinstance(model, AudioRegionRemoveParameters):
         if model.region_id not in regions:
@@ -174,3 +278,49 @@ def check_audio_operation(db: Session, project: Project, type: str, model: BaseM
         )
     check_within_media("start_ms", model.start_ms, duration)
     check_end_within_media("end_ms", model.end_ms, duration)
+
+
+def _track_not_found() -> ApiError:
+    return parameter_error("track_not_found", "The track does not exist.", "track_id")
+
+
+def _check_mix_operation(db: Session, project: Project, state: dict[str, Any], model: Any) -> None:
+    tracks: dict[uuid.UUID, Any] = state["tracks"]
+    clips: dict[uuid.UUID, Any] = state["clips"]
+    if isinstance(model, AudioTrackSetParameters):
+        if model.track_id not in tracks and len(tracks) >= MAX_TRACKS:
+            raise ApiError(
+                422,
+                "too_many_tracks",
+                f"An audio project holds at most {MAX_TRACKS} tracks.",
+                max_tracks=MAX_TRACKS,
+            )
+        return
+    if isinstance(model, AudioTrackRemoveParameters | AudioTrackEffectsParameters):
+        if model.track_id not in tracks:
+            raise _track_not_found()
+        return
+    if isinstance(model, AudioClipRemoveParameters):
+        if model.clip_id not in clips:
+            raise parameter_error("clip_not_found", "The clip does not exist.", "clip_id")
+        return
+    # audio.clip_set
+    if model.track_id not in tracks:
+        raise _track_not_found()
+    if model.clip_id not in clips and len(clips) >= MAX_CLIPS:
+        raise ApiError(
+            422,
+            "too_many_clips",
+            f"An audio project holds at most {MAX_CLIPS} clips.",
+            max_clips=MAX_CLIPS,
+        )
+    media = check_media(
+        db,
+        project,
+        model.media_id,
+        content_type_prefix=AUDIO_CONTENT_TYPE_PREFIX,
+        wrong_type_code="media_not_audio",
+        wrong_type_message="The media is not an audio file.",
+    )
+    check_within_media("in_ms", model.in_ms, media.duration_ms)
+    check_end_within_media("out_ms", model.out_ms, media.duration_ms)

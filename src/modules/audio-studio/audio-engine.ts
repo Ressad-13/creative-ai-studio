@@ -60,7 +60,7 @@ export interface DecodedRecording {
 }
 
 /** Decoded recordings and their peaks, per media id (a media's bytes never change). */
-export const recordingCache = new MemoryCache<DecodedRecording>(2);
+export const recordingCache = new MemoryCache<DecodedRecording>(8);
 
 /**
  * Preview player: plays the trimmed range of the buffer from a position, with

@@ -17,10 +17,21 @@ import { formatDateTime } from "@/modules/projects/format";
 import { SessionGate } from "@/modules/projects/components/session-gate";
 import type { SessionManager } from "@/services/auth/session-manager";
 import { createGenerationService, describeGenerationError, type GenerationService } from "@/services/generation/generation-api";
+import { createStudioService, hasCapability, usableImageProviders, type GenerationPreset, type GenerationProviders, type StudioService } from "@/services/generation/studio-api";
+import type { MediaApi } from "@/services/media/media-api";
+import { mediaApiFor } from "@/services/media/session-media-api";
+import { NotConfigured, ProvidersPanel } from "./providers-panel";
+import { Gallery, PresetsBar, ReferencePicker } from "./studio-parts";
 import { isActiveGeneration } from "@/services/generation/parsers";
 import {
+  applyStudioOptions,
   ASPECT_RATIOS,
   buildImageRequest,
+  formFromPreset,
+  MAX_BATCH,
+  MAX_INPUT_IMAGES,
+  MAX_STYLE_REFERENCES,
+  STRENGTH_RANGE,
   emptyImageForm,
   GUIDANCE_RANGE,
   IMAGE_SIZE_RANGE,
@@ -46,8 +57,8 @@ export function ImageGenerationView() {
     <PageContainer>
       <PageHeader
         eyebrow="Generate"
-        title="Image Generation"
-        description="Text-to-image generation with the engine configured on this server. Results are real outputs of that engine, saved to your media library; nothing is simulated."
+        title="AI Generation Studio"
+        description="Text-to-image and image-to-image with the models configured on this server. Results are real outputs of those models, saved to your media library; nothing is simulated."
       />
       <SessionGate returnPath={imageGenerationRoute}>{() => <WithManager />}</SessionGate>
     </PageContainer>
@@ -57,16 +68,27 @@ export function ImageGenerationView() {
 function WithManager() {
   const { manager } = useSession();
   const service = useMemo(() => (manager ? createGenerationService(manager) : null), [manager]);
-  if (!manager || !service) return <Skeleton className="h-40" />;
-  return <ImageGeneration service={service} manager={manager} />;
+  const studio = useMemo(() => (manager ? createStudioService(manager) : null), [manager]);
+  const media = useMemo(() => (manager ? mediaApiFor(manager) : null), [manager]);
+  if (!manager || !service || !studio || !media) return <Skeleton className="h-40" />;
+  return <ImageGeneration service={service} studio={studio} media={media} manager={manager} />;
 }
 
 type CapabilityState = { status: "loading" } | { status: "error"; message: string; sessionEnded: boolean } | { status: "ready"; capabilities: GenerationCapabilities };
 
-function ImageGeneration({ service }: { service: GenerationService; manager: SessionManager }) {
+function ImageGeneration({ service, studio, media }: { service: GenerationService; studio: StudioService; media: MediaApi; manager: SessionManager }) {
   const [capabilities, setCapabilities] = useState<CapabilityState>({ status: "loading" });
+  const [providers, setProviders] = useState<GenerationProviders | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [created, setCreated] = useState<Generation | null>(null);
+  const [created, setCreated] = useState<Generation[]>([]);
+  const [seed, setSeed] = useState<{ key: number; form: ImageForm } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    // Older servers have no providers list: the page then works with /engines only.
+    studio.providers(controller.signal).then(setProviders, () => undefined);
+    return () => controller.abort();
+  }, [studio, attempt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -118,51 +140,76 @@ function ImageGeneration({ service }: { service: GenerationService; manager: Ses
   const { available_kinds: kinds, engines } = capabilities.capabilities;
   const available = kinds.includes("image");
   const engine = engines.find((item) => item.kinds.includes("image"));
+  const reuse = (prompt: string, parameters: Record<string, unknown>) => setSeed((current) => ({ key: (current?.key ?? 0) + 1, form: formFromPreset(prompt, parameters) }));
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       {available ? (
-        <GenerationForm
-          service={service}
-          kinds={kinds}
-          engineName={engine?.name ?? null}
-          onCreated={setCreated}
-          onEngineUnavailable={recheck}
-        />
+        <div className="flex flex-col gap-4 self-start">
+          {providers && <ProvidersPanel data={providers} />}
+          <GenerationForm
+            key={seed?.key ?? 0}
+            initial={seed?.form}
+            service={service}
+            studio={studio}
+            media={media}
+            providers={providers}
+            kinds={kinds}
+            engineName={engine?.name ?? null}
+            onCreated={(items) => setCreated(items)}
+            onEngineUnavailable={recheck}
+            onPreset={(preset) => reuse(preset.prompt, preset.parameters)}
+          />
+        </div>
       ) : (
         <section aria-labelledby="unavailable-title" className="flex flex-col items-start gap-3 self-start" data-testid="generation-unavailable">
           <h2 id="unavailable-title" className="sr-only">
             Availability
           </h2>
-          <Alert tone="info" title="Image generation is not available on this server">
-            No image generation engine is configured on this server, so nothing can be generated here. No result or progress is simulated. An administrator can
-            configure an engine; your earlier generations, if any, stay listed.
-          </Alert>
+          <NotConfigured data={providers} />
           <Button variant="secondary" onClick={recheck}>
             <Icon name="refresh" size={18} />
             Check again
           </Button>
         </section>
       )}
-      <GenerationHistory service={service} created={created} canCancel />
+      <GenerationHistory service={service} media={media} created={created} canCancel onReuse={available ? (item) => reuse(item.prompt, item.parameters) : undefined} />
     </div>
   );
 }
 
 function GenerationForm({
+  initial,
   service,
+  studio,
+  media,
+  providers,
   kinds,
   engineName,
   onCreated,
   onEngineUnavailable,
+  onPreset,
 }: {
+  initial?: ImageForm;
   service: GenerationService;
+  studio: StudioService;
+  media: MediaApi;
+  providers: GenerationProviders | null;
   kinds: GenerationCapabilities["available_kinds"];
   engineName: string | null;
-  onCreated: (generation: Generation) => void;
+  onCreated: (generations: Generation[]) => void;
   onEngineUnavailable: () => void;
+  onPreset: (preset: GenerationPreset) => void;
 }) {
-  const [form, setForm] = useState<ImageForm>(emptyImageForm);
+  const [form, setForm] = useState<ImageForm>(initial ?? emptyImageForm);
+  const [count, setCount] = useState(1);
+  const [provider, setProvider] = useState("auto");
+  const [referenceIds, setReferenceIds] = useState<string[]>([]);
+  const [styleIds, setStyleIds] = useState<string[]>([]);
+  const [strength, setStrength] = useState("");
+  const usable = providers ? usableImageProviders(providers.providers) : [];
+  const canImageToImage = providers ? hasCapability(providers.providers, "image_to_image") : false;
+  const canStyle = providers ? hasCapability(providers.providers, "style_reference") : false;
   const [errors, setErrors] = useState<Partial<Record<ImageFormField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -184,12 +231,24 @@ function GenerationForm({
       else if (built.errors.kind) setFormError(built.errors.kind);
       return;
     }
+    const withOptions = applyStudioOptions(built.request, { referenceIds, styleIds, provider, strength });
+    if (!withOptions.ok) {
+      setErrors({});
+      setFormError(withOptions.error);
+      return;
+    }
     setErrors({});
     setPending(true);
     try {
-      const generation = await service.createImage(built.request);
-      onCreated(generation);
-      setSuccess(`Request sent to ${generation.engine}. Its status is shown in your generations.`);
+      if (count > 1) {
+        const batch = await studio.batch({ request: withOptions.request, count });
+        onCreated(batch.items);
+        setSuccess(`${batch.items.length} variations requested. Their statuses are shown in your generations.`);
+      } else {
+        const generation = await service.createImage(withOptions.request);
+        onCreated([generation]);
+        setSuccess(`Request sent to ${generation.engine}. Its status is shown in your generations.`);
+      }
     } catch (error) {
       const described = describeGenerationError(error, "create");
       setErrors(described.fieldErrors);
@@ -214,6 +273,14 @@ function GenerationForm({
         </h2>
         {engineName && <p className="mt-1 text-sm text-fg-muted">Engine on this server: {engineName}</p>}
       </div>
+      <PresetsBar
+        studio={studio}
+        onApply={onPreset}
+        current={() => {
+          const built = buildImageRequest(form, kinds);
+          return built.ok ? { prompt: built.request.prompt, parameters: { ...(built.request.parameters ?? {}) } } : null;
+        }}
+      />
       <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Image generation request">
         <FormField
           id="generation-prompt"
@@ -276,6 +343,68 @@ function GenerationForm({
           )}
         </fieldset>
 
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FormField id="generation-count" label="Variations" hint={`1 to ${MAX_BATCH}, each with its own seed`}>
+            {(field) => (
+              <select {...field} value={count} onChange={(event) => setCount(Number(event.target.value))} className={inputClasses}>
+                {Array.from({ length: MAX_BATCH }, (_, index) => index + 1).map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+          {usable.length > 1 && (
+            <FormField id="generation-provider" label="Model" hint="Others stay as fallback">
+              {(field) => (
+                <select {...field} value={provider} onChange={(event) => setProvider(event.target.value)} className={inputClasses}>
+                  <option value="auto">Automatic (server order)</option>
+                  {usable.map((item) => (
+                    <option key={item.name} value={item.name}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+          )}
+        </div>
+
+        {canImageToImage && (
+          <details className="rounded-md border border-line px-3 py-1 [&[open]]:pb-3" data-testid="reference-options">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">Reference images</summary>
+            <div className="flex flex-col gap-3 pt-2">
+              <ReferencePicker
+                media={media}
+                label="Reference image"
+                selected={referenceIds}
+                max={1}
+                onChange={(ids) => {
+                  setReferenceIds(ids);
+                  setStyleIds((current) => current.filter((id) => !ids.includes(id)));
+                }}
+                testId="reference-picker"
+              />
+              {referenceIds.length > 0 && (
+                <FormField id="generation-strength" label="Strength" hint={`${STRENGTH_RANGE.min}–${STRENGTH_RANGE.max}: low stays close to the reference`}>
+                  {(field) => <Input {...field} inputMode="decimal" value={strength} onChange={(event) => setStrength(event.target.value)} />}
+                </FormField>
+              )}
+              {canStyle && (
+                <ReferencePicker
+                  media={media}
+                  label="Style references"
+                  selected={styleIds}
+                  max={Math.min(MAX_STYLE_REFERENCES, MAX_INPUT_IMAGES - referenceIds.length)}
+                  onChange={setStyleIds}
+                  testId="style-picker"
+                />
+              )}
+            </div>
+          </details>
+        )}
+
         <details className="rounded-md border border-line px-3 py-1 [&[open]]:pb-3">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">More options</summary>
           <div className="flex flex-col gap-3 pt-2">
@@ -310,7 +439,7 @@ function GenerationForm({
         </div>
         <Button type="submit" className="self-start" aria-disabled={pending || undefined}>
           <Icon name="sparkles" size={18} />
-          {pending ? "Sending…" : "Generate"}
+          {pending ? "Sending…" : count > 1 ? `Generate ${count}` : "Generate"}
         </Button>
       </form>
     </section>
@@ -330,7 +459,19 @@ type HistoryState =
   | { status: "error"; message: string }
   | { status: "ready"; items: Generation[]; cursor: string | null; loadingMore: boolean; moreError?: string };
 
-function GenerationHistory({ service, created, canCancel }: { service: GenerationService; created: Generation | null; canCancel: boolean }) {
+function GenerationHistory({
+  service,
+  media,
+  created,
+  canCancel,
+  onReuse,
+}: {
+  service: GenerationService;
+  media: MediaApi;
+  created: Generation[];
+  canCancel: boolean;
+  onReuse?: (generation: Generation) => void;
+}) {
   const [state, setState] = useState<HistoryState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [itemErrors, setItemErrors] = useState<Record<string, string>>({});
@@ -359,10 +500,10 @@ function GenerationHistory({ service, created, canCancel }: { service: Generatio
   }, []);
 
   // A new request appears at the top of the list.
-  const [shownCreated, setShownCreated] = useState<Generation | null>(null);
-  if (created && created !== shownCreated && state.status === "ready") {
+  const [shownCreated, setShownCreated] = useState<Generation[]>([]);
+  if (created.length > 0 && created !== shownCreated && state.status === "ready") {
     setShownCreated(created);
-    upsert(created);
+    for (const item of [...created].reverse()) upsert(item);
   }
 
   // Active generations are re-read from the API (real status and progress).
@@ -422,6 +563,7 @@ function GenerationHistory({ service, created, canCancel }: { service: Generatio
 
   return (
     <section aria-labelledby="generations-title" className="flex flex-col gap-3">
+      {state.status === "ready" && onReuse && <Gallery items={state.items} media={media} onReuse={onReuse} />}
       <div className="flex items-center justify-between gap-2">
         <h2 id="generations-title" className="text-sm font-semibold text-fg">
           Your image generations
@@ -482,6 +624,12 @@ function GenerationHistory({ service, created, canCancel }: { service: Generatio
                     <Icon name="library" size={16} />
                     Saved to your media library
                   </Link>
+                )}
+                {onReuse && !active && (
+                  <Button variant="ghost" className="self-start" onClick={() => onReuse(generation)} aria-label={`Reuse the prompt of “${generation.prompt.slice(0, 60)}”`}>
+                    <Icon name="retry" size={16} />
+                    Reuse prompt
+                  </Button>
                 )}
                 {itemErrors[generation.id] && (
                   <Alert tone="danger" title="Not cancelled">

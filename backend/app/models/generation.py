@@ -55,3 +55,5 @@ class Generation(UUIDPrimaryKey, Timestamps, Base):
         ForeignKey("media.id", ondelete="SET NULL"), default=None
     )
     idempotency_key: Mapped[str | None] = mapped_column(String(100), default=None)
+    # Requests created together (POST /api/v1/generations/batch) share a batch id.
+    batch_id: Mapped[uuid.UUID | None] = mapped_column(default=None, index=True)

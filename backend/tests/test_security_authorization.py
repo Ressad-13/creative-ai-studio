@@ -288,8 +288,16 @@ def make_resources(api: TestClient, headers: dict[str, str]) -> dict[str, str]:
 
     me = api.get("/api/v1/accounts/me", headers=headers).json()["id"]
     generation_id = insert_generation(api.app.state.database, uuid.UUID(me))
+    from tests.test_generation_support import insert_generation_studio_resources
+
+    studio = insert_generation_studio_resources(api, headers, api.app.state.database, uuid.UUID(me))
+    from tests.test_workflows_support import make_workflow_resources
+
+    workflow_ids = make_workflow_resources(api, headers)
     sessions = api.get("/api/v1/auth/sessions", headers=headers).json()["items"]
     return {
+        **studio,
+        **workflow_ids,
         "session_id": sessions[0]["id"],
         "project_id": project_id,
         "version_id": version.json()["id"],

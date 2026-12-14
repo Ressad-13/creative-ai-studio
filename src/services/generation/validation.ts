@@ -162,3 +162,66 @@ export function fieldOfLocation(location: readonly (string | number)[]): ImageFo
   }
   return null;
 }
+
+export const MAX_INPUT_IMAGES = 4;
+export const MAX_STYLE_REFERENCES = 2;
+export const MAX_BATCH = 4;
+export const STRENGTH_RANGE = { min: 0.05, max: 1 } as const;
+
+export interface StudioOptions {
+  /** Reference image for image-to-image (the first is the init image). */
+  referenceIds: readonly string[];
+  /** Style references (only providers declaring style_reference accept them). */
+  styleIds: readonly string[];
+  /** Preferred provider, or "auto" for the server's order. */
+  provider: string;
+  /** Image-to-image strength as typed ("" for the provider default). */
+  strength: string;
+}
+
+export type StudioOptionsResult = { ok: true; request: ImageGenerationCreate } | { ok: false; error: string };
+
+/** Adds the studio options (references, style, provider, strength) to a built request. */
+export function applyStudioOptions(request: ImageGenerationCreate, options: StudioOptions): StudioOptionsResult {
+  const references = [...new Set(options.referenceIds)];
+  const styles = [...new Set(options.styleIds)].filter((id) => !references.includes(id));
+  if (styles.length > MAX_STYLE_REFERENCES) return { ok: false, error: `At most ${MAX_STYLE_REFERENCES} style references.` };
+  if (references.length + styles.length > MAX_INPUT_IMAGES) return { ok: false, error: `At most ${MAX_INPUT_IMAGES} images in total.` };
+  const parameters: ImageParameters = { ...(request.parameters ?? {}) };
+  if (options.strength.trim() !== "") {
+    const strength = parseDecimal(options.strength);
+    if (strength === null || strength < STRENGTH_RANGE.min || strength > STRENGTH_RANGE.max) {
+      return { ok: false, error: `Strength must be a number from ${STRENGTH_RANGE.min} to ${STRENGTH_RANGE.max}.` };
+    }
+    if (references.length > 0) parameters.strength = strength;
+  }
+  return {
+    ok: true,
+    request: {
+      ...request,
+      parameters,
+      ...(references.length ? { input_media_ids: references } : {}),
+      ...(styles.length ? { style_reference_ids: styles } : {}),
+      ...(options.provider && options.provider !== "auto" ? { provider: options.provider } : {}),
+    },
+  };
+}
+
+/** The form fields of a saved preset's parameters (unknown keys are ignored). */
+export function formFromPreset(prompt: string, parameters: Record<string, unknown>): ImageForm {
+  const form = { ...emptyImageForm(), prompt };
+  const text = (value: unknown) => (typeof value === "number" ? String(value) : "");
+  if (typeof parameters.negative_prompt === "string") form.negativePrompt = parameters.negative_prompt;
+  if (typeof parameters.aspect_ratio === "string" && (ASPECT_RATIOS as readonly string[]).includes(parameters.aspect_ratio)) {
+    form.sizeMode = "aspect_ratio";
+    form.aspectRatio = parameters.aspect_ratio as AspectRatio;
+  } else if (typeof parameters.width === "number" && typeof parameters.height === "number") {
+    form.sizeMode = "custom";
+    form.width = String(parameters.width);
+    form.height = String(parameters.height);
+  }
+  form.steps = text(parameters.steps);
+  form.seed = text(parameters.seed);
+  form.guidance = text(parameters.guidance_scale);
+  return form;
+}

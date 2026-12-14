@@ -65,6 +65,7 @@ export function parseGeneration(body: unknown): Generation {
     !(body.result_media_id === null || body.result_media_id === undefined || isNonEmptyString(body.result_media_id)) ||
     !(body.error === null || body.error === undefined || (isRecord(body.error) && typeof body.error.code === "string" && typeof body.error.message === "string")) ||
     !isNonEmptyString(body.job_id) ||
+    !(body.batch_id === null || body.batch_id === undefined || isNonEmptyString(body.batch_id)) ||
     !isTimestamp(body.created_at) ||
     !isTimestamp(body.updated_at)
   ) {
@@ -84,6 +85,7 @@ export function parseGeneration(body: unknown): Generation {
     result_media_id: (body.result_media_id as string | null | undefined) ?? null,
     error: error ? { code: error.code, message: error.message } : null,
     job_id: body.job_id,
+    batch_id: (body.batch_id as string | null | undefined) ?? null,
     created_at: body.created_at,
     updated_at: body.updated_at,
   };

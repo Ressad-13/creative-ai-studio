@@ -80,11 +80,11 @@ export const modules = [
   },
   {
     id: "image-generation",
-    name: "Image Generation",
+    name: "AI Generation Studio",
     summary: "Text-to-image and image-to-image generation.",
     group: "generate",
     icon: "sparkles",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 6,
     plannedCapabilities: [
       "Text-to-image and image-to-image",
@@ -114,7 +114,7 @@ export const modules = [
     summary: "Natural-language orchestration of real tools.",
     group: "generate",
     icon: "assistant",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 6,
     plannedCapabilities: [
       "Instruction interpretation and media analysis",

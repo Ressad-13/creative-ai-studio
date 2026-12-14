@@ -57,9 +57,15 @@ interface EditState {
   fade: { fade_in_ms: number; fade_out_ms: number };
   trim: { in_ms: number; out_ms: number | null };
   regions: Region[];
+  tracks?: Record<string, unknown>[];
+  clips?: Record<string, unknown>[];
+  master?: { gain_db: number; limiter: Record<string, unknown> | null };
 }
 
 const neutral = (): EditState => ({
+  tracks: [],
+  clips: [],
+  master: { gain_db: 0, limiter: null },
   source_media_id: null,
   gain_db: 0,
   fade: { fade_in_ms: 0, fade_out_ms: 0 },
@@ -85,7 +91,38 @@ function apply(state: EditState, type: string, parameters: Record<string, unknow
     );
   }
   if (type === "audio.region_remove") next.regions = next.regions.filter((item) => item.region_id !== parameters.region_id);
+  applyMix(next, type, parameters);
   return next;
+}
+
+/** The multitrack part of the audio state (audio.track_*, clip_*, master), like the backend replay. */
+function applyMix(next: EditState, type: string, p: Record<string, unknown>) {
+  const tracks = (next.tracks ??= []);
+  const clips = (next.clips ??= []);
+  const noEffects = { eq: [], compressor: null, reverb: null };
+  if (type === "audio.track_set") {
+    const existing = tracks.find((track) => track.track_id === p.track_id);
+    const track = { name: null, ...p, effects: existing?.effects ?? noEffects };
+    next.tracks = [...tracks.filter((item) => item.track_id !== p.track_id), track].sort(
+      (a, b) => Number(a.position) - Number(b.position) || String(a.track_id).localeCompare(String(b.track_id)),
+    );
+  }
+  if (type === "audio.track_remove") {
+    next.tracks = tracks.filter((track) => track.track_id !== p.track_id);
+    next.clips = clips.filter((clip) => clip.track_id !== p.track_id);
+  }
+  if (type === "audio.clip_set" && tracks.some((track) => track.track_id === p.track_id)) {
+    const clip = { gain_db: 0, fade_in_ms: 0, fade_out_ms: 0, ...p };
+    next.clips = [...clips.filter((item) => item.clip_id !== p.clip_id), clip].sort(
+      (a, b) => Number(a.start_ms) - Number(b.start_ms) || String(a.clip_id).localeCompare(String(b.clip_id)),
+    );
+  }
+  if (type === "audio.clip_remove") next.clips = clips.filter((clip) => clip.clip_id !== p.clip_id);
+  if (type === "audio.track_effects") {
+    const { track_id: id, ...effects } = p;
+    next.tracks = tracks.map((track) => (track.track_id === id ? { ...track, effects } : track));
+  }
+  if (type === "audio.master") next.master = { gain_db: Number(p.gain_db), limiter: (p.limiter as Record<string, unknown> | null) ?? null };
 }
 
 export interface StoredOperation {
@@ -107,7 +144,20 @@ export interface AudioHooks {
   undo?: () => Reply | undefined;
 }
 
-const KNOWN = new Set(["audio.source", "audio.gain", "audio.fade", "audio.trim", "audio.region_set", "audio.region_remove"]);
+const KNOWN = new Set([
+  "audio.source",
+  "audio.gain",
+  "audio.fade",
+  "audio.trim",
+  "audio.region_set",
+  "audio.region_remove",
+  "audio.track_set",
+  "audio.track_remove",
+  "audio.clip_set",
+  "audio.clip_remove",
+  "audio.track_effects",
+  "audio.master",
+]);
 
 export async function mockAudioApi(
   page: Page,

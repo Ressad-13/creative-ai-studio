@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { cn } from "@/lib/cn";
@@ -29,6 +30,7 @@ import { editableDurationMs, useSourceAudio, type SourceAudioState } from "../us
 import { AudioIcon } from "./audio-icons";
 import { AudioSourcePicker } from "./audio-source-picker";
 import { LevelsPanel, RegionsPanel, TrimPanel } from "./edit-panels";
+import { MixEditor } from "./mix/mix-editor";
 import { describeHistoryEntry, HistoryList } from "./history-list";
 import { WaveformView, type Selection } from "./waveform-view";
 
@@ -181,6 +183,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
   const [picking, setPicking] = useState(false);
   const [audioAttempt, setAudioAttempt] = useState(0);
   const [panel, setPanel] = useState<PanelId>("levels");
+  const [mode, setMode] = useState<"recording" | "mix" | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [playheadMs, setPlayheadMs] = useState(0);
@@ -290,7 +293,13 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
   }, [snapshot.saving]);
 
   const notice = noticeOf(snapshot);
-  const showPicker = ready && !readOnly && (picking || !state.sourceMediaId);
+  // Opens on the mix when the project has a mix and no recording.
+  const shownMode = mode ?? (ready && !state.sourceMediaId && (state.mix?.tracks.length ?? 0) > 0 ? "mix" : "recording");
+  const changeMode = (next: "recording" | "mix") => {
+    stop();
+    setMode(next);
+  };
+  const showPicker = shownMode === "recording" && ready && !readOnly && (picking || !state.sourceMediaId);
   const panelProps = {
     state,
     durationMs,
@@ -323,17 +332,26 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
         </Alert>
       )}
 
+      {ready && (
+        <SegmentedControl
+          label="Editor view"
+          value={shownMode}
+          onValueChange={changeMode}
+          options={[
+            { value: "recording", label: "Recording" },
+            { value: "mix", label: "Multitrack" },
+          ]}
+          className="self-start"
+        />
+      )}
+
       <div role="toolbar" aria-label="Editor" className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="primary"
-          disabled={!audioReady}
-          aria-keyshortcuts="Space"
-          onClick={togglePlay}
-          className="min-w-28"
-        >
-          {playing ? <AudioIcon name="stop" size={18} /> : <Icon name="play" size={18} />}
-          {playing ? "Stop" : "Play"}
-        </Button>
+        {shownMode === "recording" && (
+          <Button variant="primary" disabled={!audioReady} aria-keyshortcuts="Space" onClick={togglePlay} className="min-w-28">
+            {playing ? <AudioIcon name="stop" size={18} /> : <Icon name="play" size={18} />}
+            {playing ? "Stop" : "Play"}
+          </Button>
+        )}
         <Button
           variant="secondary"
           disabled={readOnly || !snapshot.history.canUndo}
@@ -354,7 +372,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
           <Icon name="redo" size={18} />
           {snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
         </Button>
-        {ready && !readOnly && state.sourceMediaId && !picking && (
+        {shownMode === "recording" && ready && !readOnly && state.sourceMediaId && !picking && (
           <Button
             variant="ghost"
             disabled={historyBusy}
@@ -367,7 +385,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
             Change recording
           </Button>
         )}
-        {audioReady && (
+        {shownMode === "recording" && audioReady && (
           <span className="ml-auto font-mono text-sm text-fg-muted tabular-nums" data-testid="playhead">
             <span className="sr-only">Playhead </span>
             {formatTime(playheadMs, 2)} / {formatTime(durationMs, 2)}
@@ -396,6 +414,17 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
         <Button variant="secondary" className="self-start" onClick={() => void session.load()}>
           Try again
         </Button>
+      ) : shownMode === "mix" ? (
+        <MixEditor
+          api={api}
+          projectId={project.id}
+          state={state}
+          disabled={readOnly || !ready || historyBusy}
+          preview={(next) => session.preview(next)}
+          commit={(next) => void session.commit(next)}
+          cancelPreview={() => session.cancelPreview()}
+          source={audioReady && state.sourceMediaId ? { mediaId: state.sourceMediaId, durationMs } : null}
+        />
       ) : showPicker ? (
         <AudioSourcePicker
           api={api}

@@ -72,8 +72,15 @@ test("builds a multitrack mix: track, clip, mute, split, join, effects, master a
   await expect(page.getByRole("button", { name: "Stop mix" })).toBeVisible();
   await page.getByRole("button", { name: "Stop mix" }).click();
 
+  // Loudness normalization: rendered offline, measured, set on the master with the limiter.
+  await page.getByRole("button", { name: "Measure and normalize" }).click();
+  await expect(page.getByTestId("loudness-result")).toContainText(/LUFS/);
+  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await expect.poll(() => audio.stateOf(project.id).master?.limiter).toEqual({ ceiling_db: -1, release_ms: 100 });
+  expect(audio.stateOf(project.id).master?.gain_db).not.toBe(0);
+
   // Undo goes through the same journal.
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Undone", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mute Track 1" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("switch", { name: /^Limiter/ })).toHaveAttribute("aria-checked", "false");
 });

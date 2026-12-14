@@ -32,6 +32,7 @@ import { loadRecording, usableDurationMs, useRecordings, type RecordingStatus } 
 import { AudioIcon } from "../audio-icons";
 import { AudioSourcePicker } from "../audio-source-picker";
 import { MixInspector, type MixSelection } from "./mix-inspector";
+import { MasterPanel } from "./master-panel";
 import { MiniWaveform } from "./mini-waveform";
 
 export interface MixEditorProps {
@@ -457,6 +458,7 @@ export function MixEditor({ api, projectId, state, disabled, preview, commit, ca
             return status?.status === "ready" ? usableDurationMs(status.loaded) : null;
           }}
         />
+        <MasterPanel mix={mix} buffers={buffers} ready={allLoaded} disabled={disabled} previewMix={previewMix} commitMix={commitMix} />
       </aside>
     </div>
   );

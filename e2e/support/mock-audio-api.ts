@@ -102,7 +102,7 @@ function applyMix(next: EditState, type: string, p: Record<string, unknown>) {
   const noEffects = { eq: [], compressor: null, reverb: null };
   if (type === "audio.track_set") {
     const existing = tracks.find((track) => track.track_id === p.track_id);
-    const track = { name: null, ...p, effects: existing?.effects ?? noEffects };
+    const track: Record<string, unknown> = { name: null, ...p, effects: existing?.effects ?? noEffects };
     next.tracks = [...tracks.filter((item) => item.track_id !== p.track_id), track].sort(
       (a, b) => Number(a.position) - Number(b.position) || String(a.track_id).localeCompare(String(b.track_id)),
     );
@@ -112,7 +112,7 @@ function applyMix(next: EditState, type: string, p: Record<string, unknown>) {
     next.clips = clips.filter((clip) => clip.track_id !== p.track_id);
   }
   if (type === "audio.clip_set" && tracks.some((track) => track.track_id === p.track_id)) {
-    const clip = { gain_db: 0, fade_in_ms: 0, fade_out_ms: 0, ...p };
+    const clip: Record<string, unknown> = { gain_db: 0, fade_in_ms: 0, fade_out_ms: 0, ...p };
     next.clips = [...clips.filter((item) => item.clip_id !== p.clip_id), clip].sort(
       (a, b) => Number(a.start_ms) - Number(b.start_ms) || String(a.clip_id).localeCompare(String(b.clip_id)),
     );

@@ -9,6 +9,8 @@ public final class ProjectsListModel {
     public private(set) var nextCursor: String?
     public private(set) var isLoading = false
     public private(set) var hasLoaded = false
+    /// The error of the last list request (cleared by a successful one).
+    public private(set) var loadError: UserMessage?
     public var message: UserMessage?
 
     public let pageSize: Int
@@ -20,6 +22,11 @@ public final class ProjectsListModel {
     }
 
     public var canLoadMore: Bool { nextCursor != nil && !isLoading }
+
+    /// Loading, empty, error or content (see ContentPhase).
+    public var phase: ContentPhase {
+        .of(hasLoaded: hasLoaded, isLoading: isLoading, isEmpty: projects.isEmpty, error: loadError)
+    }
 
     /// Reloads the first page (pull to refresh, and the polling used instead of push).
     public func refresh() async {
@@ -76,8 +83,11 @@ public final class ProjectsListModel {
             }
             nextCursor = page.nextCursor
             hasLoaded = true
+            loadError = nil
         } catch {
-            message = UserMessage.from(error)
+            let message = UserMessage.from(error)
+            self.message = message
+            loadError = message
         }
     }
 }

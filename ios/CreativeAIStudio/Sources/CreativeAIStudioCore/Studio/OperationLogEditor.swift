@@ -128,6 +128,11 @@ public struct APIOperationLog<State: EditableState>: OperationLogBackend {
 /// * A commit lost to the network keeps its client_operation_id: `retryFailedCommit()`
 ///   resends it, and the server returns the stored operation if it had arrived.
 /// * Undo and redo are done by the backend (history.revert); the state is then reloaded.
+/// * With an `OperationOutbox`, an edit that cannot reach the server (offline, 5xx, 429,
+///   ended session) is kept on the device with its client_operation_id and stays shown;
+///   later edits queue behind it, in order. `synchronize()` (also run by `load()` and
+///   by each new edit) sends them; refusals are reported, conflicts retried on the
+///   server's head.
 @Observable @MainActor
 public final class OperationLogEditor<State: EditableState> {
     public typealias Operation = State.Operation
@@ -144,15 +149,25 @@ public final class OperationLogEditor<State: EditableState> {
     public private(set) var canRedo = false
     /// The last commit that could not reach the server, kept for `retryFailedCommit()`.
     public private(set) var failedOperation: Operation?
+    /// Edits kept on the device, waiting for the server (outbox entries of this project).
+    public private(set) var waitingCount = 0
+    /// Sequences of the effective operations at `headSequence` (applied and ignored), for
+    /// the history panel's "undone" marks. Updated when the state is reloaded.
+    public private(set) var effectiveSequences: Set<Int> = []
     public var message: UserMessage?
 
     public var isLoaded: Bool { headSequence != nil }
     public var isSyncing: Bool { !pending.isEmpty || busyCount > 0 }
+    /// True while edits made on this device are not on the server yet.
+    public var hasWaitingEdits: Bool { waitingCount > 0 }
 
     private let backend: any OperationLogBackend<State>
     private let authorDevice: String?
     private let makeID: @Sendable () -> String
+    private let outbox: OperationOutbox?
     private var pending: [Operation] = []
+    /// Edits of this session kept in the outbox, shown on top of the committed state.
+    private var waiting: [Operation] = []
     private var livePreview: Operation?
     private var failedID: String?
     /// Number of undos the backend can redo, as far as this device knows.
@@ -162,21 +177,38 @@ public final class OperationLogEditor<State: EditableState> {
 
     public init(
         projectID: String, backend: any OperationLogBackend<State>, authorDevice: String? = nil,
+        outbox: OperationOutbox? = nil,
         makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }
     ) {
         self.projectID = projectID
         self.backend = backend
         self.authorDevice = authorDevice
+        self.outbox = outbox
         self.makeID = makeID
     }
 
     // MARK: Loading
 
-    /// Loads the state (after the queued commits, if any).
+    /// Loads the state (after the queued commits, if any). Edits waiting in the outbox for
+    /// this project (possibly from before the app was closed) are sent first.
     public func load() async {
         await serialized { [self] in
             isLoading = true
             defer { isLoading = false }
+            await sendWaiting()
+            do {
+                try await reloadState()
+            } catch {
+                message = UserMessage.from(error)
+            }
+        }
+    }
+
+    /// Sends the edits waiting in the outbox, then reloads the server's state. Call it when
+    /// the network returns or the app comes back to the foreground.
+    public func synchronize() async {
+        await serialized { [self] in
+            guard await sendWaiting() else { return }
             do {
                 try await reloadState()
             } catch {
@@ -191,7 +223,7 @@ public final class OperationLogEditor<State: EditableState> {
     /// would refuse it.
     @discardableResult
     public func preview(_ operation: Operation) -> Bool {
-        let base = pending.reduce(committed) { $0.applying($1) }
+        let base = pending.reduce(waiting.reduce(committed) { $0.applying($1) }) { $0.applying($1) }
         guard validate(operation, against: base) else { return false }
         livePreview = operation
         recompute()
@@ -215,16 +247,28 @@ public final class OperationLogEditor<State: EditableState> {
             )
             return false
         }
-        let base = pending.reduce(committed) { $0.applying($1) }
+        let base = pending.reduce(waiting.reduce(committed) { $0.applying($1) }) { $0.applying($1) }
         guard validate(operation, against: base) else {
             recompute()
             return false
         }
         failedOperation = nil
         failedID = nil
+        let id = makeID()
+        if !waiting.isEmpty || waitingCount > 0, outbox != nil {
+            // Edits are waiting: this one goes behind them, then everything is tried in order.
+            pending.append(operation)
+            recompute()
+            return await serialized { [self] in
+                finishPending()
+                await keep(operation, id: id)
+                guard await sendWaiting() else { return false }
+                try? await reloadState()
+                return waitingCount == 0
+            }
+        }
         pending.append(operation)
         recompute()
-        let id = makeID()
         return await serialized { [self] in await send(operation, id: id) }
     }
 
@@ -242,11 +286,30 @@ public final class OperationLogEditor<State: EditableState> {
     // MARK: Undo and redo
 
     public func undo() async {
-        await serialized { [self] in await revert(redo: false) }
+        await serialized { [self] in
+            guard await canRevertNow() else { return }
+            await revert(redo: false)
+        }
     }
 
     public func redo() async {
-        await serialized { [self] in await revert(redo: true) }
+        await serialized { [self] in
+            guard await canRevertNow() else { return }
+            await revert(redo: true)
+        }
+    }
+
+    /// Undo and redo act on the server's history: waiting edits must be sent first.
+    private func canRevertNow() async -> Bool {
+        guard waitingCount > 0 else { return true }
+        if await sendWaiting() { try? await reloadState() }
+        guard waitingCount == 0 else {
+            message = UserMessage(
+                key: "sync.revert_after_sync", text: "Undo and redo are available once your edits have been sent."
+            )
+            return false
+        }
+        return true
     }
 
     // MARK: Internals
@@ -261,6 +324,7 @@ public final class OperationLogEditor<State: EditableState> {
             )
             committed = committed.applying(operation)
             headSequence = sequence
+            effectiveSequences.insert(sequence)
             canUndo = true
             redoDepth = 0
             canRedo = false
@@ -283,6 +347,10 @@ public final class OperationLogEditor<State: EditableState> {
             return await send(operation, id: id, isRetry: true)
         } catch {
             finishPending()
+            if outbox != nil, OperationOutbox.isTemporary(error), !(error is CancellationError) {
+                await keep(operation, id: id)
+                return false
+            }
             message = UserMessage.from(error)
             if Self.isRetryable(error) {
                 failedOperation = operation
@@ -290,6 +358,63 @@ public final class OperationLogEditor<State: EditableState> {
             }
             return false
         }
+    }
+
+    /// Keeps an edit in the outbox (same client_operation_id) and keeps showing it.
+    private func keep(_ operation: Operation, id: String) async {
+        guard let outbox, let head = headSequence else { return }
+        do {
+            try await outbox.enqueue(PendingOperation(
+                clientOperationID: id, projectID: projectID, type: operation.type,
+                parameters: try operation.parametersJSON(), baseSequence: head, authorDevice: authorDevice
+            ))
+            waiting.append(operation)
+            waitingCount = await outbox.count(projectID: projectID)
+            message = UserMessage(
+                key: "sync.saved_on_device",
+                text: "No connection. Your edit is saved on this device and will be sent automatically."
+            )
+        } catch {
+            failedOperation = operation  // the outbox file could not be written: manual retry
+            failedID = id
+            message = UserMessage.from(error)
+        }
+        recompute()
+    }
+
+    /// Sends the outbox entries of this project. Returns true when something changed on the
+    /// server side (the state must then be reloaded).
+    @discardableResult
+    private func sendWaiting() async -> Bool {
+        guard let outbox else { return false }
+        guard await outbox.count(projectID: projectID) > 0 else {
+            waitingCount = 0
+            waiting = []
+            return false
+        }
+        busyCount += 1
+        defer { busyCount -= 1 }
+        let result = await outbox.synchronize(projectID: projectID)
+        let handled = result.sent.count + result.rejected.count
+        waiting.removeFirst(min(handled, waiting.count))
+        waitingCount = result.remaining
+        if result.remaining == 0 { waiting = [] }
+        if let rejected = result.rejected.first {
+            message = UserMessage(
+                key: "sync.edit_rejected", text: "An edit made offline could not be saved: \(rejected.message.text)"
+            )
+        } else if let stopped = result.stoppedBy {
+            if handled == 0 { message = stopped }
+        } else if handled > 0, message?.key.hasPrefix("sync.") == true {
+            // Everything waiting was sent: the offline notices no longer apply.
+            message = nil
+        }
+        if handled > 0 {
+            redoDepth = 0
+            canRedo = false
+        }
+        recompute()
+        return handled > 0
     }
 
     private func revert(redo: Bool, isRetry: Bool = false) async {
@@ -331,6 +456,7 @@ public final class OperationLogEditor<State: EditableState> {
         let snapshot = try await backend.snapshot(projectID: projectID)
         committed = snapshot.state
         headSequence = snapshot.headSequence
+        effectiveSequences = Set(snapshot.appliedSequences).union(snapshot.ignoredSequences)
         canUndo = snapshot.hasEffectiveEdits
         if !keepRedo { redoDepth = 0 }
         canRedo = redoDepth > 0
@@ -343,7 +469,8 @@ public final class OperationLogEditor<State: EditableState> {
     }
 
     private func recompute() {
-        var next = pending.reduce(committed) { $0.applying($1) }
+        var next = waiting.reduce(committed) { $0.applying($1) }
+        next = pending.reduce(next) { $0.applying($1) }
         if let livePreview { next = next.applying(livePreview) }
         state = next
     }

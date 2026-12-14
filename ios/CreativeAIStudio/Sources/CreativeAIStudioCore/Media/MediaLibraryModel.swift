@@ -15,6 +15,9 @@ public final class MediaLibraryModel {
     public private(set) var items: [Media] = []
     public private(set) var nextCursor: String?
     public private(set) var isLoading = false
+    public private(set) var hasLoaded = false
+    /// The error of the last list request (cleared by a successful one).
+    public private(set) var loadError: UserMessage?
     /// Uploads in progress, by media id (or by file name while hashing).
     public private(set) var uploads: [String: UploadPhase] = [:]
     public var message: UserMessage?
@@ -38,6 +41,24 @@ public final class MediaLibraryModel {
     public func loadMore() async {
         guard let cursor = nextCursor, !isLoading else { return }
         await load(cursor: cursor)
+    }
+
+    /// Loading, empty, error or content (see ContentPhase).
+    public var phase: ContentPhase {
+        .of(hasLoaded: hasLoaded, isLoading: isLoading, isEmpty: items.isEmpty && uploads.isEmpty, error: loadError)
+    }
+
+    /// True when another page exists and no request is running.
+    public var canLoadMore: Bool { nextCursor != nil && !isLoading }
+
+    /// The page size of the list requests (the backend allows 1 to 200).
+    public static let pageSize = 50
+
+    /// Items filtered by kind, on the pages loaded so far. (The backend also filters with
+    /// `kind=`; MediaService.listMedia does not expose it yet, so the filter is local.)
+    public func items(ofKind kind: MediaKind?) -> [Media] {
+        guard let kind else { return items }
+        return items.filter { MediaKind(contentType: $0.contentType) == kind }
     }
 
     /// True while a media is processed on the server: the screen polls until it is not.
@@ -130,7 +151,7 @@ public final class MediaLibraryModel {
         isLoading = true
         defer { isLoading = false }
         do {
-            let page = try await service.listMedia(projectID: projectID, limit: 50, cursor: cursor)
+            let page = try await service.listMedia(projectID: projectID, limit: Self.pageSize, cursor: cursor)
             if cursor == nil {
                 items = page.items
             } else {
@@ -138,8 +159,33 @@ public final class MediaLibraryModel {
                 items.append(contentsOf: page.items.filter { !known.contains($0.id) })
             }
             nextCursor = page.nextCursor
+            hasLoaded = true
+            loadError = nil
         } catch {
-            message = UserMessage.from(error)
+            let message = UserMessage.from(error)
+            self.message = message
+            loadError = message
+        }
+    }
+}
+
+/// The kind of a media, from its content type (library filter, icons, studio choice).
+public enum MediaKind: String, CaseIterable, Sendable {
+    case image, video, audio
+
+    public init?(contentType: String) {
+        let type = contentType.lowercased()
+        if type.hasPrefix("image/") { self = .image }
+        else if type.hasPrefix("video/") { self = .video }
+        else if type.hasPrefix("audio/") { self = .audio }
+        else { return nil }
+    }
+
+    public var title: String {
+        switch self {
+        case .image: "Photos"
+        case .video: "Videos"
+        case .audio: "Audio"
         }
     }
 }

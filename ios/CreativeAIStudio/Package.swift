@@ -23,7 +23,12 @@ let package = Package(
     targets: [
         .target(
             name: "CreativeAIStudioCore",
-            dependencies: [.product(name: "CreativeAIStudioClient", package: "CreativeAIStudioAPI")]
+            dependencies: [
+                .product(name: "CreativeAIStudioClient", package: "CreativeAIStudioAPI"),
+                // The generated client, for the operation log list (GET .../operations),
+                // which the hand-written StudioService does not wrap.
+                .product(name: "CreativeAIStudioAPI", package: "CreativeAIStudioAPI"),
+            ]
         ),
         .target(
             name: "CreativeAIStudioUI",

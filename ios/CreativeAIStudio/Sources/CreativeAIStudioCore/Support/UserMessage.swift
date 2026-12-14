@@ -21,6 +21,7 @@ public struct UserMessage: Equatable, Sendable, Identifiable {
         if case StudioStateError.unsupportedSchemaVersion(let namespace, _) = error {
             return .init(key: "\(namespace).unsupported_version", text: "This project was edited with a newer version of the app. Update the app to edit it.")
         }
+        if let error = error as? PhotoExportError { return .export(error) }
         if case StudioOperationError.invalid = error {
             return .init(key: "studio.invalid_value", text: "This value is outside the allowed range.")
         }

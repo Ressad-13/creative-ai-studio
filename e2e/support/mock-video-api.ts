@@ -63,7 +63,7 @@ const TYPES = new Set([
   "video.subtitles_import",
 ]);
 
-type Text = Record<string, unknown> & { kind: string; start_ms: number; duration_ms: number };
+type Text = Record<string, unknown> & { kind: string; start_ms: number; duration_ms: number; text?: string };
 const TEXT_DEFAULTS: Record<string, Record<string, unknown>> = {
   title: { x: 0.5, y: 0.5, size: 72, color: "#FFFFFF", background: null, align: "center", bold: true, italic: false },
   subtitle: { x: 0.5, y: 0.88, size: 44, color: "#FFFFFF", background: "#000000A6", align: "center", bold: false, italic: false },

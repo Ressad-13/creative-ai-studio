@@ -526,3 +526,26 @@ import Testing
         #expect(Queue.fileName(projectName: "Été à Rome", format: .heic, id: "x").hasPrefix("Été-à-Rome-edited-"))
     }
 }
+
+@Suite struct TrimRangeTests {
+    @Test func pointsStayInsideTheMediaAndInOrder() throws {
+        #expect(TrimRange(inMs: 0, outMs: nil, durationMs: nil) == nil)  // unknown duration: no trim
+        #expect(TrimRange(inMs: 0, outMs: nil, durationMs: 50) == nil)
+        var range = try #require(TrimRange(inMs: 0, outMs: nil, durationMs: 10_000))
+        #expect(!range.isTrimmed)
+        #expect(range.operationOutMs == nil)
+        range.setIn(2_000)
+        range.setOut(12_000)  // past the end: kept at the end
+        #expect(range.outMs == 10_000 && range.operationOutMs == nil)
+        range.setOut(1_000)  // before the in point
+        #expect(range.outMs == 2_100)
+        range.setIn(5_000)
+        #expect(range.inMs == 2_000)
+        #expect(range.audioOperation == .trim(inMs: 2_000, outMs: 2_100))
+        #expect(range.videoOperation(clipID: "c") == .clipTrim(clipID: "c", inMs: 2_000, outMs: 2_100))
+        #expect(range.audioOperation.isValid)
+        let clamped = try #require(TrimRange(inMs: 9_990, outMs: 3, durationMs: 10_000))
+        #expect(clamped.inMs == 9_900 && clamped.outMs == 10_000)
+        #expect(TrimRange.label(65_349) == "1:05.3")
+    }
+}

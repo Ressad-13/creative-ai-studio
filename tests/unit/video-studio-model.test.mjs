@@ -25,7 +25,21 @@ describe("video timeline: replay mirror", () => {
     const { state, ignored } = replay(add(B, { startMs: 1000 }), add(A, { startMs: 1000 }), add(C, { track: 1, startMs: 0, outMs: 500 }));
     assert.deepEqual(ignored, []);
     assert.deepEqual(state.clips.map((clip) => clip.clipId), [A, B, C]);
-    assert.deepEqual(state.clips[0], { clipId: A, mediaId: M1, track: 0, startMs: 1000, inMs: 0, outMs: null, gainDb: 0, muted: false });
+    assert.deepEqual(state.clips[0], {
+      clipId: A,
+      mediaId: M1,
+      track: 0,
+      startMs: 1000,
+      inMs: 0,
+      outMs: null,
+      gainDb: 0,
+      muted: false,
+      mediaKind: null,
+      transitionIn: null,
+      transitionOut: null,
+      effects: { brightness: 0, contrast: 0, saturation: 0, temperature: 0 },
+      keyframes: { opacity: [], scale: [], x: [], y: [] },
+    });
     assert.equal(state.clips[2].outMs, 500);
   });
 
@@ -34,7 +48,7 @@ describe("video timeline: replay mirror", () => {
       add(A),
       add(A),
       ops.clipMove(B, { startMs: 10 }),
-      add(B, { track: 8 }),
+      add(B, { track: 16 }),
       add(B, { inMs: 500, outMs: 500 }),
       { type: "video.clip_move", parameters: { clip_id: A } },
       ops.clipVolume(A, { gainDb: 13 }),
@@ -72,7 +86,8 @@ describe("video timeline: replay mirror", () => {
       ops.clipVolume(A, { muted: true }),
       ops.clipVolume(A, { gainDb: 6 }),
     );
-    assert.deepEqual(state.clips[0], { clipId: A, mediaId: M1, track: 3, startMs: 500, inMs: 500, outMs: 3000, gainDb: 6, muted: true });
+    const { clipId, mediaId, track, startMs, inMs, outMs, gainDb, muted } = state.clips[0];
+    assert.deepEqual({ clipId, mediaId, track, startMs, inMs, outMs, gainDb, muted }, { clipId: A, mediaId: M1, track: 3, startMs: 500, inMs: 500, outMs: 3000, gainDb: 6, muted: true });
     const trimToEnd = t.applyVideoOperation(state, ops.clipTrim(A, { inMs: 100, outMs: null }));
     assert.equal(trimToEnd.state.clips[0].outMs, null);
     assert.equal(trimToEnd.state.clips[0].startMs, 500);
@@ -117,10 +132,12 @@ describe("video timeline: time math", () => {
     assert.equal(t.displayEnd(state, {}), 1000 + t.UNKNOWN_LENGTH_MS);
   });
 
-  it("shows the used tracks plus one", () => {
-    assert.equal(t.visibleTrackCount(t.emptyTimeline()), 2);
-    assert.equal(t.visibleTrackCount({ clips: [{ ...clip, track: 4 }] }), 6);
-    assert.equal(t.visibleTrackCount({ clips: [{ ...clip, track: 7 }] }), 8);
+  it("shows the used video and audio tracks, each plus one", () => {
+    assert.deepEqual(t.visibleTracks(t.emptyTimeline()), [0, 1, 8]);
+    assert.deepEqual(t.visibleTracks({ ...t.emptyTimeline(), clips: [{ ...clip, track: 4 }] }), [0, 1, 2, 3, 4, 5, 8]);
+    assert.deepEqual(t.visibleTracks({ ...t.emptyTimeline(), clips: [{ ...clip, track: 7 }, { ...clip, track: 9 }] }), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.deepEqual(t.visibleTracks({ ...t.emptyTimeline(), clips: [{ ...clip, track: 15 }] }).slice(-1), [15]);
+    assert.deepEqual([t.trackLabel(0), t.trackLabel(8), t.trackLabel(15)], ["V1", "A1", "A8"]);
   });
 });
 
@@ -214,7 +231,8 @@ describe("video timeline: editing helpers", () => {
   });
 
   it("clamps moves to the timeline", () => {
-    assert.deepEqual(t.clampMove(clip, {}, -50, 9), { startMs: 0, track: 7 });
+    assert.deepEqual(t.clampMove(clip, {}, -50, 19), { startMs: 0, track: 15 });
+    assert.deepEqual(t.clampMove(clip, {}, 0, 2, "audio"), { startMs: 0, track: 8 }, "audio media stay on audio tracks");
     assert.deepEqual(t.clampMove(clip, {}, 1234.6, -1), { startMs: 1235, track: 0 });
   });
 

@@ -33,6 +33,10 @@ interface Clip {
   out_ms: number | null;
   gain_db: number;
   muted: boolean;
+  transition_in?: unknown;
+  transition_out?: unknown;
+  effects?: Record<string, number>;
+  keyframes?: Record<string, unknown[]>;
 }
 
 type Reply = { status: number; body?: unknown };
@@ -42,7 +46,57 @@ export interface VideoHooks {
   append?: (body: Record<string, unknown>, index: number) => Reply | undefined;
 }
 
-const TYPES = new Set(["video.clip_add", "video.clip_trim", "video.clip_move", "video.clip_split", "video.clip_remove", "video.clip_volume"]);
+const TYPES = new Set([
+  "video.clip_add",
+  "video.clip_trim",
+  "video.clip_move",
+  "video.clip_split",
+  "video.clip_remove",
+  "video.clip_volume",
+  "video.track_set",
+  "video.clip_transition",
+  "video.clip_effects",
+  "video.clip_keyframes",
+  "video.text_add",
+  "video.text_update",
+  "video.text_remove",
+  "video.subtitles_import",
+]);
+
+type Text = Record<string, unknown> & { kind: string; start_ms: number; duration_ms: number; text?: string };
+const TEXT_DEFAULTS: Record<string, Record<string, unknown>> = {
+  title: { x: 0.5, y: 0.5, size: 72, color: "#FFFFFF", background: null, align: "center", bold: true, italic: false },
+  subtitle: { x: 0.5, y: 0.88, size: 44, color: "#FFFFFF", background: "#000000A6", align: "center", bold: false, italic: false },
+};
+
+/** Texts and track settings (the multitrack additions), replayed alongside the clips. */
+function applyExtra(texts: Map<string, Text>, tracks: Map<number, Record<string, unknown>>, type: string, p: Record<string, unknown>): boolean {
+  if (type === "video.track_set") {
+    const { track, ...rest } = p;
+    tracks.set(Number(track), { ...(tracks.get(Number(track)) ?? {}), ...rest });
+    return true;
+  }
+  if (type === "video.subtitles_import") {
+    if (p.replace) for (const [id, text] of [...texts]) if (text.kind === "subtitle") texts.delete(id);
+    const items = p.items as Record<string, unknown>[];
+    if (items.some((item) => texts.has(String(item.text_id)))) return false;
+    for (const { text_id, ...item } of items) texts.set(String(text_id), { ...TEXT_DEFAULTS.subtitle, kind: "subtitle", ...item } as Text);
+    return true;
+  }
+  const id = String(p.text_id);
+  if (type === "video.text_add") {
+    if (texts.has(id)) return false;
+    const rest = Object.fromEntries(Object.entries(p).filter(([key]) => key !== "text_id"));
+    const kind = String(p.kind ?? "title");
+    texts.set(id, { ...TEXT_DEFAULTS[kind], kind, ...rest } as Text);
+    return true;
+  }
+  const text = texts.get(id);
+  if (!text) return false;
+  if (type === "video.text_remove") texts.delete(id);
+  else for (const [key, value] of Object.entries(p)) if (key !== "text_id") text[key] = value;
+  return true;
+}
 
 function applyOperation(clips: Map<string, Clip>, type: string, p: Record<string, unknown>): boolean {
   const id = String(p.clip_id);
@@ -72,6 +126,19 @@ function applyOperation(clips: Map<string, Clip>, type: string, p: Record<string
     clips.delete(id);
     return true;
   }
+  if (type === "video.clip_transition") {
+    clip[p.edge === "in" ? "transition_in" : "transition_out"] = p.kind === "none" ? null : { kind: p.kind, duration_ms: p.duration_ms };
+    return true;
+  }
+  if (type === "video.clip_effects") {
+    const grade = Object.fromEntries(Object.entries(p).filter(([key]) => key !== "clip_id"));
+    clip.effects = { ...(clip.effects ?? {}), ...(grade as Record<string, number>) };
+    return true;
+  }
+  if (type === "video.clip_keyframes") {
+    clip.keyframes = { ...(clip.keyframes ?? {}), [String(p.property)]: p.keyframes as unknown[] };
+    return true;
+  }
   for (const [key, value] of Object.entries(p)) if (key !== "clip_id") (clip as unknown as Record<string, unknown>)[key] = value;
   return true;
 }
@@ -95,18 +162,22 @@ export async function mockVideoApi(
   /** Clips of the effective history (undone operations do not count). */
   const replay = (entry: Entry) => {
     const clips = new Map<string, Clip>();
+    const texts = new Map<string, Text>();
+    const tracks = new Map<number, Record<string, unknown>>();
     const applied: number[] = [];
     const ignored: number[] = [];
     for (const sequence of entry.effective) {
       const operation = entry.log.find((item) => item.sequence === sequence)!;
+      const extra = operation.type === "video.track_set" || operation.type.startsWith("video.text_") || operation.type === "video.subtitles_import";
       if (!TYPES.has(operation.type)) ignored.push(sequence);
+      else if (extra) (applyExtra(texts, tracks, operation.type, operation.parameters) ? applied : ignored).push(sequence);
       else (applyOperation(clips, operation.type, operation.parameters) ? applied : ignored).push(sequence);
     }
-    return { clips, applied, ignored };
+    return { clips, texts, tracks, applied, ignored };
   };
 
   const videoState = (entry: Entry) => {
-    const { clips, applied, ignored } = replay(entry);
+    const { clips, texts, tracks, applied, ignored } = replay(entry);
     const items = [...clips.entries()]
       .map(([clip_id, clip]) => {
         const duration = clip.out_ms === null ? null : clip.out_ms - clip.in_ms;
@@ -119,7 +190,13 @@ export async function mockVideoApi(
       project_id: entry.project.id,
       head_sequence: entry.project.head_sequence,
       clips: items,
-      duration_ms: ends.includes(null) ? null : Math.max(0, ...(ends as number[])),
+      tracks: Array.from({ length: 16 }, (_, track) => ({ track, kind: track < 8 ? "video" : "audio", gain_db: 0, muted: false, hidden: false, ...(tracks.get(track) ?? {}) })),
+      texts: [...texts.entries()]
+        .map(([text_id, text]) => ({ text_id, ...text, end_ms: text.start_ms + text.duration_ms }))
+        .sort((a, b) => a.start_ms - b.start_ms || a.text_id.localeCompare(b.text_id)),
+      duration_ms: ends.includes(null)
+        ? null
+        : Math.max(0, ...(ends as number[]), ...[...texts.values()].map((text) => text.start_ms + text.duration_ms)),
       applied_sequences: applied,
       ignored_sequences: ignored,
     };
@@ -146,6 +223,9 @@ export async function mockVideoApi(
   const check = (entry: Entry, type: string, p: Record<string, unknown>): string | null => {
     if (!TYPES.has(type)) return "unknown_operation_type";
     const { clips } = replay(entry);
+    if (type === "video.track_set") return null;
+    if (type === "video.text_add" || type === "video.subtitles_import") return null;
+    if (type === "video.text_update" || type === "video.text_remove") return replay(entry).texts.has(String(p.text_id)) ? null : "text_not_found";
     if (type === "video.clip_add") {
       if (clips.has(String(p.clip_id))) return "clip_already_exists";
       if (!videoMedia(String(p.media_id))) return "media_not_a_video";

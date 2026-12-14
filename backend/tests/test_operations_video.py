@@ -105,7 +105,7 @@ def clips_by_id(state):
         ("video.clip_add", {"clip_id": new_id(), "media_id": new_id(), "start_ms": 0}, ["track"]),
         (
             "video.clip_add",
-            {"clip_id": new_id(), "media_id": new_id(), "track": 8, "start_ms": 0},
+            {"clip_id": new_id(), "media_id": new_id(), "track": 16, "start_ms": 0},
             ["track"],
         ),
         (
@@ -296,6 +296,17 @@ def test_video_state_of_a_new_project_is_empty(api, headers, project):
         "project_id": project["id"],
         "head_sequence": 0,
         "clips": [],
+        "tracks": [
+            {
+                "track": index,
+                "kind": "video" if index < 8 else "audio",
+                "gain_db": 0.0,
+                "muted": False,
+                "hidden": False,
+            }
+            for index in range(16)
+        ],
+        "texts": [],
         "duration_ms": 0,
         "applied_sequences": [],
         "ignored_sequences": [],
@@ -339,6 +350,11 @@ def test_timeline_edits_replay_with_absolute_values(api, headers, project, make_
         "end_ms": 3_500,
         "gain_db": -6.5,
         "muted": True,
+        "media_kind": "video",
+        "transition_in": None,
+        "transition_out": None,
+        "effects": {"brightness": 0, "contrast": 0, "saturation": 0, "temperature": 0},
+        "keyframes": {"opacity": [], "scale": [], "x": [], "y": []},
     }
     assert clips[c] == {
         **clips[a],

@@ -137,6 +137,14 @@ export function describeProjectError(error: unknown, action: ProjectAction): Pro
       return result("This clip was already added. The timeline has been reloaded.", { code });
     case "too_many_clips":
       return result("A timeline holds at most 500 clips. Remove a clip before adding another.", { code });
+    case "audio_on_video_track":
+      return result("A sound file goes on an audio track (A1 to A8). Nothing was changed.", { code });
+    case "text_not_found":
+      return result("This text is no longer on the timeline (it may have been changed elsewhere). The timeline has been reloaded.", { code });
+    case "text_already_exists":
+      return result("This text was already added. The timeline has been reloaded.", { code });
+    case "too_many_texts":
+      return result("A timeline holds at most 2000 texts and subtitles. Remove some before adding more.", { code });
     case "invalid_operation_parameters":
     case "unknown_operation_type":
       return result("The edit was refused by the server. Nothing was changed.", { code });

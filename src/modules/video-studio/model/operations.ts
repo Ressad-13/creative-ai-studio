@@ -1,4 +1,5 @@
-import { formatTimecode, type VideoOperationInput, type VideoOperationType } from "./timeline";
+import type { Easing, Grade, Keyframe, KeyframeProperty } from "./effects";
+import { formatTimecode, trackName, type TextKind, type TextStyle, type VideoOperationInput, type VideoOperationType } from "./timeline";
 
 /**
  * Builders of the video.* operations (backend/app/schemas/operations_video.py,
@@ -16,6 +17,14 @@ export const VIDEO_OPERATION_TYPES: readonly VideoOperationType[] = [
   "video.clip_split",
   "video.clip_remove",
   "video.clip_volume",
+  "video.track_set",
+  "video.clip_transition",
+  "video.clip_effects",
+  "video.clip_keyframes",
+  "video.text_add",
+  "video.text_update",
+  "video.text_remove",
+  "video.subtitles_import",
 ];
 
 export function isVideoOperationType(type: string): type is VideoOperationType {
@@ -72,7 +81,101 @@ export function clipVolume(clipId: string, { gainDb, muted }: { gainDb?: number;
   };
 }
 
-const MERGEABLE = new Set<string>(["video.clip_move", "video.clip_trim", "video.clip_volume"]);
+export function trackSet(track: number, { gainDb, muted, hidden }: { gainDb?: number; muted?: boolean; hidden?: boolean }): VideoOperation {
+  return {
+    type: "video.track_set",
+    parameters: {
+      track,
+      ...(gainDb !== undefined ? { gain_db: gainDb } : {}),
+      ...(muted !== undefined ? { muted } : {}),
+      ...(hidden !== undefined ? { hidden } : {}),
+    },
+  };
+}
+
+export function clipTransition(clipId: string, edge: "in" | "out", kind: "none" | "fade" | "crossfade", durationMs = 0): VideoOperation {
+  return { type: "video.clip_transition", parameters: { clip_id: clipId, edge, kind, duration_ms: kind === "none" ? 0 : durationMs } };
+}
+
+export function clipEffects(clipId: string, grade: Partial<Grade>): VideoOperation {
+  return { type: "video.clip_effects", parameters: { clip_id: clipId, ...grade } };
+}
+
+export function clipKeyframes(clipId: string, property: KeyframeProperty, keyframes: readonly Keyframe[]): VideoOperation {
+  return {
+    type: "video.clip_keyframes",
+    parameters: {
+      clip_id: clipId,
+      property,
+      keyframes: keyframes.map((k) => ({ at_ms: k.atMs, value: k.value, ...(k.easing !== "linear" ? { easing: k.easing as Easing } : {}) })),
+    },
+  };
+}
+
+const styleParameters = (style: Partial<TextStyle>) => {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(style)) if (value !== undefined) result[key] = value;
+  return result;
+};
+
+export function textAdd({
+  textId,
+  kind = "title",
+  startMs,
+  durationMs,
+  text,
+  style = {},
+}: {
+  textId: string;
+  kind?: TextKind;
+  startMs: number;
+  durationMs: number;
+  text: string;
+  style?: Partial<TextStyle>;
+}): VideoOperation {
+  return { type: "video.text_add", parameters: { text_id: textId, kind, start_ms: startMs, duration_ms: durationMs, text, ...styleParameters(style) } };
+}
+
+export function textUpdate(
+  textId: string,
+  { startMs, durationMs, text, ...style }: Partial<TextStyle> & { startMs?: number; durationMs?: number; text?: string },
+): VideoOperation {
+  return {
+    type: "video.text_update",
+    parameters: {
+      text_id: textId,
+      ...(startMs !== undefined ? { start_ms: startMs } : {}),
+      ...(durationMs !== undefined ? { duration_ms: durationMs } : {}),
+      ...(text !== undefined ? { text } : {}),
+      ...styleParameters(style),
+    },
+  };
+}
+
+export function textRemove(textId: string): VideoOperation {
+  return { type: "video.text_remove", parameters: { text_id: textId } };
+}
+
+export function subtitlesImport(items: readonly { textId: string; startMs: number; durationMs: number; text: string }[], replace = false): VideoOperation {
+  return {
+    type: "video.subtitles_import",
+    parameters: {
+      items: items.map((item) => ({ text_id: item.textId, start_ms: item.startMs, duration_ms: item.durationMs, text: item.text })),
+      ...(replace ? { replace: true } : {}),
+    },
+  };
+}
+
+const MERGEABLE = new Set<string>(["video.clip_move", "video.clip_trim", "video.clip_volume", "video.clip_effects", "video.track_set", "video.text_update", "video.clip_keyframes"]);
+
+/** The field that names the target of a mergeable operation. */
+const targetOf = (operation: VideoOperationInput) => {
+  const p = operation.parameters;
+  if (operation.type === "video.track_set") return `track:${String(p.track)}`;
+  if (operation.type === "video.text_update") return `text:${String(p.text_id)}`;
+  if (operation.type === "video.clip_keyframes") return `clip:${String(p.clip_id)}:${String(p.property)}`;
+  return `clip:${String(p.clip_id)}`;
+};
 
 /**
  * Merges two consecutive operations on the same clip (e.g. several keyboard
@@ -81,7 +184,7 @@ const MERGEABLE = new Set<string>(["video.clip_move", "video.clip_trim", "video.
  */
 export function mergeVideoOperations(earlier: VideoOperationInput, later: VideoOperationInput): VideoOperationInput | null {
   if (earlier.type !== later.type || !MERGEABLE.has(earlier.type)) return null;
-  if (earlier.parameters.clip_id !== later.parameters.clip_id) return null;
+  if (targetOf(earlier) !== targetOf(later)) return null;
   return { type: later.type, parameters: { ...earlier.parameters, ...later.parameters } };
 }
 
@@ -111,6 +214,34 @@ export function describeVideoOperation(operation: Pick<VideoOperationInput, "typ
       if (typeof p.gain_db === "number") parts.push(`Volume ${formatDb(p.gain_db)}`);
       if (typeof p.muted === "boolean") parts.push(p.muted ? "Muted" : "Unmuted");
       return parts.join(", ") || "Volume changed";
+    }
+    case "video.track_set": {
+      const parts = [];
+      if (typeof p.gain_db === "number") parts.push(`volume ${formatDb(p.gain_db)}`);
+      if (typeof p.muted === "boolean") parts.push(p.muted ? "muted" : "unmuted");
+      if (typeof p.hidden === "boolean") parts.push(p.hidden ? "hidden" : "shown");
+      const name = typeof p.track === "number" ? trackName(p.track) : "track";
+      return `${name.charAt(0).toUpperCase()}${name.slice(1)}: ${parts.join(", ")}`;
+    }
+    case "video.clip_transition":
+      return p.kind === "none"
+        ? `Transition removed (${p.edge === "in" ? "start" : "end"})`
+        : `${p.kind === "crossfade" ? "Crossfade" : "Fade"} ${p.edge === "in" ? "in" : "out"} (${(Number(p.duration_ms) / 1000).toFixed(1)} s)`;
+    case "video.clip_effects":
+      return "Colour adjusted";
+    case "video.clip_keyframes": {
+      const count = Array.isArray(p.keyframes) ? p.keyframes.length : 0;
+      return count ? `${String(p.property)} animated (${count} keyframe${count === 1 ? "" : "s"})` : `${String(p.property)} keyframes cleared`;
+    }
+    case "video.text_add":
+      return `${p.kind === "subtitle" ? "Subtitle" : "Title"} added at ${time(p.start_ms)}`;
+    case "video.text_update":
+      return "Text changed";
+    case "video.text_remove":
+      return "Text removed";
+    case "video.subtitles_import": {
+      const count = Array.isArray(p.items) ? p.items.length : 0;
+      return `${count} subtitle${count === 1 ? "" : "s"} imported${p.replace ? " (replacing)" : ""}`;
     }
   }
   return operation.type;

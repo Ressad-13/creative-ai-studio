@@ -78,7 +78,7 @@ def test_parameter_schemas_carry_the_validation_rules(catalog):
     add = by_type["video.clip_add"]
     assert set(add["required"]) == {"clip_id", "media_id", "track", "start_ms"}
     assert add["properties"]["clip_id"] == {"format": "uuid", "title": "Clip Id", "type": "string"}
-    assert add["properties"]["track"]["maximum"] == 7
+    assert add["properties"]["track"]["maximum"] == 15
     assert add["properties"]["start_ms"]["type"] == "integer"
     assert {"type": "null"} in add["properties"]["out_ms"]["anyOf"]
     assert by_type["video.clip_move"]["anyOf"] == [

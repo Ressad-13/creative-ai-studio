@@ -3,7 +3,7 @@
   "info": {
     "title": "Creative AI Studio API",
     "version": "0.1.0",
-    "x-source-sha256": "7c3c633624e39964501c15f95f87d1e59afed444f7478974fed33477d711c338",
+    "x-source-sha256": "75ef02df2fd7ae83b77625b86eb1e00ffd4c8540d636925982378239370faf95",
     "x-derived-by": "ios/CreativeAIStudioAPI/Scripts/derive_openapi.py"
   },
   "paths": {
@@ -6729,6 +6729,34 @@
         ],
         "title": "JobError"
       },
+      "KeyframeState": {
+        "properties": {
+          "at_ms": {
+            "type": "integer",
+            "title": "At Ms"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "easing": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "ease"
+            ],
+            "title": "Easing",
+            "default": "linear"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at_ms",
+          "value",
+          "easing"
+        ],
+        "title": "KeyframeState"
+      },
       "LivenessResponse": {
         "properties": {
           "status": {
@@ -7359,78 +7387,6 @@
         ],
         "title": "PhotoCropState"
       },
-      "PhotoCurvesState": {
-        "properties": {
-          "rgb": {
-            "items": {
-              "items": {
-                "type": "integer"
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Rgb"
-          },
-          "red": {
-            "items": {
-              "items": {
-                "type": "integer"
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Red"
-          },
-          "green": {
-            "items": {
-              "items": {
-                "type": "integer"
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Green"
-          },
-          "blue": {
-            "items": {
-              "items": {
-                "type": "integer"
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Blue"
-          }
-        },
-        "type": "object",
-        "required": [
-          "rgb",
-          "red",
-          "green",
-          "blue"
-        ],
-        "title": "PhotoCurvesState"
-      },
-      "PhotoDetailState": {
-        "properties": {
-          "sharpness": {
-            "type": "number",
-            "title": "Sharpness",
-            "default": 0.0
-          },
-          "clarity": {
-            "type": "number",
-            "title": "Clarity",
-            "default": 0.0
-          }
-        },
-        "type": "object",
-        "required": [
-          "sharpness",
-          "clarity"
-        ],
-        "title": "PhotoDetailState"
-      },
       "PhotoFlipState": {
         "properties": {
           "horizontal": {
@@ -7450,293 +7406,6 @@
           "vertical"
         ],
         "title": "PhotoFlipState"
-      },
-      "PhotoHslRangeState": {
-        "properties": {
-          "hue": {
-            "type": "number",
-            "title": "Hue",
-            "default": 0.0
-          },
-          "saturation": {
-            "type": "number",
-            "title": "Saturation",
-            "default": 0.0
-          },
-          "luminance": {
-            "type": "number",
-            "title": "Luminance",
-            "default": 0.0
-          }
-        },
-        "type": "object",
-        "required": [
-          "hue",
-          "saturation",
-          "luminance"
-        ],
-        "title": "PhotoHslRangeState"
-      },
-      "PhotoHslState": {
-        "properties": {
-          "red": {
-            "$ref": "#/components/schemas/PhotoHslRangeState"
-          },
-          "orange": {
-            "$ref": "#/components/schemas/PhotoHslRangeState"
-          },
-          "yellow": {
-            "$ref": "#/components/schemas/PhotoHslRangeState"
-          },
-          "green": {
-            "$ref": "#/components/schemas/PhotoHslRangeState"
-          },
-          "aqua": {
-            "$ref": "#/components/schemas/PhotoHslRangeState"
-          },
-          "blue": {
-            "$ref": "#/components/schemas/PhotoHslRangeState"
-          },
-          "purple": {
-            "$ref": "#/components/schemas/PhotoHslRangeState"
-          },
-          "magenta": {
-            "$ref": "#/components/schemas/PhotoHslRangeState"
-          }
-        },
-        "type": "object",
-        "required": [
-          "red",
-          "orange",
-          "yellow",
-          "green",
-          "aqua",
-          "blue",
-          "purple",
-          "magenta"
-        ],
-        "title": "PhotoHslState"
-      },
-      "PhotoLayerMaskState": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "full",
-              "brush",
-              "linear",
-              "radial"
-            ],
-            "title": "Kind",
-            "default": "full"
-          },
-          "invert": {
-            "type": "boolean",
-            "title": "Invert",
-            "default": false
-          },
-          "linear": {
-            "$ref": "#/components/schemas/PhotoLinearMaskState"
-          },
-          "radial": {
-            "$ref": "#/components/schemas/PhotoRadialMaskState"
-          },
-          "strokes": {
-            "items": {
-              "$ref": "#/components/schemas/PhotoMaskStrokeState"
-            },
-            "type": "array",
-            "title": "Strokes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "kind",
-          "invert",
-          "strokes"
-        ],
-        "title": "PhotoLayerMaskState"
-      },
-      "PhotoLayerState": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "visible": {
-            "type": "boolean",
-            "title": "Visible",
-            "default": true
-          },
-          "opacity": {
-            "type": "number",
-            "title": "Opacity",
-            "default": 1.0
-          },
-          "adjust": {
-            "$ref": "#/components/schemas/PhotoAdjustState"
-          },
-          "mask": {
-            "$ref": "#/components/schemas/PhotoLayerMaskState"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "visible",
-          "opacity",
-          "adjust",
-          "mask"
-        ],
-        "title": "PhotoLayerState"
-      },
-      "PhotoLevelsState": {
-        "properties": {
-          "black": {
-            "type": "integer",
-            "title": "Black",
-            "default": 0
-          },
-          "white": {
-            "type": "integer",
-            "title": "White",
-            "default": 255
-          },
-          "gamma": {
-            "type": "number",
-            "title": "Gamma",
-            "default": 1.0
-          },
-          "output_black": {
-            "type": "integer",
-            "title": "Output Black",
-            "default": 0
-          },
-          "output_white": {
-            "type": "integer",
-            "title": "Output White",
-            "default": 255
-          }
-        },
-        "type": "object",
-        "required": [
-          "black",
-          "white",
-          "gamma",
-          "output_black",
-          "output_white"
-        ],
-        "title": "PhotoLevelsState"
-      },
-      "PhotoLinearMaskState": {
-        "properties": {
-          "x1": {
-            "type": "number",
-            "title": "X1"
-          },
-          "y1": {
-            "type": "number",
-            "title": "Y1"
-          },
-          "x2": {
-            "type": "number",
-            "title": "X2"
-          },
-          "y2": {
-            "type": "number",
-            "title": "Y2"
-          }
-        },
-        "type": "object",
-        "required": [
-          "x1",
-          "y1",
-          "x2",
-          "y2"
-        ],
-        "title": "PhotoLinearMaskState"
-      },
-      "PhotoMaskStrokeState": {
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "paint",
-              "erase"
-            ],
-            "title": "Mode"
-          },
-          "size": {
-            "type": "number",
-            "title": "Size"
-          },
-          "hardness": {
-            "type": "number",
-            "title": "Hardness"
-          },
-          "flow": {
-            "type": "number",
-            "title": "Flow"
-          },
-          "points": {
-            "items": {
-              "items": {
-                "type": "number"
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Points"
-          }
-        },
-        "type": "object",
-        "required": [
-          "mode",
-          "size",
-          "hardness",
-          "flow",
-          "points"
-        ],
-        "title": "PhotoMaskStrokeState"
-      },
-      "PhotoRadialMaskState": {
-        "properties": {
-          "cx": {
-            "type": "number",
-            "title": "Cx"
-          },
-          "cy": {
-            "type": "number",
-            "title": "Cy"
-          },
-          "rx": {
-            "type": "number",
-            "title": "Rx"
-          },
-          "ry": {
-            "type": "number",
-            "title": "Ry"
-          },
-          "feather": {
-            "type": "number",
-            "title": "Feather"
-          }
-        },
-        "type": "object",
-        "required": [
-          "cx",
-          "cy",
-          "rx",
-          "ry",
-          "feather"
-        ],
-        "title": "PhotoRadialMaskState"
       },
       "PhotoRotationState": {
         "properties": {
@@ -7799,29 +7468,6 @@
           "flip": {
             "$ref": "#/components/schemas/PhotoFlipState"
           },
-          "curves": {
-            "$ref": "#/components/schemas/PhotoCurvesState"
-          },
-          "levels": {
-            "$ref": "#/components/schemas/PhotoLevelsState"
-          },
-          "hsl": {
-            "$ref": "#/components/schemas/PhotoHslState"
-          },
-          "detail": {
-            "$ref": "#/components/schemas/PhotoDetailState"
-          },
-          "vignette": {
-            "$ref": "#/components/schemas/PhotoVignetteState"
-          },
-          "layers": {
-            "items": {
-              "$ref": "#/components/schemas/PhotoLayerState"
-            },
-            "type": "array",
-            "title": "Layers",
-            "description": "Adjustment layers, bottom first (applied in this order)."
-          },
           "applied_sequences": {
             "items": {
               "type": "integer"
@@ -7849,48 +7495,10 @@
           "crop",
           "rotation",
           "flip",
-          "curves",
-          "levels",
-          "hsl",
-          "detail",
-          "vignette",
-          "layers",
           "applied_sequences",
           "ignored_sequences"
         ],
         "title": "PhotoState"
-      },
-      "PhotoVignetteState": {
-        "properties": {
-          "amount": {
-            "type": "number",
-            "title": "Amount",
-            "default": 0.0
-          },
-          "midpoint": {
-            "type": "number",
-            "title": "Midpoint",
-            "default": 50.0
-          },
-          "feather": {
-            "type": "number",
-            "title": "Feather",
-            "default": 50.0
-          },
-          "roundness": {
-            "type": "number",
-            "title": "Roundness",
-            "default": 0.0
-          }
-        },
-        "type": "object",
-        "required": [
-          "amount",
-          "midpoint",
-          "feather",
-          "roundness"
-        ],
-        "title": "PhotoVignetteState"
       },
       "Project": {
         "properties": {
@@ -8634,6 +8242,30 @@
             "type": "boolean",
             "title": "Muted",
             "default": false
+          },
+          "media_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "video",
+              "audio"
+            ],
+            "title": "Media Kind",
+            "description": "Kind of the clip's media (null when it is no longer in the library)."
+          },
+          "transition_in": {
+            "$ref": "#/components/schemas/VideoTransitionState"
+          },
+          "transition_out": {
+            "$ref": "#/components/schemas/VideoTransitionState"
+          },
+          "effects": {
+            "$ref": "#/components/schemas/VideoEffectsState"
+          },
+          "keyframes": {
+            "$ref": "#/components/schemas/VideoKeyframesState"
           }
         },
         "type": "object",
@@ -8647,9 +8279,44 @@
           "duration_ms",
           "end_ms",
           "gain_db",
-          "muted"
+          "muted",
+          "media_kind",
+          "effects",
+          "keyframes"
         ],
         "title": "VideoClipState"
+      },
+      "VideoEffectsState": {
+        "properties": {
+          "brightness": {
+            "type": "integer",
+            "title": "Brightness",
+            "default": 0
+          },
+          "contrast": {
+            "type": "integer",
+            "title": "Contrast",
+            "default": 0
+          },
+          "saturation": {
+            "type": "integer",
+            "title": "Saturation",
+            "default": 0
+          },
+          "temperature": {
+            "type": "integer",
+            "title": "Temperature",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "brightness",
+          "contrast",
+          "saturation",
+          "temperature"
+        ],
+        "title": "VideoEffectsState"
       },
       "VideoGenerationCreate": {
         "properties": {
@@ -8695,6 +8362,46 @@
           "kind"
         ],
         "title": "VideoGenerationCreate"
+      },
+      "VideoKeyframesState": {
+        "properties": {
+          "opacity": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "Opacity"
+          },
+          "scale": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "Scale"
+          },
+          "x": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "X"
+          },
+          "y": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "Y"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opacity",
+          "scale",
+          "x",
+          "y"
+        ],
+        "title": "VideoKeyframesState"
       },
       "VideoParameters": {
         "properties": {
@@ -8825,13 +8532,29 @@
             "title": "Clips",
             "description": "Ordered by track, start_ms, then clip_id."
           },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/VideoTrackState"
+            },
+            "type": "array",
+            "title": "Tracks",
+            "description": "Settings of every track: 0..7 video, 8..15 audio."
+          },
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/VideoTextState"
+            },
+            "type": "array",
+            "title": "Texts",
+            "description": "Text layers ordered by start_ms, then text_id."
+          },
           "duration_ms": {
             "type": [
               "integer",
               "null"
             ],
             "title": "Duration Ms",
-            "description": "End of the last clip, 0 for an empty timeline, null when a clip's end is unknown."
+            "description": "End of the last clip or text, 0 for an empty timeline, null when a clip's end is unknown."
           },
           "applied_sequences": {
             "items": {
@@ -8856,11 +8579,166 @@
           "project_id",
           "head_sequence",
           "clips",
+          "tracks",
+          "texts",
           "duration_ms",
           "applied_sequences",
           "ignored_sequences"
         ],
         "title": "VideoState"
+      },
+      "VideoTextState": {
+        "properties": {
+          "text_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Text Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "title",
+              "subtitle"
+            ],
+            "title": "Kind"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "background": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Background"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align"
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold"
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text_id",
+          "kind",
+          "start_ms",
+          "duration_ms",
+          "end_ms",
+          "text",
+          "x",
+          "y",
+          "size",
+          "color",
+          "background",
+          "align",
+          "bold",
+          "italic"
+        ],
+        "title": "VideoTextState"
+      },
+      "VideoTrackState": {
+        "properties": {
+          "track": {
+            "type": "integer",
+            "title": "Track"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio"
+            ],
+            "title": "Kind"
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted",
+            "default": false
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "track",
+          "kind",
+          "gain_db",
+          "muted",
+          "hidden"
+        ],
+        "title": "VideoTrackState"
+      },
+      "VideoTransitionState": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fade",
+              "crossfade"
+            ],
+            "title": "Kind"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "duration_ms"
+        ],
+        "title": "VideoTransitionState"
       }
     },
     "securitySchemes": {

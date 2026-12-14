@@ -7,9 +7,9 @@ import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
-import { cn } from "@/lib/cn";
 import { signInWithReturn } from "@/modules/accounts/routes";
 import { Notice, type NoticeState } from "@/modules/projects/components/notice";
 import { SessionGate } from "@/modules/projects/components/session-gate";
@@ -19,13 +19,35 @@ import { mediaApiFor } from "@/services/media/session-media-api";
 import { describeProjectError, type ProjectAction } from "@/services/projects/errors";
 import type { ProjectsService } from "@/services/projects/projects-api";
 import type { Media } from "@/types/media";
+import type { ImportItem } from "../model/subtitles";
 import type { Project } from "@/types/projects";
 import { MediaSources, type MediaProblem, type MediaSourceInfo } from "../media-sources";
 import type { SessionErrorAction, VideoEditSnapshot } from "../model/edit-session";
-import { clipAdd, clipMove, clipRemove, clipSplit, clipTrim, clipVolume } from "../model/operations";
+import {
+  clipAdd,
+  clipEffects,
+  clipKeyframes,
+  clipMove,
+  clipRemove,
+  clipSplit,
+  clipTransition,
+  clipTrim,
+  clipVolume,
+  subtitlesImport,
+  textAdd,
+  textRemove,
+  textUpdate,
+  trackSet,
+} from "../model/operations";
+import { isPictureClip } from "../model/compose";
 import {
   clampMove,
   clipEnd,
+  clipMediaKind,
+  clipSpan,
+  findText,
+  TRACK_COUNT,
+  type TextLayer,
   clipLength,
   DEFAULT_ZOOM_INDEX,
   describeDuration,
@@ -38,6 +60,8 @@ import {
   splitPoint,
   timelineDuration,
   trimEndTo,
+  trackLabel,
+  trackName,
   trimStartTo,
   ZOOM_LEVELS,
   type TimelineClip,
@@ -48,6 +72,8 @@ import { useTimelinePlayer } from "../use-timeline-player";
 import { useVideoSession } from "../use-video-session";
 import { ClipPicker } from "./clip-picker";
 import { VideoHistoryList, describeVideoHistoryEntry } from "./history-list";
+import { ExportPanel, SubtitlesPanel } from "./io-panels";
+import { AiToolsNote, ClipFxPanel, TextInspector, TrackInspector } from "./panels";
 import { TimelineView } from "./timeline-view";
 import { VideoIcon } from "./video-icons";
 
@@ -216,18 +242,26 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
   const media = useSyncExternalStore(sources.subscribe, sources.getSnapshot, sources.getSnapshot);
   const { durations, infos } = media;
   const timeline = snapshot.timeline;
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ kind: "clip" | "text" | "track"; id: string } | null>(null);
+  const selectedId = selection?.kind === "clip" ? selection.id : null;
+  const setSelectedId = useCallback((id: string | null) => setSelection(id ? { kind: "clip", id } : null), []);
+  const selectText = useCallback((id: string | null) => setSelection(id ? { kind: "text", id } : null), []);
+  const selectTrack = useCallback((track: number) => setSelection({ kind: "track", id: String(track) }), []);
+  const [panel, setPanel] = useState<"edit" | "subtitles" | "export" | "history">("edit");
+  const [exporting, setExporting] = useState(false);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [picking, setPicking] = useState(false);
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
   const [snapping, setSnapping] = useState(true);
   const [message, setMessage] = useState<NoticeState | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
 
   const readOnly = project.deleted_at !== null;
   const ready = snapshot.status === "ready";
   const historyBusy = snapshot.history.busy !== null;
   const editingDisabled = readOnly || !ready || historyBusy;
   const selected = findClip(timeline, selectedId) ?? null;
+  const selectedText = selection?.kind === "text" ? (findText(timeline, selection.id) ?? null) : null;
+  const selectedTrack = selection?.kind === "track" ? Number(selection.id) : null;
 
   const mediaKey = [...new Set(timeline.clips.map((clip) => clip.mediaId))].sort().join(",");
   useEffect(() => {
@@ -235,8 +269,10 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
   }, [sources, mediaKey]);
 
   const hasProblem = useCallback((mediaId: string) => infos[mediaId]?.problem != null, [infos]);
-  const nameOf = useCallback((mediaId: string) => infos[mediaId]?.media?.filename ?? "Video", [infos]);
-  const player = useTimelinePlayer({ videoRef, timeline, durations, sources, problemFor: hasProblem });
+  const nameOf = useCallback((mediaId: string) => infos[mediaId]?.media?.filename ?? "Media", [infos]);
+  const kindOf = useCallback((clip: TimelineClip) => clipMediaKind(clip, infos[clip.mediaId]?.media?.content_type), [infos]);
+  const [mediaHost, setMediaHost] = useState<HTMLDivElement | null>(null);
+  const player = useTimelinePlayer({ canvas, host: mediaHost, timeline, durations, sources, problemFor: hasProblem });
   const { playheadMs } = player;
 
   // --- Edits -------------------------------------------------------------------
@@ -251,12 +287,13 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
 
   const addMedia = (item: Media) => {
     sources.seed(item);
-    const placement = placeNewClip(timeline, durations, { track: selected?.track ?? 0, playheadMs });
+    const kind = item.content_type.toLowerCase().startsWith("audio/") ? "audio" : "video";
+    const placement = placeNewClip(timeline, durations, { track: selected?.track ?? (kind === "audio" ? 8 : 0), playheadMs, kind });
     const clipId = session.createId();
     setPicking(false);
     if (apply(clipAdd({ clipId, mediaId: item.id, ...placement }), { immediate: true })) {
       setSelectedId(clipId);
-      setMessage({ tone: "success", title: `${item.filename} added`, text: `On track ${placement.track + 1} at ${formatTimecode(placement.startMs)}.` });
+      setMessage({ tone: "success", title: `${item.filename} added`, text: `On ${trackName(placement.track)} at ${formatTimecode(placement.startMs)}.` });
     }
   };
 
@@ -301,11 +338,39 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
     trim(clip, values);
   };
 
+  const addText = (kind: "title" | "subtitle") => {
+    const textId = session.createId();
+    const startMs = Math.max(0, Math.round(playheadMs));
+    const text = kind === "title" ? "Title" : "Subtitle";
+    if (apply(textAdd({ textId, kind, startMs, durationMs: 3000, text }), { immediate: true })) {
+      selectText(textId);
+      setPanel("edit");
+      setMessage({ tone: "success", title: `${kind === "title" ? "Title" : "Subtitle"} added`, text: `At ${formatTimecode(startMs)} for 3 seconds. Edit its text in the inspector.` });
+    }
+  };
+
+  const removeText = (text: TextLayer | null) => {
+    if (!text) return;
+    if (apply(textRemove(text.textId), { immediate: true })) {
+      selectText(null);
+      setMessage({ tone: "success", title: "Text removed", text: "Undo brings it back." });
+    }
+  };
+
+  const importSubtitles = (batches: ImportItem[][], replace: boolean) => {
+    let sent = 0;
+    batches.forEach((batch, index) => {
+      if (apply(subtitlesImport(batch, replace && index === 0), { immediate: true })) sent += 1;
+    });
+    if (replace && batches.length === 0) sent += apply(subtitlesImport([], true), { immediate: true }) ? 1 : 0;
+    return sent;
+  };
+
   // --- Keyboard ----------------------------------------------------------------
 
-  const keyRef = useRef({ split, remove, trimToPlayhead, selected, toggle: player.toggle });
+  const keyRef = useRef({ split, remove, trimToPlayhead, selected, selectedText, removeText, toggle: player.toggle });
   useEffect(() => {
-    keyRef.current = { split, remove, trimToPlayhead, selected, toggle: player.toggle };
+    keyRef.current = { split, remove, trimToPlayhead, selected, selectedText, removeText, toggle: player.toggle };
   });
 
   useEffect(() => {
@@ -331,6 +396,9 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
           actions.remove(actions.selected);
         } else if (key === "[") actions.trimToPlayhead(actions.selected, "start");
         else if (key === "]") actions.trimToPlayhead(actions.selected, "end");
+      } else if (actions.selectedText && !readOnly && (key === "delete" || key === "backspace")) {
+        event.preventDefault();
+        actions.removeText(actions.selectedText);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -401,6 +469,18 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
             Add clip
           </Button>
         )}
+        {ready && !readOnly && (
+          <>
+            <Button variant="secondary" disabled={historyBusy} data-testid="add-title" onClick={() => addText("title")}>
+              <VideoIcon name="text" size={18} />
+              Add title
+            </Button>
+            <Button variant="secondary" disabled={historyBusy} data-testid="add-subtitle" onClick={() => addText("subtitle")}>
+              <VideoIcon name="subtitle" size={18} />
+              Add subtitle
+            </Button>
+          </>
+        )}
       </div>
 
       <Notice notice={notice} />
@@ -428,17 +508,16 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
             <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
               <section aria-label="Preview" className="flex min-w-0 flex-col gap-2">
                 <div className="relative mx-auto aspect-video w-full max-h-[50dvh] overflow-hidden rounded-lg border border-line bg-black">
-                  <video
-                    ref={videoRef}
-                    playsInline
-                    preload="auto"
+                  <canvas
+                    ref={setCanvas}
+                    width={1280}
+                    height={720}
+                    role="img"
                     aria-label="Timeline preview"
-                    data-testid="preview-video"
-                    className={cn("h-full w-full object-contain", (!shown || shownProblem) && "invisible")}
-                    onLoadedMetadata={(event) => shown && sources.reportDuration(shown.mediaId, event.currentTarget.duration)}
-                    onDurationChange={(event) => shown && sources.reportDuration(shown.mediaId, event.currentTarget.duration)}
-                    onError={(event) => shown && sources.reportError(shown.mediaId, event.currentTarget)}
+                    data-testid="preview-canvas"
+                    className="h-full w-full object-contain"
                   />
+                  <div ref={setMediaHost} hidden data-testid="preview-media" />
                   {shown && shownProblem && shownInfo && (
                     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-3" data-testid="clip-problem">
                       <div className="flex max-w-md flex-col items-start gap-2">
@@ -453,8 +532,8 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                       </div>
                     </div>
                   )}
-                  {!shown && (
-                    <p className="absolute inset-0 flex items-center justify-center text-sm text-fg-subtle" data-testid="preview-gap">
+                  {!shown && timeline.texts.every((text) => playheadMs < text.startMs || playheadMs >= text.startMs + text.durationMs) && (
+                    <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-fg-subtle" data-testid="preview-gap">
                       No clip at the playhead
                     </p>
                   )}
@@ -485,31 +564,106 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
               </section>
 
               <aside className="flex min-w-0 flex-col gap-4 lg:row-span-2">
+                <SegmentedControl
+                  label="Side panel"
+                  value={panel === "history" ? "edit" : panel}
+                  options={[
+                    { value: "edit", label: "Edit" },
+                    { value: "subtitles", label: "Subtitles" },
+                    { value: "export", label: "Export" },
+                  ]}
+                  onValueChange={(value) => setPanel(value)}
+                />
+                {panel === "subtitles" && (
+                  <section aria-labelledby="subtitles-title" className="rounded-lg border border-line bg-surface p-4">
+                    <h2 id="subtitles-title" className="mb-2 text-sm font-semibold text-fg">
+                      Subtitles
+                    </h2>
+                    <SubtitlesPanel timeline={timeline} projectName={project.name} disabled={editingDisabled} newId={() => session.createId()} onImport={importSubtitles} />
+                  </section>
+                )}
+                {panel === "export" && (
+                  <section aria-labelledby="export-title" className="rounded-lg border border-line bg-surface p-4">
+                    <h2 id="export-title" className="mb-2 text-sm font-semibold text-fg">
+                      Export
+                    </h2>
+                    <ExportPanel
+                      timeline={timeline}
+                      durations={durations}
+                      projectId={project.id}
+                      projectName={project.name}
+                      api={api}
+                      urlFor={(id) => sources.urlFor(id)}
+                      problemFor={hasProblem}
+                      onBusy={(busy) => {
+                        setExporting(busy);
+                        if (busy) player.pause();
+                      }}
+                    />
+                  </section>
+                )}
+                {panel !== "subtitles" && panel !== "export" && (
                 <section aria-labelledby="clip-title" className="rounded-lg border border-line bg-surface p-4">
                   <h2 id="clip-title" className="mb-2 text-sm font-semibold text-fg">
-                    {selected ? "Selected clip" : "Clip"}
+                    {selected ? "Selected clip" : selectedText ? "Selected text" : selectedTrack !== null ? "Track" : "Clip"}
                   </h2>
                   {selected ? (
-                    <ClipInspector
-                      clip={selected}
-                      info={infos[selected.mediaId]}
-                      durations={durations}
+                    <div className="flex flex-col gap-5">
+                      <ClipInspector
+                        clip={selected}
+                        info={infos[selected.mediaId]}
+                        durations={durations}
+                        disabled={editingDisabled}
+                        canSplit={splitPoint(selected, playheadMs, durations) !== null}
+                        onSplit={() => split(selected)}
+                        onRemove={() => remove(selected)}
+                        onMove={(startMs, track) => {
+                          const target = clampMove(selected, durations, startMs, track, kindOf(selected));
+                          move(selected, target.startMs, target.track);
+                        }}
+                        onToPlayhead={() => move(selected, clampMove(selected, durations, playheadMs, selected.track, kindOf(selected)).startMs, selected.track)}
+                        onTrimToPlayhead={(side) => trimToPlayhead(selected, side)}
+                        onVolume={(changes) => apply(clipVolume(selected.clipId, changes))}
+                      />
+                      <ClipFxPanel
+                        clip={selected}
+                        picture={kindOf(selected) === "video" && isPictureClip(timeline, { ...selected, mediaKind: kindOf(selected) })}
+                        localMs={playheadMs - selected.startMs}
+                        playheadInside={(() => {
+                          const span = clipSpan(selected, durations);
+                          return playheadMs >= span.start && playheadMs <= span.end;
+                        })()}
+                        disabled={editingDisabled}
+                        onTransition={(edge, kind, durationMs) => apply(clipTransition(selected.clipId, edge, kind, durationMs))}
+                        onEffects={(grade) => apply(clipEffects(selected.clipId, grade))}
+                        onKeyframes={(property, keyframes) => apply(clipKeyframes(selected.clipId, property, keyframes))}
+                      />
+                    </div>
+                  ) : selectedText ? (
+                    <TextInspector
+                      key={selectedText.textId}
+                      text={selectedText}
+                      playheadMs={playheadMs}
                       disabled={editingDisabled}
-                      canSplit={splitPoint(selected, playheadMs, durations) !== null}
-                      onSplit={() => split(selected)}
-                      onRemove={() => remove(selected)}
-                      onMove={(startMs, track) => {
-                        const target = clampMove(selected, durations, startMs, track);
-                        move(selected, target.startMs, target.track);
-                      }}
-                      onToPlayhead={() => move(selected, clampMove(selected, durations, playheadMs, selected.track).startMs, selected.track)}
-                      onTrimToPlayhead={(side) => trimToPlayhead(selected, side)}
-                      onVolume={(changes) => apply(clipVolume(selected.clipId, changes))}
+                      onUpdate={(changes) => apply(textUpdate(selectedText.textId, changes))}
+                      onRemove={() => removeText(selectedText)}
+                    />
+                  ) : selectedTrack !== null && timeline.tracks[selectedTrack] ? (
+                    <TrackInspector
+                      track={timeline.tracks[selectedTrack]}
+                      clipCount={timeline.clips.filter((clip) => clip.track === selectedTrack).length}
+                      disabled={editingDisabled}
+                      onChange={(changes) => apply(trackSet(selectedTrack, changes))}
                     />
                   ) : (
-                    <p className="text-sm text-fg-muted">Select a clip on the timeline to move, trim, split or change its volume.</p>
+                    <p className="text-sm text-fg-muted">
+                      Select a clip on the timeline to move, trim, split, change its volume, transitions, colour or animation; a text to edit it; a track label
+                      (V1, A1…) for the track&apos;s volume, mute and visibility.
+                    </p>
                   )}
                 </section>
+                )}
+                <AiToolsNote />
                 <section aria-labelledby="history-title" className="rounded-lg border border-line bg-surface p-4">
                   <h2 id="history-title" className="mb-2 text-sm font-semibold text-fg">
                     History
@@ -550,6 +704,12 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                   timeline={timeline}
                   durations={durations}
                   nameOf={nameOf}
+                  kindOf={kindOf}
+                  selectedTrack={selectedTrack}
+                  onSelectTrack={selectTrack}
+                  selectedTextId={selectedText?.textId ?? null}
+                  onSelectText={selectText}
+                  onMoveText={(text, startMs) => apply(textUpdate(text.textId, { startMs }))}
                   hasProblem={hasProblem}
                   selectedId={selected?.clipId ?? null}
                   onSelect={setSelectedId}
@@ -558,12 +718,13 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                   follow={player.playing}
                   pxPerSecond={ZOOM_LEVELS[zoomIndex]}
                   snapping={snapping}
-                  disabled={editingDisabled}
+                  disabled={editingDisabled || exporting}
                   onMove={move}
                   onTrim={trim}
                 />
                 <p className="text-xs text-fg-subtle">
-                  The preview plays the cut in your browser (no effects, no export yet). The server never re-encodes your videos.
+                  The preview composes every track, text, transition, colour setting and keyframe in your browser; the export is encoded by your browser too.
+                  The server never decodes or re-encodes your media, and the originals are never changed.
                 </p>
               </section>
             </div>
@@ -608,7 +769,7 @@ function ClipInspector({
         <p className="truncate text-sm font-medium text-fg">{info?.media?.filename ?? "Video"}</p>
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-fg-muted tabular-nums">
           <dt>Track</dt>
-          <dd data-testid="clip-track">{clip.track + 1}</dd>
+          <dd data-testid="clip-track">{trackLabel(clip.track)}</dd>
           <dt>Start</dt>
           <dd data-testid="clip-start">{formatTimecode(clip.startMs)}</dd>
           <dt>Length</dt>
@@ -630,7 +791,7 @@ function ClipInspector({
         <Button variant="secondary" size="icon" aria-label="Move to the track above" disabled={disabled || clip.track === 0} onClick={() => onMove(clip.startMs, clip.track - 1)}>
           <VideoIcon name="trackUp" size={18} />
         </Button>
-        <Button variant="secondary" size="icon" aria-label="Move to the track below" disabled={disabled || clip.track === 7} onClick={() => onMove(clip.startMs, clip.track + 1)}>
+        <Button variant="secondary" size="icon" aria-label="Move to the track below" disabled={disabled || clip.track === TRACK_COUNT - 1} onClick={() => onMove(clip.startMs, clip.track + 1)}>
           <VideoIcon name="trackDown" size={18} />
         </Button>
       </div>

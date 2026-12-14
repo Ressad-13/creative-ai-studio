@@ -99,7 +99,7 @@ test.describe("with media playback allowed", () => {
     expect(moves.length).toBeLessThanOrEqual(2);
     for (const move of moves) expect(move.parameters).not.toHaveProperty("delta");
     await expect(page.getByTestId("clip-start")).toHaveText("0:01.2");
-    await expect(page.getByTestId("clip-track")).toHaveText("2");
+    await expect(page.getByTestId("clip-track")).toHaveText("V2");
     await expect(clips(page).first()).toBeFocused();
   });
 
@@ -189,7 +189,8 @@ test.describe("with media playback allowed", () => {
     await expect.poll(() => video.stateOf(project.id).clips[0]).toMatchObject({ gain_db: -6, muted: true });
     const volumes = video.appends(project.id).filter((body) => body.type === "video.clip_volume");
     expect(volumes.length).toBeGreaterThanOrEqual(1);
-    await expect(page.getByTestId("preview-video")).toHaveJSProperty("muted", true);
+    // The preview plays the clip's media element muted.
+    await expect.poll(() => page.getByTestId("preview-media").locator("video").first().evaluate((video: HTMLVideoElement) => video.muted)).toBe(true);
   });
 
   test("plays the timeline: the preview loads the clip through its signed URL and the playhead runs to the end", async ({ page }) => {
@@ -199,13 +200,12 @@ test.describe("with media playback allowed", () => {
     await expect(clips(page)).toHaveCount(2);
     await saved(page);
     // Paused at 0: the preview shows the first clip, loaded through its signed URL.
-    await expect.poll(() => page.getByTestId("preview-video").evaluate((video: HTMLVideoElement) => video.currentSrc)).toContain(`/api/v1/media/${media[0].id}/file`);
+    const sources = () => page.getByTestId("preview-media").locator("video").evaluateAll((videos: HTMLVideoElement[]) => videos.map((video) => video.currentSrc).join(" "));
+    await expect.poll(sources).toContain(`/api/v1/media/${media[0].id}/file`);
     await page.getByRole("button", { name: "Play", exact: true }).click();
     await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
     // Into the second clip: the source switches to blue.webm.
-    await expect.poll(() => page.getByTestId("preview-video").evaluate((video: HTMLVideoElement) => video.currentSrc), { timeout: 10_000 }).toContain(
-      `/api/v1/media/${media[1].id}/file`,
-    );
+    await expect.poll(sources, { timeout: 10_000 }).toContain(`/api/v1/media/${media[1].id}/file`);
     await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("timecode")).toContainText("0:05.0 / 0:05.0");
     await expect(page.getByTestId("preview-gap")).toBeVisible();

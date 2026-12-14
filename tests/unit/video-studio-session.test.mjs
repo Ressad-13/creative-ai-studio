@@ -312,7 +312,22 @@ describe("projects service: video state", () => {
     };
     fake.on("GET", projectPaths.videoState(PROJECT_ID), jsonResponse(200, body));
     const state = await service.getVideoState(PROJECT_ID);
-    assert.deepEqual(state, body);
+    // A state without the later optional fields gets their defaults.
+    assert.deepEqual(state, {
+      ...body,
+      clips: [
+        {
+          ...body.clips[0],
+          media_kind: null,
+          transition_in: null,
+          transition_out: null,
+          effects: { brightness: 0, contrast: 0, saturation: 0, temperature: 0 },
+          keyframes: { opacity: [], scale: [], x: [], y: [] },
+        },
+      ],
+      tracks: [],
+      texts: [],
+    });
     const call = fake.calls.at(-1);
     assert.equal(new URL(call.url).pathname, `/api/v1/projects/${PROJECT_ID}/video-state`);
     assert.equal(call.headers.Authorization, "Bearer access-1");

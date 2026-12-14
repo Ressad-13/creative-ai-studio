@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { cn } from "@/lib/cn";
@@ -28,7 +29,9 @@ import { useAudioSession } from "../use-audio-session";
 import { editableDurationMs, useSourceAudio, type SourceAudioState } from "../use-source-audio";
 import { AudioIcon } from "./audio-icons";
 import { AudioSourcePicker } from "./audio-source-picker";
+import { CleanPanel } from "./clean-panel";
 import { LevelsPanel, RegionsPanel, TrimPanel } from "./edit-panels";
+import { MixEditor } from "./mix/mix-editor";
 import { describeHistoryEntry, HistoryList } from "./history-list";
 import { WaveformView, type Selection } from "./waveform-view";
 
@@ -166,11 +169,12 @@ function isTextField(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && !["range", "checkbox", "radio", "button", "file"].includes(target.type);
 }
 
-type PanelId = "levels" | "trim" | "regions";
-const panels: { id: PanelId; label: string; icon: "levels" | "trim" | "region" }[] = [
+type PanelId = "levels" | "trim" | "regions" | "clean";
+const panels: { id: PanelId; label: string; icon: "levels" | "trim" | "region" | "sparkle" }[] = [
   { id: "levels", label: "Levels", icon: "levels" },
   { id: "trim", label: "Trim", icon: "trim" },
   { id: "regions", label: "Regions", icon: "region" },
+  { id: "clean", label: "Clean", icon: "sparkle" },
 ];
 
 const newRegionId = () => globalThis.crypto.randomUUID();
@@ -181,6 +185,8 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
   const [picking, setPicking] = useState(false);
   const [audioAttempt, setAudioAttempt] = useState(0);
   const [panel, setPanel] = useState<PanelId>("levels");
+  const [mode, setMode] = useState<"recording" | "mix" | null>(null);
+  const [cleanedName, setCleanedName] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [playheadMs, setPlayheadMs] = useState(0);
@@ -290,7 +296,13 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
   }, [snapshot.saving]);
 
   const notice = noticeOf(snapshot);
-  const showPicker = ready && !readOnly && (picking || !state.sourceMediaId);
+  // Opens on the mix when the project has a mix and no recording.
+  const shownMode = mode ?? (ready && !state.sourceMediaId && (state.mix?.tracks.length ?? 0) > 0 ? "mix" : "recording");
+  const changeMode = (next: "recording" | "mix") => {
+    stop();
+    setMode(next);
+  };
+  const showPicker = shownMode === "recording" && ready && !readOnly && (picking || !state.sourceMediaId);
   const panelProps = {
     state,
     durationMs,
@@ -323,17 +335,26 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
         </Alert>
       )}
 
+      {ready && (
+        <SegmentedControl
+          label="Editor view"
+          value={shownMode}
+          onValueChange={changeMode}
+          options={[
+            { value: "recording", label: "Recording" },
+            { value: "mix", label: "Multitrack" },
+          ]}
+          className="self-start"
+        />
+      )}
+
       <div role="toolbar" aria-label="Editor" className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="primary"
-          disabled={!audioReady}
-          aria-keyshortcuts="Space"
-          onClick={togglePlay}
-          className="min-w-28"
-        >
-          {playing ? <AudioIcon name="stop" size={18} /> : <Icon name="play" size={18} />}
-          {playing ? "Stop" : "Play"}
-        </Button>
+        {shownMode === "recording" && (
+          <Button variant="primary" disabled={!audioReady} aria-keyshortcuts="Space" onClick={togglePlay} className="min-w-28">
+            {playing ? <AudioIcon name="stop" size={18} /> : <Icon name="play" size={18} />}
+            {playing ? "Stop" : "Play"}
+          </Button>
+        )}
         <Button
           variant="secondary"
           disabled={readOnly || !snapshot.history.canUndo}
@@ -354,7 +375,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
           <Icon name="redo" size={18} />
           {snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
         </Button>
-        {ready && !readOnly && state.sourceMediaId && !picking && (
+        {shownMode === "recording" && ready && !readOnly && state.sourceMediaId && !picking && (
           <Button
             variant="ghost"
             disabled={historyBusy}
@@ -367,7 +388,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
             Change recording
           </Button>
         )}
-        {audioReady && (
+        {shownMode === "recording" && audioReady && (
           <span className="ml-auto font-mono text-sm text-fg-muted tabular-nums" data-testid="playhead">
             <span className="sr-only">Playhead </span>
             {formatTime(playheadMs, 2)} / {formatTime(durationMs, 2)}
@@ -380,6 +401,11 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
         <ButtonLink href={signInWithReturn(audioRoutes.editor(project.id))} variant="secondary" className="self-start">
           Sign in again
         </ButtonLink>
+      )}
+      {cleanedName && (
+        <Alert tone="success" title="Cleaned recording saved">
+          “{cleanedName}” is now the recording of this project. The original is still in your library (Change recording).
+        </Alert>
       )}
       {playError && (
         <Alert tone="warning" title="Playback did not start">
@@ -396,6 +422,18 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
         <Button variant="secondary" className="self-start" onClick={() => void session.load()}>
           Try again
         </Button>
+      ) : shownMode === "mix" ? (
+        <MixEditor
+          api={api}
+          projectId={project.id}
+          projectName={project.name}
+          state={state}
+          disabled={readOnly || !ready || historyBusy}
+          preview={(next) => session.preview(next)}
+          commit={(next) => void session.commit(next)}
+          cancelPreview={() => session.cancelPreview()}
+          source={audioReady && state.sourceMediaId ? { mediaId: state.sourceMediaId, durationMs } : null}
+        />
       ) : showPicker ? (
         <AudioSourcePicker
           api={api}
@@ -450,12 +488,12 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
             />
             {audioReady && (
               <p className="text-xs text-fg-subtle">
-                Preview only: the gain, fades and trim are applied while playing in this browser; the original file is never changed and nothing is exported yet.
+                Preview only: the gain, fades and trim are applied while playing in this browser; the original file is never changed. Use Multitrack to mix and export a WAV file.
               </p>
             )}
           </div>
           <aside className="flex min-w-0 flex-col gap-4">
-            <div role="tablist" aria-label="Edit panels" className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface p-1">
+            <div role="tablist" aria-label="Edit panels" className="grid grid-cols-2 gap-1 rounded-lg sm:grid-cols-4 lg:grid-cols-2 border border-line bg-surface p-1">
               {panels.map((entry) => (
                 <button
                   key={entry.id}
@@ -490,6 +528,28 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
                 <LevelsPanel {...panelProps} />
               ) : panel === "trim" ? (
                 <TrimPanel {...panelProps} selection={selection} />
+              ) : panel === "clean" ? (
+                source.status === "ready" ? (
+                  <CleanPanel
+                    api={api}
+                    projectId={project.id}
+                    buffer={source.recording.buffer}
+                    sourceFilename={source.media?.filename ?? null}
+                    state={state}
+                    durationMs={durationMs}
+                    selection={selection}
+                    disabled={editingDisabled}
+                    onUseCleaned={(media) => {
+                      setCleanedName(media.filename);
+                      setSelection(null);
+                      setSelectedRegionId(null);
+                      session.commit({ ...state, sourceMediaId: media.id });
+                      void session.flush();
+                    }}
+                  />
+                ) : (
+                  <p className="text-sm text-fg-muted">The recording must be loaded first.</p>
+                )
               ) : (
                 <RegionsPanel
                   {...panelProps}

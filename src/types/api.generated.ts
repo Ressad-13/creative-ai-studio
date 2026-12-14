@@ -1043,6 +1043,96 @@ export interface components {
             /** Display Name */
             display_name?: string | null;
         };
+        /** AudioClipState */
+        AudioClipState: {
+            /**
+             * Clip Id
+             * Format: uuid
+             */
+            clip_id: string;
+            /**
+             * Track Id
+             * Format: uuid
+             */
+            track_id: string;
+            /**
+             * Media Id
+             * Format: uuid
+             * @description It may have been deleted from the library since.
+             */
+            media_id: string;
+            /**
+             * Start Ms
+             * @description Position on the timeline.
+             */
+            start_ms: number;
+            /**
+             * In Ms
+             * @description Start of the range in the media.
+             */
+            in_ms: number;
+            /**
+             * Out Ms
+             * @description End of the range in the media.
+             */
+            out_ms: number;
+            /**
+             * Gain Db
+             * @default 0
+             */
+            gain_db: number;
+            /**
+             * Fade In Ms
+             * @default 0
+             */
+            fade_in_ms: number;
+            /**
+             * Fade Out Ms
+             * @default 0
+             */
+            fade_out_ms: number;
+        };
+        /** AudioCompressorState */
+        AudioCompressorState: {
+            /** Threshold Db */
+            threshold_db: number;
+            /** Ratio */
+            ratio: number;
+            /** Attack Ms */
+            attack_ms: number;
+            /** Release Ms */
+            release_ms: number;
+            /**
+             * Knee Db
+             * @default 6
+             */
+            knee_db: number;
+            /**
+             * Makeup Db
+             * @default 0
+             */
+            makeup_db: number;
+        };
+        /** AudioEqBandState */
+        AudioEqBandState: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "highpass" | "lowshelf" | "peaking" | "highshelf" | "lowpass";
+            /** Frequency Hz */
+            frequency_hz: number;
+            /**
+             * Gain Db
+             * @default 0
+             */
+            gain_db: number;
+            /**
+             * Q
+             * @default 0.71
+             */
+            q: number;
+        };
         /** AudioFadeState */
         AudioFadeState: {
             /**
@@ -1055,6 +1145,25 @@ export interface components {
              * @default 0
              */
             fade_out_ms: number;
+        };
+        /** AudioLimiterState */
+        AudioLimiterState: {
+            /** Ceiling Db */
+            ceiling_db: number;
+            /**
+             * Release Ms
+             * @default 100
+             */
+            release_ms: number;
+        };
+        /** AudioMasterState */
+        AudioMasterState: {
+            /**
+             * Gain Db
+             * @default 0
+             */
+            gain_db: number;
+            limiter: components["schemas"]["AudioLimiterState"] | null;
         };
         /** AudioRegionState */
         AudioRegionState: {
@@ -1069,6 +1178,18 @@ export interface components {
             end_ms: number;
             /** Label */
             label: string | null;
+        };
+        /** AudioReverbState */
+        AudioReverbState: {
+            /** Mix */
+            mix: number;
+            /** Decay S */
+            decay_s: number;
+            /**
+             * Pre Delay Ms
+             * @default 0
+             */
+            pre_delay_ms: number;
         };
         /** AudioState */
         AudioState: {
@@ -1106,6 +1227,17 @@ export interface components {
              */
             regions: components["schemas"]["AudioRegionState"][];
             /**
+             * Tracks
+             * @description Multitrack mix: ordered by position, then track_id.
+             */
+            tracks: components["schemas"]["AudioTrackState"][];
+            /**
+             * Clips
+             * @description Clips of the tracks, ordered by start_ms, then clip_id.
+             */
+            clips: components["schemas"]["AudioClipState"][];
+            master: components["schemas"]["AudioMasterState"];
+            /**
              * Applied Sequences
              * @description Sequences of the effective audio operations, in order.
              */
@@ -1115,6 +1247,34 @@ export interface components {
              * @description Effective operations that are not registered audio operations, or that could not apply (unknown region, invalid stored parameters), in order.
              */
             ignored_sequences: number[];
+        };
+        /** AudioTrackEffectsState */
+        AudioTrackEffectsState: {
+            /** Eq */
+            eq: components["schemas"]["AudioEqBandState"][];
+            compressor: components["schemas"]["AudioCompressorState"] | null;
+            reverb: components["schemas"]["AudioReverbState"] | null;
+        };
+        /** AudioTrackState */
+        AudioTrackState: {
+            /**
+             * Track Id
+             * Format: uuid
+             */
+            track_id: string;
+            /** Name */
+            name: string | null;
+            /** Position */
+            position: number;
+            /** Gain Db */
+            gain_db: number;
+            /** Pan */
+            pan: number;
+            /** Muted */
+            muted: boolean;
+            /** Solo */
+            solo: boolean;
+            effects: components["schemas"]["AudioTrackEffectsState"];
         };
         /** AudioTrimState */
         AudioTrimState: {

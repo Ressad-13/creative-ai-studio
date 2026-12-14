@@ -3,7 +3,7 @@
   "info": {
     "title": "Creative AI Studio API",
     "version": "0.1.0",
-    "x-source-sha256": "75ef02df2fd7ae83b77625b86eb1e00ffd4c8540d636925982378239370faf95",
+    "x-source-sha256": "ef465d5c2f741d2e03404e3b447098bc3fa98a161d05fc1603d35cd315d686ae",
     "x-derived-by": "ios/CreativeAIStudioAPI/Scripts/derive_openapi.py"
   },
   "paths": {
@@ -5556,6 +5556,146 @@
         "type": "object",
         "title": "AccountUpdate"
       },
+      "AudioClipState": {
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clip Id"
+          },
+          "track_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Track Id"
+          },
+          "media_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Media Id",
+            "description": "It may have been deleted from the library since."
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms",
+            "description": "Position on the timeline."
+          },
+          "in_ms": {
+            "type": "integer",
+            "title": "In Ms",
+            "description": "Start of the range in the media."
+          },
+          "out_ms": {
+            "type": "integer",
+            "title": "Out Ms",
+            "description": "End of the range in the media."
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "fade_in_ms": {
+            "type": "integer",
+            "title": "Fade In Ms",
+            "default": 0
+          },
+          "fade_out_ms": {
+            "type": "integer",
+            "title": "Fade Out Ms",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "clip_id",
+          "track_id",
+          "media_id",
+          "start_ms",
+          "in_ms",
+          "out_ms",
+          "gain_db",
+          "fade_in_ms",
+          "fade_out_ms"
+        ],
+        "title": "AudioClipState"
+      },
+      "AudioCompressorState": {
+        "properties": {
+          "threshold_db": {
+            "type": "number",
+            "title": "Threshold Db"
+          },
+          "ratio": {
+            "type": "number",
+            "title": "Ratio"
+          },
+          "attack_ms": {
+            "type": "number",
+            "title": "Attack Ms"
+          },
+          "release_ms": {
+            "type": "number",
+            "title": "Release Ms"
+          },
+          "knee_db": {
+            "type": "number",
+            "title": "Knee Db",
+            "default": 6.0
+          },
+          "makeup_db": {
+            "type": "number",
+            "title": "Makeup Db",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold_db",
+          "ratio",
+          "attack_ms",
+          "release_ms",
+          "knee_db",
+          "makeup_db"
+        ],
+        "title": "AudioCompressorState"
+      },
+      "AudioEqBandState": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "highpass",
+              "lowshelf",
+              "peaking",
+              "highshelf",
+              "lowpass"
+            ],
+            "title": "Type"
+          },
+          "frequency_hz": {
+            "type": "number",
+            "title": "Frequency Hz"
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "q": {
+            "type": "number",
+            "title": "Q",
+            "default": 0.71
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "frequency_hz",
+          "gain_db",
+          "q"
+        ],
+        "title": "AudioEqBandState"
+      },
       "AudioFadeState": {
         "properties": {
           "fade_in_ms": {
@@ -5575,6 +5715,42 @@
           "fade_out_ms"
         ],
         "title": "AudioFadeState"
+      },
+      "AudioLimiterState": {
+        "properties": {
+          "ceiling_db": {
+            "type": "number",
+            "title": "Ceiling Db"
+          },
+          "release_ms": {
+            "type": "number",
+            "title": "Release Ms",
+            "default": 100.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "ceiling_db",
+          "release_ms"
+        ],
+        "title": "AudioLimiterState"
+      },
+      "AudioMasterState": {
+        "properties": {
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "limiter": {
+            "$ref": "#/components/schemas/AudioLimiterState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gain_db"
+        ],
+        "title": "AudioMasterState"
       },
       "AudioRegionState": {
         "properties": {
@@ -5607,6 +5783,30 @@
           "label"
         ],
         "title": "AudioRegionState"
+      },
+      "AudioReverbState": {
+        "properties": {
+          "mix": {
+            "type": "number",
+            "title": "Mix"
+          },
+          "decay_s": {
+            "type": "number",
+            "title": "Decay S"
+          },
+          "pre_delay_ms": {
+            "type": "number",
+            "title": "Pre Delay Ms",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "mix",
+          "decay_s",
+          "pre_delay_ms"
+        ],
+        "title": "AudioReverbState"
       },
       "AudioState": {
         "properties": {
@@ -5654,6 +5854,25 @@
             "title": "Regions",
             "description": "Ordered by start_ms, then region_id."
           },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/AudioTrackState"
+            },
+            "type": "array",
+            "title": "Tracks",
+            "description": "Multitrack mix: ordered by position, then track_id."
+          },
+          "clips": {
+            "items": {
+              "$ref": "#/components/schemas/AudioClipState"
+            },
+            "type": "array",
+            "title": "Clips",
+            "description": "Clips of the tracks, ordered by start_ms, then clip_id."
+          },
+          "master": {
+            "$ref": "#/components/schemas/AudioMasterState"
+          },
           "applied_sequences": {
             "items": {
               "type": "integer"
@@ -5681,10 +5900,86 @@
           "fade",
           "trim",
           "regions",
+          "tracks",
+          "clips",
+          "master",
           "applied_sequences",
           "ignored_sequences"
         ],
         "title": "AudioState"
+      },
+      "AudioTrackEffectsState": {
+        "properties": {
+          "eq": {
+            "items": {
+              "$ref": "#/components/schemas/AudioEqBandState"
+            },
+            "type": "array",
+            "title": "Eq"
+          },
+          "compressor": {
+            "$ref": "#/components/schemas/AudioCompressorState"
+          },
+          "reverb": {
+            "$ref": "#/components/schemas/AudioReverbState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eq"
+        ],
+        "title": "AudioTrackEffectsState"
+      },
+      "AudioTrackState": {
+        "properties": {
+          "track_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Track Id"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Name"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db"
+          },
+          "pan": {
+            "type": "number",
+            "title": "Pan"
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted"
+          },
+          "solo": {
+            "type": "boolean",
+            "title": "Solo"
+          },
+          "effects": {
+            "$ref": "#/components/schemas/AudioTrackEffectsState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "track_id",
+          "name",
+          "position",
+          "gain_db",
+          "pan",
+          "muted",
+          "solo",
+          "effects"
+        ],
+        "title": "AudioTrackState"
       },
       "AudioTrimState": {
         "properties": {
@@ -6728,34 +7023,6 @@
           "message"
         ],
         "title": "JobError"
-      },
-      "KeyframeState": {
-        "properties": {
-          "at_ms": {
-            "type": "integer",
-            "title": "At Ms"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          },
-          "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "ease"
-            ],
-            "title": "Easing",
-            "default": "linear"
-          }
-        },
-        "type": "object",
-        "required": [
-          "at_ms",
-          "value",
-          "easing"
-        ],
-        "title": "KeyframeState"
       },
       "LivenessResponse": {
         "properties": {
@@ -8242,30 +8509,6 @@
             "type": "boolean",
             "title": "Muted",
             "default": false
-          },
-          "media_kind": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "video",
-              "audio"
-            ],
-            "title": "Media Kind",
-            "description": "Kind of the clip's media (null when it is no longer in the library)."
-          },
-          "transition_in": {
-            "$ref": "#/components/schemas/VideoTransitionState"
-          },
-          "transition_out": {
-            "$ref": "#/components/schemas/VideoTransitionState"
-          },
-          "effects": {
-            "$ref": "#/components/schemas/VideoEffectsState"
-          },
-          "keyframes": {
-            "$ref": "#/components/schemas/VideoKeyframesState"
           }
         },
         "type": "object",
@@ -8279,44 +8522,9 @@
           "duration_ms",
           "end_ms",
           "gain_db",
-          "muted",
-          "media_kind",
-          "effects",
-          "keyframes"
+          "muted"
         ],
         "title": "VideoClipState"
-      },
-      "VideoEffectsState": {
-        "properties": {
-          "brightness": {
-            "type": "integer",
-            "title": "Brightness",
-            "default": 0
-          },
-          "contrast": {
-            "type": "integer",
-            "title": "Contrast",
-            "default": 0
-          },
-          "saturation": {
-            "type": "integer",
-            "title": "Saturation",
-            "default": 0
-          },
-          "temperature": {
-            "type": "integer",
-            "title": "Temperature",
-            "default": 0
-          }
-        },
-        "type": "object",
-        "required": [
-          "brightness",
-          "contrast",
-          "saturation",
-          "temperature"
-        ],
-        "title": "VideoEffectsState"
       },
       "VideoGenerationCreate": {
         "properties": {
@@ -8362,46 +8570,6 @@
           "kind"
         ],
         "title": "VideoGenerationCreate"
-      },
-      "VideoKeyframesState": {
-        "properties": {
-          "opacity": {
-            "items": {
-              "$ref": "#/components/schemas/KeyframeState"
-            },
-            "type": "array",
-            "title": "Opacity"
-          },
-          "scale": {
-            "items": {
-              "$ref": "#/components/schemas/KeyframeState"
-            },
-            "type": "array",
-            "title": "Scale"
-          },
-          "x": {
-            "items": {
-              "$ref": "#/components/schemas/KeyframeState"
-            },
-            "type": "array",
-            "title": "X"
-          },
-          "y": {
-            "items": {
-              "$ref": "#/components/schemas/KeyframeState"
-            },
-            "type": "array",
-            "title": "Y"
-          }
-        },
-        "type": "object",
-        "required": [
-          "opacity",
-          "scale",
-          "x",
-          "y"
-        ],
-        "title": "VideoKeyframesState"
       },
       "VideoParameters": {
         "properties": {
@@ -8532,29 +8700,13 @@
             "title": "Clips",
             "description": "Ordered by track, start_ms, then clip_id."
           },
-          "tracks": {
-            "items": {
-              "$ref": "#/components/schemas/VideoTrackState"
-            },
-            "type": "array",
-            "title": "Tracks",
-            "description": "Settings of every track: 0..7 video, 8..15 audio."
-          },
-          "texts": {
-            "items": {
-              "$ref": "#/components/schemas/VideoTextState"
-            },
-            "type": "array",
-            "title": "Texts",
-            "description": "Text layers ordered by start_ms, then text_id."
-          },
           "duration_ms": {
             "type": [
               "integer",
               "null"
             ],
             "title": "Duration Ms",
-            "description": "End of the last clip or text, 0 for an empty timeline, null when a clip's end is unknown."
+            "description": "End of the last clip, 0 for an empty timeline, null when a clip's end is unknown."
           },
           "applied_sequences": {
             "items": {
@@ -8579,166 +8731,11 @@
           "project_id",
           "head_sequence",
           "clips",
-          "tracks",
-          "texts",
           "duration_ms",
           "applied_sequences",
           "ignored_sequences"
         ],
         "title": "VideoState"
-      },
-      "VideoTextState": {
-        "properties": {
-          "text_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Text Id"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "title",
-              "subtitle"
-            ],
-            "title": "Kind"
-          },
-          "start_ms": {
-            "type": "integer",
-            "title": "Start Ms"
-          },
-          "duration_ms": {
-            "type": "integer",
-            "title": "Duration Ms"
-          },
-          "end_ms": {
-            "type": "integer",
-            "title": "End Ms"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "x": {
-            "type": "number",
-            "title": "X"
-          },
-          "y": {
-            "type": "number",
-            "title": "Y"
-          },
-          "size": {
-            "type": "integer",
-            "title": "Size"
-          },
-          "color": {
-            "type": "string",
-            "title": "Color"
-          },
-          "background": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "title": "Background"
-          },
-          "align": {
-            "type": "string",
-            "enum": [
-              "left",
-              "center",
-              "right"
-            ],
-            "title": "Align"
-          },
-          "bold": {
-            "type": "boolean",
-            "title": "Bold"
-          },
-          "italic": {
-            "type": "boolean",
-            "title": "Italic"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text_id",
-          "kind",
-          "start_ms",
-          "duration_ms",
-          "end_ms",
-          "text",
-          "x",
-          "y",
-          "size",
-          "color",
-          "background",
-          "align",
-          "bold",
-          "italic"
-        ],
-        "title": "VideoTextState"
-      },
-      "VideoTrackState": {
-        "properties": {
-          "track": {
-            "type": "integer",
-            "title": "Track"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "video",
-              "audio"
-            ],
-            "title": "Kind"
-          },
-          "gain_db": {
-            "type": "number",
-            "title": "Gain Db",
-            "default": 0.0
-          },
-          "muted": {
-            "type": "boolean",
-            "title": "Muted",
-            "default": false
-          },
-          "hidden": {
-            "type": "boolean",
-            "title": "Hidden",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "track",
-          "kind",
-          "gain_db",
-          "muted",
-          "hidden"
-        ],
-        "title": "VideoTrackState"
-      },
-      "VideoTransitionState": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "fade",
-              "crossfade"
-            ],
-            "title": "Kind"
-          },
-          "duration_ms": {
-            "type": "integer",
-            "title": "Duration Ms"
-          }
-        },
-        "type": "object",
-        "required": [
-          "kind",
-          "duration_ms"
-        ],
-        "title": "VideoTransitionState"
       }
     },
     "securitySchemes": {

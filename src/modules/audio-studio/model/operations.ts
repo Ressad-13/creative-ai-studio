@@ -7,9 +7,11 @@ import {
   normalizeLabel,
   regionsEqual,
   sortRegions,
+  mixOf,
   type AudioEditState,
   type AudioRegion,
 } from "./state";
+import { applyMixOperation, diffMixes, isMixOperationType, MIX_OPERATION_TYPES, validateMixOperation, type MixOperationType } from "./mix";
 
 /**
  * Registry of the audio operation types (contract version 1, mirroring
@@ -27,7 +29,8 @@ export type AudioOperationType =
   | "audio.fade"
   | "audio.trim"
   | "audio.region_set"
-  | "audio.region_remove";
+  | "audio.region_remove"
+  | MixOperationType;
 
 export type AudioParameters = Record<string, unknown>;
 
@@ -44,6 +47,7 @@ export const AUDIO_OPERATION_TYPES: readonly AudioOperationType[] = [
   "audio.trim",
   "audio.region_remove",
   "audio.region_set",
+  ...MIX_OPERATION_TYPES,
 ];
 
 export const AUDIO_OPERATION_LABELS: Record<AudioOperationType, string> = {
@@ -53,6 +57,12 @@ export const AUDIO_OPERATION_LABELS: Record<AudioOperationType, string> = {
   "audio.trim": "Trim",
   "audio.region_set": "Region",
   "audio.region_remove": "Region removed",
+  "audio.track_set": "Track",
+  "audio.track_remove": "Track removed",
+  "audio.clip_set": "Clip",
+  "audio.clip_remove": "Clip removed",
+  "audio.track_effects": "Track effects",
+  "audio.master": "Master",
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,6 +103,7 @@ export function validateAudioOperation(type: string, parameters: unknown): strin
   if (typeof parameters !== "object" || parameters === null || Array.isArray(parameters)) return ["Parameters must be an object."];
   const p = parameters as AudioParameters;
   const problems: string[] = [];
+  if (isMixOperationType(type)) return validateMixOperation(type, p);
   const add = (problem: string | null) => {
     if (problem) problems.push(problem);
   };
@@ -154,6 +165,7 @@ export function applyAudioOperation(state: AudioEditState, operation: { type: st
   if (!isAudioOperationType(operation.type)) return state;
   if (validateAudioOperation(operation.type, operation.parameters).length > 0) return state;
   const p = operation.parameters;
+  if (isMixOperationType(operation.type)) return { ...state, mix: applyMixOperation(mixOf(state), operation.type, p) };
   switch (operation.type) {
     case "audio.source":
       return { ...state, sourceMediaId: String(p.media_id) };
@@ -230,13 +242,16 @@ export function diffAudioStates(from: AudioEditState, to: AudioEditState): Audio
       operations.push({ type: "audio.region_set", parameters: regionParameters(normalized) });
     }
   }
+  // A target without a mix leaves the mix unchanged.
+  if (to.mix) operations.push(...diffMixes(mixOf(from), to.mix));
   return operations;
 }
 
 /** Operations that can be merged while queued: same type and, for regions, same region. */
 export function mergeKey(operation: AudioOperationInput): string {
-  const region = operation.parameters.region_id;
-  return typeof region === "string" ? `${operation.type}:${region}` : operation.type;
+  const p = operation.parameters;
+  const target = [p.clip_id, p.track_id, p.region_id].find((value) => typeof value === "string");
+  return typeof target === "string" ? `${operation.type}:${target}` : operation.type;
 }
 
 /**
@@ -301,5 +316,28 @@ export function describeAudioOperation(operation: { type: string; parameters: Au
     }
     case "audio.region_remove":
       return "Region removed";
+    case "audio.track_set": {
+      const name = typeof p.name === "string" && p.name.trim() ? `“${p.name.trim()}”` : `${Number(p.position) + 1}`;
+      const flags = [p.muted === true ? "muted" : "", p.solo === true ? "solo" : ""].filter(Boolean).join(", ");
+      return `Track ${name}${typeof p.gain_db === "number" ? ` ${signedDb(p.gain_db)}` : ""}${flags ? ` (${flags})` : ""}`;
+    }
+    case "audio.track_remove":
+      return "Track removed";
+    case "audio.clip_set":
+      return `Clip at ${formatTime(Number(p.start_ms), 2)} (${formatTime(Number(p.out_ms) - Number(p.in_ms), 2)})`;
+    case "audio.clip_remove":
+      return "Clip removed";
+    case "audio.track_effects": {
+      const parts = [
+        Array.isArray(p.eq) && p.eq.length > 0 ? `EQ ${p.eq.length} band${p.eq.length === 1 ? "" : "s"}` : "",
+        p.compressor ? "compressor" : "",
+        p.reverb ? "reverb" : "",
+      ].filter(Boolean);
+      return parts.length > 0 ? `Track effects: ${parts.join(", ")}` : "Track effects off";
+    }
+    case "audio.master": {
+      const limiter = p.limiter as { ceiling_db?: number } | null;
+      return `Master ${typeof p.gain_db === "number" ? signedDb(p.gain_db) : ""}${limiter ? `, limiter ${Number(limiter.ceiling_db).toFixed(1)} dB` : ""}`;
+    }
   }
 }

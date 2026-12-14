@@ -492,7 +492,100 @@ export function parseAudioState(body: unknown): AudioState {
     fade: { fade_in_ms: fade.fade_in_ms, fade_out_ms: fade.fade_out_ms },
     trim: { in_ms: trim.in_ms, out_ms: (trim.out_ms as number | null | undefined) ?? null },
     regions,
+    ...parseAudioMix(body),
     applied_sequences: body.applied_sequences,
     ignored_sequences: body.ignored_sequences,
+  };
+}
+
+type AudioMixFields = Pick<AudioState, "tracks" | "clips" | "master">;
+const EQ_TYPES = new Set(["highpass", "lowshelf", "peaking", "highshelf", "lowpass"]);
+const optionalNumber = (value: unknown, fallback: number): number => (value === undefined ? fallback : isFiniteNumber(value) ? value : invalid("audio mix"));
+
+function numbers<K extends string, O extends string = never>(value: unknown, required: readonly K[], optional: Record<O, number> = {} as Record<O, number>): Record<K | O, number> {
+  if (!isRecord(value)) invalid("audio mix");
+  const result = {} as Record<K | O, number>;
+  for (const key of required) {
+    if (!isFiniteNumber(value[key])) invalid("audio mix");
+    result[key] = value[key] as number;
+  }
+  for (const [key, fallback] of Object.entries(optional) as [O, number][]) result[key] = optionalNumber(value[key], fallback);
+  return result;
+}
+
+/** The multitrack mix of an audio state; a state without it (older backend) has an empty mix. */
+function parseAudioMix(body: UnknownRecord): AudioMixFields {
+  const tracks = body.tracks === undefined ? [] : Array.isArray(body.tracks) ? body.tracks : invalid("audio tracks");
+  const clips = body.clips === undefined ? [] : Array.isArray(body.clips) ? body.clips : invalid("audio clips");
+  return {
+    tracks: tracks.map((track: unknown) => {
+      if (
+        !isRecord(track) ||
+        !isNonEmptyString(track.track_id) ||
+        !(track.name === null || track.name === undefined || typeof track.name === "string") ||
+        !isCount(track.position) ||
+        !isFiniteNumber(track.gain_db) ||
+        !isFiniteNumber(track.pan) ||
+        typeof track.muted !== "boolean" ||
+        typeof track.solo !== "boolean"
+      ) {
+        invalid("audio track");
+      }
+      const effects = isRecord(track.effects) ? track.effects : {};
+      const eq = effects.eq === undefined ? [] : Array.isArray(effects.eq) ? effects.eq : invalid("audio effects");
+      return {
+        track_id: track.track_id,
+        name: (track.name as string | null | undefined) ?? null,
+        position: track.position,
+        gain_db: track.gain_db,
+        pan: track.pan,
+        muted: track.muted,
+        solo: track.solo,
+        effects: {
+          eq: eq.map((band: unknown) => {
+            if (!isRecord(band) || typeof band.type !== "string" || !EQ_TYPES.has(band.type)) invalid("audio EQ band");
+            return { type: band.type as AudioState["tracks"][number]["effects"]["eq"][number]["type"], ...numbers(band, ["frequency_hz"], { gain_db: 0, q: 0.71 }) };
+          }),
+          compressor:
+            effects.compressor === null || effects.compressor === undefined
+              ? null
+              : numbers(effects.compressor, ["threshold_db", "ratio", "attack_ms", "release_ms"], { knee_db: 6, makeup_db: 0 }),
+          reverb: effects.reverb === null || effects.reverb === undefined ? null : numbers(effects.reverb, ["mix", "decay_s"], { pre_delay_ms: 0 }),
+        },
+      };
+    }),
+    clips: clips.map((clip: unknown) => {
+      if (
+        !isRecord(clip) ||
+        !isNonEmptyString(clip.clip_id) ||
+        !isNonEmptyString(clip.track_id) ||
+        !isNonEmptyString(clip.media_id) ||
+        !isTimeMs(clip.start_ms) ||
+        !isTimeMs(clip.in_ms) ||
+        !isTimeMs(clip.out_ms)
+      ) {
+        invalid("audio clip");
+      }
+      return {
+        clip_id: clip.clip_id,
+        track_id: clip.track_id,
+        media_id: clip.media_id,
+        start_ms: clip.start_ms,
+        in_ms: clip.in_ms,
+        out_ms: clip.out_ms,
+        gain_db: optionalNumber(clip.gain_db, 0),
+        fade_in_ms: clip.fade_in_ms === undefined ? 0 : isTimeMs(clip.fade_in_ms) ? clip.fade_in_ms : invalid("audio clip"),
+        fade_out_ms: clip.fade_out_ms === undefined ? 0 : isTimeMs(clip.fade_out_ms) ? clip.fade_out_ms : invalid("audio clip"),
+      };
+    }),
+    master: (() => {
+      if (body.master === undefined) return { gain_db: 0, limiter: null };
+      if (!isRecord(body.master)) invalid("audio master");
+      const limiter = body.master.limiter;
+      return {
+        gain_db: optionalNumber(body.master.gain_db, 0),
+        limiter: limiter === null || limiter === undefined ? null : numbers(limiter, ["ceiling_db"], { release_ms: 100 }),
+      };
+    })(),
   };
 }

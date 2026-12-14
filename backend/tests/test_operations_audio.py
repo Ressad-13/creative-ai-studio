@@ -224,6 +224,9 @@ def test_audio_state_of_a_new_project_is_neutral(api, headers, project):
         "fade": {"fade_in_ms": 0, "fade_out_ms": 0},
         "trim": {"in_ms": 0, "out_ms": None},
         "regions": [],
+        "tracks": [],
+        "clips": [],
+        "master": {"gain_db": 0.0, "limiter": None},
         "applied_sequences": [],
         "ignored_sequences": [],
     }

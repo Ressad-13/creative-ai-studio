@@ -1,4 +1,5 @@
 import type { AudioState } from "@/types/audio";
+import { emptyMix, isEmptyMix, mixesEqual, mixFromBackend, type AudioMix } from "./mix";
 
 /**
  * The edit state of an audio project, mirroring the backend audio state
@@ -25,6 +26,16 @@ export interface AudioEditState {
   trim: { inMs: number; outMs: number | null };
   /** Ordered by start, then id (like the backend). */
   regions: AudioRegion[];
+  /**
+   * The multitrack mix (tracks, clips, effects, master). Optional so that a
+   * state written without it (older code, tests) means "the mix is unchanged".
+   */
+  mix?: AudioMix;
+}
+
+/** The mix of a state (empty when the state has none). */
+export function mixOf(state: Pick<AudioEditState, "mix">): AudioMix {
+  return state.mix ?? emptyMix();
 }
 
 export const GAIN_DB_RANGE = { min: -60, max: 12 } as const;
@@ -34,7 +45,7 @@ export const MAX_REGIONS = 500;
 export const MAX_LABEL_LENGTH = 100;
 
 export function emptyAudioState(): AudioEditState {
-  return { sourceMediaId: null, gainDb: 0, fade: { inMs: 0, outMs: 0 }, trim: { inMs: 0, outMs: null }, regions: [] };
+  return { sourceMediaId: null, gainDb: 0, fade: { inMs: 0, outMs: 0 }, trim: { inMs: 0, outMs: null }, regions: [], mix: emptyMix() };
 }
 
 export function compareRegions(a: AudioRegion, b: AudioRegion): number {
@@ -55,6 +66,7 @@ export function fromAudioState(state: AudioState): AudioEditState {
     regions: sortRegions(
       state.regions.map((region) => ({ id: region.region_id, startMs: region.start_ms, endMs: region.end_ms, label: region.label ?? null })),
     ),
+    mix: mixFromBackend(state),
   };
 }
 
@@ -75,7 +87,8 @@ export function audioStatesEqual(a: AudioEditState, b: AudioEditState): boolean 
     a.fade.outMs === b.fade.outMs &&
     a.trim.inMs === b.trim.inMs &&
     (a.trim.outMs ?? null) === (b.trim.outMs ?? null) &&
-    sortedA.every((region, index) => regionsEqual(region, sortedB[index]))
+    sortedA.every((region, index) => regionsEqual(region, sortedB[index])) &&
+    mixesEqual(mixOf(a), mixOf(b))
   );
 }
 
@@ -100,6 +113,7 @@ export function hasNoEdits(state: AudioEditState): boolean {
     state.fade.outMs === 0 &&
     state.trim.inMs === 0 &&
     state.trim.outMs === null &&
-    state.regions.length === 0
+    state.regions.length === 0 &&
+    isEmptyMix(mixOf(state))
   );
 }

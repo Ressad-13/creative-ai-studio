@@ -44,7 +44,11 @@ def test_a_simple_chain_is_valid_and_ordered_topologically():
 
 def test_incompatible_port_types_are_refused():
     graph = {
-        "nodes": [node("t", "text", text="hello"), node("r", "resize", width=10), node("o", "output")],
+        "nodes": [
+            node("t", "text", text="hello"),
+            node("r", "resize", width=10),
+            node("o", "output"),
+        ],
         "edges": [edge("e1", "t", "r", source_port="text"), edge("e2", "r", "o")],
     }
     validation = validate_graph(graph, engine_available=False)
@@ -66,7 +70,10 @@ def test_cycles_are_refused():
     cycle_nodes = {i.node_id for i in validation.issues if i.code == "cycle"}
     assert cycle_nodes == {"a", "b"}
     assert validation.order == []
-    self_loop = {"nodes": [node("a", "rotate"), node("o", "output")], "edges": [edge("e", "a", "a")]}
+    self_loop = {
+        "nodes": [node("a", "rotate"), node("o", "output")],
+        "edges": [edge("e", "a", "a")],
+    }
     assert "cycle" in codes(validate_graph(self_loop, engine_available=False))
 
 
@@ -115,7 +122,11 @@ def test_watermark_needs_a_text_or_a_text_input():
 
 def test_the_ai_node_is_unavailable_without_an_engine():
     graph = {
-        "nodes": [node("t", "text", text="a lighthouse"), node("g", "ai_generate"), node("o", "output")],
+        "nodes": [
+            node("t", "text", text="a lighthouse"),
+            node("g", "ai_generate"),
+            node("o", "output"),
+        ],
         "edges": [
             edge("e1", "t", "g", source_port="text", target_port="prompt"),
             edge("e2", "g", "o"),

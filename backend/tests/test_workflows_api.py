@@ -122,7 +122,11 @@ def test_a_run_is_refused_while_the_graph_is_invalid(api, headers):
 
 def test_a_graph_with_the_ai_node_cannot_run_without_an_engine(api, headers):
     graph = {
-        "nodes": [node("t", "text", text="a lighthouse"), node("g", "ai_generate"), node("o", "output")],
+        "nodes": [
+            node("t", "text", text="a lighthouse"),
+            node("g", "ai_generate"),
+            node("o", "output"),
+        ],
         "edges": [
             edge("e1", "t", "g", source_port="text", target_port="prompt"),
             edge("e2", "g", "o"),
@@ -177,13 +181,13 @@ def test_import_automations_are_limited(api, headers):
 
 
 def test_project_must_be_the_users(api, headers):
-    response = api.post(
-        URL, json={"name": "x", "project_id": str(uuid.uuid4())}, headers=headers
-    )
+    response = api.post(URL, json={"name": "x", "project_id": str(uuid.uuid4())}, headers=headers)
     assert (response.status_code, response.json()["error"]["code"]) == (404, "project_not_found")
 
 
-def test_runs_of_other_users_are_hidden(api, headers, user, db_session, storage, user_factory, auth_headers):
+def test_runs_of_other_users_are_hidden(
+    api, headers, user, db_session, storage, user_factory, auth_headers
+):
     media = add_media(db_session, storage, user.id)
     created = create_workflow(api, headers, pipeline(media.id))
     run = api.post(f"{URL}/{created['id']}/runs", headers=headers).json()

@@ -66,3 +66,20 @@ def run_workflow_jobs(database: Database, settings) -> list[str]:
 
 def run_thumbnail_jobs(database: Database, settings) -> list[str]:
     return run_jobs(database, settings, [THUMBNAIL_JOB])
+
+
+def make_workflow_resources(api, headers) -> dict[str, str]:
+    """A workflow and a queued run of it, for cross-user matrices such as
+    tests/test_security_authorization.py (``make_resources``): returns
+    {"workflow_id", "run_id"}. The run's image is stored directly (no upload needed).
+    """
+    from app.services.storage import get_storage
+    from tests.test_generation_support import add_media
+
+    me = uuid.UUID(api.get("/api/v1/accounts/me", headers=headers).json()["id"])
+    with api.app.state.database.sessions() as db:
+        media = add_media(db, get_storage(api.app.state.settings), me)
+        media_id = media.id
+    workflow = create_workflow(api, headers, pipeline(media_id, node("r", "rotate")))
+    run = start_run(api, headers, workflow["id"])
+    return {"workflow_id": workflow["id"], "run_id": run["id"]}

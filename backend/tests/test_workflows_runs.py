@@ -136,7 +136,9 @@ def test_a_chain_of_real_operations_saves_a_new_media(
 def test_adjust_watermark_and_crop_change_the_pixels(
     api, headers, user, db_session, storage, database, settings
 ):
-    source = add_media(db_session, storage, user.id, data=image_bytes((200, 100), color=(100, 100, 100)))
+    source = add_media(
+        db_session, storage, user.id, data=image_bytes((200, 100), color=(100, 100, 100))
+    )
     graph = {
         "nodes": [
             node("in", "media_input", media_id=str(source.id)),
@@ -168,7 +170,7 @@ def test_adjust_watermark_and_crop_change_the_pixels(
     assert image.size == (150, 80)
     pixels = image.convert("RGB")
     assert pixels.getpixel((2, 2)) == (0, 0, 0)  # brightness 0: black
-    whites = sum(1 for p in pixels.getdata() if p == (255, 255, 255))
+    whites = sum(1 for p in pixels.get_flattened_data() if p == (255, 255, 255))
     assert whites > 50  # the white text was drawn
 
 
@@ -176,7 +178,9 @@ def test_a_failed_node_fails_the_run_with_its_error(
     api, headers, user, db_session, storage, database, settings
 ):
     source = add_media(db_session, storage, user.id, data=image_bytes((64, 48)))
-    graph = pipeline(source.id, node("r", "resize", width=32), node("c", "crop", width=100, height=10))
+    graph = pipeline(
+        source.id, node("r", "resize", width=32), node("c", "crop", width=100, height=10)
+    )
     workflow = create_workflow(api, headers, graph)
     run = start_run(api, headers, workflow["id"])
     assert run_workflow_jobs(database, settings) == ["failed"]
@@ -277,7 +281,9 @@ def test_resume_reruns_a_node_whose_intermediate_image_vanished(
     api, headers, user, db_session, storage, database, settings
 ):
     source = add_media(db_session, storage, user.id, data=image_bytes((64, 48)))
-    graph = pipeline(source.id, node("r", "resize", width=32), node("c", "crop", width=100, height=10))
+    graph = pipeline(
+        source.id, node("r", "resize", width=32), node("c", "crop", width=100, height=10)
+    )
     workflow = create_workflow(api, headers, graph)
     run = start_run(api, headers, workflow["id"])
     assert run_workflow_jobs(database, settings) == ["failed"]

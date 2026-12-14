@@ -1992,6 +1992,46 @@ export interface components {
             purple: components["schemas"]["PhotoHslRangeState"];
             magenta: components["schemas"]["PhotoHslRangeState"];
         };
+        /** PhotoLayerMaskState */
+        PhotoLayerMaskState: {
+            /**
+             * Kind
+             * @default full
+             * @enum {string}
+             */
+            kind: "full" | "brush" | "linear" | "radial";
+            /**
+             * Invert
+             * @default false
+             */
+            invert: boolean;
+            linear: components["schemas"]["PhotoLinearMaskState"] | null;
+            radial: components["schemas"]["PhotoRadialMaskState"] | null;
+            /** Strokes */
+            strokes: components["schemas"]["PhotoMaskStrokeState"][];
+        };
+        /** PhotoLayerState */
+        PhotoLayerState: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Visible
+             * @default true
+             */
+            visible: boolean;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity: number;
+            adjust: components["schemas"]["PhotoAdjustState"];
+            mask: components["schemas"]["PhotoLayerMaskState"];
+        };
         /** PhotoLevelsState */
         PhotoLevelsState: {
             /**
@@ -2019,6 +2059,46 @@ export interface components {
              * @default 255
              */
             output_white: number;
+        };
+        /** PhotoLinearMaskState */
+        PhotoLinearMaskState: {
+            /** X1 */
+            x1: number;
+            /** Y1 */
+            y1: number;
+            /** X2 */
+            x2: number;
+            /** Y2 */
+            y2: number;
+        };
+        /** PhotoMaskStrokeState */
+        PhotoMaskStrokeState: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "paint" | "erase";
+            /** Size */
+            size: number;
+            /** Hardness */
+            hardness: number;
+            /** Flow */
+            flow: number;
+            /** Points */
+            points: number[][];
+        };
+        /** PhotoRadialMaskState */
+        PhotoRadialMaskState: {
+            /** Cx */
+            cx: number;
+            /** Cy */
+            cy: number;
+            /** Rx */
+            rx: number;
+            /** Ry */
+            ry: number;
+            /** Feather */
+            feather: number;
         };
         /** PhotoRotationState */
         PhotoRotationState: {
@@ -2067,6 +2147,11 @@ export interface components {
             hsl: components["schemas"]["PhotoHslState"];
             detail: components["schemas"]["PhotoDetailState"];
             vignette: components["schemas"]["PhotoVignetteState"];
+            /**
+             * Layers
+             * @description Adjustment layers, bottom first (applied in this order).
+             */
+            layers: components["schemas"]["PhotoLayerState"][];
             /**
              * Applied Sequences
              * @description Sequences of the effective photo operations, in order.

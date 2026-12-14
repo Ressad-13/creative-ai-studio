@@ -3,7 +3,7 @@
   "info": {
     "title": "Creative AI Studio API",
     "version": "0.1.0",
-    "x-source-sha256": "093a5a55d7fa21b5dbaf659f1068e6f8534eb87804118ffcadc729eff5361c5c",
+    "x-source-sha256": "7c3c633624e39964501c15f95f87d1e59afed444f7478974fed33477d711c338",
     "x-derived-by": "ios/CreativeAIStudioAPI/Scripts/derive_openapi.py"
   },
   "paths": {
@@ -7517,6 +7517,85 @@
         ],
         "title": "PhotoHslState"
       },
+      "PhotoLayerMaskState": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "full",
+              "brush",
+              "linear",
+              "radial"
+            ],
+            "title": "Kind",
+            "default": "full"
+          },
+          "invert": {
+            "type": "boolean",
+            "title": "Invert",
+            "default": false
+          },
+          "linear": {
+            "$ref": "#/components/schemas/PhotoLinearMaskState"
+          },
+          "radial": {
+            "$ref": "#/components/schemas/PhotoRadialMaskState"
+          },
+          "strokes": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoMaskStrokeState"
+            },
+            "type": "array",
+            "title": "Strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "invert",
+          "strokes"
+        ],
+        "title": "PhotoLayerMaskState"
+      },
+      "PhotoLayerState": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "opacity": {
+            "type": "number",
+            "title": "Opacity",
+            "default": 1.0
+          },
+          "adjust": {
+            "$ref": "#/components/schemas/PhotoAdjustState"
+          },
+          "mask": {
+            "$ref": "#/components/schemas/PhotoLayerMaskState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "visible",
+          "opacity",
+          "adjust",
+          "mask"
+        ],
+        "title": "PhotoLayerState"
+      },
       "PhotoLevelsState": {
         "properties": {
           "black": {
@@ -7554,6 +7633,110 @@
           "output_white"
         ],
         "title": "PhotoLevelsState"
+      },
+      "PhotoLinearMaskState": {
+        "properties": {
+          "x1": {
+            "type": "number",
+            "title": "X1"
+          },
+          "y1": {
+            "type": "number",
+            "title": "Y1"
+          },
+          "x2": {
+            "type": "number",
+            "title": "X2"
+          },
+          "y2": {
+            "type": "number",
+            "title": "Y2"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x1",
+          "y1",
+          "x2",
+          "y2"
+        ],
+        "title": "PhotoLinearMaskState"
+      },
+      "PhotoMaskStrokeState": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "paint",
+              "erase"
+            ],
+            "title": "Mode"
+          },
+          "size": {
+            "type": "number",
+            "title": "Size"
+          },
+          "hardness": {
+            "type": "number",
+            "title": "Hardness"
+          },
+          "flow": {
+            "type": "number",
+            "title": "Flow"
+          },
+          "points": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "size",
+          "hardness",
+          "flow",
+          "points"
+        ],
+        "title": "PhotoMaskStrokeState"
+      },
+      "PhotoRadialMaskState": {
+        "properties": {
+          "cx": {
+            "type": "number",
+            "title": "Cx"
+          },
+          "cy": {
+            "type": "number",
+            "title": "Cy"
+          },
+          "rx": {
+            "type": "number",
+            "title": "Rx"
+          },
+          "ry": {
+            "type": "number",
+            "title": "Ry"
+          },
+          "feather": {
+            "type": "number",
+            "title": "Feather"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cx",
+          "cy",
+          "rx",
+          "ry",
+          "feather"
+        ],
+        "title": "PhotoRadialMaskState"
       },
       "PhotoRotationState": {
         "properties": {
@@ -7631,6 +7814,14 @@
           "vignette": {
             "$ref": "#/components/schemas/PhotoVignetteState"
           },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoLayerState"
+            },
+            "type": "array",
+            "title": "Layers",
+            "description": "Adjustment layers, bottom first (applied in this order)."
+          },
           "applied_sequences": {
             "items": {
               "type": "integer"
@@ -7663,6 +7854,7 @@
           "hsl",
           "detail",
           "vignette",
+          "layers",
           "applied_sequences",
           "ignored_sequences"
         ],

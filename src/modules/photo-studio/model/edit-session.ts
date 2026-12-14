@@ -1,7 +1,7 @@
 import type { PhotoState } from "@/types/photo";
 import type { ProjectOperation } from "@/types/projects";
 import type { AppendEditRequest, AppendOutcome, HistoryOutcome, RecentOperations } from "@/services/projects/projects-api";
-import { applyPhotoOperation, diffEditStates, mergePhotoOperations, type PhotoOperationInput } from "./operations";
+import { applyPhotoOperation, canMergePhotoOperations, diffEditStates, mergePhotoOperations, type PhotoOperationInput } from "./operations";
 import { emptyEditState, fromPhotoState, type PhotoEditState } from "./state";
 
 /**
@@ -263,10 +263,24 @@ export class PhotoEditSession {
     return operations;
   }
 
+  /**
+   * Queues explicit operations (adjustment layers, masks, strokes: changes a
+   * state difference cannot express), in order. The preview is dropped.
+   */
+  commitOperations(operations: readonly PhotoOperationInput[]): void {
+    if (this.status !== "ready") return;
+    this.draft = null;
+    for (const operation of operations) this.enqueue(operation);
+    this.error = null;
+    this.notice = null;
+    this.emit();
+    if (operations.length > 0) this.schedule();
+  }
+
   private enqueue(operation: PhotoOperationInput) {
     const last = this.queue.at(-1);
     // Merge into the last queued operation when it has not been handed to the backend yet.
-    if (last && this.queue.length > this.inFlight && last.type === operation.type) {
+    if (last && this.queue.length > this.inFlight && canMergePhotoOperations(last, operation)) {
       const merged = mergePhotoOperations(last, operation);
       this.queue[this.queue.length - 1] = { ...merged, clientOperationId: last.clientOperationId };
       return;

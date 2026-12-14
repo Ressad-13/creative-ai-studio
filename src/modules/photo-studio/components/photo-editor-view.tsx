@@ -172,6 +172,7 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
   const [before, setBefore] = useState(false);
   const [picking, setPicking] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [toolUi, setToolUiState] = useState<Record<string, unknown>>({});
   const [imageAttempt, setImageAttempt] = useState(0);
   const source = useSourceImage(api, snapshot.state.sourceMediaId, imageAttempt);
   const readOnly = project.deleted_at !== null;
@@ -214,6 +215,9 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
     preview: (state) => session.preview(state),
     commit: (state) => void session.commit(state),
     cancelPreview: () => session.cancelPreview(),
+    commitOperations: (operations) => session.commitOperations(operations),
+    toolUi,
+    setToolUi: (patch) => setToolUiState((current) => ({ ...current, ...patch })),
   };
   const notice = noticeOf(snapshot);
   const showPicker = ready && !readOnly && (picking || !snapshot.state.sourceMediaId);
@@ -338,13 +342,14 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
                   state={snapshot.state}
                   mode={mode}
                   fast={snapshot.previewing}
-                  overlay={Overlay && mode === "crop" ? (frame) => <Overlay {...toolProps} frame={frame} /> : undefined}
+                  overlay={Overlay && mode === tool.viewer ? (frame) => <Overlay {...toolProps} frame={frame} /> : undefined}
+                  maskOverlay={tool.maskOverlay?.(toolProps) ?? null}
                 />
               )}
             />
           </div>
           <aside className="flex min-w-0 flex-col gap-4">
-            <div role="tablist" aria-label="Tools" className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface p-1 sm:grid-cols-4">
+            <div role="tablist" aria-label="Tools" className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface p-1">
               {photoTools.map((entry) => (
                 <button
                   key={entry.id}

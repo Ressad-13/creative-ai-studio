@@ -17,6 +17,9 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.models.projects import Project
 from app.schemas.operations_photo import (
+    LAYER_TYPES,
+    MAX_LAYERS,
+    MAX_STROKES,
     PHOTO_OPERATION_TYPES,
     PhotoAdjustState,
     PhotoCropState,
@@ -25,13 +28,20 @@ from app.schemas.operations_photo import (
     PhotoFlipState,
     PhotoHslRangeState,
     PhotoHslState,
+    PhotoLayerAddParameters,
+    PhotoLayerMaskParameters,
+    PhotoLayerMoveParameters,
+    PhotoLayerRemoveParameters,
+    PhotoLayerState,
+    PhotoLayerUpdateParameters,
     PhotoLevelsState,
+    PhotoMaskStrokeParameters,
     PhotoRotationState,
     PhotoState,
     PhotoVignetteState,
 )
 from app.services.operations import analyze_history, load_log
-from app.services.operations_types import parse_photo_parameters
+from app.services.operations_types import parameter_error, parse_photo_parameters
 
 PHOTO_KIND = "photo"
 
@@ -55,6 +65,66 @@ def not_a_photo_project() -> ApiError:
     )
 
 
+def _neutral_layer(layer_id: uuid.UUID, name: str) -> dict[str, Any]:
+    return {
+        "id": layer_id,
+        "name": name,
+        "visible": True,
+        "opacity": 1.0,
+        "adjust": {},
+        "mask": {"kind": "full", "invert": False, "linear": None, "radial": None, "strokes": []},
+    }
+
+
+def layer_problem(layers: list[dict[str, Any]], model: Any) -> ApiError | None:
+    """Why a layer operation does not apply to ``layers`` (None when it does)."""
+    if isinstance(model, PhotoLayerAddParameters):
+        if any(layer["id"] == model.layer_id for layer in layers):
+            return parameter_error("layer_exists", "A layer with this id exists.", "layer_id")
+        if len(layers) >= MAX_LAYERS:
+            return parameter_error(
+                "too_many_layers", f"A photo has at most {MAX_LAYERS} layers.", "layer_id"
+            )
+        return None
+    layer = next((item for item in layers if item["id"] == model.layer_id), None)
+    if layer is None:
+        return parameter_error("layer_not_found", "The layer does not exist.", "layer_id")
+    if isinstance(model, PhotoMaskStrokeParameters):
+        if layer["mask"]["kind"] != "brush":
+            return parameter_error(
+                "mask_not_brush", "Strokes need a layer whose mask kind is brush.", "layer_id"
+            )
+        if len(layer["mask"]["strokes"]) >= MAX_STROKES:
+            return parameter_error(
+                "too_many_strokes", f"A mask has at most {MAX_STROKES} strokes.", "points"
+            )
+    return None
+
+
+def apply_layer_operation(layers: list[dict[str, Any]], model: Any) -> None:
+    """Applies a layer operation that layer_problem accepted (in place)."""
+    if isinstance(model, PhotoLayerAddParameters):
+        layers.append(_neutral_layer(model.layer_id, model.name))
+        return
+    index = next(i for i, item in enumerate(layers) if item["id"] == model.layer_id)
+    layer = layers[index]
+    if isinstance(model, PhotoLayerUpdateParameters):
+        values = model.model_dump(exclude_unset=True, exclude={"layer_id"})
+        layer["adjust"] = {**layer["adjust"], **values.pop("adjust", {})}
+        layer.update(values)
+    elif isinstance(model, PhotoLayerRemoveParameters):
+        layers.pop(index)
+    elif isinstance(model, PhotoLayerMoveParameters):
+        layers.insert(min(model.index, len(layers) - 1), layers.pop(index))
+    elif isinstance(model, PhotoLayerMaskParameters):
+        mask = model.model_dump(exclude={"layer_id"})
+        layer["mask"] = {**mask, "strokes": []}
+    elif isinstance(model, PhotoMaskStrokeParameters):
+        stroke = model.model_dump(exclude={"layer_id"})
+        stroke["points"] = [list(point) for point in stroke["points"]]
+        layer["mask"]["strokes"].append(stroke)
+
+
 def replay_photo_state(log: list[Any]) -> dict[str, Any]:
     """The photo edit state of a complete log (rows with sequence, type, parameters)."""
     by_sequence = {row.sequence: row for row in log}
@@ -62,6 +132,7 @@ def replay_photo_state(log: list[Any]) -> dict[str, Any]:
     source: uuid.UUID | None = None
     applied: list[int] = []
     ignored: list[int] = []
+    layers: list[dict[str, Any]] = []
     for sequence in analyze_history(log).effective():
         row = by_sequence[sequence]
         if row.type not in PHOTO_OPERATION_TYPES or not isinstance(row.parameters, dict):
@@ -72,7 +143,12 @@ def replay_photo_state(log: list[Any]) -> dict[str, Any]:
         except ValidationError:
             ignored.append(sequence)  # stored before validation existed
             continue
-        if row.type == "photo.source":
+        if row.type in LAYER_TYPES:
+            if layer_problem(layers, parameters) is not None:
+                ignored.append(sequence)  # e.g. its layer was undone since
+                continue
+            apply_layer_operation(layers, parameters)
+        elif row.type == "photo.source":
             source = parameters.media_id  # type: ignore[attr-defined]
         else:
             values = parameters.model_dump(exclude_unset=True)
@@ -103,9 +179,19 @@ def replay_photo_state(log: list[Any]) -> dict[str, Any]:
         ),
         "detail": PhotoDetailState(**parts["detail"]),
         "vignette": PhotoVignetteState(**parts["vignette"]),
+        "layers": [PhotoLayerState(**layer) for layer in layers],
         "applied_sequences": applied,
         "ignored_sequences": ignored,
     }
+
+
+def check_photo_layer_operation(db: Session, project: Project, model: Any) -> None:
+    """ApiError 422 unless the layer operation applies to the layers at the head."""
+    layers = replay_photo_state(load_log(db, project, project.head_sequence))["layers"]
+    current = [layer.model_dump() for layer in layers]
+    problem = layer_problem(current, model)
+    if problem is not None:
+        raise problem
 
 
 def photo_state(db: Session, project: Project) -> PhotoState:

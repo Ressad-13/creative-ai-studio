@@ -15,6 +15,13 @@ import {
   type HslRangeName,
   type PhotoEditState,
 } from "./state";
+import {
+  applyLayerOperation,
+  describeLayerOperation,
+  LAYER_OPERATION_TYPES,
+  validateLayerOperation,
+  type LayerOperationType,
+} from "./layers";
 
 /**
  * Registry of the photo operation types (contract version 1, mirroring
@@ -26,7 +33,7 @@ import {
  * and leaves the others as they were (a crop replaces the whole crop), so the
  * state is the last value written for each field along the effective history.
  */
-export type PhotoOperationType =
+export type StandardOperationType =
   | "photo.source"
   | "photo.adjust"
   | "photo.crop"
@@ -37,6 +44,9 @@ export type PhotoOperationType =
   | "photo.hsl"
   | "photo.detail"
   | "photo.vignette";
+
+/** Every photo.* type: the standard ones (diffed from states) and the layer ones (sent explicitly). */
+export type PhotoOperationType = StandardOperationType | LayerOperationType;
 
 export type PhotoParameters = Record<string, unknown>;
 
@@ -93,7 +103,7 @@ export const CURVE_MAX_POINTS = 16;
 export type RenderStage = "source" | "geometry" | "pixels";
 
 export interface PhotoOperationDefinition {
-  type: PhotoOperationType;
+  type: StandardOperationType;
   label: string;
   stage: RenderStage;
   parameters: Record<string, ParameterSpec>;
@@ -247,7 +257,7 @@ function describeNumbers(parameters: PhotoParameters, specs: Record<string, Numb
     .join(", ");
 }
 
-export const photoOperations: Record<PhotoOperationType, PhotoOperationDefinition> = {
+export const photoOperations: Record<StandardOperationType, PhotoOperationDefinition> = {
   "photo.source": {
     type: "photo.source",
     label: "Photo",
@@ -506,10 +516,18 @@ export const photoOperations: Record<PhotoOperationType, PhotoOperationDefinitio
 };
 
 /** Types in the order a state difference is sent (the source first). */
-export const PHOTO_OPERATION_TYPES = Object.keys(photoOperations) as PhotoOperationType[];
+export const PHOTO_OPERATION_TYPES = Object.keys(photoOperations) as StandardOperationType[];
+
+export function isLayerOperationType(type: string): type is LayerOperationType {
+  return (LAYER_OPERATION_TYPES as readonly string[]).includes(type);
+}
+
+function isStandardType(type: string): type is StandardOperationType {
+  return Object.hasOwn(photoOperations, type);
+}
 
 export function isPhotoOperationType(type: string): type is PhotoOperationType {
-  return Object.hasOwn(photoOperations, type);
+  return isStandardType(type) || isLayerOperationType(type);
 }
 
 /** Crop parameters rounded to 1e-6 and kept inside the image (x + width <= 1). */
@@ -564,8 +582,9 @@ function checkValue(name: string, spec: ParameterSpec, value: unknown): string |
  */
 export function validatePhotoOperation(type: string, parameters: unknown): string[] {
   if (!isPhotoOperationType(type)) return [`Unknown photo operation type: ${type}.`];
-  const definition = photoOperations[type];
   if (typeof parameters !== "object" || parameters === null || Array.isArray(parameters)) return ["Parameters must be an object."];
+  if (isLayerOperationType(type)) return validateLayerOperation(type, parameters as PhotoParameters);
+  const definition = photoOperations[type];
   const values = parameters as PhotoParameters;
   const problems: string[] = [];
   for (const key of Object.keys(values)) {
@@ -595,6 +614,7 @@ export function validatePhotoOperation(type: string, parameters: unknown): strin
 export function applyPhotoOperation(state: PhotoEditState, operation: { type: string; parameters: PhotoParameters }): PhotoEditState {
   if (!isPhotoOperationType(operation.type)) return state;
   if (validatePhotoOperation(operation.type, operation.parameters).length > 0) return state;
+  if (isLayerOperationType(operation.type)) return applyLayerOperation(state, operation.type, operation.parameters);
   return photoOperations[operation.type].apply(state, operation.parameters);
 }
 
@@ -608,6 +628,16 @@ export function diffEditStates(from: PhotoEditState, to: PhotoEditState): PhotoO
   return operations;
 }
 
+/** True when two queued operations can be merged into one (absolute values of the same fields). */
+export function canMergePhotoOperations(earlier: PhotoOperationInput, later: PhotoOperationInput): boolean {
+  if (earlier.type !== later.type) return false;
+  if (later.type === "photo.layer_update") {
+    // Only the same layer, and adjust is merged per field below.
+    return earlier.parameters.layer_id === later.parameters.layer_id;
+  }
+  return !isLayerOperationType(later.type);
+}
+
 /**
  * Merges two operations of the same type sent back to back (absolute values:
  * the later value wins per field; a crop replaces the whole crop).
@@ -615,6 +645,10 @@ export function diffEditStates(from: PhotoEditState, to: PhotoEditState): PhotoO
 export function mergePhotoOperations(earlier: PhotoOperationInput, later: PhotoOperationInput): PhotoOperationInput {
   if (earlier.type !== later.type) throw new Error("Only operations of the same type can be merged.");
   if (later.type === "photo.crop" || later.type === "photo.source" || later.type === "photo.levels") return later;
+  if (later.type === "photo.layer_update") {
+    const adjust = { ...((earlier.parameters.adjust as object | undefined) ?? {}), ...((later.parameters.adjust as object | undefined) ?? {}) };
+    return { type: later.type, parameters: { ...earlier.parameters, ...later.parameters, ...(Object.keys(adjust).length > 0 ? { adjust } : {}) } };
+  }
   if (later.type === "photo.hsl") {
     const parameters: PhotoParameters = { ...earlier.parameters };
     for (const [name, range] of Object.entries(later.parameters)) {
@@ -628,5 +662,6 @@ export function mergePhotoOperations(earlier: PhotoOperationInput, later: PhotoO
 /** Readable description of an operation for the history list. */
 export function describePhotoOperation(operation: { type: string; parameters: PhotoParameters }): string {
   if (!isPhotoOperationType(operation.type)) return operation.type;
+  if (isLayerOperationType(operation.type)) return describeLayerOperation(operation.type, operation.parameters);
   return photoOperations[operation.type].describe(operation.parameters) || photoOperations[operation.type].label;
 }

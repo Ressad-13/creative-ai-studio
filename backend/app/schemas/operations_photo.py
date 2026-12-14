@@ -35,12 +35,33 @@ Types:
 * ``photo.vignette`` a non-empty subset of ``amount`` (-100..100, negative
   darkens the corners), ``midpoint`` (0..100), ``feather`` (0..100),
   ``roundness`` (0..100).
+
+Adjustment layers (applied in order on top of the global edits, before the
+vignette), each with its own tone/colour sliders, opacity and mask. Mask
+coordinates are normalized to the ORIGINAL image (0..1, gradients may extend
+to -1..2), so masks stay on the subject when the photo is cropped or turned:
+
+* ``photo.layer_add``    ``layer_id`` (uuid, new), ``name``: a neutral layer on top
+  with a full mask (at most 8 layers).
+* ``photo.layer_update`` ``layer_id`` and a non-empty subset of ``name``,
+  ``visible``, ``opacity`` (0..1) and ``adjust`` (a non-empty subset of the
+  photo.adjust sliders).
+* ``photo.layer_remove`` ``layer_id``.
+* ``photo.layer_move``   ``layer_id``, ``index`` (0 = bottom).
+* ``photo.layer_mask``   ``layer_id``, ``kind`` full | brush | linear | radial,
+  ``invert``, and ``linear`` {x1, y1, x2, y2} (full effect at 1, none at 2) or
+  ``radial`` {cx, cy, rx, ry, feather}. Replaces the whole mask (brush strokes
+  included).
+* ``photo.mask_stroke``  ``layer_id``, ``mode`` paint | erase, ``size`` (brush
+  diameter as a fraction of the original's long edge, 0.001..0.5),
+  ``hardness`` (0..1), ``flow`` (0.05..1), ``points`` [[x, y], ...] (1..2000,
+  0..1): adds one stroke to a brush mask (at most 500 strokes per layer).
 """
 
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, field_validator, model_validator
 
@@ -237,6 +258,144 @@ class PhotoVignetteParameters(_NonEmpty):
     roundness: Percent = None  # type: ignore[assignment]
 
 
+MAX_LAYERS = 8
+MAX_STROKES = 500
+MAX_STROKE_POINTS = 2000
+Opacity = Annotated[float, Field(ge=0.0, le=1.0, allow_inf_nan=False)]
+Extended = Annotated[float, Field(ge=-1.0, le=2.0, allow_inf_nan=False)]
+LayerName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+MaskKind = Literal["full", "brush", "linear", "radial"]
+StrokePoint = tuple[Unit, Unit]
+
+
+class LayerAdjust(NonEmptyParameters):
+    """A non-empty subset of the photo.adjust sliders, for one layer."""
+
+    exposure: Exposure = None  # type: ignore[assignment]
+    contrast: Slider = None  # type: ignore[assignment]
+    highlights: Slider = None  # type: ignore[assignment]
+    shadows: Slider = None  # type: ignore[assignment]
+    whites: Slider = None  # type: ignore[assignment]
+    blacks: Slider = None  # type: ignore[assignment]
+    temperature: Slider = None  # type: ignore[assignment]
+    tint: Slider = None  # type: ignore[assignment]
+    vibrance: Slider = None  # type: ignore[assignment]
+    saturation: Slider = None  # type: ignore[assignment]
+
+
+class LinearMask(OperationParameters):
+    """Linear gradient: full effect on the (x1, y1) side, none beyond (x2, y2)."""
+
+    x1: Extended
+    y1: Extended
+    x2: Extended
+    y2: Extended
+
+    @model_validator(mode="after")
+    def _distinct(self):
+        if abs(self.x1 - self.x2) < 1e-6 and abs(self.y1 - self.y2) < 1e-6:
+            raise ValueError("the gradient's start and end must differ")
+        return self
+
+
+class RadialMask(OperationParameters):
+    """Radial gradient: an ellipse centred on (cx, cy) with radii rx (fraction of the
+    width) and ry (fraction of the height); feather 0..100 softens its edge."""
+
+    cx: Extended
+    cy: Extended
+    rx: Annotated[float, Field(gt=0.0, le=2.0, allow_inf_nan=False)]
+    ry: Annotated[float, Field(gt=0.0, le=2.0, allow_inf_nan=False)]
+    feather: Percent = 50.0
+
+
+class PhotoLayerAddParameters(_Parameters):
+    """Add a neutral adjustment layer on top, with a full mask (at most 8 layers);
+    layer_id is chosen by the client and must be new."""
+
+    layer_id: uuid.UUID
+    name: LayerName
+
+
+class PhotoLayerUpdateParameters(_Parameters):
+    """Change a layer: a non-empty subset of name, visible, opacity (0..1) and
+    adjust (a non-empty subset of the photo.adjust sliders). Only the fields sent
+    change."""
+
+    layer_id: uuid.UUID
+    name: LayerName = None  # type: ignore[assignment]
+    visible: bool = None  # type: ignore[assignment]
+    opacity: Opacity = None  # type: ignore[assignment]
+    adjust: LayerAdjust = None  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _something(self):
+        if not self.model_fields_set - {"layer_id"}:
+            raise ValueError("at least one of name, visible, opacity, adjust is required")
+        return self
+
+
+class PhotoLayerRemoveParameters(_Parameters):
+    """Remove a layer."""
+
+    layer_id: uuid.UUID
+
+
+class PhotoLayerMoveParameters(_Parameters):
+    """Move a layer to index (0 = bottom, applied first); an index past the top
+    moves it to the top."""
+
+    layer_id: uuid.UUID
+    index: Annotated[int, Field(ge=0, le=MAX_LAYERS - 1)]
+
+
+class PhotoLayerMaskParameters(_Parameters):
+    """Set a layer's mask: kind full | brush | linear | radial, invert, and the
+    linear or radial gradient its kind needs (coordinates normalized to the
+    original). Replaces the whole mask; brush strokes are cleared."""
+
+    layer_id: uuid.UUID
+    kind: MaskKind
+    invert: bool = False
+    linear: LinearMask | None = None
+    radial: RadialMask | None = None
+
+    @model_validator(mode="after")
+    def _matching(self):
+        if (self.kind == "linear") != (self.linear is not None):
+            raise ValueError("linear is required for, and only for, kind linear")
+        if (self.kind == "radial") != (self.radial is not None):
+            raise ValueError("radial is required for, and only for, kind radial")
+        return self
+
+
+class PhotoMaskStrokeParameters(_Parameters):
+    """Add one brush stroke to a layer whose mask kind is brush: mode paint or
+    erase, size (diameter as a fraction of the original's long edge, 0.001..0.5),
+    hardness (0..1), flow (0.05..1), points [[x, y], ...] (1..2000, normalized to
+    the original). At most 500 strokes per layer."""
+
+    layer_id: uuid.UUID
+    mode: Literal["paint", "erase"]
+    size: Annotated[float, Field(ge=0.001, le=0.5, allow_inf_nan=False)]
+    hardness: Unit = 0.5
+    flow: Annotated[float, Field(ge=0.05, le=1.0, allow_inf_nan=False)] = 1.0
+    points: Annotated[list[StrokePoint], Field(min_length=1, max_length=MAX_STROKE_POINTS)]
+
+
+# Layer operations: checked against the layers at the head.
+LAYER_TYPES = frozenset(
+    {
+        "photo.layer_add",
+        "photo.layer_update",
+        "photo.layer_remove",
+        "photo.layer_move",
+        "photo.layer_mask",
+        "photo.mask_stroke",
+    }
+)
+
+
 # The registry: type -> parameters model. Unknown photo.* types are refused.
 PHOTO_OPERATION_TYPES: dict[str, type[_Parameters]] = {
     "photo.source": PhotoSourceParameters,
@@ -249,6 +408,12 @@ PHOTO_OPERATION_TYPES: dict[str, type[_Parameters]] = {
     "photo.hsl": PhotoHslParameters,
     "photo.detail": PhotoDetailParameters,
     "photo.vignette": PhotoVignetteParameters,
+    "photo.layer_add": PhotoLayerAddParameters,
+    "photo.layer_update": PhotoLayerUpdateParameters,
+    "photo.layer_remove": PhotoLayerRemoveParameters,
+    "photo.layer_move": PhotoLayerMoveParameters,
+    "photo.layer_mask": PhotoLayerMaskParameters,
+    "photo.mask_stroke": PhotoMaskStrokeParameters,
 }
 
 # Accepted with free-form parameters for compatibility with clients and tests
@@ -339,6 +504,46 @@ class PhotoVignetteState(ResponseModel):
     roundness: float = 0.0
 
 
+class PhotoLinearMaskState(ResponseModel):
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+
+
+class PhotoRadialMaskState(ResponseModel):
+    cx: float
+    cy: float
+    rx: float
+    ry: float
+    feather: float
+
+
+class PhotoMaskStrokeState(ResponseModel):
+    mode: Literal["paint", "erase"]
+    size: float
+    hardness: float
+    flow: float
+    points: list[list[float]]
+
+
+class PhotoLayerMaskState(ResponseModel):
+    kind: MaskKind = "full"
+    invert: bool = False
+    linear: PhotoLinearMaskState | None = None
+    radial: PhotoRadialMaskState | None = None
+    strokes: list[PhotoMaskStrokeState] = Field(default_factory=list)
+
+
+class PhotoLayerState(ResponseModel):
+    id: uuid.UUID
+    name: str
+    visible: bool = True
+    opacity: float = 1.0
+    adjust: PhotoAdjustState = Field(default_factory=PhotoAdjustState)
+    mask: PhotoLayerMaskState = Field(default_factory=PhotoLayerMaskState)
+
+
 class PhotoState(ResponseModel):
     schema_version: int = Field(
         default=PHOTO_STATE_SCHEMA_VERSION,
@@ -359,6 +564,9 @@ class PhotoState(ResponseModel):
     hsl: PhotoHslState
     detail: PhotoDetailState
     vignette: PhotoVignetteState
+    layers: list[PhotoLayerState] = Field(
+        description="Adjustment layers, bottom first (applied in this order)."
+    )
     applied_sequences: list[int] = Field(
         description="Sequences of the effective photo operations, in order."
     )

@@ -24,6 +24,9 @@ export type PhotoHslState = Schemas["PhotoHslState"];
 export type PhotoHslRangeState = Schemas["PhotoHslRangeState"];
 export type PhotoDetailState = Schemas["PhotoDetailState"];
 export type PhotoVignetteState = Schemas["PhotoVignetteState"];
+export type PhotoLayerState = Schemas["PhotoLayerState"];
+export type PhotoLayerMaskState = Schemas["PhotoLayerMaskState"];
+export type PhotoMaskStrokeState = Schemas["PhotoMaskStrokeState"];
 
 /** Contract version of the photo state this client understands. */
 export const PHOTO_STATE_SCHEMA_VERSION = 1;

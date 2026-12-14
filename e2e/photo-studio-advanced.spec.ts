@@ -197,3 +197,102 @@ test("export: downloads a full-resolution PNG of the edits and saves a JPEG as a
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
 });
+
+const pixelAt = (page: Page, x: number, y: number) =>
+  viewerCanvas(page).evaluate((canvas: HTMLCanvasElement, [px, py]) => Array.from(canvas.getContext("2d")!.getImageData(px, py, 1, 1).data.slice(0, 3)), [x, y]);
+
+test("layers: a layer with a radial mask, then a brush mask painted on the photo", async ({ page }) => {
+  const { photo } = await open(page);
+  const corner = await pixelAt(page, 5, 5);
+  const centre = await pixelAt(page, 160, 120);
+  await page.getByRole("tab", { name: "Layers" }).click();
+  await page.getByRole("button", { name: "Add layer" }).click();
+  const add = await lastOf(photo, "photo.layer_add");
+  expect(add.parameters).toMatchObject({ name: "Layer 1" });
+  const layerId = String((add.parameters as { layer_id: string }).layer_id);
+  expect(layerId).toMatch(/^[0-9a-f-]{36}$/);
+
+  await page.getByLabel("Layer exposure").fill("2");
+  const update = await lastOf(photo, "photo.layer_update");
+  expect(update.parameters).toEqual({ layer_id: layerId, adjust: { exposure: 2 } });
+  await expect.poll(async () => (await pixelAt(page, 5, 5))[1]).toBeGreaterThan(corner[1] + 5);
+
+  // Radial: the centre stays brighter, the corners go back to the original.
+  await page.getByRole("radio", { name: "Radial" }).click();
+  const mask = await lastOf(photo, "photo.layer_mask");
+  expect(mask.parameters).toMatchObject({ layer_id: layerId, kind: "radial", radial: { cx: 0.5, cy: 0.5 } });
+  await expect.poll(async () => (await pixelAt(page, 5, 5))[1]).toBe(corner[1]);
+  expect((await pixelAt(page, 160, 120))[2]).toBeGreaterThan(centre[2] + 5);
+
+  // Drag the centre handle to the left.
+  const handle = page.locator('[data-handle="centre"]');
+  // Mouse coordinates are in the viewport: bring the photo into view first (the panel scrolled the page).
+  await page.getByTestId("photo-viewer").scrollIntoViewIfNeeded();
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => (photo.stateOf(project.id).layers[0].mask.radial?.cx ?? 1)).toBeLessThan(0.45);
+  // Keyboard: arrow keys move a handle.
+  const before = photo.stateOf(project.id).layers[0].mask.radial!.cy;
+  await handle.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => photo.stateOf(project.id).layers[0].mask.radial!.cy).toBeCloseTo(before + 0.01, 3);
+
+  // Brush: paint a horizontal stroke across the top.
+  await page.getByRole("radio", { name: "Brush" }).click();
+  await expect.poll(() => photo.stateOf(project.id).layers[0].mask.kind).toBe("brush");
+  await page.getByTestId("photo-viewer").scrollIntoViewIfNeeded();
+  const surface = (await page.getByTestId("brush-surface").boundingBox())!;
+  const y = surface.y + surface.height * 0.2;
+  await page.mouse.move(surface.x + surface.width * 0.1, y);
+  await page.mouse.down();
+  await page.mouse.move(surface.x + surface.width * 0.9, y, { steps: 8 });
+  await page.mouse.up();
+  const stroke = await lastOf(photo, "photo.mask_stroke");
+  const parameters = stroke.parameters as { mode: string; points: number[][]; size: number };
+  expect(parameters.mode).toBe("paint");
+  expect(parameters.points.length).toBeGreaterThan(2);
+  expect(parameters.points[0][1]).toBeCloseTo(0.2, 1);
+  const stats = await canvasStats(page);
+  const painted = await pixelAt(page, 160, Math.round(stats.height * 0.2));
+  const original = await pixelAt(page, 160, Math.round(stats.height * 0.8));
+  expect(painted[2]).toBeGreaterThan(150 + 5);
+  expect(original[2]).toBeLessThanOrEqual(161);
+
+  // Show mask tints the painted area red (an editing aid only).
+  await page.getByRole("button", { name: "Show mask" }).click();
+  await expect.poll(async () => (await pixelAt(page, 160, Math.round(stats.height * 0.2)))[1]).toBeLessThan(painted[1] - 30);
+
+  // Hide, then delete the layer.
+  await page.getByRole("button", { name: "Hide Layer 1" }).click();
+  await expect.poll(() => photo.stateOf(project.id).layers[0].visible).toBe(false);
+  await page.getByRole("button", { name: "Delete Layer 1" }).click();
+  await expect.poll(() => photo.stateOf(project.id).layers.length).toBe(0);
+  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Layer removed");
+});
+
+test("layers: order buttons and the undo of a stroke", async ({ page }) => {
+  const { photo } = await open(page);
+  await page.getByRole("tab", { name: "Layers" }).click();
+  await page.getByRole("button", { name: "Add layer" }).click();
+  await expect.poll(() => photo.stateOf(project.id).layers.length).toBe(1);
+  await page.getByRole("button", { name: "Add layer" }).click();
+  await expect.poll(() => photo.stateOf(project.id).layers.length).toBe(2);
+  await page.getByRole("button", { name: "Move Layer 2 down" }).click();
+  await expect.poll(() => photo.stateOf(project.id).layers.map((layer) => layer.name)).toEqual(["Layer 2", "Layer 1"]);
+  for (const name of ["Add layer", "Move Layer 1 down", "Hide Layer 1", "Delete Layer 1", "Edit Layer 1"]) {
+    expect((await page.getByRole("button", { name }).boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+  }
+  await page.getByRole("button", { name: "Edit Layer 2" }).click();
+  await page.getByRole("radio", { name: "Brush" }).click();
+  await expect.poll(() => photo.stateOf(project.id).layers[0].mask.kind).toBe("brush");
+  await page.getByTestId("photo-viewer").scrollIntoViewIfNeeded();
+  const surface = (await page.getByTestId("brush-surface").boundingBox())!;
+  await page.mouse.click(surface.x + surface.width / 2, surface.y + surface.height / 2);
+  await expect.poll(() => photo.stateOf(project.id).layers[0].mask.strokes.length).toBe(1);
+  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => photo.stateOf(project.id).layers[0].mask.strokes.length).toBe(0);
+});

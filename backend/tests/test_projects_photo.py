@@ -261,6 +261,7 @@ def test_photo_state_of_a_new_project_is_neutral(api, headers, project):
         },
         "detail": {"sharpness": 0.0, "clarity": 0.0},
         "vignette": {"amount": 0.0, "midpoint": 50.0, "feather": 50.0, "roundness": 0.0},
+        "layers": [],
         "applied_sequences": [],
         "ignored_sequences": [],
     }

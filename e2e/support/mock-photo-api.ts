@@ -1,5 +1,7 @@
 import type { Page, Request, Route } from "@playwright/test";
 import { backendUrl } from "./mock-accounts-api";
+import { applyLayerOperation, LAYER_OPERATION_TYPES, layerProblem, type LayerOperationType } from "../../src/modules/photo-studio/model/layers";
+import type { PhotoEditState } from "../../src/modules/photo-studio/model/state";
 
 /**
  * Browser-level stand-in for the projects API used by the photo studio
@@ -54,6 +56,7 @@ interface EditState {
   hsl: Record<string, Record<string, number>>;
   detail: Record<string, number>;
   vignette: Record<string, number>;
+  layers: PhotoEditState["layers"];
   [part: string]: unknown;
 }
 
@@ -70,6 +73,7 @@ const neutral = (): EditState => ({
   hsl: Object.fromEntries(["red", "orange", "yellow", "green", "aqua", "blue", "purple", "magenta"].map((name) => [name, { hue: 0, saturation: 0, luminance: 0 }])),
   detail: { sharpness: 0, clarity: 0 },
   vignette: { amount: 0, midpoint: 50, feather: 50, roundness: 0 },
+  layers: [],
 });
 
 function apply(state: EditState, type: string, parameters: Record<string, unknown>): EditState {
@@ -84,6 +88,9 @@ function apply(state: EditState, type: string, parameters: Record<string, unknow
   if (type === "photo.hsl") for (const [name, range] of Object.entries(parameters)) Object.assign(next.hsl[name], range);
   if (type === "photo.detail") Object.assign(next.detail, parameters);
   if (type === "photo.vignette") Object.assign(next.vignette, parameters);
+  if ((LAYER_OPERATION_TYPES as readonly string[]).includes(type)) {
+    next.layers = applyLayerOperation({ layers: next.layers } as PhotoEditState, type as LayerOperationType, parameters).layers;
+  }
   return next;
 }
 
@@ -117,6 +124,7 @@ const KNOWN = new Set([
   "photo.hsl",
   "photo.detail",
   "photo.vignette",
+  ...LAYER_OPERATION_TYPES,
 ]);
 
 export async function mockPhotoApi(
@@ -209,6 +217,11 @@ export async function mockPhotoApi(
       const parameters = body.parameters as Record<string, unknown>;
       if (type.startsWith("photo.") && !KNOWN.has(type)) return error(route, 422, "unknown_operation_type");
       if (type === "photo.source" && !readyMedia(String(parameters.media_id))) return error(route, 422, "media_not_ready");
+      if ((LAYER_OPERATION_TYPES as readonly string[]).includes(type)) {
+        const current = entry.states.get(entry.effective.at(-1)!)!;
+        const problem = layerProblem(current.layers, type as LayerOperationType, parameters);
+        if (problem) return error(route, 422, problem);
+      }
       const before = entry.states.get(entry.effective.at(-1)!)!;
       const operation = record(entry, type, parameters, String(body.client_operation_id), body.author_device);
       entry.states.set(operation.sequence, apply(before, type, parameters));

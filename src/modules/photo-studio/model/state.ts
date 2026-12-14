@@ -6,6 +6,7 @@ import type {
   PhotoFlipState,
   PhotoHslRangeState,
   PhotoHslState,
+  PhotoLayerState,
   PhotoLevelsState,
   PhotoRotationState,
   PhotoState,
@@ -30,6 +31,45 @@ export interface PhotoEditState {
   hsl: PhotoHslState;
   detail: PhotoDetailState;
   vignette: PhotoVignetteState;
+  /** Adjustment layers, bottom first. */
+  layers: PhotoLayer[];
+}
+
+export type PhotoLayer = PhotoLayerState;
+export type PhotoLayerMask = PhotoLayer["mask"];
+export const MAX_LAYERS = 8;
+export const MAX_STROKES = 500;
+export const MAX_STROKE_POINTS = 2000;
+
+export function newLayer(id: string, name: string): PhotoLayer {
+  return {
+    id,
+    name,
+    visible: true,
+    opacity: 1,
+    adjust: { ...NEUTRAL_ADJUST },
+    mask: { kind: "full", invert: false, linear: null, radial: null, strokes: [] },
+  };
+}
+
+/** Deep copy of layers (the result can be changed freely). */
+export function copyLayers(layers: readonly PhotoLayer[]): PhotoLayer[] {
+  return layers.map((layer) => ({
+    ...layer,
+    adjust: { ...NEUTRAL_ADJUST, ...layer.adjust },
+    mask: {
+      kind: layer.mask.kind,
+      invert: layer.mask.invert,
+      linear: layer.mask.linear ? { ...layer.mask.linear } : null,
+      radial: layer.mask.radial ? { ...layer.mask.radial } : null,
+      strokes: layer.mask.strokes.map((stroke) => ({ ...stroke, points: stroke.points.map((point) => [point[0], point[1]]) })),
+    },
+  }));
+}
+
+/** True when the layer changes the pixels (visible, some opacity, a non-neutral adjustment). */
+export function layerHasEffect(layer: PhotoLayer): boolean {
+  return layer.visible && layer.opacity > 0 && !isNeutralAdjust(layer.adjust);
 }
 
 export type CurveChannel = keyof PhotoCurvesState;
@@ -105,6 +145,7 @@ export function emptyEditState(): PhotoEditState {
     hsl: neutralHsl(),
     detail: { ...NEUTRAL_DETAIL },
     vignette: { ...NEUTRAL_VIGNETTE },
+    layers: [],
   };
 }
 
@@ -126,6 +167,7 @@ export function fromPhotoState(state: PhotoState): PhotoEditState {
     hsl: Object.fromEntries(HSL_RANGES.map((name) => [name, { ...state.hsl[name] }])) as unknown as PhotoHslState,
     detail: { ...state.detail },
     vignette: { ...state.vignette },
+    layers: copyLayers(state.layers ?? []),
   };
 }
 
@@ -188,7 +230,8 @@ export function hasNoPixelEdits(state: PhotoEditState): boolean {
     isNeutralHsl(state.hsl) &&
     near(state.detail.sharpness, 0) &&
     near(state.detail.clarity, 0) &&
-    near(state.vignette.amount, 0)
+    near(state.vignette.amount, 0) &&
+    !state.layers.some(layerHasEffect)
   );
 }
 
@@ -221,6 +264,11 @@ export function editStatesEqual(a: PhotoEditState, b: PhotoEditState): boolean {
     levelsEqual(a.levels, b.levels) &&
     hslEqual(a.hsl, b.hsl) &&
     detailEqual(a.detail, b.detail) &&
-    vignetteEqual(a.vignette, b.vignette)
+    vignetteEqual(a.vignette, b.vignette) &&
+    layersEqual(a.layers, b.layers)
   );
+}
+
+export function layersEqual(a: readonly PhotoLayer[], b: readonly PhotoLayer[]): boolean {
+  return a.length === b.length && a.every((layer, index) => JSON.stringify(layer) === JSON.stringify(b[index]));
 }

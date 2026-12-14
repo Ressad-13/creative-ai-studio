@@ -168,7 +168,41 @@ function parseCurve(value: unknown): number[][] {
  * vignette). Missing parts (a server older than these operations) read as
  * neutral; present but malformed parts are refused.
  */
-function parsePhotoAdvanced(body: UnknownRecord): Pick<PhotoState, "curves" | "levels" | "hsl" | "detail" | "vignette"> {
+function parsePhotoLayers(value: unknown): PhotoState["layers"] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) invalid("photo state");
+  return value.map((layer) => {
+    if (!isRecord(layer) || !isNonEmptyString(layer.id) || typeof layer.name !== "string" || typeof layer.visible !== "boolean" || !isFiniteNumber(layer.opacity)) {
+      invalid("photo state");
+    }
+    const mask = layer.mask;
+    if (!isRecord(mask) || !["full", "brush", "linear", "radial"].includes(mask.kind as string) || typeof mask.invert !== "boolean" || !Array.isArray(mask.strokes)) {
+      invalid("photo state");
+    }
+    const box = <K extends string>(part: unknown, keys: readonly K[]) =>
+      part === null || part === undefined ? null : numberFields(part, keys, {} as Record<K, number>);
+    return {
+      id: layer.id,
+      name: layer.name,
+      visible: layer.visible,
+      opacity: layer.opacity,
+      adjust: numberFields(layer.adjust, ADJUST_KEYS, Object.fromEntries(ADJUST_KEYS.map((key) => [key, 0])) as Record<(typeof ADJUST_KEYS)[number], number>),
+      mask: {
+        kind: mask.kind as PhotoState["layers"][number]["mask"]["kind"],
+        invert: mask.invert,
+        linear: box(mask.linear, ["x1", "y1", "x2", "y2"] as const),
+        radial: box(mask.radial, ["cx", "cy", "rx", "ry", "feather"] as const),
+        strokes: mask.strokes.map((stroke) => {
+          if (!isRecord(stroke) || (stroke.mode !== "paint" && stroke.mode !== "erase") || !Array.isArray(stroke.points)) invalid("photo state");
+          const numbers = numberFields(stroke, ["size", "hardness", "flow"] as const, { size: 0, hardness: 0, flow: 0 });
+          return { mode: stroke.mode, ...numbers, points: stroke.points.map((point) => parseCurve([point, point])[0]) };
+        }),
+      },
+    };
+  });
+}
+
+function parsePhotoAdvanced(body: UnknownRecord): Pick<PhotoState, "curves" | "levels" | "hsl" | "detail" | "vignette" | "layers"> {
   const identity = () => [
     [0, 0],
     [255, 255],
@@ -188,6 +222,7 @@ function parsePhotoAdvanced(body: UnknownRecord): Pick<PhotoState, "curves" | "l
     ) as PhotoState["hsl"],
     detail: numberFields(body.detail, ["sharpness", "clarity"], { sharpness: 0, clarity: 0 }),
     vignette: numberFields(body.vignette, ["amount", "midpoint", "feather", "roundness"], { amount: 0, midpoint: 50, feather: 50, roundness: 0 }),
+    layers: parsePhotoLayers(body.layers),
   };
 }
 

@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { PhotoIconName } from "../components/photo-icons";
+import type { PhotoOperationInput } from "../model/operations";
 import type { PhotoEditState } from "../model/state";
 
 /**
@@ -20,6 +21,11 @@ export interface PhotoToolProps {
   /** Commits `state`, or the current preview when omitted. */
   commit: (state?: PhotoEditState) => void;
   cancelPreview: () => void;
+  /** Sends explicit operations (layers, masks, strokes), in order. */
+  commitOperations: (operations: PhotoOperationInput[]) => void;
+  /** UI state shared by a tool's panel and overlay (kept while the editor is open). */
+  toolUi: Record<string, unknown>;
+  setToolUi: (patch: Record<string, unknown>) => void;
 }
 
 export interface PhotoToolOverlayProps extends PhotoToolProps {
@@ -36,4 +42,6 @@ export interface PhotoTool {
   Panel: ComponentType<PhotoToolProps>;
   /** Drawn over the image in the viewer (e.g. the crop frame). */
   Overlay?: ComponentType<PhotoToolOverlayProps>;
+  /** Layer whose mask the viewer shows in red while the tool is open, if any. */
+  maskOverlay?: (props: PhotoToolProps) => string | null;
 }

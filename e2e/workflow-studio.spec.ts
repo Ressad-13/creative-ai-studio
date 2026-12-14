@@ -142,7 +142,7 @@ test("builds a workflow in the list view, validates it, saves it and follows its
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Small copies");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
-  const [saved] = api.saved();
+  const saved = api.saved()[0] as Json;
   expect(saved.name).toBe("Small copies");
   expect(saved.trigger).toBe("manual");
   expect(saved.graph.edges).toEqual([

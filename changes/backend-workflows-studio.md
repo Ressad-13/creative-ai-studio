@@ -32,6 +32,18 @@ Status proposed:
   processing -> ready and queue the owner's valid media_import workflows in the same transaction.
   Skips workflow outputs (no loop), generation results and non-decodable types.
 
+## Web (track `web`)
+- /workflow-studio (src/app/workflow-studio, src/modules/workflow-studio): list of workflows and
+  recent runs; editor with a node palette (click or drag onto the canvas), a canvas (drag nodes,
+  drag or tap an output port then an input port to connect, arrow keys move the focused node,
+  Delete removes it, Escape cancels a connection), a list view for touch screens (steps as
+  expandable cards, connections chosen with native selects), an inspector generated from the
+  server's node catalog, live validation (same rules as the server), save with optimistic
+  version, run with input image picker, live polling (2 s) of the run, per-node status, journal,
+  cancel and resume. Targets 44 px; design tokens only (themes).
+- src/services/workflows: types, parsers, API client and error messages, pure graph functions.
+- src/config/modules.ts: one entry `workflow-studio` (status in_progress), authorized exception.
+
 ## Interfaces
 - Endpoints (contracts/openapi.json, TS types and Swift copy regenerated): GET /api/v1/workflows,
   POST, GET/PATCH/DELETE /{id}, GET /node-types, POST/GET /{id}/runs, GET /runs,
@@ -73,7 +85,13 @@ helper exists (tests/test_workflows_support.py `make_workflow_resources`); with 
 - `pytest tests/test_openapi_contract.py tests/test_check_scope_script.py`: passed;
   `npm run api:types:check`: up to date.
 
+- `node --test tests/unit/workflow-graph.test.mjs` (16 tests) and `npm run test:unit`: all pass.
+- `npx playwright test e2e/workflow-studio.spec.ts --project=desktop --project=mobile`
+  (under the shared flock): 5 passed, 1 skipped (canvas mouse drag is desktop only).
+
 ## Limits and manual validation needed
+- The canvas has no zoom or minimap; large graphs scroll. The list view is the default on touch
+  screens and small viewports. Not checked on a real iPhone (WebKit only in CI).
 - Images only on the server (JPEG, PNG, WebP, TIFF). HEIC, RAW, video and audio are refused
   with `unsupported_input` (decoded on the device only).
 - A resumed run uses its own graph snapshot: to apply edited parameters, start a new run.

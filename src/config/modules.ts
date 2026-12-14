@@ -124,6 +124,21 @@ export const modules = [
     ],
   },
   {
+    id: "workflow-studio",
+    name: "Workflow Studio",
+    summary: "Node workflows that process images for real.",
+    group: "generate",
+    icon: "layers",
+    status: "in_progress",
+    roadmapPhase: 6,
+    plannedCapabilities: [
+      "Visual node editor with typed ports and validation",
+      "Resize, crop, rotate, format, adjustments and watermark on images",
+      "Runs with per-step status, journal, cancellation and resumption",
+      "Automation on media import",
+    ],
+  },
+  {
     id: "media-library",
     name: "Media Library",
     summary: "Import, organize and search media.",

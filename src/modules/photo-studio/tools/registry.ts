@@ -1,5 +1,8 @@
 import { adjustTool } from "./adjust-tool";
 import { cropTool } from "./crop-tool";
+import { curvesTool } from "./curves-tool";
+import { layersTool } from "./layers-tool";
+import { mixerTool } from "./mixer-tool";
 import { transformTool } from "./transform-tool";
 import type { PhotoTool } from "./types";
 
@@ -9,7 +12,7 @@ import type { PhotoTool } from "./types";
  * operation is accepted by the backend and its RenderStep exists, never as a
  * placeholder.
  */
-export const photoTools: readonly PhotoTool[] = [adjustTool, cropTool, transformTool];
+export const photoTools: readonly PhotoTool[] = [adjustTool, curvesTool, mixerTool, layersTool, cropTool, transformTool];
 
 export function findPhotoTool(id: string): PhotoTool {
   return photoTools.find((tool) => tool.id === id) ?? photoTools[0];

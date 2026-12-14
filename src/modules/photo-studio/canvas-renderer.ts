@@ -1,4 +1,5 @@
 import { applyPixelSteps, createRenderPlan, DEFAULT_PIXEL_STEPS, type RenderPlan, type RenderStep } from "./model/render";
+import { overlayMask } from "./model/render-layers";
 import { FULL_CROP, type PhotoEditState } from "./model/state";
 
 /**
@@ -19,13 +20,18 @@ export function renderToCanvas(
   canvas: HTMLCanvasElement,
   source: Pick<DecodedImage, "image" | "width" | "height">,
   state: PhotoEditState,
-  { maxEdge, steps = DEFAULT_PIXEL_STEPS }: { maxEdge?: number; steps?: readonly RenderStep[] } = {},
+  {
+    maxEdge,
+    steps = DEFAULT_PIXEL_STEPS,
+    maskOverlay,
+  }: { maxEdge?: number; steps?: readonly RenderStep[]; /** Layer whose mask is shown in red (editing aid). */ maskOverlay?: string | null } = {},
 ): RenderPlan {
   const plan = createRenderPlan(state, source, { maxEdge, steps });
   const { geometry: g, output } = plan;
   if (canvas.width !== output.width) canvas.width = output.width;
   if (canvas.height !== output.height) canvas.height = output.height;
-  const context = canvas.getContext("2d", { willReadFrequently: plan.pixelSteps.length > 0 });
+  const overlay = maskOverlay ? state.layers.some((layer) => layer.id === maskOverlay) : false;
+  const context = canvas.getContext("2d", { willReadFrequently: plan.pixelSteps.length > 0 || overlay });
   if (!context) return plan;
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, output.width, output.height);
@@ -39,9 +45,12 @@ export function renderToCanvas(
   context.scale(g.fillScale * g.flipX, g.fillScale * g.flipY);
   context.drawImage(source.image, -source.width / 2, -source.height / 2, source.width, source.height);
   context.setTransform(1, 0, 0, 1, 0, 0);
-  if (plan.pixelSteps.length > 0) {
+  if (plan.pixelSteps.length > 0 || overlay) {
     const pixels = context.getImageData(0, 0, output.width, output.height);
-    applyPixelSteps({ data: pixels.data, width: pixels.width, height: pixels.height }, state, plan.pixelSteps);
+    const buffer = { data: pixels.data, width: pixels.width, height: pixels.height };
+    const renderContext = { geometry: g, scale: output.scale };
+    applyPixelSteps(buffer, state, plan.pixelSteps, renderContext);
+    if (overlay && maskOverlay) overlayMask(buffer, state, renderContext, maskOverlay);
     context.putImageData(pixels, 0, 0);
   }
   return plan;
@@ -72,5 +81,29 @@ export async function decodeImage(blob: Blob): Promise<DecodedImage> {
   } catch (error) {
     URL.revokeObjectURL(url);
     throw error;
+  }
+}
+
+/**
+ * Renders the edited photo at export size (full resolution unless the
+ * browser's canvas limit is lower, see model/export.ts) and encodes it.
+ * Runs in the browser only; the original is only read.
+ */
+export async function renderExportBlob(
+  source: Pick<DecodedImage, "image" | "width" | "height">,
+  state: PhotoEditState,
+  { format, quality, maxEdge }: { format: string; quality: number; maxEdge: number },
+): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  try {
+    renderToCanvas(canvas, source, state, { maxEdge });
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, format, quality));
+    if (!blob || blob.size === 0) throw new Error("The browser could not encode the image.");
+    if (blob.type && blob.type !== format) throw new Error(`The browser cannot encode ${format}.`);
+    return blob;
+  } finally {
+    // Frees the pixel memory at once (matters for large photos on phones).
+    canvas.width = 0;
+    canvas.height = 0;
   }
 }

@@ -31,6 +31,9 @@ from app.models.projects import Project
 from app.schemas.operations_audio import AUDIO_NAMESPACE, AUDIO_OPERATION_TYPES
 from app.schemas.operations_parameters import OperationParameters
 from app.schemas.operations_photo import (
+    LAYER_TYPES as PHOTO_LAYER_TYPES,
+)
+from app.schemas.operations_photo import (
     LEGACY_PHOTO_TYPES,
     PHOTO_NAMESPACE,
     PHOTO_OPERATION_TYPES,
@@ -51,6 +54,10 @@ ContextCheck = Callable[[Session, Project, str, BaseModel], None]
 def _check_photo(db: Session, project: Project, type: str, model: BaseModel) -> None:
     if isinstance(model, PhotoSourceParameters):
         check_source_media(db, project, model.media_id)
+    elif type in PHOTO_LAYER_TYPES:
+        from app.services.projects_photo import check_photo_layer_operation  # noqa: PLC0415 (cycle)
+
+        check_photo_layer_operation(db, project, model)
 
 
 def _check_video(db: Session, project: Project, type: str, model: BaseModel) -> None:

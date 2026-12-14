@@ -1,27 +1,79 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ADJUST_PARAMETERS } from "../model/operations";
-import { NEUTRAL_ADJUST, type AdjustKey } from "../model/state";
+import type { PhotoDetailState, PhotoVignetteState } from "@/types/photo";
+import { ADJUST_PARAMETERS, DETAIL_PARAMETERS, VIGNETTE_PARAMETERS, type NumberParameter } from "../model/operations";
+import { NEUTRAL_ADJUST, NEUTRAL_DETAIL, NEUTRAL_VIGNETTE, type AdjustKey, type PhotoEditState } from "../model/state";
 import { Slider } from "./slider";
 import type { PhotoTool, PhotoToolProps } from "./types";
 
-const groups: { title: string; keys: AdjustKey[] }[] = [
-  { title: "Light", keys: ["exposure", "contrast", "highlights", "shadows", "whites", "blacks"] },
-  { title: "Color", keys: ["temperature", "tint", "vibrance", "saturation"] },
-];
-
 export function formatAdjust(key: AdjustKey, value: number): string {
   if (key === "exposure") return `${value > 0 ? "+" : ""}${value.toFixed(2)} EV`;
+  return formatSigned(value);
+}
+
+function formatSigned(value: number): string {
   const rounded = Math.round(value);
   return `${rounded > 0 ? "+" : ""}${rounded}`;
 }
+
+/** A group of sliders over one part of the state (adjust, detail or vignette). */
+interface Group {
+  title: string;
+  /** Visible name of the reset button. */
+  resetLabel: string;
+  keys: string[];
+  spec: (key: string) => NumberParameter;
+  get: (state: PhotoEditState, key: string) => number;
+  set: (state: PhotoEditState, values: Record<string, number>) => PhotoEditState;
+  format: (key: string, value: number) => string;
+}
+
+const adjustGroup = (title: string, keys: AdjustKey[]): Group => ({
+  title,
+  resetLabel: `Reset ${title.toLowerCase()}`,
+  keys,
+  spec: (key) => ADJUST_PARAMETERS[key as AdjustKey],
+  get: (state, key) => state.adjust[key as AdjustKey],
+  set: (state, values) => ({ ...state, adjust: { ...state.adjust, ...values } }),
+  format: (key, value) => formatAdjust(key as AdjustKey, value),
+});
+
+const groups: Group[] = [
+  adjustGroup("Light", ["exposure", "contrast", "highlights", "shadows", "whites", "blacks"]),
+  adjustGroup("Color", ["temperature", "tint", "vibrance", "saturation"]),
+  {
+    title: "Detail",
+    resetLabel: "Reset detail",
+    keys: ["sharpness", "clarity"],
+    spec: (key) => DETAIL_PARAMETERS[key as keyof PhotoDetailState],
+    get: (state, key) => state.detail[key as keyof PhotoDetailState],
+    set: (state, values) => ({ ...state, detail: { ...state.detail, ...values } }),
+    format: (key, value) => (key === "clarity" ? formatSigned(value) : String(Math.round(value))),
+  },
+  {
+    title: "Vignette",
+    resetLabel: "Reset vignette",
+    keys: ["amount", "midpoint", "feather", "roundness"],
+    spec: (key) => VIGNETTE_PARAMETERS[key as keyof PhotoVignetteState],
+    get: (state, key) => state.vignette[key as keyof PhotoVignetteState],
+    set: (state, values) => ({ ...state, vignette: { ...state.vignette, ...values } }),
+    format: (key, value) => (key === "amount" ? formatSigned(value) : String(Math.round(value))),
+  },
+];
+
+const neutralOf = (group: Group, key: string): number =>
+  group.title === "Detail"
+    ? NEUTRAL_DETAIL[key as keyof PhotoDetailState]
+    : group.title === "Vignette"
+      ? NEUTRAL_VIGNETTE[key as keyof PhotoVignetteState]
+      : NEUTRAL_ADJUST[key as AdjustKey];
 
 function AdjustPanel({ state, disabled, preview, commit }: PhotoToolProps) {
   return (
     <div className="flex flex-col gap-6">
       {groups.map((group) => {
-        const neutral = group.keys.every((key) => state.adjust[key] === 0);
+        const neutral = group.keys.every((key) => group.get(state, key) === neutralOf(group, key));
         return (
           <fieldset key={group.title} className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
@@ -31,27 +83,25 @@ function AdjustPanel({ state, disabled, preview, commit }: PhotoToolProps) {
                 size="sm"
                 className="h-11"
                 disabled={disabled || neutral}
-                onClick={() => {
-                  const reset = Object.fromEntries(group.keys.map((key) => [key, NEUTRAL_ADJUST[key]]));
-                  commit({ ...state, adjust: { ...state.adjust, ...reset } });
-                }}
+                onClick={() => commit(group.set(state, Object.fromEntries(group.keys.map((key) => [key, neutralOf(group, key)]))))}
               >
-                Reset {group.title.toLowerCase()}
+                {group.resetLabel}
               </Button>
             </div>
             {group.keys.map((key) => {
-              const spec = ADJUST_PARAMETERS[key];
+              const spec = group.spec(key);
               return (
                 <Slider
                   key={key}
-                  label={spec.label}
-                  value={state.adjust[key]}
+                  label={group.title === "Vignette" ? `Vignette ${spec.label.toLowerCase()}` : spec.label}
+                  value={group.get(state, key)}
                   min={spec.min}
                   max={spec.max}
                   step={spec.step}
+                  defaultValue={spec.defaultValue}
                   disabled={disabled}
-                  format={(value) => formatAdjust(key, value)}
-                  onInput={(value) => preview({ ...state, adjust: { ...state.adjust, [key]: value } })}
+                  format={(value) => group.format(key, value)}
+                  onInput={(value) => preview(group.set(state, { [key]: value }))}
                   onCommit={() => commit()}
                 />
               );

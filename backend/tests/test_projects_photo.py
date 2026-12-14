@@ -253,6 +253,15 @@ def test_photo_state_of_a_new_project_is_neutral(api, headers, project):
         "crop": {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0, "aspect_ratio": None},
         "rotation": {"quarter_turns": 0, "angle": 0.0},
         "flip": {"horizontal": False, "vertical": False},
+        "curves": {name: [[0, 0], [255, 255]] for name in ("rgb", "red", "green", "blue")},
+        "levels": {"black": 0, "white": 255, "gamma": 1.0, "output_black": 0, "output_white": 255},
+        "hsl": {
+            name: {"hue": 0.0, "saturation": 0.0, "luminance": 0.0}
+            for name in ("red", "orange", "yellow", "green", "aqua", "blue", "purple", "magenta")
+        },
+        "detail": {"sharpness": 0.0, "clarity": 0.0},
+        "vignette": {"amount": 0.0, "midpoint": 50.0, "feather": 50.0, "roundness": 0.0},
+        "layers": [],
         "applied_sequences": [],
         "ignored_sequences": [],
     }

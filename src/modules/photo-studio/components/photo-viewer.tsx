@@ -29,6 +29,8 @@ interface PhotoViewerProps {
   fast: boolean;
   /** Drawn over the image box (e.g. the crop frame), given its size in CSS pixels. */
   overlay?: (frame: Size) => ReactNode;
+  /** Layer whose mask is shown in red over the result (editing aid). */
+  maskOverlay?: string | null;
 }
 
 type Point = { x: number; y: number };
@@ -38,7 +40,7 @@ type Point = { x: number; y: number };
  * pan (drag, arrow keys), 100 % view. The canvas shows the preview derived
  * from the original and the state (or the untouched original in "before").
  */
-export function PhotoViewer({ decoded, state, mode, fast, overlay }: PhotoViewerProps) {
+export function PhotoViewer({ decoded, state, mode, fast, overlay, maskOverlay = null }: PhotoViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [container, setContainer] = useState<Size>({ width: 0, height: 0 });
@@ -87,10 +89,10 @@ export function PhotoViewer({ decoded, state, mode, fast, overlay }: PhotoViewer
     const canvas = canvasRef.current;
     if (!canvas) return;
     const frame = requestAnimationFrame(() => {
-      renderToCanvas(canvas, decoded, renderState, { maxEdge: fast ? 1024 : 2048 });
+      renderToCanvas(canvas, decoded, renderState, { maxEdge: fast ? 1024 : 2048, maskOverlay: mode === "result" ? maskOverlay : null });
     });
     return () => cancelAnimationFrame(frame);
-  }, [decoded, renderState, fast, shown]);
+  }, [decoded, renderState, fast, shown, maskOverlay, mode]);
 
   // Wheel / trackpad zoom (non-passive so the page does not scroll).
   useEffect(() => {

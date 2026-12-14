@@ -40,9 +40,12 @@ def parameters_schema(model: type[OperationParameters]) -> dict[str, Any]:
     pydantic default null, which is not a valid value: that default is dropped.
     """
     schema = model.model_json_schema()
-    for prop in schema.get("properties", {}).values():
-        if "default" in prop and prop["default"] is None and not _is_nullable(prop):
-            del prop["default"]
+    # Nested models (e.g. the hue ranges of photo.hsl) are listed under $defs.
+    nested = [definition.get("properties", {}) for definition in schema.get("$defs", {}).values()]
+    for properties in [schema.get("properties", {}), *nested]:
+        for prop in properties.values():
+            if "default" in prop and prop["default"] is None and not _is_nullable(prop):
+                del prop["default"]
     schema["description"] = _description(model)
     return schema
 

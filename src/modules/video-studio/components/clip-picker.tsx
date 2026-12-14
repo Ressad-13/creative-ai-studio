@@ -15,9 +15,10 @@ import { useUploadQueue } from "@/modules/media/use-upload-queue";
 
 const PAGE_SIZE = 24;
 /** Video types a clip accepts (the server checks the bytes again). */
-export const VIDEO_ACCEPT = "video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm";
+export const VIDEO_ACCEPT = "video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm,audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/flac,.mp3,.m4a,.aac,.wav,.ogg,.flac";
 
-const isVideo = (media: Media) => media.status === "ready" && media.content_type.startsWith("video/");
+/** Ready videos and sound files (sound files go on the audio tracks). */
+const isVideo = (media: Media) => media.status === "ready" && (media.content_type.startsWith("video/") || media.content_type.startsWith("audio/"));
 
 interface ClipPickerProps {
   api: MediaApi;
@@ -90,7 +91,7 @@ export function ClipPicker({ api, projectId, disabled, onChoose, onCancel }: Cli
             Add a clip
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
-            Pick a video from your media library or upload one. Your edits never change the original file.
+            Pick a video or a sound file from your media library, or upload one. Sound files go on the audio tracks. Your edits never change the original file.
           </p>
         </div>
         {onCancel && (
@@ -116,7 +117,7 @@ export function ClipPicker({ api, projectId, disabled, onChoose, onCancel }: Cli
             }}
           />
         </label>
-        <p className="text-xs text-fg-subtle">MP4, MOV or WebM. The preview plays in your browser: HEVC (H.265) videos, common on iPhone, play in Safari but not in every browser.</p>
+        <p className="text-xs text-fg-subtle">Video: MP4, MOV or WebM. Sound: MP3, M4A, WAV, OGG or FLAC. The preview plays in your browser: HEVC (H.265) videos, common on iPhone, play in Safari but not in every browser.</p>
         {uploads.length > 0 && (
           <UploadQueueList
             items={uploads}

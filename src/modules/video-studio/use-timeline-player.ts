@@ -1,22 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { TimelineEngine } from "./engine";
 import type { MediaSources } from "./media-sources";
-import { clipSpan, displayEnd, playbackAt, previewVolume, type MediaDurations, type TimelineClip, type TimelineState } from "./model/timeline";
+import { displayEnd, playbackAt, type MediaDurations, type TimelineClip, type TimelineState } from "./model/timeline";
 
 /**
- * Plays the timeline in the browser with one <video> element: at each point
- * the clip shown (playbackAt) is loaded through its signed URL and kept in
- * sync with the playhead; gaps advance on the clock with a black frame.
- * While playing, the playhead follows the video's own clock (it waits while
- * the video buffers); at a clip's end the next clip is loaded. No effect, no
- * export: an honest preview of the cut. A clip the browser cannot play is
- * skipped like a gap (the editor shows why).
+ * Plays the timeline in the browser on a canvas (engine.ts): every video
+ * track, the text layers, transitions, grading and keyframes are composed at
+ * each frame, and the sound of every clip is played at its volume. The clock
+ * waits while a clip on screen buffers. Paused, the canvas follows the
+ * playhead (scrubbing, edits).
  */
 export interface TimelinePlayer {
   playheadMs: number;
   playing: boolean;
-  /** The clip shown at the playhead (null in a gap). */
+  /** The top clip shown at the playhead (null in a gap). */
   shownClip: TimelineClip | null;
   buffering: boolean;
   play(): void;
@@ -25,140 +24,86 @@ export interface TimelinePlayer {
   seek(ms: number): void;
 }
 
-const DRIFT_S = 0.3;
-
 export function useTimelinePlayer({
-  videoRef,
+  canvas,
+  host,
   timeline,
   durations,
   sources,
   problemFor,
 }: {
-  videoRef: RefObject<HTMLVideoElement | null>;
+  /** Hidden element holding the media elements. */
+  host?: HTMLElement | null;
+  /** The preview canvas (from a callback ref: the engine starts once it is mounted). */
+  canvas: HTMLCanvasElement | null;
   timeline: TimelineState;
   durations: MediaDurations;
   sources: MediaSources;
-  /** True when the media cannot be played here (skipped like a gap). */
   problemFor: (mediaId: string) => boolean;
 }): TimelinePlayer {
   const [playheadMs, setPlayheadMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
-  const live = useRef({ timeline, durations, problemFor, playhead: 0, playing: false, loadedKey: "", src: "", pendingSeek: null as number | null });
+  const engineRef = useRef<TimelineEngine | null>(null);
+  const live = useRef({ timeline, durations, problemFor, playhead: 0, playing: false, last: 0 });
 
   useEffect(() => {
     live.current.timeline = timeline;
     live.current.durations = durations;
     live.current.problemFor = problemFor;
+    engineRef.current?.setTimeline(timeline, durations);
   }, [timeline, durations, problemFor]);
 
-  /** Loads and positions the video for `clip` at `sourceMs` (seeks when forced or drifting). */
-  const sync = useCallback(
-    async (clip: TimelineClip | null, sourceMs: number | null, force: boolean) => {
-      const video = videoRef.current;
-      if (!video) return;
-      if (!clip || sourceMs === null || live.current.problemFor(clip.mediaId)) {
-        if (!video.paused) video.pause();
-        return;
-      }
-      const url = await sources.urlFor(clip.mediaId);
-      if (!url) return;
-      const state = live.current;
-      if (state.src !== url) {
-        state.src = url;
-        state.loadedKey = "";
-        video.src = url;
-      }
-      video.volume = previewVolume(clip);
-      video.muted = clip.muted;
-      const target = sourceMs / 1000;
-      if (force || state.loadedKey !== clip.clipId || Math.abs(video.currentTime - target) > DRIFT_S) {
-        state.loadedKey = clip.clipId;
-        if (video.readyState >= 1) video.currentTime = target;
-        else state.pendingSeek = target;
-      }
-    },
-    [videoRef, sources],
-  );
-
-  // Pending seek once the metadata is known; lengths reported to the sources.
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    const onMetadata = () => {
-      const pending = live.current.pendingSeek;
-      if (pending !== null) {
-        live.current.pendingSeek = null;
-        video.currentTime = pending;
-      }
-    };
-    video.addEventListener("loadedmetadata", onMetadata);
-    return () => video.removeEventListener("loadedmetadata", onMetadata);
-  }, [videoRef]);
-
-  // Paused: the video follows the playhead (scrubbing, edits).
-  useEffect(() => {
-    if (playing) return;
-    const point = playbackAt(timeline, playheadMs, durations);
-    void sync(point.clip, point.sourceMs, false);
-  }, [playing, playheadMs, timeline, durations, sync]);
-
-  // Playing: one frame loop.
-  useEffect(() => {
-    if (!playing) return;
+    if (!canvas) return;
+    const engine = new TimelineEngine({
+      canvas,
+      host,
+      urlFor: (id) => sources.urlFor(id),
+      problemFor: (id) => live.current.problemFor(id),
+      onDuration: (id, seconds) => sources.reportDuration(id, seconds),
+      onError: (id, element) => sources.reportError(id, element),
+    });
+    engine.setTimeline(live.current.timeline, live.current.durations);
+    engineRef.current = engine;
     let frame = 0;
-    let last = performance.now();
-    const element = videoRef.current;
     const step = (now: number) => {
-      const dt = Math.min(100, now - last);
-      last = now;
       const state = live.current;
-      const video = videoRef.current;
-      const end = displayEnd(state.timeline, state.durations);
-      const point = playbackAt(state.timeline, state.playhead, state.durations);
-      let next = state.playhead;
-      let waiting = false;
-      if (point.clip && video && !state.problemFor(point.clip.mediaId)) {
-        const span = clipSpan(point.clip, state.durations);
-        void sync(point.clip, point.sourceMs, false);
-        const ready = state.loadedKey === point.clip.clipId && !video.seeking && (video.readyState >= 3 || video.ended);
-        if (ready) {
-          if (video.paused && !video.ended) void video.play().catch(() => undefined);
-          const fromVideo = point.clip.startMs + (video.currentTime * 1000 - point.clip.inMs);
-          next = video.ended ? span.end : Math.min(span.end, Math.max(state.playhead, fromVideo));
-          if (span.end - next < 20) next = span.end;
-        } else {
-          waiting = true;
+      if (state.playing) {
+        const dt = Math.min(100, now - state.last);
+        state.last = now;
+        const end = displayEnd(state.timeline, state.durations);
+        const { waiting } = engine.render(state.playhead, true);
+        setBuffering(waiting);
+        if (!waiting) {
+          const next = state.playhead + dt;
+          if (next >= end) {
+            state.playhead = end;
+            state.playing = false;
+            engine.pauseAll();
+            engine.dirty = true;
+            setPlaying(false);
+            setBuffering(false);
+          } else state.playhead = next;
+          setPlayheadMs(state.playhead);
         }
-      } else {
-        if (video && !video.paused) video.pause();
-        next = state.playhead + dt;
-        if (point.nextBoundaryMs !== null) next = Math.min(next, point.nextBoundaryMs);
+      } else if (engine.dirty) {
+        engine.render(state.playhead, false);
       }
-      setBuffering(waiting);
-      if (next >= end) {
-        state.playhead = end;
-        state.playing = false;
-        setPlayheadMs(end);
-        setPlaying(false);
-        video?.pause();
-        return;
-      }
-      state.playhead = next;
-      setPlayheadMs(next);
       frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(frame);
-      element?.pause();
-      setBuffering(false);
+      engine.dispose();
+      engineRef.current = null;
     };
-  }, [playing, sync, videoRef]);
+  }, [canvas, host, sources]);
 
   const seek = useCallback((ms: number) => {
     const value = Math.max(0, Math.round(ms));
     live.current.playhead = value;
+    if (engineRef.current) engineRef.current.dirty = true;
     setPlayheadMs(value);
   }, []);
 
@@ -166,24 +111,29 @@ export function useTimelinePlayer({
     const state = live.current;
     const end = displayEnd(state.timeline, state.durations);
     if (end <= 0) return;
-    if (state.playhead >= end) {
-      state.playhead = 0;
-      setPlayheadMs(0);
-    }
-    const point = playbackAt(state.timeline, state.playhead, state.durations);
-    void sync(point.clip, point.sourceMs, true);
-    // Started from the user's gesture (needed by iOS Safari for sound).
-    if (point.clip && videoRef.current && !state.problemFor(point.clip.mediaId)) void videoRef.current.play().catch(() => undefined);
+    if (state.playhead >= end) state.playhead = 0;
+    setPlayheadMs(state.playhead);
     state.playing = true;
+    state.last = performance.now();
+    // Started inside the user's gesture (needed by iOS Safari for sound).
+    engineRef.current?.render(state.playhead, true);
     setPlaying(true);
-  }, [sync, videoRef]);
+  }, []);
 
   const pause = useCallback(() => {
     live.current.playing = false;
+    engineRef.current?.pauseAll();
+    if (engineRef.current) engineRef.current.dirty = true;
     setPlaying(false);
+    setBuffering(false);
   }, []);
 
   const toggle = useCallback(() => (live.current.playing ? pause() : play()), [play, pause]);
+
+  // Edits redraw the paused frame.
+  useEffect(() => {
+    if (engineRef.current) engineRef.current.dirty = true;
+  }, [timeline, durations, playheadMs]);
 
   const shownClip = playbackAt(timeline, playheadMs, durations).clip;
   return { playheadMs, playing, shownClip, buffering, play, pause, toggle, seek };

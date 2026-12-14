@@ -528,7 +528,7 @@ export function clipSpan(clip: TimelineClip, durations: MediaDurations): { start
 
 /** End of the last clip or text, 0 when empty, null when a clip's end is unknown (like the backend's duration_ms). */
 export function timelineDuration(state: TimelineState, durations: MediaDurations): number | null {
-  let end = state.texts.reduce((max, text) => Math.max(max, text.startMs + text.durationMs), 0);
+  let end = (state.texts ?? []).reduce((max, text) => Math.max(max, text.startMs + text.durationMs), 0);
   for (const clip of state.clips) {
     const clipEndMs = clipEnd(clip, durations);
     if (clipEndMs === null) return null;
@@ -539,7 +539,7 @@ export function timelineDuration(state: TimelineState, durations: MediaDurations
 
 /** End of the drawn content (unknown lengths count as UNKNOWN_LENGTH_MS). */
 export function displayEnd(state: TimelineState, durations: MediaDurations): number {
-  const textEnd = state.texts.reduce((max, text) => Math.max(max, text.startMs + text.durationMs), 0);
+  const textEnd = (state.texts ?? []).reduce((max, text) => Math.max(max, text.startMs + text.durationMs), 0);
   return state.clips.reduce((end, clip) => Math.max(end, clipSpan(clip, durations).end), textEnd);
 }
 
@@ -560,7 +560,7 @@ export function visibleTracks(state: TimelineState, { extra }: { extra?: number 
     else highVideo = Math.max(highVideo, track);
   };
   state.clips.forEach((clip) => consider(clip.track));
-  state.tracks.forEach((track) => (track.muted || track.hidden || track.gainDb !== 0) && consider(track.track));
+  (state.tracks ?? []).forEach((track) => (track.muted || track.hidden || track.gainDb !== 0) && consider(track.track));
   if (extra !== null && extra !== undefined) consider(extra);
   const videoCount = Math.min(VIDEO_TRACKS, Math.max(2, highVideo + 2));
   const audioCount = Math.min(TRACK_COUNT - FIRST_AUDIO_TRACK, Math.max(1, highAudio - FIRST_AUDIO_TRACK + 2));

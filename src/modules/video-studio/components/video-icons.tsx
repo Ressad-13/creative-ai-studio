@@ -6,6 +6,13 @@ import type { SVGProps } from "react";
  * changed by this track.
  */
 const paths = {
+  text: <path d="M5 6.5V5h14v1.5M12 5v14M9 19h6" />,
+  subtitle: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M7 15h4M13 15h4M7 11.5h10" />
+    </>
+  ),
   split: (
     <>
       <circle cx="6" cy="6.5" r="2.5" />

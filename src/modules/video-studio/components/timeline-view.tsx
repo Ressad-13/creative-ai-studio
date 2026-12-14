@@ -18,8 +18,13 @@ import {
   tickStepMs,
   trimEndTo,
   trimStartTo,
-  visibleTrackCount,
+  isAudioTrack,
+  trackLabel,
+  trackName,
+  visibleTracks,
   type MediaDurations,
+  type MediaKind,
+  type TextLayer,
   type TimelineClip,
   type TimelineState,
   type TrimValues,
@@ -27,6 +32,7 @@ import {
 
 export const TRACK_HEIGHT = 56;
 const RULER_HEIGHT = 32;
+const TEXT_LANE_HEIGHT = 44;
 const LABEL_WIDTH = 48;
 /** Distance in pixels within which a dragged edge snaps. */
 const SNAP_PX = 8;
@@ -40,6 +46,13 @@ interface TimelineViewProps {
   timeline: TimelineState;
   durations: MediaDurations;
   nameOf: (mediaId: string) => string;
+  /** Kind of a clip's media (audio media stay on audio tracks). */
+  kindOf: (clip: TimelineClip) => MediaKind;
+  selectedTrack: number | null;
+  onSelectTrack: (track: number) => void;
+  selectedTextId: string | null;
+  onSelectText: (textId: string | null) => void;
+  onMoveText: (text: TextLayer, startMs: number) => void;
   hasProblem: (mediaId: string) => boolean;
   selectedId: string | null;
   onSelect: (clipId: string | null) => void;
@@ -86,7 +99,9 @@ export function refocusClip(clipId: string, part: "body" | DragKind = "body") {
  * pointer action has a keyboard equivalent.
  */
 export function TimelineView(props: TimelineViewProps) {
-  const { timeline, durations, nameOf, hasProblem, selectedId, onSelect, playheadMs, onSeek, follow, pxPerSecond, snapping, disabled, onMove, onTrim } = props;
+  const { timeline, durations, nameOf, kindOf, hasProblem, selectedId, onSelect, playheadMs, onSeek, follow, pxPerSecond, snapping, disabled, onMove, onTrim } = props;
+  const { selectedTrack, onSelectTrack, selectedTextId, onSelectText, onMoveText } = props;
+  const [textDrag, setTextDrag] = useState<{ textId: string; pointerId: number; x: number; moved: boolean; startMs: number } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const suppressClick = useRef(false);
@@ -101,8 +116,13 @@ export function TimelineView(props: TimelineViewProps) {
     return () => observer.disconnect();
   }, []);
 
-  const shown = drag?.preview ? { clips: timeline.clips.map((clip) => (clip.clipId === drag.clipId ? drag.preview! : clip)) } : timeline;
-  const trackCount = Math.max(visibleTrackCount(shown), drag?.preview ? Math.min(8, drag.preview.track + 1) : 0);
+  const shown: TimelineState = drag?.preview ? { ...timeline, clips: timeline.clips.map((clip) => (clip.clipId === drag.clipId ? drag.preview! : clip)) } : timeline;
+  const rows = visibleTracks(shown, { extra: drag?.preview?.track ?? null });
+  /** The track `steps` rows away from `track` in the shown rows (clamped to them). */
+  const rowStep = (track: number, steps: number) => {
+    const index = rows.indexOf(track);
+    return rows[Math.max(0, Math.min(rows.length - 1, (index === -1 ? 0 : index) + steps))];
+  };
   const endMs = displayEnd(shown, durations);
   const contentMs = Math.max(endMs + 10_000, pxToMs(viewWidth - LABEL_WIDTH, pxPerSecond), playheadMs + 2000);
   const contentWidth = Math.ceil(msToPx(contentMs, pxPerSecond));
@@ -147,7 +167,7 @@ export function TimelineView(props: TimelineViewProps) {
     const candidates = snapping ? snapCandidates(timeline, durations, { excludeClipId: clip.clipId, playheadMs }) : [];
     if (kind === "move") {
       const snapped = snapMove(clip.startMs + deltaMs, clipLength(clip, durations), candidates, threshold);
-      const moved = clampMove(clip, durations, snapped.startMs, clip.track + Math.round(dy / TRACK_HEIGHT));
+      const moved = clampMove(clip, durations, snapped.startMs, rowStep(clip.track, Math.round(dy / TRACK_HEIGHT)), kindOf(clip));
       return { ...clip, ...moved };
     }
     if (kind === "start") {
@@ -199,10 +219,11 @@ export function TimelineView(props: TimelineViewProps) {
     if (disabled || event.altKey || event.metaKey || event.ctrlKey) return;
     const step = event.shiftKey ? KEY_STEP_LARGE_MS : KEY_STEP_MS;
     let target: { startMs: number; track: number } | null = null;
-    if (event.key === "ArrowLeft") target = clampMove(clip, durations, clip.startMs - step, clip.track);
-    if (event.key === "ArrowRight") target = clampMove(clip, durations, clip.startMs + step, clip.track);
-    if (event.key === "ArrowUp") target = clampMove(clip, durations, clip.startMs, clip.track - 1);
-    if (event.key === "ArrowDown") target = clampMove(clip, durations, clip.startMs, clip.track + 1);
+    const kind = kindOf(clip);
+    if (event.key === "ArrowLeft") target = clampMove(clip, durations, clip.startMs - step, clip.track, kind);
+    if (event.key === "ArrowRight") target = clampMove(clip, durations, clip.startMs + step, clip.track, kind);
+    if (event.key === "ArrowUp") target = clampMove(clip, durations, clip.startMs, rowStep(clip.track, -1), kind);
+    if (event.key === "ArrowDown") target = clampMove(clip, durations, clip.startMs, rowStep(clip.track, 1), kind);
     if (!target) return;
     event.preventDefault();
     onSelect(clip.clipId);
@@ -269,11 +290,105 @@ export function TimelineView(props: TimelineViewProps) {
             </div>
           </div>
 
-          {Array.from({ length: trackCount }, (_, track) => (
-            <div key={track} role="group" aria-label={`Track ${track + 1}`} className="flex border-b border-line last:border-b-0" style={{ height: TRACK_HEIGHT }}>
+          {timeline.texts.length > 0 && (
+            <div role="group" aria-label="Text layers" className="flex border-b border-line" style={{ height: TEXT_LANE_HEIGHT }}>
               <div className="sticky left-0 z-10 flex shrink-0 items-center justify-center border-r border-line bg-surface text-xs font-medium text-fg-muted" style={{ width: LABEL_WIDTH }} aria-hidden>
-                V{track + 1}
+                T
               </div>
+              <div className="relative flex-1">
+                {timeline.texts.map((text) => {
+                  const preview = textDrag?.textId === text.textId && textDrag.moved ? textDrag.startMs : text.startMs;
+                  const selected = text.textId === selectedTextId;
+                  const label = `${text.kind === "subtitle" ? "Subtitle" : "Title"} “${text.text.slice(0, 40)}”, from ${formatTimecode(text.startMs)}, ${describeDuration(text.durationMs)}`;
+                  return (
+                    <button
+                      key={text.textId}
+                      type="button"
+                      aria-label={label}
+                      aria-pressed={selected}
+                      aria-keyshortcuts="ArrowLeft ArrowRight Delete"
+                      data-testid="timeline-text"
+                      data-text-id={text.textId}
+                      className={cn(
+                        "absolute top-1 bottom-1 overflow-hidden rounded-md border px-1.5 text-left text-[0.6875rem] whitespace-nowrap select-none",
+                        text.kind === "subtitle" ? "border-info/50 bg-info/15" : "border-success/50 bg-success/15",
+                        selected && "z-10 ring-2 ring-accent",
+                        selected && !disabled ? "cursor-grab touch-none" : "touch-pan-x touch-pan-y",
+                      )}
+                      style={{ left: msToPx(preview, pxPerSecond), width: Math.max(8, msToPx(text.durationMs, pxPerSecond)) }}
+                      onPointerDown={(event) => {
+                        if (disabled || event.button !== 0 || (event.pointerType !== "mouse" && !selected)) return;
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        setTextDrag({ textId: text.textId, pointerId: event.pointerId, x: event.clientX, moved: false, startMs: text.startMs });
+                      }}
+                      onPointerMove={(event) => {
+                        if (!textDrag || textDrag.pointerId !== event.pointerId) return;
+                        const dx = event.clientX - textDrag.x;
+                        if (!textDrag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+                        const candidates = snapping ? snapCandidates(timeline, durations, { playheadMs }) : [];
+                        const threshold = snapping ? pxToMs(SNAP_PX, pxPerSecond) : -1;
+                        const snapped = snapMove(text.startMs + pxToMs(dx, pxPerSecond), text.durationMs, candidates, threshold);
+                        setTextDrag({ ...textDrag, moved: true, startMs: snapped.startMs });
+                      }}
+                      onPointerUp={(event) => {
+                        if (!textDrag || textDrag.pointerId !== event.pointerId) return;
+                        setTextDrag(null);
+                        if (textDrag.moved) {
+                          suppressClick.current = true;
+                          if (textDrag.startMs !== text.startMs) onMoveText(text, textDrag.startMs);
+                        }
+                      }}
+                      onPointerCancel={() => setTextDrag(null)}
+                      onClick={() => {
+                        if (suppressClick.current) {
+                          suppressClick.current = false;
+                          return;
+                        }
+                        onSelectText(text.textId);
+                      }}
+                      onKeyDown={(event) => {
+                        if (disabled || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+                        event.preventDefault();
+                        const step = (event.shiftKey ? KEY_STEP_LARGE_MS : KEY_STEP_MS) * (event.key === "ArrowLeft" ? -1 : 1);
+                        onSelectText(text.textId);
+                        onMoveText(text, Math.max(0, text.startMs + step));
+                      }}
+                    >
+                      {text.text}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {rows.map((track) => (
+            <div
+              key={track}
+              role="group"
+              aria-label={trackName(track)}
+              data-testid="timeline-track"
+              data-track={track}
+              className={cn("flex border-b border-line last:border-b-0", isAudioTrack(track) && "bg-surface-raised/40", track === rows.find(isAudioTrack) && "border-t-2 border-t-line-strong")}
+              style={{ height: TRACK_HEIGHT }}
+            >
+              <button
+                type="button"
+                aria-label={`${trackName(track)} settings${timeline.tracks[track]?.muted ? ", muted" : ""}${timeline.tracks[track]?.hidden ? ", hidden" : ""}`}
+                aria-pressed={selectedTrack === track}
+                data-testid="track-label"
+                className={cn(
+                  "sticky left-0 z-10 flex shrink-0 flex-col items-center justify-center border-r border-line bg-surface text-xs font-medium text-fg-muted hover:text-fg",
+                  selectedTrack === track && "text-accent",
+                )}
+                style={{ width: LABEL_WIDTH }}
+                onClick={() => onSelectTrack(track)}
+              >
+                {trackLabel(track)}
+                {(timeline.tracks[track]?.muted || timeline.tracks[track]?.hidden) && (
+                  <span className="text-[0.625rem] text-warning">{timeline.tracks[track]?.hidden ? "hidden" : "muted"}</span>
+                )}
+              </button>
               <div className="relative flex-1" onClick={(event) => event.target === event.currentTarget && onSelect(null)}>
                 {shown.clips
                   .filter((clip) => clip.track === track)
@@ -285,7 +400,7 @@ export function TimelineView(props: TimelineViewProps) {
                     const dragging = drag?.clipId === clip.clipId && drag.moved;
                     const name = nameOf(clip.mediaId);
                     const problem = hasProblem(clip.mediaId);
-                    const label = `${name}, track ${clip.track + 1}, from ${formatTimecode(clip.startMs)}, ${span.known ? describeDuration(span.end - span.start) : "length unknown"}${clip.muted ? ", muted" : ""}${problem ? ", cannot be played in this browser" : ""}`;
+                    const label = `${name}, ${trackName(clip.track)}, from ${formatTimecode(clip.startMs)}, ${span.known ? describeDuration(span.end - span.start) : "length unknown"}${clip.muted ? ", muted" : ""}${problem ? ", cannot be played in this browser" : ""}`;
                     return (
                       <div key={clip.clipId} className={cn("absolute top-1 bottom-1", selected ? "z-10" : "z-0")} style={{ left, width }}>
                         <button
@@ -299,7 +414,7 @@ export function TimelineView(props: TimelineViewProps) {
                           data-clip-id={clip.clipId}
                           className={cn(
                             "flex h-full w-full flex-col justify-center overflow-hidden rounded-md border px-2 text-left text-xs select-none",
-                            "bg-accent/15 border-accent/40 text-fg hover:border-accent",
+                            isAudioTrack(clip.track) || kindOf(clip) === "audio" ? "border-info/40 bg-info/15 text-fg hover:border-info" : "border-accent/40 bg-accent/15 text-fg hover:border-accent",
                             selected && "border-accent bg-accent/30 ring-2 ring-accent",
                             !span.known && "border-r-2 border-dashed",
                             problem && "border-warning/70 bg-warning/15",

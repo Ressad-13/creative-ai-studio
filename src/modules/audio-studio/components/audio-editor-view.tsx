@@ -29,6 +29,7 @@ import { useAudioSession } from "../use-audio-session";
 import { editableDurationMs, useSourceAudio, type SourceAudioState } from "../use-source-audio";
 import { AudioIcon } from "./audio-icons";
 import { AudioSourcePicker } from "./audio-source-picker";
+import { CleanPanel } from "./clean-panel";
 import { LevelsPanel, RegionsPanel, TrimPanel } from "./edit-panels";
 import { MixEditor } from "./mix/mix-editor";
 import { describeHistoryEntry, HistoryList } from "./history-list";
@@ -168,11 +169,12 @@ function isTextField(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && !["range", "checkbox", "radio", "button", "file"].includes(target.type);
 }
 
-type PanelId = "levels" | "trim" | "regions";
-const panels: { id: PanelId; label: string; icon: "levels" | "trim" | "region" }[] = [
+type PanelId = "levels" | "trim" | "regions" | "clean";
+const panels: { id: PanelId; label: string; icon: "levels" | "trim" | "region" | "sparkle" }[] = [
   { id: "levels", label: "Levels", icon: "levels" },
   { id: "trim", label: "Trim", icon: "trim" },
   { id: "regions", label: "Regions", icon: "region" },
+  { id: "clean", label: "Clean", icon: "sparkle" },
 ];
 
 const newRegionId = () => globalThis.crypto.randomUUID();
@@ -184,6 +186,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
   const [audioAttempt, setAudioAttempt] = useState(0);
   const [panel, setPanel] = useState<PanelId>("levels");
   const [mode, setMode] = useState<"recording" | "mix" | null>(null);
+  const [cleanedName, setCleanedName] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [playheadMs, setPlayheadMs] = useState(0);
@@ -399,6 +402,11 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
           Sign in again
         </ButtonLink>
       )}
+      {cleanedName && (
+        <Alert tone="success" title="Cleaned recording saved">
+          “{cleanedName}” is now the recording of this project. The original is still in your library (Change recording).
+        </Alert>
+      )}
       {playError && (
         <Alert tone="warning" title="Playback did not start">
           {playError}
@@ -484,7 +492,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
             )}
           </div>
           <aside className="flex min-w-0 flex-col gap-4">
-            <div role="tablist" aria-label="Edit panels" className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface p-1">
+            <div role="tablist" aria-label="Edit panels" className="grid grid-cols-2 gap-1 rounded-lg sm:grid-cols-4 lg:grid-cols-2 border border-line bg-surface p-1">
               {panels.map((entry) => (
                 <button
                   key={entry.id}
@@ -519,6 +527,28 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
                 <LevelsPanel {...panelProps} />
               ) : panel === "trim" ? (
                 <TrimPanel {...panelProps} selection={selection} />
+              ) : panel === "clean" ? (
+                source.status === "ready" ? (
+                  <CleanPanel
+                    api={api}
+                    projectId={project.id}
+                    buffer={source.recording.buffer}
+                    sourceFilename={source.media?.filename ?? null}
+                    state={state}
+                    durationMs={durationMs}
+                    selection={selection}
+                    disabled={editingDisabled}
+                    onUseCleaned={(media) => {
+                      setCleanedName(media.filename);
+                      setSelection(null);
+                      setSelectedRegionId(null);
+                      session.commit({ ...state, sourceMediaId: media.id });
+                      void session.flush();
+                    }}
+                  />
+                ) : (
+                  <p className="text-sm text-fg-muted">The recording must be loaded first.</p>
+                )
               ) : (
                 <RegionsPanel
                   {...panelProps}

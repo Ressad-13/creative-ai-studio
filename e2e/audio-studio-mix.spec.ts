@@ -84,3 +84,27 @@ test("builds a multitrack mix: track, clip, mute, split, join, effects, master a
   await expect(page.getByText("Undone", { exact: true })).toBeVisible();
   await expect(page.getByRole("switch", { name: /^Limiter/ })).toHaveAttribute("aria-checked", "false");
 });
+
+test("estimates tempo and key, cleans the voice with a noise profile and saves a new recording", async ({ page }) => {
+  const { audio } = await openMix(page);
+  await page.getByRole("radio", { name: "Recording" }).click();
+  await page.getByRole("tab", { name: "Clean" }).click();
+  await page.getByRole("button", { name: "Estimate tempo and key" }).click();
+  await expect(page.getByTestId("estimated-key")).not.toBeEmpty();
+  await expect(page.getByTestId("analysis-result")).toContainText("Estimated tempo");
+
+  const clean = page.getByRole("button", { name: "Clean up and save as a new recording" });
+  await expect(clean).toBeDisabled();
+  const surface = page.getByRole("group", { name: /^Waveform/ });
+  const box = (await surface.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.6, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.9, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByTestId("noise-profile")).toContainText(/0:01\.\d\d – 0:01\.\d\d/);
+  await clean.click();
+  await expect(page.getByText("Cleaned recording saved")).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => audio.appends(project.id).filter((body) => body.type === "audio.source").length).toBe(2);
+  await expect(page.getByTestId("playhead")).toHaveText(/\/ 0:02\.00$/);
+});

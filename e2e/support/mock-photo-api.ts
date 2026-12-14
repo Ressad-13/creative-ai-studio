@@ -49,6 +49,12 @@ interface EditState {
   crop: { x: number; y: number; width: number; height: number; aspect_ratio: string | null };
   rotation: { quarter_turns: number; angle: number };
   flip: { horizontal: boolean; vertical: boolean };
+  curves: Record<string, number[][]>;
+  levels: Record<string, number>;
+  hsl: Record<string, Record<string, number>>;
+  detail: Record<string, number>;
+  vignette: Record<string, number>;
+  [part: string]: unknown;
 }
 
 const neutral = (): EditState => ({
@@ -59,6 +65,11 @@ const neutral = (): EditState => ({
   crop: { x: 0, y: 0, width: 1, height: 1, aspect_ratio: null },
   rotation: { quarter_turns: 0, angle: 0 },
   flip: { horizontal: false, vertical: false },
+  curves: Object.fromEntries(["rgb", "red", "green", "blue"].map((name) => [name, [[0, 0], [255, 255]]])),
+  levels: { black: 0, white: 255, gamma: 1, output_black: 0, output_white: 255 },
+  hsl: Object.fromEntries(["red", "orange", "yellow", "green", "aqua", "blue", "purple", "magenta"].map((name) => [name, { hue: 0, saturation: 0, luminance: 0 }])),
+  detail: { sharpness: 0, clarity: 0 },
+  vignette: { amount: 0, midpoint: 50, feather: 50, roundness: 0 },
 });
 
 function apply(state: EditState, type: string, parameters: Record<string, unknown>): EditState {
@@ -68,6 +79,11 @@ function apply(state: EditState, type: string, parameters: Record<string, unknow
   if (type === "photo.crop") next.crop = { ...(parameters as EditState["crop"]), aspect_ratio: (parameters.aspect_ratio as string | null | undefined) ?? null };
   if (type === "photo.rotate") Object.assign(next.rotation, parameters);
   if (type === "photo.flip") Object.assign(next.flip, parameters);
+  if (type === "photo.curves") Object.assign(next.curves, parameters);
+  if (type === "photo.levels") next.levels = { output_black: 0, output_white: 255, ...(parameters as Record<string, number>) };
+  if (type === "photo.hsl") for (const [name, range] of Object.entries(parameters)) Object.assign(next.hsl[name], range);
+  if (type === "photo.detail") Object.assign(next.detail, parameters);
+  if (type === "photo.vignette") Object.assign(next.vignette, parameters);
   return next;
 }
 
@@ -90,7 +106,18 @@ export interface PhotoHooks {
   undo?: () => Reply | undefined;
 }
 
-const KNOWN = new Set(["photo.source", "photo.adjust", "photo.crop", "photo.rotate", "photo.flip"]);
+const KNOWN = new Set([
+  "photo.source",
+  "photo.adjust",
+  "photo.crop",
+  "photo.rotate",
+  "photo.flip",
+  "photo.curves",
+  "photo.levels",
+  "photo.hsl",
+  "photo.detail",
+  "photo.vignette",
+]);
 
 export async function mockPhotoApi(
   page: Page,

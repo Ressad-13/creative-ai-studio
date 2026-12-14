@@ -7644,6 +7644,78 @@
         ],
         "title": "PhotoCropState"
       },
+      "PhotoCurvesState": {
+        "properties": {
+          "rgb": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Rgb"
+          },
+          "red": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Red"
+          },
+          "green": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Green"
+          },
+          "blue": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Blue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rgb",
+          "red",
+          "green",
+          "blue"
+        ],
+        "title": "PhotoCurvesState"
+      },
+      "PhotoDetailState": {
+        "properties": {
+          "sharpness": {
+            "type": "number",
+            "title": "Sharpness",
+            "default": 0.0
+          },
+          "clarity": {
+            "type": "number",
+            "title": "Clarity",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "sharpness",
+          "clarity"
+        ],
+        "title": "PhotoDetailState"
+      },
       "PhotoFlipState": {
         "properties": {
           "horizontal": {
@@ -7663,6 +7735,110 @@
           "vertical"
         ],
         "title": "PhotoFlipState"
+      },
+      "PhotoHslRangeState": {
+        "properties": {
+          "hue": {
+            "type": "number",
+            "title": "Hue",
+            "default": 0.0
+          },
+          "saturation": {
+            "type": "number",
+            "title": "Saturation",
+            "default": 0.0
+          },
+          "luminance": {
+            "type": "number",
+            "title": "Luminance",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "hue",
+          "saturation",
+          "luminance"
+        ],
+        "title": "PhotoHslRangeState"
+      },
+      "PhotoHslState": {
+        "properties": {
+          "red": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "orange": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "yellow": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "green": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "aqua": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "blue": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "purple": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "magenta": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "red",
+          "orange",
+          "yellow",
+          "green",
+          "aqua",
+          "blue",
+          "purple",
+          "magenta"
+        ],
+        "title": "PhotoHslState"
+      },
+      "PhotoLevelsState": {
+        "properties": {
+          "black": {
+            "type": "integer",
+            "title": "Black",
+            "default": 0
+          },
+          "white": {
+            "type": "integer",
+            "title": "White",
+            "default": 255
+          },
+          "gamma": {
+            "type": "number",
+            "title": "Gamma",
+            "default": 1.0
+          },
+          "output_black": {
+            "type": "integer",
+            "title": "Output Black",
+            "default": 0
+          },
+          "output_white": {
+            "type": "integer",
+            "title": "Output White",
+            "default": 255
+          }
+        },
+        "type": "object",
+        "required": [
+          "black",
+          "white",
+          "gamma",
+          "output_black",
+          "output_white"
+        ],
+        "title": "PhotoLevelsState"
       },
       "PhotoRotationState": {
         "properties": {
@@ -7729,6 +7905,21 @@
           "flip": {
             "$ref": "#/components/schemas/PhotoFlipState"
           },
+          "curves": {
+            "$ref": "#/components/schemas/PhotoCurvesState"
+          },
+          "levels": {
+            "$ref": "#/components/schemas/PhotoLevelsState"
+          },
+          "hsl": {
+            "$ref": "#/components/schemas/PhotoHslState"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/PhotoDetailState"
+          },
+          "vignette": {
+            "$ref": "#/components/schemas/PhotoVignetteState"
+          },
           "applied_sequences": {
             "items": {
               "type": "integer"
@@ -7756,10 +7947,47 @@
           "crop",
           "rotation",
           "flip",
+          "curves",
+          "levels",
+          "hsl",
+          "detail",
+          "vignette",
           "applied_sequences",
           "ignored_sequences"
         ],
         "title": "PhotoState"
+      },
+      "PhotoVignetteState": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "default": 0.0
+          },
+          "midpoint": {
+            "type": "number",
+            "title": "Midpoint",
+            "default": 50.0
+          },
+          "feather": {
+            "type": "number",
+            "title": "Feather",
+            "default": 50.0
+          },
+          "roundness": {
+            "type": "number",
+            "title": "Roundness",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "midpoint",
+          "feather",
+          "roundness"
+        ],
+        "title": "PhotoVignetteState"
       },
       "Project": {
         "properties": {

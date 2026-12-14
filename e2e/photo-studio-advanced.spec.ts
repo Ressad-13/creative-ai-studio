@@ -1,0 +1,158 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mediaItem, mockMediaApi } from "./support/mock-media-api";
+import { mockPhotoApi, photoProject } from "./support/mock-photo-api";
+import { gradientPng } from "./support/png";
+import { photoRoutes } from "../src/modules/photo-studio/routes";
+
+/**
+ * Photo Studio, advanced tools, in a real browser with the projects and media
+ * APIs mocked at the browser level: curves (pointer and keyboard), levels,
+ * colour mixer, detail and vignette (photo.* operations and real pixels).
+ */
+
+const IMAGE = gradientPng(320, 240);
+const project = photoProject(1, { name: "Lisbon" });
+
+async function open(page: Page) {
+  const photo = await mockPhotoApi(page, { projects: [project] });
+  const media = await mockMediaApi(page, {
+    fallbackOthers: true,
+    items: [mediaItem(1, { filename: "tram.png", width: 320, height: 240 })],
+    fileBody: () => IMAGE,
+  });
+  await page.goto(photoRoutes.editor(project.id));
+  await page.getByRole("button", { name: "Edit tram.png" }).click();
+  await expect.poll(async () => (await canvasStats(page)).width).toBe(320);
+  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  return { photo, media };
+}
+
+const viewerCanvas = (page: Page) => page.getByTestId("photo-viewer").locator("canvas");
+
+async function canvasStats(page: Page) {
+  return viewerCanvas(page).evaluate((canvas: HTMLCanvasElement) => {
+    const context = canvas.getContext("2d")!;
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let sum = 0;
+    let blue = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      sum += data[i] + data[i + 1] + data[i + 2];
+      blue += data[i + 2];
+    }
+    const count = data.length / 4;
+    const at = (x: number, y: number) => Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
+    return { width: canvas.width, height: canvas.height, mean: sum / (3 * count), blue: blue / count, corner: at(1, 1), centre: at(160, 120) };
+  });
+}
+
+const lastOf = async (photo: Awaited<ReturnType<typeof open>>["photo"], type: string) => {
+  await expect.poll(() => photo.appends(project.id).some((body) => body.type === type)).toBe(true);
+  return photo.appends(project.id).filter((body) => body.type === type).at(-1)!;
+};
+
+test("curves: tap and drag adds a point, the keyboard moves it, the preview brightens", async ({ page }) => {
+  const { photo } = await open(page);
+  const before = await canvasStats(page);
+  await page.getByRole("tab", { name: "Curves" }).click();
+  const editor = page.getByTestId("curve-editor");
+  const box = (await editor.boundingBox())!;
+  // The graph spans -8..263 in its viewBox: x=128 is at (128+8)/271 of the width.
+  const at = (x: number, y: number) => ({ x: box.x + ((x + 8) / 271) * box.width, y: box.y + ((255 - y + 8) / 271) * box.height });
+  const start = at(128, 128);
+  const end = at(128, 190);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 4 });
+  await page.mouse.up();
+  const curves = await lastOf(photo, "photo.curves");
+  const rgb = (curves.parameters as { rgb: number[][] }).rgb;
+  expect(rgb).toHaveLength(3);
+  expect(Math.abs(rgb[1][0] - 128)).toBeLessThanOrEqual(3);
+  expect(rgb[1][1]).toBeGreaterThan(175);
+  await expect.poll(async () => (await canvasStats(page)).mean).toBeGreaterThan(before.mean + 10);
+
+  const point = page.getByRole("button", { name: /^Point 2 of 3/ });
+  await point.focus();
+  const y = rgb[1][1];
+  await page.keyboard.press("Shift+ArrowUp");
+  await expect.poll(() => (photo.stateOf(project.id).curves as { rgb: number[][] }).rgb[1][1]).toBe(Math.min(255, y + 10));
+  await page.keyboard.press("Delete");
+  await expect.poll(() => (photo.stateOf(project.id).curves as { rgb: number[][] }).rgb).toEqual([
+    [0, 0],
+    [255, 255],
+  ]);
+
+  // A channel curve is sent for its channel only.
+  await page.getByRole("radio", { name: "Blue" }).click();
+  await page.getByRole("button", { name: "Add point" }).click();
+  await page.getByRole("button", { name: /^Point 2 of 3/ }).focus();
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect.poll(() => (photo.stateOf(project.id).curves as { blue: number[][] }).blue.length).toBe(3);
+  await expect.poll(async () => (await canvasStats(page)).blue).toBeLessThan(before.blue - 2);
+  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Curves (Blue)");
+});
+
+test("levels: input black and gamma are sent as photo.levels and the preview darkens", async ({ page }) => {
+  const { photo } = await open(page);
+  const before = await canvasStats(page);
+  await page.getByRole("tab", { name: "Curves" }).click();
+  await page.getByLabel("Input black").fill("80");
+  const levels = await lastOf(photo, "photo.levels");
+  expect(levels.parameters).toMatchObject({ black: 80, white: 255, gamma: 1 });
+  await expect.poll(async () => (await canvasStats(page)).mean).toBeLessThan(before.mean - 10);
+  await page.getByRole("button", { name: "Reset levels" }).click();
+  await expect.poll(() => photo.stateOf(project.id).levels).toMatchObject({ black: 0, white: 255, gamma: 1 });
+});
+
+test("color mixer: blue saturation -100 is sent per range and removes the blue cast", async ({ page }) => {
+  const { photo } = await open(page);
+  await page.getByRole("tab", { name: "Mixer" }).click();
+  await page.getByRole("radio", { name: "Blue" }).click();
+  await expect(page.getByRole("radio", { name: "Blue" })).toHaveAttribute("aria-checked", "true");
+  await page.getByLabel("Blue saturation").fill("-100");
+  const hsl = await lastOf(photo, "photo.hsl");
+  expect(hsl.parameters).toEqual({ blue: { saturation: -100 } });
+  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Blue saturation -100");
+  // Keyboard: arrows move between the colour ranges.
+  await page.getByRole("radio", { name: "Blue" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Purple" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("detail and vignette: a dark vignette darkens the corners, not the centre", async ({ page }) => {
+  const { photo } = await open(page);
+  const before = await canvasStats(page);
+  await page.getByLabel("Vignette amount").fill("-100");
+  const vignette = await lastOf(photo, "photo.vignette");
+  expect(vignette.parameters).toEqual({ amount: -100 });
+  await expect.poll(async () => (await canvasStats(page)).corner[2]).toBeLessThan(before.corner[2] - 60);
+  const after = await canvasStats(page);
+  expect(Math.abs(after.centre[2] - before.centre[2])).toBeLessThanOrEqual(2);
+
+  await page.getByLabel("Clarity").fill("50");
+  const detail = await lastOf(photo, "photo.detail");
+  expect(detail.parameters).toEqual({ clarity: 50 });
+  // Double-click restores the default (the midpoint's is 50, not 0).
+  await page.getByLabel("Vignette midpoint").fill("20");
+  await expect.poll(() => photo.stateOf(project.id).vignette.midpoint).toBe(20);
+  await page.getByLabel("Vignette midpoint").dblclick();
+  await expect.poll(() => photo.stateOf(project.id).vignette.midpoint).toBe(50);
+});
+
+test("advanced tool controls are at least 44 px", async ({ page }) => {
+  await open(page);
+  await page.getByRole("tab", { name: "Curves" }).click();
+  for (const name of ["Add point", "Reset levels"]) {
+    const box = (await page.getByRole("button", { name }).boundingBox())!;
+    expect(box.height, name).toBeGreaterThanOrEqual(44);
+  }
+  for (const radio of await page.getByRole("radiogroup", { name: "Curve channel" }).getByRole("radio").all()) {
+    expect((await radio.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  }
+  await page.getByRole("tab", { name: "Mixer" }).click();
+  for (const radio of await page.getByRole("radiogroup", { name: "Color range" }).getByRole("radio").all()) {
+    expect((await radio.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

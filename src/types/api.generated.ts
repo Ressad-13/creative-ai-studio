@@ -1926,6 +1926,30 @@ export interface components {
             /** Aspect Ratio */
             aspect_ratio: string | null;
         };
+        /** PhotoCurvesState */
+        PhotoCurvesState: {
+            /** Rgb */
+            rgb: number[][];
+            /** Red */
+            red: number[][];
+            /** Green */
+            green: number[][];
+            /** Blue */
+            blue: number[][];
+        };
+        /** PhotoDetailState */
+        PhotoDetailState: {
+            /**
+             * Sharpness
+             * @default 0
+             */
+            sharpness: number;
+            /**
+             * Clarity
+             * @default 0
+             */
+            clarity: number;
+        };
         /** PhotoFlipState */
         PhotoFlipState: {
             /**
@@ -1938,6 +1962,63 @@ export interface components {
              * @default false
              */
             vertical: boolean;
+        };
+        /** PhotoHslRangeState */
+        PhotoHslRangeState: {
+            /**
+             * Hue
+             * @default 0
+             */
+            hue: number;
+            /**
+             * Saturation
+             * @default 0
+             */
+            saturation: number;
+            /**
+             * Luminance
+             * @default 0
+             */
+            luminance: number;
+        };
+        /** PhotoHslState */
+        PhotoHslState: {
+            red: components["schemas"]["PhotoHslRangeState"];
+            orange: components["schemas"]["PhotoHslRangeState"];
+            yellow: components["schemas"]["PhotoHslRangeState"];
+            green: components["schemas"]["PhotoHslRangeState"];
+            aqua: components["schemas"]["PhotoHslRangeState"];
+            blue: components["schemas"]["PhotoHslRangeState"];
+            purple: components["schemas"]["PhotoHslRangeState"];
+            magenta: components["schemas"]["PhotoHslRangeState"];
+        };
+        /** PhotoLevelsState */
+        PhotoLevelsState: {
+            /**
+             * Black
+             * @default 0
+             */
+            black: number;
+            /**
+             * White
+             * @default 255
+             */
+            white: number;
+            /**
+             * Gamma
+             * @default 1
+             */
+            gamma: number;
+            /**
+             * Output Black
+             * @default 0
+             */
+            output_black: number;
+            /**
+             * Output White
+             * @default 255
+             */
+            output_white: number;
         };
         /** PhotoRotationState */
         PhotoRotationState: {
@@ -1981,6 +2062,11 @@ export interface components {
             crop: components["schemas"]["PhotoCropState"];
             rotation: components["schemas"]["PhotoRotationState"];
             flip: components["schemas"]["PhotoFlipState"];
+            curves: components["schemas"]["PhotoCurvesState"];
+            levels: components["schemas"]["PhotoLevelsState"];
+            hsl: components["schemas"]["PhotoHslState"];
+            detail: components["schemas"]["PhotoDetailState"];
+            vignette: components["schemas"]["PhotoVignetteState"];
             /**
              * Applied Sequences
              * @description Sequences of the effective photo operations, in order.
@@ -1991,6 +2077,29 @@ export interface components {
              * @description Effective operations that are not registered photo operations (other namespaces, legacy types or invalid stored parameters), in order.
              */
             ignored_sequences: number[];
+        };
+        /** PhotoVignetteState */
+        PhotoVignetteState: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /**
+             * Midpoint
+             * @default 50
+             */
+            midpoint: number;
+            /**
+             * Feather
+             * @default 50
+             */
+            feather: number;
+            /**
+             * Roundness
+             * @default 0
+             */
+            roundness: number;
         };
         /** Project */
         Project: {

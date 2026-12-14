@@ -1,5 +1,6 @@
 import { computeRenderGeometry, previewSize, type RenderGeometry } from "./geometry";
-import { isNeutralAdjust, type PhotoEditState } from "./state";
+import { curvesStep, detailStep, hslStep, levelsStep, vignetteStep } from "./render-advanced";
+import type { PhotoEditState } from "./state";
 
 /**
  * Render pipeline: the preview is derived from (original, edit state), the
@@ -22,13 +23,19 @@ export interface PixelBuffer {
 
 export type PixelKernel = (buffer: PixelBuffer) => void;
 
+/** Where the buffer comes from: the geometry and the scale of output pixels per source pixel. */
+export interface RenderContext {
+  geometry: RenderGeometry;
+  scale: number;
+}
+
 export interface RenderStep {
   id: string;
   label: string;
   /** True when the step leaves the pixels unchanged for this state (it is then skipped). */
   isIdentity: (state: PhotoEditState) => boolean;
   /** Prepares the kernel once per render (lookup tables...), applied in place to the buffer. */
-  prepare: (state: PhotoEditState) => PixelKernel;
+  prepare: (state: PhotoEditState, context: RenderContext) => PixelKernel;
 }
 
 // --- Colour helpers -------------------------------------------------------
@@ -139,8 +146,21 @@ export const colorStep: RenderStep = {
   },
 };
 
-/** The pixel steps of the photo.adjust operation, in order. */
-export const DEFAULT_PIXEL_STEPS: readonly RenderStep[] = [exposureWhiteBalanceStep, toneStep, colorStep];
+/**
+ * The pixel steps, in order: exposure and white balance (linear light),
+ * levels, tone (contrast, highlights, shadows, whites, blacks), curves,
+ * vibrance and saturation, colour mixer, detail, then the post-crop vignette.
+ */
+export const DEFAULT_PIXEL_STEPS: readonly RenderStep[] = [
+  exposureWhiteBalanceStep,
+  levelsStep,
+  toneStep,
+  curvesStep,
+  colorStep,
+  hslStep,
+  detailStep,
+  vignetteStep,
+];
 
 // --- Plan -----------------------------------------------------------------
 
@@ -164,11 +184,12 @@ export function createRenderPlan(
   return {
     geometry,
     output: previewSize(geometry.width, geometry.height, maxEdge),
-    pixelSteps: isNeutralAdjust(state.adjust) && steps === DEFAULT_PIXEL_STEPS ? [] : steps.filter((step) => !step.isIdentity(state)),
+    pixelSteps: steps.filter((step) => !step.isIdentity(state)),
   };
 }
 
 /** Runs the plan's pixel steps on a buffer, in place. */
-export function applyPixelSteps(buffer: PixelBuffer, state: PhotoEditState, steps: readonly RenderStep[]): void {
-  for (const step of steps) step.prepare(state)(buffer);
+export function applyPixelSteps(buffer: PixelBuffer, state: PhotoEditState, steps: readonly RenderStep[], context?: RenderContext): void {
+  const ctx = context ?? { geometry: computeRenderGeometry(state, buffer.width, buffer.height), scale: 1 };
+  for (const step of steps) step.prepare(state, ctx)(buffer);
 }

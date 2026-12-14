@@ -326,7 +326,7 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
             />
           </div>
           <aside className="flex min-w-0 flex-col gap-4">
-            <div role="tablist" aria-label="Tools" className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface p-1">
+            <div role="tablist" aria-label="Tools" className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface p-1 sm:grid-cols-4">
               {photoTools.map((entry) => (
                 <button
                   key={entry.id}

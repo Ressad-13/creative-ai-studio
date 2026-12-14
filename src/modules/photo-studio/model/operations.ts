@@ -1,4 +1,20 @@
-import { ADJUST_KEYS, type AdjustKey, type PhotoEditState } from "./state";
+import {
+  ADJUST_KEYS,
+  copyCurve,
+  CURVE_CHANNELS,
+  curvesEqual,
+  detailEqual,
+  HSL_FIELDS,
+  HSL_RANGES,
+  levelsEqual,
+  NEUTRAL_LEVELS,
+  vignetteEqual,
+  type AdjustKey,
+  type CurveChannel,
+  type HslField,
+  type HslRangeName,
+  type PhotoEditState,
+} from "./state";
 
 /**
  * Registry of the photo operation types (contract version 1, mirroring
@@ -10,7 +26,17 @@ import { ADJUST_KEYS, type AdjustKey, type PhotoEditState } from "./state";
  * and leaves the others as they were (a crop replaces the whole crop), so the
  * state is the last value written for each field along the effective history.
  */
-export type PhotoOperationType = "photo.source" | "photo.adjust" | "photo.crop" | "photo.rotate" | "photo.flip";
+export type PhotoOperationType =
+  | "photo.source"
+  | "photo.adjust"
+  | "photo.crop"
+  | "photo.rotate"
+  | "photo.flip"
+  | "photo.curves"
+  | "photo.levels"
+  | "photo.hsl"
+  | "photo.detail"
+  | "photo.vignette";
 
 export type PhotoParameters = Record<string, unknown>;
 
@@ -47,7 +73,21 @@ export interface TextParameter {
   nullable?: boolean;
 }
 
-export type ParameterSpec = NumberParameter | BooleanParameter | TextParameter;
+/** A point curve: 2..16 points [x, y], integers 0..255, x strictly increasing. */
+export interface CurveParameter {
+  kind: "curve";
+  label: string;
+}
+
+/** One hue range of photo.hsl: a non-empty subset of hue, saturation, luminance (-100..100). */
+export interface HslRangeParameter {
+  kind: "hsl_range";
+  label: string;
+}
+
+export type ParameterSpec = NumberParameter | BooleanParameter | TextParameter | CurveParameter | HslRangeParameter;
+
+export const CURVE_MAX_POINTS = 16;
 
 /** Which part of the render pipeline an operation affects (render.ts). */
 export type RenderStage = "source" | "geometry" | "pixels";
@@ -102,6 +142,65 @@ export const ADJUST_PARAMETERS: Record<AdjustKey, NumberParameter> = {
   saturation: slider("Saturation"),
 };
 
+const percent = (label: string, defaultValue: number): NumberParameter => ({ kind: "number", label, min: 0, max: 100, defaultValue, step: 1 });
+
+export const LEVELS_PARAMETERS = {
+  black: { kind: "number", label: "Input black", min: 0, max: 254, defaultValue: 0, step: 1, integer: true },
+  white: { kind: "number", label: "Input white", min: 1, max: 255, defaultValue: 255, step: 1, integer: true },
+  gamma: { kind: "number", label: "Gamma", min: 0.1, max: 9.99, defaultValue: 1, step: 0.01 },
+  output_black: { kind: "number", label: "Output black", min: 0, max: 255, defaultValue: 0, step: 1, integer: true },
+  output_white: { kind: "number", label: "Output white", min: 0, max: 255, defaultValue: 255, step: 1, integer: true },
+} as const satisfies Record<string, NumberParameter>;
+
+export const DETAIL_PARAMETERS = {
+  sharpness: percent("Sharpness", 0),
+  clarity: slider("Clarity"),
+} as const satisfies Record<string, NumberParameter>;
+
+export const VIGNETTE_PARAMETERS = {
+  amount: slider("Amount"),
+  midpoint: percent("Midpoint", 50),
+  feather: percent("Feather", 50),
+  roundness: percent("Roundness", 0),
+} as const satisfies Record<string, NumberParameter>;
+
+export const HSL_RANGE_LABELS: Record<HslRangeName, string> = {
+  red: "Red",
+  orange: "Orange",
+  yellow: "Yellow",
+  green: "Green",
+  aqua: "Aqua",
+  blue: "Blue",
+  purple: "Purple",
+  magenta: "Magenta",
+};
+
+export const HSL_FIELD_LABELS: Record<HslField, string> = { hue: "Hue", saturation: "Saturation", luminance: "Luminance" };
+
+export const CURVE_CHANNEL_LABELS: Record<CurveChannel, string> = { rgb: "RGB", red: "Red", green: "Green", blue: "Blue" };
+
+/** Problem with a curve, or null when it is valid (same rules as the backend). */
+export function checkCurve(value: unknown): string | null {
+  if (!Array.isArray(value) || value.length < 2 || value.length > CURVE_MAX_POINTS) return `a curve needs 2 to ${CURVE_MAX_POINTS} points`;
+  let previous = -1;
+  for (const point of value) {
+    if (!Array.isArray(point) || point.length !== 2 || !point.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)) {
+      return "curve points must be [x, y] with integers 0..255";
+    }
+    if (point[0] <= previous) return "curve points must have strictly increasing x";
+    previous = point[0];
+  }
+  return null;
+}
+
+/** Normalizes curve points: rounded, clamped, sorted, one point per x. */
+export function normalizeCurve(points: readonly (readonly number[])[]): [number, number][] {
+  const rounded = points
+    .map((point) => [Math.round(Math.min(255, Math.max(0, point[0]))), Math.round(Math.min(255, Math.max(0, point[1])))] as [number, number])
+    .sort((a, b) => a[0] - b[0]);
+  return rounded.filter((point, index) => index === 0 || point[0] !== rounded[index - 1][0]);
+}
+
 const unit = (label: string, exclusiveMin = false): NumberParameter => ({
   kind: "number",
   label,
@@ -129,6 +228,24 @@ function signed(value: number, decimals = 0): string {
 }
 
 const differs = (a: number, b: number) => Math.abs(a - b) > EPSILON;
+const SLIDER = slider("");
+
+function pickNumbers(parameters: PhotoParameters, keys: readonly string[]): Record<string, number> {
+  return Object.fromEntries(keys.filter((key) => typeof parameters[key] === "number").map((key) => [key, parameters[key] as number]));
+}
+
+function numberDiff<T extends Record<string, number>>(from: T, to: T, specs: Record<keyof T & string, NumberParameter>): PhotoParameters | null {
+  const changed: PhotoParameters = {};
+  for (const key of Object.keys(specs) as (keyof T & string)[]) if (differs(from[key], to[key])) changed[key] = clampToSpec(to[key], specs[key]);
+  return Object.keys(changed).length > 0 ? changed : null;
+}
+
+function describeNumbers(parameters: PhotoParameters, specs: Record<string, NumberParameter>): string {
+  return Object.keys(specs)
+    .filter((key) => typeof parameters[key] === "number")
+    .map((key) => `${specs[key].label} ${specs[key].min < 0 ? signed(parameters[key] as number) : String(parameters[key])}`)
+    .join(", ");
+}
 
 export const photoOperations: Record<PhotoOperationType, PhotoOperationDefinition> = {
   "photo.source": {
@@ -271,6 +388,121 @@ export const photoOperations: Record<PhotoOperationType, PhotoOperationDefinitio
       return parts.join(", ");
     },
   },
+  "photo.curves": {
+    type: "photo.curves",
+    label: "Curves",
+    stage: "pixels",
+    parameters: Object.fromEntries(CURVE_CHANNELS.map((channel) => [channel, { kind: "curve", label: CURVE_CHANNEL_LABELS[channel] }])),
+    mode: "subset",
+    apply: (state, parameters) => {
+      const curves = { ...state.curves };
+      for (const channel of CURVE_CHANNELS) if (Array.isArray(parameters[channel])) curves[channel] = copyCurve(parameters[channel] as number[][]);
+      return { ...state, curves };
+    },
+    diff: (from, to) => {
+      const changed: PhotoParameters = {};
+      for (const channel of CURVE_CHANNELS) {
+        if (!curvesEqual(from.curves[channel], to.curves[channel])) changed[channel] = normalizeCurve(to.curves[channel]);
+      }
+      return Object.keys(changed).length > 0 ? changed : null;
+    },
+    describe: (parameters) => {
+      const channels = CURVE_CHANNELS.filter((channel) => Array.isArray(parameters[channel]));
+      return `Curves (${channels.map((channel) => CURVE_CHANNEL_LABELS[channel]).join(", ")})`;
+    },
+  },
+  "photo.levels": {
+    type: "photo.levels",
+    label: "Levels",
+    stage: "pixels",
+    parameters: LEVELS_PARAMETERS,
+    mode: "all",
+    optional: ["output_black", "output_white"],
+    check: (parameters) => ((parameters.white as number) <= (parameters.black as number) ? "White must be greater than black." : null),
+    apply: (state, parameters) => ({
+      ...state,
+      levels: {
+        black: parameters.black as number,
+        white: parameters.white as number,
+        gamma: parameters.gamma as number,
+        output_black: typeof parameters.output_black === "number" ? parameters.output_black : NEUTRAL_LEVELS.output_black,
+        output_white: typeof parameters.output_white === "number" ? parameters.output_white : NEUTRAL_LEVELS.output_white,
+      },
+    }),
+    diff: (from, to) => {
+      if (levelsEqual(from.levels, to.levels)) return null;
+      const levels = to.levels;
+      const black = clampToSpec(levels.black, LEVELS_PARAMETERS.black);
+      return {
+        black,
+        white: Math.max(black + 1, clampToSpec(levels.white, LEVELS_PARAMETERS.white)),
+        gamma: clampToSpec(levels.gamma, LEVELS_PARAMETERS.gamma),
+        output_black: clampToSpec(levels.output_black, LEVELS_PARAMETERS.output_black),
+        output_white: clampToSpec(levels.output_white, LEVELS_PARAMETERS.output_white),
+      };
+    },
+    describe: (parameters) => `Levels ${String(parameters.black)}–${String(parameters.white)}, gamma ${(parameters.gamma as number).toFixed(2)}`,
+  },
+  "photo.hsl": {
+    type: "photo.hsl",
+    label: "Color mixer",
+    stage: "pixels",
+    parameters: Object.fromEntries(HSL_RANGES.map((name) => [name, { kind: "hsl_range", label: HSL_RANGE_LABELS[name] }])),
+    mode: "subset",
+    apply: (state, parameters) => {
+      const hsl = { ...state.hsl };
+      for (const name of HSL_RANGES) {
+        const range = parameters[name] as Record<string, unknown> | undefined;
+        if (!range) continue;
+        const next = { ...hsl[name] };
+        for (const field of HSL_FIELDS) if (typeof range[field] === "number") next[field] = range[field] as number;
+        hsl[name] = next;
+      }
+      return { ...state, hsl };
+    },
+    diff: (from, to) => {
+      const changed: PhotoParameters = {};
+      for (const name of HSL_RANGES) {
+        const fields: Record<string, number> = {};
+        for (const field of HSL_FIELDS) {
+          if (differs(from.hsl[name][field], to.hsl[name][field])) fields[field] = clampToSpec(to.hsl[name][field], SLIDER);
+        }
+        if (Object.keys(fields).length > 0) changed[name] = fields;
+      }
+      return Object.keys(changed).length > 0 ? changed : null;
+    },
+    describe: (parameters) =>
+      HSL_RANGES.filter((name) => parameters[name])
+        .map((name) => {
+          const range = parameters[name] as Record<string, number>;
+          const parts = HSL_FIELDS.filter((field) => typeof range[field] === "number").map((field) => `${HSL_FIELD_LABELS[field].toLowerCase()} ${signed(range[field])}`);
+          return `${HSL_RANGE_LABELS[name]} ${parts.join(" ")}`;
+        })
+        .join(", "),
+  },
+  "photo.detail": {
+    type: "photo.detail",
+    label: "Detail",
+    stage: "pixels",
+    parameters: DETAIL_PARAMETERS,
+    mode: "subset",
+    apply: (state, parameters) => ({ ...state, detail: { ...state.detail, ...pickNumbers(parameters, ["sharpness", "clarity"]) } }),
+    diff: (from, to) => (detailEqual(from.detail, to.detail) ? null : numberDiff(from.detail, to.detail, DETAIL_PARAMETERS)),
+    describe: (parameters) => describeNumbers(parameters, DETAIL_PARAMETERS),
+  },
+  "photo.vignette": {
+    type: "photo.vignette",
+    label: "Vignette",
+    stage: "pixels",
+    parameters: VIGNETTE_PARAMETERS,
+    mode: "subset",
+    apply: (state, parameters) => ({
+      ...state,
+      vignette: { ...state.vignette, ...pickNumbers(parameters, ["amount", "midpoint", "feather", "roundness"]) },
+    }),
+    diff: (from, to) => (vignetteEqual(from.vignette, to.vignette) ? null : numberDiff(from.vignette, to.vignette, VIGNETTE_PARAMETERS)),
+    describe: (parameters) => `Vignette: ${describeNumbers(parameters, VIGNETTE_PARAMETERS)}`,
+  },
 };
 
 /** Types in the order a state difference is sent (the source first). */
@@ -307,6 +539,21 @@ function checkValue(name: string, spec: ParameterSpec, value: unknown): string |
     case "aspect_ratio":
       if (value === null && spec.nullable) return null;
       return typeof value === "string" && ASPECT_RATIO_PATTERN.test(value) ? null : `${name} must look like "4:3".`;
+    case "curve": {
+      const problem = checkCurve(value);
+      return problem ? `${name}: ${problem}.` : null;
+    }
+    case "hsl_range": {
+      if (typeof value !== "object" || value === null || Array.isArray(value)) return `${name} must be an object.`;
+      const entries = Object.entries(value as Record<string, unknown>);
+      if (entries.length === 0) return `${name} needs at least one of hue, saturation, luminance.`;
+      for (const [field, fieldValue] of entries) {
+        if (!(HSL_FIELDS as readonly string[]).includes(field)) return `Unknown parameter: ${name}.${field}.`;
+        const problem = checkValue(`${name}.${field}`, SLIDER, fieldValue);
+        if (problem) return problem;
+      }
+      return null;
+    }
   }
 }
 
@@ -367,7 +614,14 @@ export function diffEditStates(from: PhotoEditState, to: PhotoEditState): PhotoO
  */
 export function mergePhotoOperations(earlier: PhotoOperationInput, later: PhotoOperationInput): PhotoOperationInput {
   if (earlier.type !== later.type) throw new Error("Only operations of the same type can be merged.");
-  if (later.type === "photo.crop" || later.type === "photo.source") return later;
+  if (later.type === "photo.crop" || later.type === "photo.source" || later.type === "photo.levels") return later;
+  if (later.type === "photo.hsl") {
+    const parameters: PhotoParameters = { ...earlier.parameters };
+    for (const [name, range] of Object.entries(later.parameters)) {
+      parameters[name] = { ...((parameters[name] as Record<string, number> | undefined) ?? {}), ...(range as Record<string, number>) };
+    }
+    return { type: later.type, parameters };
+  }
   return { type: later.type, parameters: { ...earlier.parameters, ...later.parameters } };
 }
 

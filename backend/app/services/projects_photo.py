@@ -20,9 +20,15 @@ from app.schemas.operations_photo import (
     PHOTO_OPERATION_TYPES,
     PhotoAdjustState,
     PhotoCropState,
+    PhotoCurvesState,
+    PhotoDetailState,
     PhotoFlipState,
+    PhotoHslRangeState,
+    PhotoHslState,
+    PhotoLevelsState,
     PhotoRotationState,
     PhotoState,
+    PhotoVignetteState,
 )
 from app.services.operations import analyze_history, load_log
 from app.services.operations_types import parse_photo_parameters
@@ -35,6 +41,11 @@ _TARGETS = {
     "photo.crop": "crop",
     "photo.rotate": "rotation",
     "photo.flip": "flip",
+    "photo.curves": "curves",
+    "photo.levels": "levels",
+    "photo.hsl": "hsl",
+    "photo.detail": "detail",
+    "photo.vignette": "vignette",
 }
 
 
@@ -65,9 +76,19 @@ def replay_photo_state(log: list[Any]) -> dict[str, Any]:
             source = parameters.media_id  # type: ignore[attr-defined]
         else:
             values = parameters.model_dump(exclude_unset=True)
+            part = parts[_TARGETS[row.type]]
             if row.type == "photo.crop":
                 values.setdefault("aspect_ratio", None)  # a new crop replaces the whole crop
-            parts[_TARGETS[row.type]].update(values)
+            if row.type == "photo.levels":
+                part.clear()  # new levels replace the whole setting (outputs default)
+                values = parameters.model_dump()
+            if row.type == "photo.curves":
+                values = {name: [list(point) for point in curve] for name, curve in values.items()}
+            if row.type == "photo.hsl":
+                for name, fields in values.items():
+                    part.setdefault(name, {}).update(fields)  # per range, per field
+                values = {}
+            part.update(values)
         applied.append(sequence)
     return {
         "source_media_id": source,
@@ -75,6 +96,13 @@ def replay_photo_state(log: list[Any]) -> dict[str, Any]:
         "crop": PhotoCropState(**parts["crop"]),
         "rotation": PhotoRotationState(**parts["rotation"]),
         "flip": PhotoFlipState(**parts["flip"]),
+        "curves": PhotoCurvesState(**parts["curves"]),
+        "levels": PhotoLevelsState(**parts["levels"]),
+        "hsl": PhotoHslState(
+            **{name: PhotoHslRangeState(**fields) for name, fields in parts["hsl"].items()}
+        ),
+        "detail": PhotoDetailState(**parts["detail"]),
+        "vignette": PhotoVignetteState(**parts["vignette"]),
         "applied_sequences": applied,
         "ignored_sequences": ignored,
     }

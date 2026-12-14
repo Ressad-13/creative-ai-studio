@@ -146,6 +146,51 @@ const ADJUST_KEYS = [
   "saturation",
 ] as const satisfies readonly (keyof PhotoState["adjust"])[];
 
+const PHOTO_CURVE_CHANNELS = ["rgb", "red", "green", "blue"] as const;
+const PHOTO_HSL_RANGES = ["red", "orange", "yellow", "green", "aqua", "blue", "purple", "magenta"] as const;
+
+function numberFields<K extends string>(value: unknown, keys: readonly K[], defaults: Record<K, number>): Record<K, number> {
+  if (value === undefined) return { ...defaults };
+  if (!isRecord(value) || !keys.every((key) => isFiniteNumber(value[key]))) invalid("photo state");
+  return Object.fromEntries(keys.map((key) => [key, value[key] as number])) as Record<K, number>;
+}
+
+function parseCurve(value: unknown): number[][] {
+  if (!Array.isArray(value) || value.length < 2) invalid("photo state");
+  return value.map((point) => {
+    if (!Array.isArray(point) || point.length !== 2 || !point.every((v) => isFiniteNumber(v))) invalid("photo state");
+    return [point[0] as number, point[1] as number];
+  });
+}
+
+/**
+ * The advanced parts of the photo state (curves, levels, hsl, detail,
+ * vignette). Missing parts (a server older than these operations) read as
+ * neutral; present but malformed parts are refused.
+ */
+function parsePhotoAdvanced(body: UnknownRecord): Pick<PhotoState, "curves" | "levels" | "hsl" | "detail" | "vignette"> {
+  const identity = () => [
+    [0, 0],
+    [255, 255],
+  ];
+  const curves = body.curves;
+  if (curves !== undefined && !isRecord(curves)) invalid("photo state");
+  const hsl = body.hsl;
+  if (hsl !== undefined && !isRecord(hsl)) invalid("photo state");
+  const hslFields = ["hue", "saturation", "luminance"] as const;
+  return {
+    curves: Object.fromEntries(
+      PHOTO_CURVE_CHANNELS.map((channel) => [channel, curves === undefined ? identity() : parseCurve((curves as UnknownRecord)[channel])]),
+    ) as PhotoState["curves"],
+    levels: numberFields(body.levels, ["black", "white", "gamma", "output_black", "output_white"], { black: 0, white: 255, gamma: 1, output_black: 0, output_white: 255 }),
+    hsl: Object.fromEntries(
+      PHOTO_HSL_RANGES.map((name) => [name, numberFields(hsl === undefined ? undefined : (hsl as UnknownRecord)[name], hslFields, { hue: 0, saturation: 0, luminance: 0 })]),
+    ) as PhotoState["hsl"],
+    detail: numberFields(body.detail, ["sharpness", "clarity"], { sharpness: 0, clarity: 0 }),
+    vignette: numberFields(body.vignette, ["amount", "midpoint", "feather", "roundness"], { amount: 0, midpoint: 50, feather: 50, roundness: 0 }),
+  };
+}
+
 /** GET /api/v1/projects/{id}/photo-state (schema_version 1; unknown extra fields are ignored). */
 export function parsePhotoState(body: unknown): PhotoState {
   if (
@@ -190,6 +235,7 @@ export function parsePhotoState(body: unknown): PhotoState {
     },
     rotation: { quarter_turns: rotation.quarter_turns, angle: rotation.angle },
     flip: { horizontal: flip.horizontal, vertical: flip.vertical },
+    ...parsePhotoAdvanced(body),
     applied_sequences: body.applied_sequences,
     ignored_sequences: body.ignored_sequences,
   };

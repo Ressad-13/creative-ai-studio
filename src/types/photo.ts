@@ -18,6 +18,12 @@ export type PhotoAdjustState = Schemas["PhotoAdjustState"];
 export type PhotoCropState = Schemas["PhotoCropState"];
 export type PhotoRotationState = Schemas["PhotoRotationState"];
 export type PhotoFlipState = Schemas["PhotoFlipState"];
+export type PhotoCurvesState = Schemas["PhotoCurvesState"];
+export type PhotoLevelsState = Schemas["PhotoLevelsState"];
+export type PhotoHslState = Schemas["PhotoHslState"];
+export type PhotoHslRangeState = Schemas["PhotoHslRangeState"];
+export type PhotoDetailState = Schemas["PhotoDetailState"];
+export type PhotoVignetteState = Schemas["PhotoVignetteState"];
 
 /** Contract version of the photo state this client understands. */
 export const PHOTO_STATE_SCHEMA_VERSION = 1;

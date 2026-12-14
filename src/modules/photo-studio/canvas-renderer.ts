@@ -41,7 +41,7 @@ export function renderToCanvas(
   context.setTransform(1, 0, 0, 1, 0, 0);
   if (plan.pixelSteps.length > 0) {
     const pixels = context.getImageData(0, 0, output.width, output.height);
-    applyPixelSteps({ data: pixels.data, width: pixels.width, height: pixels.height }, state, plan.pixelSteps);
+    applyPixelSteps({ data: pixels.data, width: pixels.width, height: pixels.height }, state, plan.pixelSteps, { geometry: g, scale: output.scale });
     context.putImageData(pixels, 0, 0);
   }
   return plan;

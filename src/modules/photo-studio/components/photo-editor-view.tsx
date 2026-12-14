@@ -25,6 +25,7 @@ import { findPhotoTool, photoTools } from "../tools/registry";
 import type { PhotoToolProps } from "../tools/types";
 import { usePhotoSession } from "../use-photo-session";
 import { useSourceImage, type SourceImageState } from "../use-source-image";
+import { ExportDialog } from "./export-dialog";
 import { describeHistoryEntry, HistoryList } from "./history-list";
 import { PhotoIcon } from "./photo-icons";
 import { PhotoViewer } from "./photo-viewer";
@@ -170,6 +171,7 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
   const [toolId, setToolId] = useState(photoTools[0].id);
   const [before, setBefore] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [imageAttempt, setImageAttempt] = useState(0);
   const source = useSourceImage(api, snapshot.state.sourceMediaId, imageAttempt);
   const readOnly = project.deleted_at !== null;
@@ -269,6 +271,10 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
           <PhotoIcon name="compare" size={18} />
           Before / after
         </Button>
+        <Button variant="secondary" disabled={!imageReady || !ready} onClick={() => setExporting(true)}>
+          <PhotoIcon name="download" size={18} />
+          Export
+        </Button>
         {ready && !readOnly && snapshot.state.sourceMediaId && !picking && (
           <Button variant="ghost" disabled={historyBusy} onClick={() => setPicking(true)}>
             <Icon name="photo" size={18} />
@@ -276,6 +282,18 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
           </Button>
         )}
       </div>
+
+      {imageReady && exporting && (
+        <ExportDialog
+          open={exporting}
+          onClose={() => setExporting(false)}
+          api={api}
+          projectId={project.id}
+          projectName={project.name}
+          decoded={source.decoded}
+          state={snapshot.state}
+        />
+      )}
 
       <Notice notice={notice} />
       {notice?.sessionEnded && (

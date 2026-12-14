@@ -156,3 +156,44 @@ test("advanced tool controls are at least 44 px", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+/** Width and height of a PNG file (IHDR). */
+function pngSize(bytes: Buffer) {
+  expect(bytes.subarray(1, 4).toString("ascii")).toBe("PNG");
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+test("export: downloads a full-resolution PNG of the edits and saves a JPEG as a new media", async ({ page }) => {
+  const { photo, media } = await open(page);
+  await page.getByRole("tab", { name: "Crop" }).click();
+  await page.getByRole("button", { name: "1:1", exact: true }).click();
+  await expect.poll(() => photo.stateOf(project.id).crop.aspect_ratio).toBe("1:1");
+
+  await page.getByRole("button", { name: "Export" }).click();
+  const dialog = page.getByTestId("export-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("export-size")).toContainText("240 × 240 px");
+  await dialog.getByRole("radio", { name: "PNG" }).click();
+  await expect(dialog.getByLabel("Quality")).toHaveCount(0);
+  const downloadEvent = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Download" }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("lisbon-edited.png");
+  const chunks: Buffer[] = [];
+  for await (const chunk of (await download.createReadStream())!) chunks.push(chunk as Buffer);
+  expect(pngSize(Buffer.concat(chunks))).toEqual({ width: 240, height: 240 });
+  await expect(page.getByTestId("export-status")).toContainText("Downloaded lisbon-edited.png");
+
+  await dialog.getByRole("radio", { name: "JPEG" }).click();
+  await dialog.getByLabel("Quality").fill("0.8");
+  await dialog.getByRole("button", { name: "Save to library" }).click();
+  await expect(page.getByTestId("export-status")).toContainText("Saved to your media library as lisbon-edited.jpg", { timeout: 15_000 });
+  const created = [...media.media.values()].find((item) => item.filename === "lisbon-edited.jpg")!;
+  expect(created).toMatchObject({ content_type: "image/jpeg", project_id: project.id });
+  expect(created.size_bytes).toBeGreaterThan(500);
+  // The original is untouched and still the source of the edits.
+  expect(media.media.get(mediaItem(1).id)).toMatchObject({ filename: "tram.png", status: "ready" });
+  expect(photo.stateOf(project.id).source_media_id).toBe(mediaItem(1).id);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+});

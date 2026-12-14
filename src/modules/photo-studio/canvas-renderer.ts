@@ -74,3 +74,27 @@ export async function decodeImage(blob: Blob): Promise<DecodedImage> {
     throw error;
   }
 }
+
+/**
+ * Renders the edited photo at export size (full resolution unless the
+ * browser's canvas limit is lower, see model/export.ts) and encodes it.
+ * Runs in the browser only; the original is only read.
+ */
+export async function renderExportBlob(
+  source: Pick<DecodedImage, "image" | "width" | "height">,
+  state: PhotoEditState,
+  { format, quality, maxEdge }: { format: string; quality: number; maxEdge: number },
+): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  try {
+    renderToCanvas(canvas, source, state, { maxEdge });
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, format, quality));
+    if (!blob || blob.size === 0) throw new Error("The browser could not encode the image.");
+    if (blob.type && blob.type !== format) throw new Error(`The browser cannot encode ${format}.`);
+    return blob;
+  } finally {
+    // Frees the pixel memory at once (matters for large photos on phones).
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}

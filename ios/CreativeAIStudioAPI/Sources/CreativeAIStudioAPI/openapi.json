@@ -3,7 +3,7 @@
   "info": {
     "title": "Creative AI Studio API",
     "version": "0.1.0",
-    "x-source-sha256": "ef465d5c2f741d2e03404e3b447098bc3fa98a161d05fc1603d35cd315d686ae",
+    "x-source-sha256": "dd09c53bdb8b9b6fa4290a4856b5f77b5e10cf8620503bf0301ca6a5a90cc7c8",
     "x-derived-by": "ios/CreativeAIStudioAPI/Scripts/derive_openapi.py"
   },
   "paths": {
@@ -616,6 +616,706 @@
         ]
       }
     },
+    "/api/v1/assistant/status": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Whether the assistant is configured, and its agents",
+        "operationId": "get_status_api_v1_assistant_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assistant/conversations": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "My conversations, most recent first (kept when the assistant is off)",
+        "operationId": "list_conversations_api_v1_assistant_conversations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Start a conversation with an agent",
+        "description": "503 assistant_unavailable when no text provider is configured (the default).",
+        "operationId": "create_conversation_api_v1_assistant_conversations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assistant/conversations/{conversation_id}": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "A conversation and its messages",
+        "operationId": "get_conversation_api_v1_assistant_conversations__conversation_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Delete a conversation and its messages",
+        "operationId": "delete_conversation_api_v1_assistant_conversations__conversation_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/conversations/{conversation_id}/messages": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Send a message and get the agent's reply",
+        "description": "The reply comes from the server's text providers (ordered fallback). Proposed actions are listed on the reply and run only when confirmed. 503 assistant_unavailable without a text provider; 502 assistant_provider_failed when every provider failed (nothing stored); 429 assistant_quota_exceeded.",
+        "operationId": "send_message_api_v1_assistant_conversations__conversation_id__messages_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageExchange"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/conversations/{conversation_id}/actions/{action_id}/confirm": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Confirm a proposed action: it runs now",
+        "description": "Runs the action with the regular services and returns the message with the action done (result) or failed (error, for example generation_engine_unavailable). 409 action_already_decided.",
+        "operationId": "confirm_action_api_v1_assistant_conversations__conversation_id__actions__action_id__confirm_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Action Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/conversations/{conversation_id}/actions/{action_id}/reject": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Reject a proposed action",
+        "operationId": "reject_action_api_v1_assistant_conversations__conversation_id__actions__action_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Action Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/sessions": {
       "get": {
         "tags": [
@@ -1166,13 +1866,177 @@
         ]
       }
     },
+    "/api/v1/generations/providers": {
+      "get": {
+        "tags": [
+          "generations"
+        ],
+        "summary": "Every known provider, its capabilities and state, and my quota",
+        "description": "Lists the adapters this server knows (local ComfyUI, local AUTOMATIC1111, local Ollama, OpenAI-compatible) with their status. All are not_configured by default: each is enabled only by server environment variables (setup). Configured ones are probed (cached 30 s). Nothing is simulated.",
+        "operationId": "list_providers_api_v1_generations_providers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationProviders"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/generations/batch": {
+      "post": {
+        "tags": [
+          "generations"
+        ],
+        "summary": "Request several variations of one generation",
+        "description": "Creates count generations (1 to 4) sharing a batch_id, each with its own job and seed. Same checks as POST /api/v1/generations; the whole batch counts against the quota (429 generation_quota_exceeded) and nothing is stored when it is refused.",
+        "operationId": "create_generation_batch_api_v1_generations_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerationBatchCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationBatch"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/generations": {
       "post": {
         "tags": [
           "generations"
         ],
         "summary": "Request an image or video generation",
-        "description": "Without a generation engine on this server (the default, see GET /api/v1/generations/engines), answers 503 generation_engine_unavailable and stores nothing; the same when the engine cannot produce the requested kind. Otherwise the request is stored and a job is queued (job_id): status and progress are those of the job, progress is only what the engine reports, and on success result_media_id is a new media in the caller's library (processing, then ready like an uploaded file). Inputs must be the caller's own ready media (404 media_not_found, 409 media_not_ready, 422 input_media_unsupported); project_id must be one of the caller's projects (404 project_not_found).",
+        "description": "Without a generation engine on this server (the default, see GET /api/v1/generations/engines), answers 503 generation_engine_unavailable and stores nothing; the same when the engine cannot produce the requested kind. Otherwise the request is stored and a job is queued (job_id): status and progress are those of the job, progress is only what the engine reports, and on success result_media_id is a new media in the caller's library (processing, then ready like an uploaded file). Inputs must be the caller's own ready media (404 media_not_found, 409 media_not_ready, 422 input_media_unsupported); project_id must be one of the caller's projects (404 project_not_found). Each user has a quota of requests per 24 hours (429 generation_quota_exceeded).",
         "operationId": "create_generation_api_v1_generations_post",
         "security": [
           {
@@ -1340,6 +2204,19 @@
               ],
               "format": "uuid",
               "title": "Project Id"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid",
+              "title": "Batch Id"
             }
           },
           {
@@ -1605,6 +2482,334 @@
           },
           "409": {
             "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/generation-presets": {
+      "get": {
+        "tags": [
+          "generations"
+        ],
+        "summary": "List my generation presets, by name",
+        "operationId": "list_presets_api_v1_generation_presets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationPresetList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "generations"
+        ],
+        "summary": "Save a prompt and its parameters as a preset",
+        "description": "409 preset_name_taken when the name is used; 409 preset_limit_reached.",
+        "operationId": "create_preset_api_v1_generation_presets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerationPresetCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationPreset"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/generation-presets/{preset_id}": {
+      "patch": {
+        "tags": [
+          "generations"
+        ],
+        "summary": "Rename a preset or change its prompt or parameters",
+        "operationId": "update_preset_api_v1_generation_presets__preset_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "preset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Preset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerationPresetUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationPreset"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "generations"
+        ],
+        "summary": "Delete a preset",
+        "operationId": "delete_preset_api_v1_generation_presets__preset_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "preset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Preset Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5392,6 +6597,1149 @@
           }
         }
       }
+    },
+    "/api/v1/workflows/node-types": {
+      "get": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "The node types a workflow can use, with their ports and parameters",
+        "description": "available is false for the AI generation node while no generation engine is configured on this server (the default): a graph using it cannot run.",
+        "operationId": "list_node_types_api_v1_workflows_node_types_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeTypeCatalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workflows/runs": {
+      "get": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "My recent runs, newest first (all workflows)",
+        "operationId": "list_all_runs_api_v1_workflows_runs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workflows/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "A run: status, state of each node, journal",
+        "operationId": "get_run_api_v1_workflows_runs__run_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Delete a finished run (its saved images stay in the library)",
+        "operationId": "delete_run_api_v1_workflows_runs__run_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workflows/runs/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Cancel a queued or running run",
+        "description": "A queued run is cancelled at once; a running one stops before its next node (or at the engine's next checkpoint). Images already saved stay in the library. A finished run answers 409 run_not_cancellable.",
+        "operationId": "cancel_run_api_v1_workflows_runs__run_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workflows/runs/{run_id}/resume": {
+      "post": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Resume a failed or cancelled run from the node that did not succeed",
+        "description": "Nodes that succeeded keep their result (images already saved are not saved again); the others run again in a new job (attempt + 1). The run's own graph snapshot is used, not later edits of the workflow.",
+        "operationId": "resume_run_api_v1_workflows_runs__run_id__resume_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workflows": {
+      "get": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "My workflows, most recently changed first",
+        "operationId": "list_workflows_api_v1_workflows_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Create a workflow (saved even if its graph is not valid yet)",
+        "operationId": "create_workflow_api_v1_workflows_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}": {
+      "get": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "A workflow with its validation report",
+        "operationId": "get_workflow_api_v1_workflows__workflow_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workflow Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Change a workflow (only the given fields)",
+        "description": "Give the version you read: if the workflow changed meanwhile, the answer is 409 version_conflict and nothing changes. Runs already created keep their graph.",
+        "operationId": "update_workflow_api_v1_workflows__workflow_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workflow Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Delete a workflow and its runs (saved images stay in the library)",
+        "operationId": "delete_workflow_api_v1_workflows__workflow_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workflow Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/runs": {
+      "post": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Run a workflow",
+        "description": "Refused with 422 workflow_invalid (details in issues) while the graph has an error, and 422 run_input_required when an “Image from library” node has no image and no input_media_id is given. Images must be the caller's own ready JPEG, PNG, WebP or TIFF media (404 media_not_found, 409 media_not_ready, 422 unsupported_input). The run is executed by the job queue: poll GET /runs/{run_id}.",
+        "operationId": "start_run_api_v1_workflows__workflow_id__runs_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workflow Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunCreate",
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (for example an outdated version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Runs of a workflow, newest first",
+        "operationId": "list_workflow_runs_api_v1_workflows__workflow_id__runs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workflow Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (or owned by another user)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; retry after the Retry-After header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5555,6 +7903,218 @@
         },
         "type": "object",
         "title": "AccountUpdate"
+      },
+      "AssistantAction": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "done",
+              "rejected",
+              "failed",
+              "invalid"
+            ],
+            "title": "Status",
+            "description": "proposed: waiting for the user's decision; done (result set), failed (error set), rejected, or invalid (the model proposed values that were refused)."
+          },
+          "result": {
+            "additionalProperties": true,
+            "type": [
+              "object",
+              "null"
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tool",
+          "arguments",
+          "summary",
+          "status",
+          "result",
+          "error"
+        ],
+        "title": "AssistantAction"
+      },
+      "AssistantAgent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "director",
+              "photo",
+              "video",
+              "audio",
+              "generation"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantTool"
+            },
+            "type": "array",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "tools"
+        ],
+        "title": "AssistantAgent"
+      },
+      "AssistantMessage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Provider",
+            "description": "Provider that wrote an assistant message."
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantAction"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "content",
+          "provider",
+          "actions",
+          "created_at"
+        ],
+        "title": "AssistantMessage"
+      },
+      "AssistantStatus": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured",
+            "description": "False by default: no text (LLM) provider is enabled on this server."
+          },
+          "providers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Providers",
+            "description": "Text providers in trial order, if configured."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantAgent"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "setup": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Setup",
+            "description": "Server environment variables that enable a local LLM."
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "providers",
+          "message",
+          "agents",
+          "setup"
+        ],
+        "title": "AssistantStatus"
+      },
+      "AssistantTool": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description"
+        ],
+        "title": "AssistantTool"
       },
       "AudioClipState": {
         "properties": {
@@ -6003,6 +8563,144 @@
           "out_ms"
         ],
         "title": "AudioTrimState"
+      },
+      "Conversation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "agent": {
+            "type": "string",
+            "enum": [
+              "director",
+              "photo",
+              "video",
+              "audio",
+              "generation"
+            ],
+            "title": "Agent"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "agent",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Conversation"
+      },
+      "ConversationCreate": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "enum": [
+              "director",
+              "photo",
+              "video",
+              "audio",
+              "generation"
+            ],
+            "title": "Agent",
+            "default": "director"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ConversationCreate"
+      },
+      "ConversationDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "agent": {
+            "type": "string",
+            "enum": [
+              "director",
+              "photo",
+              "video",
+              "audio",
+              "generation"
+            ],
+            "title": "Agent"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "agent",
+          "created_at",
+          "updated_at",
+          "messages"
+        ],
+        "title": "ConversationDetail"
+      },
+      "ConversationList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Conversation"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ConversationList"
       },
       "DependencyCheck": {
         "properties": {
@@ -6618,6 +9316,15 @@
             "format": "uuid",
             "title": "Job Id"
           },
+          "batch_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Batch Id",
+            "description": "Shared by the variations created together."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -6642,10 +9349,69 @@
           "progress",
           "result_media_id",
           "job_id",
+          "batch_id",
           "created_at",
           "updated_at"
         ],
         "title": "Generation"
+      },
+      "GenerationBatch": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Generation"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "items"
+        ],
+        "title": "GenerationBatch"
+      },
+      "GenerationBatchCreate": {
+        "properties": {
+          "request": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ImageGenerationCreate"
+              },
+              {
+                "$ref": "#/components/schemas/VideoGenerationCreate"
+              }
+            ],
+            "title": "Request",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "image": "#/components/schemas/ImageGenerationCreate",
+                "video": "#/components/schemas/VideoGenerationCreate"
+              }
+            }
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "description": "How many variations (1 to 4), each its own generation and job. Seeds: the request's seed + i, or a random seed per item chosen and recorded by the server."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request",
+          "count"
+        ],
+        "title": "GenerationBatchCreate"
       },
       "GenerationCapabilities": {
         "properties": {
@@ -6745,6 +9511,396 @@
         ],
         "title": "GenerationList"
       },
+      "GenerationPreset": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "title": "Kind"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "prompt",
+          "parameters",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "GenerationPreset"
+      },
+      "GenerationPresetCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "title": "Kind",
+            "default": "image"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Prompt",
+            "description": "1 to 2000 characters, surrounding whitespace removed."
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters",
+            "description": "Parameters of the kind (same rules as POST /api/v1/generations)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "prompt"
+        ],
+        "title": "GenerationPresetCreate"
+      },
+      "GenerationPresetList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GenerationPreset"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "GenerationPresetList"
+      },
+      "GenerationPresetUpdate": {
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "prompt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "minLength": 1,
+            "description": "1 to 2000 characters, surrounding whitespace removed.",
+            "title": "Prompt"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": [
+              "object",
+              "null"
+            ],
+            "title": "Parameters"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GenerationPresetUpdate"
+      },
+      "GenerationProvider": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "local",
+              "remote"
+            ],
+            "title": "Location",
+            "description": "local: a server on the owner's machine or network; remote: a third party."
+          },
+          "capabilities": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "text_to_image",
+                "image_to_image",
+                "style_reference",
+                "video",
+                "text"
+              ]
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "misconfigured",
+              "unreachable",
+              "available"
+            ],
+            "title": "Status",
+            "description": "not_configured (the default: its environment variables are not set), misconfigured, unreachable (configured but did not answer), available."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "quality": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Quality",
+            "description": "Quality declared by the owner (1-5), if configured."
+          },
+          "cost": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Cost",
+            "description": "Cost per request declared by the owner; 0 for local servers; null if unknown."
+          },
+          "setup": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Setup",
+            "description": "Server environment variables that enable it."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "location",
+          "capabilities",
+          "status",
+          "message",
+          "quality",
+          "cost",
+          "setup",
+          "note"
+        ],
+        "title": "GenerationProvider"
+      },
+      "GenerationProviders": {
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/GenerationProvider"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "selection": {
+            "type": "string",
+            "enum": [
+              "cost",
+              "quality"
+            ],
+            "title": "Selection",
+            "description": "Order policy of the server."
+          },
+          "order": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Order",
+            "description": "Explicit order set by the owner, if any."
+          },
+          "quota": {
+            "$ref": "#/components/schemas/GenerationQuota"
+          }
+        },
+        "type": "object",
+        "required": [
+          "providers",
+          "selection",
+          "order",
+          "quota"
+        ],
+        "title": "GenerationProviders"
+      },
+      "GenerationQuota": {
+        "properties": {
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Limit",
+            "description": "Requests per 24 hours; null when unlimited."
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "remaining": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit",
+          "used",
+          "remaining"
+        ],
+        "title": "GenerationQuota"
+      },
+      "GraphEdgeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_port": {
+            "type": "string",
+            "title": "Source Port"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "target_port": {
+            "type": "string",
+            "title": "Target Port"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "source_port",
+          "target",
+          "target_port"
+        ],
+        "title": "GraphEdgeOut"
+      },
+      "GraphNodeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "position": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Position"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "position",
+          "params"
+        ],
+        "title": "GraphNodeOut"
+      },
+      "GraphOut": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNodeOut"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdgeOut"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "title": "GraphOut"
+      },
       "HealthChecks": {
         "properties": {
           "database": {
@@ -6824,6 +9980,16 @@
             "title": "Input Media Ids",
             "description": "Up to 4 distinct media of the caller, ready (for example a reference image). Image generation takes images; video generation takes images or videos."
           },
+          "style_reference_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Style Reference Ids",
+            "description": "Images of the caller used as style references (only providers declaring the style_reference capability accept them; otherwise 503)."
+          },
           "project_id": {
             "type": [
               "string",
@@ -6832,6 +9998,17 @@
             "format": "uuid",
             "title": "Project Id",
             "description": "One of the caller's projects (not in the trash)."
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 50,
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$",
+            "description": "A provider listed by GET /api/v1/generations/providers, tried first; the others able to serve the request remain the ordered fallback. 'auto' or absent: the server's order.",
+            "title": "Provider"
           },
           "kind": {
             "type": "string",
@@ -6928,6 +10105,16 @@
             "minLength": 1,
             "description": "What the output should avoid.",
             "title": "Negative Prompt"
+          },
+          "strength": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "maximum": 1.0,
+            "minimum": 0.05,
+            "title": "Strength",
+            "description": "Image-to-image only: how far the result may move away from the reference image (low keeps it close)."
           }
         },
         "additionalProperties": false,
@@ -7023,6 +10210,34 @@
           "message"
         ],
         "title": "JobError"
+      },
+      "KeyframeState": {
+        "properties": {
+          "at_ms": {
+            "type": "integer",
+            "title": "At Ms"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "easing": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "ease"
+            ],
+            "title": "Easing",
+            "default": "linear"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at_ms",
+          "value",
+          "easing"
+        ],
+        "title": "KeyframeState"
       },
       "LivenessResponse": {
         "properties": {
@@ -7367,6 +10582,166 @@
         "title": "MediaPreview",
         "description": "Whether the server has a preview (thumbnail) of the media, and why not."
       },
+      "MessageCreate": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "MessageCreate"
+      },
+      "MessageExchange": {
+        "properties": {
+          "user_message": {
+            "$ref": "#/components/schemas/AssistantMessage"
+          },
+          "reply": {
+            "$ref": "#/components/schemas/AssistantMessage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_message",
+          "reply"
+        ],
+        "title": "MessageExchange"
+      },
+      "NodeError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "NodeError"
+      },
+      "NodePosition": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "title": "Y"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "NodePosition"
+      },
+      "NodeTypeCatalog": {
+        "properties": {
+          "node_types": {
+            "items": {
+              "$ref": "#/components/schemas/NodeTypeSpec"
+            },
+            "type": "array",
+            "title": "Node Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node_types"
+        ],
+        "title": "NodeTypeCatalog"
+      },
+      "NodeTypeSpec": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "input",
+              "transform",
+              "adjust",
+              "ai",
+              "output"
+            ],
+            "title": "Category"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/PortSpec"
+            },
+            "type": "array",
+            "title": "Inputs"
+          },
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/PortSpec"
+            },
+            "type": "array",
+            "title": "Outputs"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/components/schemas/ParamSpec"
+            },
+            "type": "array",
+            "title": "Params"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "unavailable_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Unavailable Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "label",
+          "category",
+          "description",
+          "inputs",
+          "outputs",
+          "params",
+          "available",
+          "unavailable_reason"
+        ],
+        "title": "NodeTypeSpec"
+      },
       "OperationCatalog": {
         "properties": {
           "catalog_version": {
@@ -7485,6 +10860,83 @@
           "parameters_schema"
         ],
         "title": "OperationTypeDescription"
+      },
+      "ParamSpec": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "integer",
+              "number",
+              "enum",
+              "text",
+              "boolean",
+              "media"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "default": {
+            "title": "Default"
+          },
+          "minimum": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Maximum"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "max_length": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Max Length"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "label",
+          "required",
+          "default",
+          "minimum",
+          "maximum",
+          "options",
+          "max_length",
+          "help"
+        ],
+        "title": "ParamSpec"
       },
       "PasswordChange": {
         "properties": {
@@ -7654,6 +11106,78 @@
         ],
         "title": "PhotoCropState"
       },
+      "PhotoCurvesState": {
+        "properties": {
+          "rgb": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Rgb"
+          },
+          "red": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Red"
+          },
+          "green": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Green"
+          },
+          "blue": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Blue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rgb",
+          "red",
+          "green",
+          "blue"
+        ],
+        "title": "PhotoCurvesState"
+      },
+      "PhotoDetailState": {
+        "properties": {
+          "sharpness": {
+            "type": "number",
+            "title": "Sharpness",
+            "default": 0.0
+          },
+          "clarity": {
+            "type": "number",
+            "title": "Clarity",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "sharpness",
+          "clarity"
+        ],
+        "title": "PhotoDetailState"
+      },
       "PhotoFlipState": {
         "properties": {
           "horizontal": {
@@ -7673,6 +11197,293 @@
           "vertical"
         ],
         "title": "PhotoFlipState"
+      },
+      "PhotoHslRangeState": {
+        "properties": {
+          "hue": {
+            "type": "number",
+            "title": "Hue",
+            "default": 0.0
+          },
+          "saturation": {
+            "type": "number",
+            "title": "Saturation",
+            "default": 0.0
+          },
+          "luminance": {
+            "type": "number",
+            "title": "Luminance",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "hue",
+          "saturation",
+          "luminance"
+        ],
+        "title": "PhotoHslRangeState"
+      },
+      "PhotoHslState": {
+        "properties": {
+          "red": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "orange": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "yellow": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "green": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "aqua": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "blue": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "purple": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          },
+          "magenta": {
+            "$ref": "#/components/schemas/PhotoHslRangeState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "red",
+          "orange",
+          "yellow",
+          "green",
+          "aqua",
+          "blue",
+          "purple",
+          "magenta"
+        ],
+        "title": "PhotoHslState"
+      },
+      "PhotoLayerMaskState": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "full",
+              "brush",
+              "linear",
+              "radial"
+            ],
+            "title": "Kind",
+            "default": "full"
+          },
+          "invert": {
+            "type": "boolean",
+            "title": "Invert",
+            "default": false
+          },
+          "linear": {
+            "$ref": "#/components/schemas/PhotoLinearMaskState"
+          },
+          "radial": {
+            "$ref": "#/components/schemas/PhotoRadialMaskState"
+          },
+          "strokes": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoMaskStrokeState"
+            },
+            "type": "array",
+            "title": "Strokes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "invert",
+          "strokes"
+        ],
+        "title": "PhotoLayerMaskState"
+      },
+      "PhotoLayerState": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "opacity": {
+            "type": "number",
+            "title": "Opacity",
+            "default": 1.0
+          },
+          "adjust": {
+            "$ref": "#/components/schemas/PhotoAdjustState"
+          },
+          "mask": {
+            "$ref": "#/components/schemas/PhotoLayerMaskState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "visible",
+          "opacity",
+          "adjust",
+          "mask"
+        ],
+        "title": "PhotoLayerState"
+      },
+      "PhotoLevelsState": {
+        "properties": {
+          "black": {
+            "type": "integer",
+            "title": "Black",
+            "default": 0
+          },
+          "white": {
+            "type": "integer",
+            "title": "White",
+            "default": 255
+          },
+          "gamma": {
+            "type": "number",
+            "title": "Gamma",
+            "default": 1.0
+          },
+          "output_black": {
+            "type": "integer",
+            "title": "Output Black",
+            "default": 0
+          },
+          "output_white": {
+            "type": "integer",
+            "title": "Output White",
+            "default": 255
+          }
+        },
+        "type": "object",
+        "required": [
+          "black",
+          "white",
+          "gamma",
+          "output_black",
+          "output_white"
+        ],
+        "title": "PhotoLevelsState"
+      },
+      "PhotoLinearMaskState": {
+        "properties": {
+          "x1": {
+            "type": "number",
+            "title": "X1"
+          },
+          "y1": {
+            "type": "number",
+            "title": "Y1"
+          },
+          "x2": {
+            "type": "number",
+            "title": "X2"
+          },
+          "y2": {
+            "type": "number",
+            "title": "Y2"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x1",
+          "y1",
+          "x2",
+          "y2"
+        ],
+        "title": "PhotoLinearMaskState"
+      },
+      "PhotoMaskStrokeState": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "paint",
+              "erase"
+            ],
+            "title": "Mode"
+          },
+          "size": {
+            "type": "number",
+            "title": "Size"
+          },
+          "hardness": {
+            "type": "number",
+            "title": "Hardness"
+          },
+          "flow": {
+            "type": "number",
+            "title": "Flow"
+          },
+          "points": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "size",
+          "hardness",
+          "flow",
+          "points"
+        ],
+        "title": "PhotoMaskStrokeState"
+      },
+      "PhotoRadialMaskState": {
+        "properties": {
+          "cx": {
+            "type": "number",
+            "title": "Cx"
+          },
+          "cy": {
+            "type": "number",
+            "title": "Cy"
+          },
+          "rx": {
+            "type": "number",
+            "title": "Rx"
+          },
+          "ry": {
+            "type": "number",
+            "title": "Ry"
+          },
+          "feather": {
+            "type": "number",
+            "title": "Feather"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cx",
+          "cy",
+          "rx",
+          "ry",
+          "feather"
+        ],
+        "title": "PhotoRadialMaskState"
       },
       "PhotoRotationState": {
         "properties": {
@@ -7735,6 +11546,29 @@
           "flip": {
             "$ref": "#/components/schemas/PhotoFlipState"
           },
+          "curves": {
+            "$ref": "#/components/schemas/PhotoCurvesState"
+          },
+          "levels": {
+            "$ref": "#/components/schemas/PhotoLevelsState"
+          },
+          "hsl": {
+            "$ref": "#/components/schemas/PhotoHslState"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/PhotoDetailState"
+          },
+          "vignette": {
+            "$ref": "#/components/schemas/PhotoVignetteState"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoLayerState"
+            },
+            "type": "array",
+            "title": "Layers",
+            "description": "Adjustment layers, bottom first (applied in this order)."
+          },
           "applied_sequences": {
             "items": {
               "type": "integer"
@@ -7762,10 +11596,80 @@
           "crop",
           "rotation",
           "flip",
+          "curves",
+          "levels",
+          "hsl",
+          "detail",
+          "vignette",
+          "layers",
           "applied_sequences",
           "ignored_sequences"
         ],
         "title": "PhotoState"
+      },
+      "PhotoVignetteState": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "default": 0.0
+          },
+          "midpoint": {
+            "type": "number",
+            "title": "Midpoint",
+            "default": 50.0
+          },
+          "feather": {
+            "type": "number",
+            "title": "Feather",
+            "default": 50.0
+          },
+          "roundness": {
+            "type": "number",
+            "title": "Roundness",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "midpoint",
+          "feather",
+          "roundness"
+        ],
+        "title": "PhotoVignetteState"
+      },
+      "PortSpec": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "text"
+            ],
+            "title": "Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "label",
+          "required"
+        ],
+        "title": "PortSpec"
       },
       "Project": {
         "properties": {
@@ -8218,6 +12122,460 @@
         ],
         "title": "RefreshRequest"
       },
+      "Run": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "workflow_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Workflow Id"
+          },
+          "workflow_name": {
+            "type": "string",
+            "title": "Workflow Name"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "media_import"
+            ],
+            "title": "Trigger"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress",
+            "description": "Share of the executed nodes that finished, 0-100."
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "input_media_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Input Media Id"
+          },
+          "error": {
+            "$ref": "#/components/schemas/RunError"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/RunNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "output_media_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Output Media Ids"
+          },
+          "job_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "workflow_id",
+          "workflow_name",
+          "trigger",
+          "status",
+          "progress",
+          "attempt",
+          "input_media_id",
+          "nodes",
+          "output_media_ids",
+          "job_id",
+          "created_at",
+          "updated_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "Run"
+      },
+      "RunCreate": {
+        "properties": {
+          "input_media_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Input Media Id",
+            "description": "Image for the “Image from library” nodes that have none of their own."
+          }
+        },
+        "type": "object",
+        "title": "RunCreate"
+      },
+      "RunDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "workflow_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Workflow Id"
+          },
+          "workflow_name": {
+            "type": "string",
+            "title": "Workflow Name"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "media_import"
+            ],
+            "title": "Trigger"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress",
+            "description": "Share of the executed nodes that finished, 0-100."
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "input_media_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Input Media Id"
+          },
+          "error": {
+            "$ref": "#/components/schemas/RunError"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/RunNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "output_media_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Output Media Ids"
+          },
+          "job_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "title": "Finished At"
+          },
+          "logs": {
+            "items": {
+              "$ref": "#/components/schemas/RunLogEntry"
+            },
+            "type": "array",
+            "title": "Logs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "workflow_id",
+          "workflow_name",
+          "trigger",
+          "status",
+          "progress",
+          "attempt",
+          "input_media_id",
+          "nodes",
+          "output_media_ids",
+          "job_id",
+          "created_at",
+          "updated_at",
+          "started_at",
+          "finished_at",
+          "logs"
+        ],
+        "title": "RunDetail"
+      },
+      "RunError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "node_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Node Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "node_id"
+        ],
+        "title": "RunError"
+      },
+      "RunList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RunList"
+      },
+      "RunLogEntry": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "info",
+              "error"
+            ],
+            "title": "Level"
+          },
+          "node_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Node Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "level",
+          "node_id",
+          "message"
+        ],
+        "title": "RunLogEntry"
+      },
+      "RunNode": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "title": "Node Id"
+          },
+          "node_type": {
+            "type": "string",
+            "title": "Node Type"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "succeeded",
+              "failed",
+              "skipped",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "$ref": "#/components/schemas/NodeError"
+          },
+          "width": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Height"
+          },
+          "format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Format"
+          },
+          "text_length": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Text Length"
+          },
+          "output_media_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Output Media Id"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node_id",
+          "node_type",
+          "position",
+          "status",
+          "width",
+          "height",
+          "format",
+          "text_length",
+          "output_media_id",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "RunNode"
+      },
       "SessionList": {
         "properties": {
           "items": {
@@ -8449,6 +12807,57 @@
         ],
         "title": "UploadTarget"
       },
+      "ValidationIssue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Severity"
+          },
+          "node_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Node Id"
+          },
+          "edge_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Edge Id"
+          },
+          "param": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Param"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "severity",
+          "node_id",
+          "edge_id",
+          "param"
+        ],
+        "title": "ValidationIssue"
+      },
       "VideoClipState": {
         "properties": {
           "clip_id": {
@@ -8509,6 +12918,30 @@
             "type": "boolean",
             "title": "Muted",
             "default": false
+          },
+          "media_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "video",
+              "audio"
+            ],
+            "title": "Media Kind",
+            "description": "Kind of the clip's media (null when it is no longer in the library)."
+          },
+          "transition_in": {
+            "$ref": "#/components/schemas/VideoTransitionState"
+          },
+          "transition_out": {
+            "$ref": "#/components/schemas/VideoTransitionState"
+          },
+          "effects": {
+            "$ref": "#/components/schemas/VideoEffectsState"
+          },
+          "keyframes": {
+            "$ref": "#/components/schemas/VideoKeyframesState"
           }
         },
         "type": "object",
@@ -8522,9 +12955,44 @@
           "duration_ms",
           "end_ms",
           "gain_db",
-          "muted"
+          "muted",
+          "media_kind",
+          "effects",
+          "keyframes"
         ],
         "title": "VideoClipState"
+      },
+      "VideoEffectsState": {
+        "properties": {
+          "brightness": {
+            "type": "integer",
+            "title": "Brightness",
+            "default": 0
+          },
+          "contrast": {
+            "type": "integer",
+            "title": "Contrast",
+            "default": 0
+          },
+          "saturation": {
+            "type": "integer",
+            "title": "Saturation",
+            "default": 0
+          },
+          "temperature": {
+            "type": "integer",
+            "title": "Temperature",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "brightness",
+          "contrast",
+          "saturation",
+          "temperature"
+        ],
+        "title": "VideoEffectsState"
       },
       "VideoGenerationCreate": {
         "properties": {
@@ -8545,6 +13013,16 @@
             "title": "Input Media Ids",
             "description": "Up to 4 distinct media of the caller, ready (for example a reference image). Image generation takes images; video generation takes images or videos."
           },
+          "style_reference_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Style Reference Ids",
+            "description": "Images of the caller used as style references (only providers declaring the style_reference capability accept them; otherwise 503)."
+          },
           "project_id": {
             "type": [
               "string",
@@ -8553,6 +13031,17 @@
             "format": "uuid",
             "title": "Project Id",
             "description": "One of the caller's projects (not in the trash)."
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 50,
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$",
+            "description": "A provider listed by GET /api/v1/generations/providers, tried first; the others able to serve the request remain the ordered fallback. 'auto' or absent: the server's order.",
+            "title": "Provider"
           },
           "kind": {
             "type": "string",
@@ -8570,6 +13059,46 @@
           "kind"
         ],
         "title": "VideoGenerationCreate"
+      },
+      "VideoKeyframesState": {
+        "properties": {
+          "opacity": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "Opacity"
+          },
+          "scale": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "Scale"
+          },
+          "x": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "X"
+          },
+          "y": {
+            "items": {
+              "$ref": "#/components/schemas/KeyframeState"
+            },
+            "type": "array",
+            "title": "Y"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opacity",
+          "scale",
+          "x",
+          "y"
+        ],
+        "title": "VideoKeyframesState"
       },
       "VideoParameters": {
         "properties": {
@@ -8700,13 +13229,29 @@
             "title": "Clips",
             "description": "Ordered by track, start_ms, then clip_id."
           },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/VideoTrackState"
+            },
+            "type": "array",
+            "title": "Tracks",
+            "description": "Settings of every track: 0..7 video, 8..15 audio."
+          },
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/VideoTextState"
+            },
+            "type": "array",
+            "title": "Texts",
+            "description": "Text layers ordered by start_ms, then text_id."
+          },
           "duration_ms": {
             "type": [
               "integer",
               "null"
             ],
             "title": "Duration Ms",
-            "description": "End of the last clip, 0 for an empty timeline, null when a clip's end is unknown."
+            "description": "End of the last clip or text, 0 for an empty timeline, null when a clip's end is unknown."
           },
           "applied_sequences": {
             "items": {
@@ -8731,11 +13276,490 @@
           "project_id",
           "head_sequence",
           "clips",
+          "tracks",
+          "texts",
           "duration_ms",
           "applied_sequences",
           "ignored_sequences"
         ],
         "title": "VideoState"
+      },
+      "VideoTextState": {
+        "properties": {
+          "text_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Text Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "title",
+              "subtitle"
+            ],
+            "title": "Kind"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "background": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Background"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align"
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold"
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text_id",
+          "kind",
+          "start_ms",
+          "duration_ms",
+          "end_ms",
+          "text",
+          "x",
+          "y",
+          "size",
+          "color",
+          "background",
+          "align",
+          "bold",
+          "italic"
+        ],
+        "title": "VideoTextState"
+      },
+      "VideoTrackState": {
+        "properties": {
+          "track": {
+            "type": "integer",
+            "title": "Track"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "audio"
+            ],
+            "title": "Kind"
+          },
+          "gain_db": {
+            "type": "number",
+            "title": "Gain Db",
+            "default": 0.0
+          },
+          "muted": {
+            "type": "boolean",
+            "title": "Muted",
+            "default": false
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "track",
+          "kind",
+          "gain_db",
+          "muted",
+          "hidden"
+        ],
+        "title": "VideoTrackState"
+      },
+      "VideoTransitionState": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fade",
+              "crossfade"
+            ],
+            "title": "Kind"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "duration_ms"
+        ],
+        "title": "VideoTransitionState"
+      },
+      "Workflow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/GraphOut"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "media_import"
+            ],
+            "title": "Trigger"
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/WorkflowValidation"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "graph",
+          "trigger",
+          "project_id",
+          "version",
+          "validation",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Workflow"
+      },
+      "WorkflowCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Description",
+            "default": ""
+          },
+          "graph": {
+            "$ref": "#/components/schemas/WorkflowGraph"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "media_import"
+            ],
+            "title": "Trigger",
+            "default": "manual"
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Project Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "WorkflowCreate"
+      },
+      "WorkflowEdge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
+            "title": "Id",
+            "description": "1 to 40 characters: lowercase letters, digits, - and _."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
+            "title": "Source",
+            "description": "1 to 40 characters: lowercase letters, digits, - and _."
+          },
+          "source_port": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Source Port"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
+            "title": "Target",
+            "description": "1 to 40 characters: lowercase letters, digits, - and _."
+          },
+          "target_port": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Target Port"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "source_port",
+          "target",
+          "target_port"
+        ],
+        "title": "WorkflowEdge"
+      },
+      "WorkflowGraph": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowNode"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowEdge"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "title": "WorkflowGraph",
+        "description": "Nodes and connections. Saved even when invalid; see ``validation``."
+      },
+      "WorkflowList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Workflow"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "WorkflowList"
+      },
+      "WorkflowNode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$",
+            "title": "Id",
+            "description": "1 to 40 characters: lowercase letters, digits, - and _."
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Type"
+          },
+          "position": {
+            "$ref": "#/components/schemas/NodePosition"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              ]
+            },
+            "propertyNames": {
+              "maxLength": 40
+            },
+            "type": "object",
+            "title": "Params",
+            "description": "Values of the node type's parameters (GET /node-types)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "WorkflowNode"
+      },
+      "WorkflowUpdate": {
+        "properties": {
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "title": "Description"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/WorkflowGraph"
+          },
+          "trigger": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "manual",
+              "media_import"
+            ],
+            "title": "Trigger"
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Project Id"
+          }
+        },
+        "type": "object",
+        "title": "WorkflowUpdate",
+        "description": "Only the given fields change. ``version``: the version read (409 if it changed)."
+      },
+      "WorkflowValidation": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "order": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Order",
+            "description": "Execution order of the nodes leading to an output."
+          }
+        },
+        "type": "object",
+        "required": [
+          "valid",
+          "issues",
+          "order"
+        ],
+        "title": "WorkflowValidation"
       }
     },
     "securitySchemes": {

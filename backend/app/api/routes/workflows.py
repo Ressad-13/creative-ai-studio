@@ -46,17 +46,13 @@ RUN_LIMIT = 30
 
 
 def _per_user(name: str, limit: int):
+    # One bucket per endpoint (tests/test_security_rate_limits.py).
     return Annotated[
         None,
         rate_limit(
             f"workflows_{name}", limit=limit, window_seconds=RATE_WINDOW_SECONDS, per="user"
         ),
     ]
-
-
-ReadLimit = _per_user("read", READ_LIMIT)
-WriteLimit = _per_user("write", WRITE_LIMIT)
-RunLimit = _per_user("run", RUN_LIMIT)
 
 
 def _raise(error: workflow_service.WorkflowError) -> None:
@@ -205,7 +201,9 @@ def _detail(db: Session, run: WorkflowRun) -> RunDetail:
         "configured on this server (the default): a graph using it cannot run."
     ),
 )
-def list_node_types(user: CurrentUser, settings: SettingsDep, _limit: ReadLimit) -> NodeTypeCatalog:
+def list_node_types(
+    user: CurrentUser, settings: SettingsDep, _limit: _per_user("list_node_types", READ_LIMIT)
+) -> NodeTypeCatalog:
     return NodeTypeCatalog.model_validate({"node_types": catalog(engine_available(settings))})
 
 
@@ -218,7 +216,7 @@ def list_node_types(user: CurrentUser, settings: SettingsDep, _limit: ReadLimit)
 def list_all_runs(
     db: DbSession,
     user: CurrentUser,
-    _limit: ReadLimit,
+    _limit: _per_user("list_all_runs", READ_LIMIT),
     limit: Annotated[int, Query(ge=1, le=workflow_service.RUNS_PAGE_LIMIT)] = 50,
 ) -> RunList:
     return RunList(items=_runs_out(db, workflow_service.list_runs(db, user.id, limit=limit)))
@@ -230,7 +228,9 @@ def list_all_runs(
     responses=error_responses(401, 404, 429),
     summary="A run: status, state of each node, journal",
 )
-def get_run(run_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: ReadLimit) -> RunDetail:
+def get_run(
+    run_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: _per_user("get_run", READ_LIMIT)
+) -> RunDetail:
     return _detail(db, _owned_run(db, run_id, user.id))
 
 
@@ -246,7 +246,10 @@ def get_run(run_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: ReadLim
     ),
 )
 def cancel_run(
-    run_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: WriteLimit
+    run_id: uuid.UUID,
+    db: DbSession,
+    user: CurrentUser,
+    _limit: _per_user("cancel_run", WRITE_LIMIT),
 ) -> RunDetail:
     run = _owned_run(db, run_id, user.id)
     try:
@@ -272,7 +275,7 @@ def resume_run(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
-    _limit: RunLimit,
+    _limit: _per_user("resume_run", RUN_LIMIT),
 ) -> RunDetail:
     run = _owned_run(db, run_id, user.id)
     try:
@@ -293,7 +296,7 @@ def delete_run(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
-    _limit: WriteLimit,
+    _limit: _per_user("delete_run", WRITE_LIMIT),
 ) -> Response:
     run = _owned_run(db, run_id, user.id)
     try:
@@ -313,7 +316,10 @@ def delete_run(
     summary="My workflows, most recently changed first",
 )
 def list_workflows(
-    db: DbSession, user: CurrentUser, settings: SettingsDep, _limit: ReadLimit
+    db: DbSession,
+    user: CurrentUser,
+    settings: SettingsDep,
+    _limit: _per_user("list_workflows", READ_LIMIT),
 ) -> WorkflowList:
     return WorkflowList(
         items=[_workflow_out(w, settings) for w in workflow_service.list_workflows(db, user.id)]
@@ -332,7 +338,7 @@ def create_workflow(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
-    _limit: WriteLimit,
+    _limit: _per_user("create_workflow", WRITE_LIMIT),
 ) -> Workflow:
     try:
         workflow = workflow_service.create_workflow(
@@ -360,7 +366,7 @@ def get_workflow(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
-    _limit: ReadLimit,
+    _limit: _per_user("get_workflow", READ_LIMIT),
 ) -> Workflow:
     return _workflow_out(_owned(db, workflow_id, user.id), settings)
 
@@ -381,7 +387,7 @@ def update_workflow(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
-    _limit: WriteLimit,
+    _limit: _per_user("update_workflow", WRITE_LIMIT),
 ) -> Workflow:
     workflow = _owned(db, workflow_id, user.id)
     changes: dict = {}
@@ -413,7 +419,7 @@ def delete_workflow(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
-    _limit: WriteLimit,
+    _limit: _per_user("delete_workflow", WRITE_LIMIT),
 ) -> Response:
     workflow = _owned(db, workflow_id, user.id)
     workflow_service.delete_workflow(db, get_storage(settings), workflow)
@@ -440,7 +446,7 @@ def start_run(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
-    _limit: RunLimit,
+    _limit: _per_user("start_run", RUN_LIMIT),
     body: Annotated[RunCreate | None, Body()] = None,
 ) -> RunDetail:
     workflow = _owned(db, workflow_id, user.id)
@@ -463,7 +469,7 @@ def list_workflow_runs(
     workflow_id: uuid.UUID,
     db: DbSession,
     user: CurrentUser,
-    _limit: ReadLimit,
+    _limit: _per_user("list_workflow_runs", READ_LIMIT),
     limit: Annotated[int, Query(ge=1, le=workflow_service.RUNS_PAGE_LIMIT)] = 50,
 ) -> RunList:
     workflow = _owned(db, workflow_id, user.id)

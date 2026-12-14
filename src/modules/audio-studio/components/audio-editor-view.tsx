@@ -426,6 +426,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
         <MixEditor
           api={api}
           projectId={project.id}
+          projectName={project.name}
           state={state}
           disabled={readOnly || !ready || historyBusy}
           preview={(next) => session.preview(next)}
@@ -487,7 +488,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
             />
             {audioReady && (
               <p className="text-xs text-fg-subtle">
-                Preview only: the gain, fades and trim are applied while playing in this browser; the original file is never changed and nothing is exported yet.
+                Preview only: the gain, fades and trim are applied while playing in this browser; the original file is never changed. Use Multitrack to mix and export a WAV file.
               </p>
             )}
           </div>

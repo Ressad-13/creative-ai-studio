@@ -9,6 +9,7 @@ import { Slider } from "@/modules/photo-studio/tools/slider";
 import { offlineSupported, renderMix } from "../../mix-engine";
 import { integratedLoudness, normalizationGainDb, samplePeakDb } from "../../model/dsp/loudness";
 import { MASTER_GAIN_DB_RANGE, setMaster, type AudioMix } from "../../model/mix";
+import { channelsOf } from "../clean-panel";
 import { formatGain } from "../edit-panels";
 
 const TARGETS = [
@@ -17,7 +18,6 @@ const TARGETS = [
   { value: -23, label: "-23 LUFS (broadcast EBU R128)" },
 ];
 
-export const channelsOf = (buffer: AudioBuffer) => Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
 
 interface MasterPanelProps {
   mix: AudioMix;

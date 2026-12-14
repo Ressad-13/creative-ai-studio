@@ -32,12 +32,17 @@ import { loadRecording, usableDurationMs, useRecordings, type RecordingStatus } 
 import { AudioIcon } from "../audio-icons";
 import { AudioSourcePicker } from "../audio-source-picker";
 import { MixInspector, type MixSelection } from "./mix-inspector";
+import { UploadQueueList } from "@/modules/media/components/upload-queue-list";
+import { useSaveAudio } from "../../use-save-audio";
+import { ExportPanel } from "./export-panel";
 import { MasterPanel } from "./master-panel";
+import { MicRecorder } from "./mic-recorder";
 import { MiniWaveform } from "./mini-waveform";
 
 export interface MixEditorProps {
   api: MediaApi;
   projectId: string;
+  projectName: string;
   state: AudioEditState;
   disabled: boolean;
   preview: (state: AudioEditState) => void;
@@ -52,7 +57,7 @@ const MAX_PX_PER_S = 400;
 const NUDGE_MS = 100;
 const newId = () => globalThis.crypto.randomUUID();
 
-export function MixEditor({ api, projectId, state, disabled, preview, commit, cancelPreview, source }: MixEditorProps) {
+export function MixEditor({ api, projectId, projectName, state, disabled, preview, commit, cancelPreview, source }: MixEditorProps) {
   const mix = mixOf(state);
   const [selection, setSelection] = useState<MixSelection>(null);
   const [pxPerSecond, setPxPerSecond] = useState(40);
@@ -62,6 +67,7 @@ export function MixEditor({ api, projectId, state, disabled, preview, commit, ca
   const [picking, setPicking] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const playerRef = useRef<MixPlayer | null>(null);
+  const { queue, items: uploads, saveFile } = useSaveAudio(api, projectId);
   const mediaIds = useMemo(() => mix.clips.map((clip) => clip.mediaId), [mix.clips]);
   const recordings = useRecordings(api, mediaIds, attempt);
   const buffers = useMemo(() => {
@@ -441,6 +447,16 @@ export function MixEditor({ api, projectId, state, disabled, preview, commit, ca
               onChoose={(media) => void addFromLibrary(media)}
             />
           )}
+          <MicRecorder disabled={disabled} saveFile={saveFile} onSaved={(media, lengthMs) => addMediaClip(media, lengthMs)} />
+          {uploads.length > 0 && (
+            <UploadQueueList
+              items={uploads}
+              onPause={(id) => queue.pause(id)}
+              onResume={(id) => queue.resume(id)}
+              onCancel={(id) => void queue.cancel(id)}
+              onClearFinished={() => queue.clearFinished()}
+            />
+          )}
         </section>
       </div>
       <aside className="flex min-w-0 flex-col gap-4">
@@ -459,6 +475,7 @@ export function MixEditor({ api, projectId, state, disabled, preview, commit, ca
           }}
         />
         <MasterPanel mix={mix} buffers={buffers} ready={allLoaded} disabled={disabled} previewMix={previewMix} commitMix={commitMix} />
+        <ExportPanel projectName={projectName} mix={mix} buffers={buffers} ready={allLoaded} disabled={disabled} saveFile={saveFile} />
       </aside>
     </div>
   );

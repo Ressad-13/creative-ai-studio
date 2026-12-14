@@ -108,3 +108,53 @@ test("estimates tempo and key, cleans the voice with a noise profile and saves a
   await expect.poll(() => audio.appends(project.id).filter((body) => body.type === "audio.source").length).toBe(2);
   await expect(page.getByTestId("playhead")).toHaveText(/\/ 0:02\.00$/);
 });
+
+test("records a microphone take as a clip and exports the mix as a real WAV file", async ({ page }) => {
+  // A generated tone stands in for the microphone: getUserMedia answers with a Web Audio stream.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const context = new AudioContext();
+      const oscillator = context.createOscillator();
+      oscillator.frequency.value = 330;
+      const destination = context.createMediaStreamDestination();
+      oscillator.connect(destination);
+      oscillator.start();
+      return destination.stream;
+    };
+  });
+  const { audio } = await openMix(page);
+  await page.getByRole("button", { name: "Add the edited recording" }).click();
+  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+
+  await page.getByRole("button", { name: "Record from the microphone" }).click();
+  await expect(page.getByTestId("take-elapsed")).toHaveText(/0:01\.\d/, { timeout: 5000 });
+  await page.getByRole("button", { name: "Stop recording" }).click();
+  await expect(page.getByRole("button", { name: /^Clip take-.*\.wav on Track 1/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await expect.poll(() => audio.stateOf(project.id).clips?.length).toBe(2);
+  const take = (audio.stateOf(project.id).clips as { start_ms: number; in_ms: number; out_ms: number }[])[1];
+  expect(take.start_ms).toBe(2000);
+  expect(take.out_ms - take.in_ms).toBeGreaterThan(800);
+
+  await page.getByLabel("Bit depth").selectOption("24");
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export WAV" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("Interview-mix.wav");
+  const bytes = await new Promise<Buffer>((resolve, reject) => {
+    download.createReadStream().then((stream) => {
+      const parts: Buffer[] = [];
+      stream.on("data", (part: Buffer) => parts.push(part));
+      stream.on("end", () => resolve(Buffer.concat(parts)));
+      stream.on("error", reject);
+    }, reject);
+  });
+  expect(bytes.toString("ascii", 0, 4)).toBe("RIFF");
+  expect(bytes.toString("ascii", 8, 12)).toBe("WAVE");
+  expect(bytes.readUInt16LE(22)).toBe(2);
+  expect(bytes.readUInt32LE(24)).toBe(48_000);
+  expect(bytes.readUInt16LE(34)).toBe(24);
+  const seconds = bytes.readUInt32LE(40) / (48_000 * 2 * 3);
+  expect(seconds).toBeGreaterThan(2.8);
+  await expect(page.getByTestId("export-result")).toContainText("Saved to your media library.", { timeout: 15_000 });
+});

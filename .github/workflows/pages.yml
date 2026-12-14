@@ -1,0 +1,51 @@
+# Publishes the installable PWA to GitHub Pages (free for public repositories).
+# The backend runs inside the browser (Pyodide); data stays on the device.
+name: Pages (on-device PWA)
+
+on:
+  push:
+    branches: [claude/integration-1d]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Build static app and on-device runtime
+        env:
+          PAGES_ORIGIN: https://ressad-13.github.io
+        run: node scripts/build-pages.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: End-to-end test of the exact files to publish (API URL is derived at runtime)
+        run: npx playwright test -c playwright.pages.config.ts
+      # Pages actions pinned by major tag (their SHAs could not be verified from this environment).
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

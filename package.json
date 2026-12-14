@@ -29,6 +29,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "openapi-typescript": "7.13.0",
+    "pyodide": "314.0.8",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   },

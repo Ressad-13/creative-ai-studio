@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useRouteId } from "@/lib/route-id";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { PageContainer } from "@/components/layout/page-header";
 import { Icon } from "@/components/ui/icon";
@@ -27,7 +27,7 @@ import { VersionsPanel } from "./versions-panel";
 
 /** /project-management/[projectId]: rename, duplicate, trash, history, versions and media. */
 export function ProjectDetailView() {
-  const { projectId } = useParams<{ projectId: string }>();
+  const projectId = useRouteId("projectId");
   return (
     <PageContainer>
       <Link

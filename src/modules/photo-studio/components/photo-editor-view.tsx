@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useRouteId } from "@/lib/route-id";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -33,7 +33,7 @@ import { SourcePicker } from "./source-picker";
 
 /** /photo-studio/[projectId]: the photo editor of one photo project. */
 export function PhotoEditorView() {
-  const { projectId } = useParams<{ projectId: string }>();
+  const projectId = useRouteId("projectId");
   return (
     <div className="mx-auto flex w-full max-w-7xl animate-fade-in flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
       <Link href={photoRoutes.list} className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm text-fg-muted hover:text-fg">

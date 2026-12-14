@@ -16,6 +16,19 @@ export default function config(phase: string): NextConfig {
     development: phase === PHASE_DEVELOPMENT_SERVER,
   });
 
+  // GitHub Pages build (scripts/build-pages.mjs): static files only, served
+  // under the repository path; the API runs on the device (local-runtime/).
+  if (process.env.CAS_STATIC_EXPORT === "1") {
+    return {
+      output: "export",
+      basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
+      trailingSlash: true,
+      images: { unoptimized: true },
+      poweredByHeader: false,
+      turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
+    };
+  }
+
   return {
     cacheComponents: true,
     partialPrefetching: true,

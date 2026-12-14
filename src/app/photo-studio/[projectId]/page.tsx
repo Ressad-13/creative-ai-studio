@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/feedback/page-skeleton";
+import { RouteIdGate } from "@/components/feedback/route-id-gate";
+import { PLACEHOLDER_ID } from "@/lib/route-placeholder";
 import { PhotoEditorView } from "@/modules/photo-studio/components/photo-editor-view";
 
 export const metadata: Metadata = { title: "Photo editor" };
+
+/** One prerendered page serves every project on the static build (src/lib/route-id.ts). */
+export function generateStaticParams() {
+  return [{ projectId: PLACEHOLDER_ID }];
+}
 
 /**
  * Project ids are only known at request time and the data is private to the
@@ -13,7 +20,9 @@ export const metadata: Metadata = { title: "Photo editor" };
 export default function PhotoEditorPage() {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <PhotoEditorView />
+      <RouteIdGate fallback={<PageSkeleton />}>
+        <PhotoEditorView />
+      </RouteIdGate>
     </Suspense>
   );
 }

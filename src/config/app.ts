@@ -22,11 +22,16 @@ export const appConfig = {
    * localhost:8000 is used only outside production; a production build
    * without NEXT_PUBLIC_API_URL fails (next.config.ts).
    */
-  apiBaseUrl: resolveApiBaseUrl(
-    process.env.NEXT_PUBLIC_API_URL,
-    // Literal on purpose: NODE_ENV is inlined, so production bundles drop it.
-    process.env.NODE_ENV === "production" ? undefined : "http://localhost:8000",
-  ),
+  apiBaseUrl:
+    // GitHub Pages build: the backend runs on the device, behind the service
+    // worker of this very site (src/lib/local-runtime/bridge.ts).
+    process.env.NEXT_PUBLIC_LOCAL_RUNTIME === "1" && typeof window !== "undefined"
+      ? `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/__api`
+      : resolveApiBaseUrl(
+          process.env.NEXT_PUBLIC_API_URL,
+          // Literal on purpose: NODE_ENV is inlined, so production bundles drop it.
+          process.env.NODE_ENV === "production" ? undefined : "http://localhost:8000",
+        ),
   /** Client-side timeout for API requests, in milliseconds. */
   apiTimeoutMs: 5000,
 } as const;

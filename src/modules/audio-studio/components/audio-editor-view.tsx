@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useRouteId } from "@/lib/route-id";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -37,7 +37,7 @@ import { WaveformView, type Selection } from "./waveform-view";
 
 /** /audio-studio/[projectId]: the audio editor of one audio or mixed project. */
 export function AudioEditorView() {
-  const { projectId } = useParams<{ projectId: string }>();
+  const projectId = useRouteId("projectId");
   return (
     <div className="mx-auto flex w-full max-w-7xl animate-fade-in flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
       <Link href={audioRoutes.list} className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm text-fg-muted hover:text-fg">

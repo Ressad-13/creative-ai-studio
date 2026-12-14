@@ -9,7 +9,7 @@ import {
 } from "@/types/projects";
 import type { AudioState } from "@/types/audio";
 import type { PhotoState } from "@/types/photo";
-import type { VideoClipState, VideoState } from "@/types/video";
+import type { VideoClipState, VideoKeyframeState, VideoState, VideoTextState, VideoTrackState, VideoTransitionState } from "@/types/video";
 
 /**
  * Runtime validation of the projects API payloads. Each parser throws on an
@@ -229,6 +229,104 @@ function parseVideoClip(body: unknown): VideoClipState {
     end_ms: (body.end_ms as number | null | undefined) ?? (duration === null ? null : body.start_ms + duration),
     gain_db: (body.gain_db as number | undefined) ?? 0,
     muted: (body.muted as boolean | undefined) ?? false,
+    media_kind: body.media_kind === "video" || body.media_kind === "audio" ? body.media_kind : null,
+    transition_in: parseVideoTransition(body.transition_in),
+    transition_out: parseVideoTransition(body.transition_out),
+    effects: parseVideoEffects(body.effects),
+    keyframes: parseVideoKeyframes(body.keyframes),
+  };
+}
+
+// Fields added to the video state after its first version: optional, checked when present.
+
+function parseVideoTransition(body: unknown): VideoTransitionState | null {
+  if (body === undefined || body === null) return null;
+  if (!isRecord(body) || (body.kind !== "fade" && body.kind !== "crossfade") || !isCount(body.duration_ms) || body.duration_ms < 1) invalid("video transition");
+  return { kind: body.kind, duration_ms: body.duration_ms };
+}
+
+function parseVideoEffects(body: unknown): VideoClipState["effects"] {
+  const effects = { brightness: 0, contrast: 0, saturation: 0, temperature: 0 };
+  if (body === undefined || body === null) return effects;
+  if (!isRecord(body)) invalid("video effects");
+  for (const key of Object.keys(effects) as (keyof typeof effects)[]) {
+    const value = body[key];
+    if (value === undefined) continue;
+    if (typeof value !== "number" || !Number.isInteger(value) || value < -100 || value > 100) invalid("video effects");
+    effects[key] = value;
+  }
+  return effects;
+}
+
+function parseVideoKeyframes(body: unknown): VideoClipState["keyframes"] {
+  const result: VideoClipState["keyframes"] = { opacity: [], scale: [], x: [], y: [] };
+  if (body === undefined || body === null) return result;
+  if (!isRecord(body)) invalid("video keyframes");
+  for (const key of ["opacity", "scale", "x", "y"] as const) {
+    const items = body[key];
+    if (items === undefined) continue;
+    if (!Array.isArray(items)) invalid("video keyframes");
+    result[key] = items.map((item): VideoKeyframeState => {
+      if (!isRecord(item) || !isCount(item.at_ms) || !isFiniteNumber(item.value) || !(item.easing === undefined || item.easing === "linear" || item.easing === "ease")) {
+        invalid("video keyframe");
+      }
+      return { at_ms: item.at_ms, value: item.value, easing: item.easing ?? "linear" };
+    });
+  }
+  return result;
+}
+
+function parseVideoTrack(body: unknown): VideoTrackState {
+  if (
+    !isRecord(body) ||
+    !isCount(body.track) ||
+    (body.kind !== "video" && body.kind !== "audio") ||
+    !(body.gain_db === undefined || isFiniteNumber(body.gain_db)) ||
+    !(body.muted === undefined || typeof body.muted === "boolean") ||
+    !(body.hidden === undefined || typeof body.hidden === "boolean")
+  ) {
+    invalid("video track");
+  }
+  return { track: body.track, kind: body.kind, gain_db: (body.gain_db as number | undefined) ?? 0, muted: body.muted === true, hidden: body.hidden === true };
+}
+
+const isUnitNumber = (value: unknown): value is number => isFiniteNumber(value) && value >= 0 && value <= 1;
+const isColorString = (value: unknown): value is string => typeof value === "string" && /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/.test(value);
+
+function parseVideoText(body: unknown): VideoTextState {
+  if (
+    !isRecord(body) ||
+    !isNonEmptyString(body.text_id) ||
+    (body.kind !== "title" && body.kind !== "subtitle") ||
+    !isCount(body.start_ms) ||
+    !isCount(body.duration_ms) ||
+    typeof body.text !== "string" ||
+    !isUnitNumber(body.x) ||
+    !isUnitNumber(body.y) ||
+    !isCount(body.size) ||
+    !isColorString(body.color) ||
+    !(body.background === null || isColorString(body.background)) ||
+    (body.align !== "left" && body.align !== "center" && body.align !== "right") ||
+    typeof body.bold !== "boolean" ||
+    typeof body.italic !== "boolean"
+  ) {
+    invalid("video text");
+  }
+  return {
+    text_id: body.text_id,
+    kind: body.kind,
+    start_ms: body.start_ms,
+    duration_ms: body.duration_ms,
+    end_ms: body.start_ms + body.duration_ms,
+    text: body.text,
+    x: body.x,
+    y: body.y,
+    size: body.size,
+    color: body.color,
+    background: body.background as string | null,
+    align: body.align,
+    bold: body.bold,
+    italic: body.italic,
   };
 }
 
@@ -242,7 +340,9 @@ export function parseVideoState(body: unknown): VideoState {
     !Array.isArray(body.clips) ||
     !isNullableCount(body.duration_ms) ||
     !isSequenceList(body.applied_sequences) ||
-    !isSequenceList(body.ignored_sequences)
+    !isSequenceList(body.ignored_sequences) ||
+    !(body.tracks === undefined || Array.isArray(body.tracks)) ||
+    !(body.texts === undefined || Array.isArray(body.texts))
   ) {
     invalid("video state");
   }
@@ -251,6 +351,8 @@ export function parseVideoState(body: unknown): VideoState {
     project_id: body.project_id,
     head_sequence: body.head_sequence,
     clips: body.clips.map(parseVideoClip),
+    tracks: ((body.tracks as unknown[] | undefined) ?? []).map(parseVideoTrack),
+    texts: ((body.texts as unknown[] | undefined) ?? []).map(parseVideoText),
     duration_ms: body.duration_ms,
     applied_sequences: body.applied_sequences,
     ignored_sequences: body.ignored_sequences,

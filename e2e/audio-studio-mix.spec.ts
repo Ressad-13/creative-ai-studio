@@ -96,6 +96,7 @@ test("estimates tempo and key, cleans the voice with a noise profile and saves a
   const clean = page.getByRole("button", { name: "Clean up and save as a new recording" });
   await expect(clean).toBeDisabled();
   const surface = page.getByRole("group", { name: /^Waveform/ });
+  await surface.scrollIntoViewIfNeeded();
   const box = (await surface.boundingBox())!;
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + box.width * 0.6, y);
@@ -137,8 +138,11 @@ test("records a microphone take as a clip and exports the mix as a real WAV file
   expect(take.out_ms - take.in_ms).toBeGreaterThan(800);
 
   await page.getByLabel("Bit depth").selectOption("24");
+  const exportButton = page.getByRole("button", { name: "Export WAV" });
+  // On a phone the Next.js dev badge (dev server only) covers the last button of the page.
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export WAV" }).click();
+  await exportButton.click();
   const download = await downloading;
   expect(download.suggestedFilename()).toBe("Interview-mix.wav");
   const bytes = await new Promise<Buffer>((resolve, reject) => {

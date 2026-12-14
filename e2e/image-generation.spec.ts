@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { backendUrl } from "./support/mock-accounts-api";
 import { mockMediaApi } from "./support/mock-media-api";
 import { generationItem, mockGenerationApi } from "./support/mock-generation-api";
 
@@ -10,10 +11,21 @@ import { generationItem, mockGenerationApi } from "./support/mock-generation-api
  * reports (nothing is simulated), with cancellation.
  */
 const route = "/image-generation";
+const presetCors = {
+  "Access-Control-Allow-Origin": `http://localhost:${process.env.E2E_FRONTEND_PORT ?? "3000"}`,
+  "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, If-Match",
+};
 
 async function setup(page: Page, options: Parameters<typeof mockGenerationApi>[1] = {}) {
   const generation = await mockGenerationApi(page, options);
   await mockMediaApi(page, { fallbackOthers: true });
+  // The form's presets bar must not reach the real backend with the mocked session.
+  await page.route(`${backendUrl}/api/v1/generation-presets**`, (route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 204, headers: presetCors })
+      : route.fulfill({ status: 200, headers: presetCors, contentType: "application/json", body: JSON.stringify({ items: [] }) }),
+  );
   return generation;
 }
 

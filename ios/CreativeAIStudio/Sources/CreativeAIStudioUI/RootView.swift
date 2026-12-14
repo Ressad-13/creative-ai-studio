@@ -85,6 +85,9 @@ struct MainSections: View {
             .tabItem { Label("Account", systemImage: "person.crop.circle") }
             .tag(AppTab.account)
         }
+        // Studio edits kept offline in an earlier session are sent at launch (each studio
+        // also sends its own when it opens or the app returns to the foreground).
+        .task { _ = await environment.synchronizeOutbox() }
     }
 }
 

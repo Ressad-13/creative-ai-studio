@@ -36,6 +36,18 @@ struct ProjectDetailView: View {
         .onAppear { name = model.project.name }
         .onChange(of: model.project.name) { _, newValue in name = newValue }
         .refreshable { await model.reload() }
+        .confirmationDialog(
+            "This project was renamed on another device",
+            // The buttons resolve the conflict (the cancel one also on a tap outside).
+            isPresented: Binding(get: { model.conflict != nil }, set: { _ in }),
+            titleVisibility: .visible,
+            presenting: model.conflict
+        ) { conflict in
+            Button("Keep \"\(conflict.attemptedName)\"") { Task { if await model.resolveConflict(keepMine: true) { onChange(model.project) } } }
+            Button("Keep \"\(conflict.serverName)\"", role: .cancel) { Task { await model.resolveConflict(keepMine: false) } }
+        } message: { conflict in
+            Text("Its name is now \"\(conflict.serverName)\". Which name do you want to keep?")
+        }
     }
 }
 

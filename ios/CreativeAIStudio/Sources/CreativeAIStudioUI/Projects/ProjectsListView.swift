@@ -39,8 +39,25 @@ struct ProjectsListView: View {
                 }
             }
             .overlay {
-                if model.hasLoaded && model.projects.isEmpty {
-                    ContentUnavailableView("No projects yet", systemImage: "square.stack")
+                switch model.phase {
+                case .loading:
+                    ProgressView("Loading projects")
+                case .empty:
+                    ContentUnavailableView {
+                        Label("No projects yet", systemImage: "square.stack")
+                    } actions: {
+                        Button("New project") { showingNew = true }.frame(minHeight: 44)
+                    }
+                case .failed(let message):
+                    ContentUnavailableView {
+                        Label("Projects unavailable", systemImage: "exclamationmark.triangle")
+                    } description: {
+                        Text(message.text)
+                    } actions: {
+                        Button("Try again") { Task { await model.refresh() } }.frame(minHeight: 44)
+                    }
+                case .idle, .loaded:
+                    EmptyView()
                 }
             }
             .navigationTitle("Projects")
@@ -136,16 +153,34 @@ struct StudioView: View {
         case .photo:
             #if canImport(CoreImage)
             PhotoStudioScreen(
-                editor: PhotoEditorModel(projectID: project.id, service: environment.photoEditing, authorDevice: environment.configuration.deviceName),
-                loader: PhotoSourceLoader(service: environment.service, decoder: CoreImagePhotoDecoder(), cache: AppEnvironment.originalsCache())
+                editor: PhotoEditorModel(
+                    projectID: project.id, service: environment.photoEditing,
+                    authorDevice: environment.configuration.deviceName, outbox: environment.outbox
+                ),
+                loader: PhotoSourceLoader(service: environment.service, decoder: CoreImagePhotoDecoder(), cache: AppEnvironment.originalsCache()),
+                project: project, environment: environment
             )
             #else
             ContentUnavailableView("Photo studio unavailable", systemImage: "photo")
             #endif
         case .video:
-            VideoStudioView(model: VideoEditorModel(projectID: project.id, backend: environment.videoEditing, authorDevice: environment.configuration.deviceName), downloads: environment.service)
+            VideoStudioView(
+                model: VideoEditorModel(
+                    projectID: project.id, backend: environment.videoEditing,
+                    authorDevice: environment.configuration.deviceName, outbox: environment.outbox
+                ),
+                downloads: environment.service,
+                history: ProjectHistoryModel(projectID: project.id, service: environment.history)
+            )
         case .audio:
-            AudioStudioView(model: AudioEditorModel(projectID: project.id, backend: environment.audioEditing, authorDevice: environment.configuration.deviceName), downloads: environment.service)
+            AudioStudioView(
+                model: AudioEditorModel(
+                    projectID: project.id, backend: environment.audioEditing,
+                    authorDevice: environment.configuration.deviceName, outbox: environment.outbox
+                ),
+                downloads: environment.service,
+                history: ProjectHistoryModel(projectID: project.id, service: environment.history)
+            )
         }
     }
 }

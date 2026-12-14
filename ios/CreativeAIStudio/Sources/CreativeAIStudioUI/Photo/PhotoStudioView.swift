@@ -2,6 +2,7 @@
 // never built; needs macOS + Xcode.
 #if canImport(SwiftUI) && canImport(CoreImage)
 import CoreImage
+import CreativeAIStudioClient
 import CreativeAIStudioCore
 import SwiftUI
 
@@ -11,9 +12,18 @@ import SwiftUI
 struct PhotoStudioScreen: View {
     @State var editor: PhotoEditorModel
     @State var loader: PhotoSourceLoader<CoreImagePhotoDecoder>
+    let project: Project
+    let environment: AppEnvironment
+    @State private var exports = PhotoExportQueue(
+        encoder: CoreImagePhotoExportEncoder(), library: PhotoLibraryExportDestination(),
+        directory: AppEnvironment.exportsDirectory()
+    )
 
     var body: some View {
-        PhotoStudioView(model: editor, source: loader.image)
+        PhotoStudioView(
+            model: editor, source: loader.image, exports: exports, projectName: project.name,
+            history: ProjectHistoryModel(projectID: project.id, service: environment.history)
+        )
             .overlay(alignment: .top) {
                 if let message = loader.message {
                     Text(message.text).font(.callout).padding().background(.thinMaterial, in: .rect(cornerRadius: 8))
@@ -25,42 +35,101 @@ struct PhotoStudioScreen: View {
                 guard editor.isLoaded else { return }
                 await loader.load(sourceMediaID: editor.state.sourceMediaID)
             }
+            .task { await editor.loadCapabilities(from: environment.service) }
     }
 }
 
-/// Photo studio: viewer with zoom and pan, tool panel, undo and redo.
-///
-/// `source` is the decoded original (on the device, e.g. from the media download);
-/// the view renders `model.renderPlan` over it with CoreImage and never changes it.
+/// Photo studio: viewer with zoom and pan, adjustments panel (white balance, tone and
+/// levels, color), geometry tools, history with undo and redo, export, and the offline
+/// state of the edits.
 struct PhotoStudioView: View {
     @State var model: PhotoEditorModel
     let source: CIImage?
+    let exports: PhotoExportQueue<CoreImagePhotoExportEncoder>
+    let projectName: String
+    @State var history: ProjectHistoryModel
     @State private var selectedTool: PhotoTool?
+    @State private var showingAdjust = false
+    @State private var showingHistory = false
+    @State private var showingExport = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(spacing: 0) {
             MessageBanner(message: model.message) { model.message = nil }
+            if model.waitingCount > 0 {
+                WaitingEditsBanner(count: model.waitingCount) { Task { await model.synchronize() } }
+            }
             PhotoViewer(source: source, plan: model.renderPlan)
             if let selectedTool {
                 ToolControl(tool: selectedTool, model: model, sourceSize: source?.extent.size)
                     .padding(.horizontal)
             }
-            ToolPanel(tools: model.tools.tools, selected: $selectedTool)
+            ToolPanel(
+                tools: model.tools.tools.filter { $0.group == .geometry }, isEnabled: model.isEnabled,
+                selected: $selectedTool, showAdjust: { showingAdjust = true }
+            )
         }
         .navigationTitle("Photo")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("Undo", systemImage: "arrow.uturn.backward") { Task { await model.undo() } }
                     .disabled(!model.canUndo)
                 Button("Redo", systemImage: "arrow.uturn.forward") { Task { await model.redo() } }
                     .disabled(!model.canRedo)
-                if model.failedOperation != nil {
-                    Button("Retry", systemImage: "arrow.clockwise") { Task { await model.retryFailedCommit() } }
+                Menu("More", systemImage: "ellipsis.circle") {
+                    Button("History", systemImage: "clock.arrow.circlepath") { showingHistory = true }
+                    Button("Export", systemImage: "square.and.arrow.up") { showingExport = true }
+                    Button("Reset all edits", systemImage: "arrow.counterclockwise", role: .destructive) {
+                        Task { await model.resetAll() }
+                    }
+                    .disabled(model.state.isNeutral)
+                    if model.failedOperation != nil {
+                        Button("Retry", systemImage: "arrow.clockwise") { Task { await model.retryFailedCommit() } }
+                    }
                 }
             }
         }
+        .sheet(isPresented: $showingAdjust) {
+            PhotoAdjustPanel(model: model)
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
+        .sheet(isPresented: $showingHistory) {
+            HistorySheet(
+                history: history, effectiveSequences: model.editor.effectiveSequences, canUndo: model.canUndo,
+                canRedo: model.canRedo, undo: { await model.undo() }, redo: { await model.redo() }
+            )
+        }
+        .sheet(isPresented: $showingExport) {
+            PhotoExportSheet(queue: exports, image: source, state: model.state, projectID: model.projectID, projectName: projectName)
+        }
         .overlay { if model.isLoading { ProgressView() } }
         .task { await model.load() }
+        .onChange(of: scenePhase) { _, phase in
+            // No push: edits kept offline are sent when the app comes back.
+            if phase == .active, model.waitingCount > 0 { Task { await model.synchronize() } }
+        }
+    }
+}
+
+/// Edits kept on the device until the server can be reached.
+struct WaitingEditsBanner: View {
+    let count: Int
+    let retry: () -> Void
+
+    var body: some View {
+        HStack {
+            Image(systemName: "icloud.slash").accessibilityHidden(true)
+            Text(count == 1 ? "1 edit saved on this device, not sent yet." : "\(count) edits saved on this device, not sent yet.")
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Send now", action: retry).frame(minWidth: 44, minHeight: 44)
+        }
+        .padding(.horizontal)
+        .background(.thinMaterial)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -117,14 +186,20 @@ private struct PhotoViewer: View {
     }
 }
 
-/// Horizontal list of tools.
+/// The "Adjust" entry (opens the adjustments panel) and the geometry tools.
 private struct ToolPanel: View {
     let tools: [PhotoTool]
+    let isEnabled: (PhotoTool) -> Bool
     @Binding var selected: PhotoTool?
+    let showAdjust: () -> Void
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack {
+                Button(action: showAdjust) {
+                    Label("Adjust", systemImage: "slider.horizontal.3").labelStyle(.titleAndIcon).font(.caption)
+                }
+                .frame(minWidth: 44, minHeight: 44)
                 ForEach(tools) { tool in
                     Button {
                         selected = selected == tool ? nil : tool
@@ -135,6 +210,8 @@ private struct ToolPanel: View {
                     }
                     .frame(minWidth: 44, minHeight: 44)
                     .foregroundStyle(selected == tool ? StudioTheme.accent : .primary)
+                    .disabled(!isEnabled(tool))
+                    .accessibilityAddTraits(selected == tool ? .isSelected : [])
                 }
             }
             .padding(.horizontal)
@@ -152,13 +229,7 @@ private struct ToolControl: View {
     var body: some View {
         switch tool.control {
         case .slider(let field):
-            Slider(value: $value, in: field.range) { editing in
-                if !editing { Task { await model.commit(.adjust([field: value])) } }
-            }
-            .onChange(of: value) { _, newValue in model.preview(.adjust([field: newValue])) }
-            .onAppear { value = model.state.adjust[field] }
-            .onChange(of: model.state.adjust[field]) { _, newValue in value = newValue }
-            .accessibilityLabel(tool.title)
+            AdjustSlider(field: field, model: model)
         case .rotate:
             HStack {
                 Button("Rotate right", systemImage: "rotate.right") {

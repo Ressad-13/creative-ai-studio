@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 struct MediaLibraryView: View {
     @State var model: MediaLibraryModel
     @State private var picked: [PhotosPickerItem] = []
+    @State private var kind: MediaKind?
 
     static func makeModel(service: any MediaService, projectID: String? = nil) -> MediaLibraryModel {
         let support = URL.applicationSupportDirectory
@@ -27,13 +28,46 @@ struct MediaLibraryView: View {
                 ForEach(Array(model.uploads.keys.sorted()), id: \.self) { key in
                     UploadRow(name: key, phase: model.uploads[key]!)
                 }
+                Picker("Show", selection: $kind) {
+                    Text("All").tag(MediaKind?.none)
+                    ForEach(MediaKind.allCases, id: \.self) { Text($0.title).tag(MediaKind?.some($0)) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                .frame(minHeight: 44)
+                // Dynamic Type: larger text sizes get larger cells.
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 2)], spacing: 2) {
-                    ForEach(model.items, id: \.id) { media in
+                    ForEach(model.items(ofKind: kind), id: \.id) { media in
                         MediaCell(media: media)
                     }
                 }
-                if model.nextCursor != nil {
-                    ProgressView().task { await model.loadMore() }
+                if model.nextCursor != nil, model.loadError != nil {
+                    // A page failed: no automatic retry loop, the user asks again.
+                    Button("Load more") { Task { await model.loadMore() } }.frame(minHeight: 44)
+                } else if model.canLoadMore {
+                    // The next page loads when the end of the grid is reached.
+                    ProgressView().frame(minHeight: 44).task(id: model.nextCursor) { await model.loadMore() }
+                }
+            }
+            .overlay {
+                switch model.phase {
+                case .loading:
+                    ProgressView("Loading the library")
+                case .empty:
+                    ContentUnavailableView(
+                        "No media yet", systemImage: "photo.on.rectangle",
+                        description: Text("Import photos and videos with the + button.")
+                    )
+                case .failed(let message):
+                    ContentUnavailableView {
+                        Label("Library unavailable", systemImage: "exclamationmark.triangle")
+                    } description: {
+                        Text(message.text)
+                    } actions: {
+                        Button("Try again") { Task { await model.refresh() } }.frame(minHeight: 44)
+                    }
+                case .idle, .loaded:
+                    EmptyView()
                 }
             }
             .navigationTitle("Library")

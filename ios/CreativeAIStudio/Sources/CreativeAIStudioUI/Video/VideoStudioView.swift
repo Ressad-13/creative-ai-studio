@@ -13,6 +13,9 @@ import AVKit
 struct VideoStudioView: View {
     @State var model: VideoEditorModel
     let downloads: any MediaDownloadService
+    @State var history: ProjectHistoryModel
+    @State private var showingHistory = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var playheadMs = 0
     @State private var selectedClip: String?
     #if canImport(AVKit)
@@ -24,6 +27,9 @@ struct VideoStudioView: View {
     var body: some View {
         VStack(spacing: 0) {
             MessageBanner(message: model.message) { model.message = nil }
+            if model.waitingCount > 0 {
+                WaitingEditsBanner(count: model.waitingCount) { Task { await model.synchronize() } }
+            }
             #if canImport(AVKit)
             VideoPlayer(player: player).frame(maxHeight: 280)
             #endif
@@ -45,11 +51,27 @@ struct VideoStudioView: View {
                 .disabled(selectedClip == nil)
             }
             .frame(minHeight: 44)
+            if let id = selectedClip, let clip = model.state.clip(id) {
+                TrimControls(mediaID: clip.mediaID, inMs: clip.inMs, outMs: clip.outMs, downloads: downloads) { range in
+                    Task { await model.commit(range.videoOperation(clipID: id)) }
+                }
+                .padding(.horizontal)
+            }
         }
         .navigationTitle("Video")
         .toolbar {
             Button("Undo", systemImage: "arrow.uturn.backward") { Task { await model.undo() } }.disabled(!model.canUndo)
             Button("Redo", systemImage: "arrow.uturn.forward") { Task { await model.redo() } }.disabled(!model.canRedo)
+            Button("History", systemImage: "clock.arrow.circlepath") { showingHistory = true }
+        }
+        .sheet(isPresented: $showingHistory) {
+            HistorySheet(
+                history: history, effectiveSequences: model.effectiveSequences, canUndo: model.canUndo,
+                canRedo: model.canRedo, undo: { await model.undo() }, redo: { await model.redo() }
+            )
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, model.waitingCount > 0 { Task { await model.synchronize() } }
         }
         .task { await model.load() }
         #if canImport(AVKit)

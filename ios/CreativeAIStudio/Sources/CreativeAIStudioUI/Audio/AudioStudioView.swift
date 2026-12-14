@@ -13,19 +13,33 @@ import AVFoundation
 struct AudioStudioView: View {
     @State var model: AudioEditorModel
     let downloads: any MediaDownloadService
+    @State var history: ProjectHistoryModel
+    @State private var showingHistory = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var gain = 0.0
     #if canImport(AVFoundation)
     @State private var player = AVPlayer()
+    @State private var isPlaying = false
     #endif
 
     var body: some View {
         Form {
             MessageBanner(message: model.message) { model.message = nil }
+            if model.waitingCount > 0 {
+                WaitingEditsBanner(count: model.waitingCount) { Task { await model.synchronize() } }
+            }
             Section("Recording") {
                 WaveformPlaceholder(state: model.state)
                 #if canImport(AVFoundation)
-                Button("Play", systemImage: "play") { Task { await play() } }
-                    .frame(minHeight: 44)
+                Button(isPlaying ? "Pause" : "Play", systemImage: isPlaying ? "pause" : "play") {
+                    if isPlaying {
+                        player.pause()
+                        isPlaying = false
+                    } else {
+                        Task { await play() }
+                    }
+                }
+                .frame(minHeight: 44)
                     .disabled(model.state.sourceMediaID == nil)
                 #endif
             }
@@ -41,7 +55,13 @@ struct AudioStudioView: View {
                 LabeledContent("Fade in", value: "\(model.state.fade.fadeInMs) ms")
                 LabeledContent("Fade out", value: "\(model.state.fade.fadeOutMs) ms")
                 LabeledContent("Trim", value: "\(model.state.trim.inMs) – \(model.state.trim.outMs.map { "\($0)" } ?? "end") ms")
+                if let source = model.state.sourceMediaID {
+                    TrimControls(
+                        mediaID: source, inMs: model.state.trim.inMs, outMs: model.state.trim.outMs, downloads: downloads
+                    ) { range in Task { await model.commit(range.audioOperation) } }
+                }
                 Button("Remove trim") { Task { await model.commit(.trim(inMs: 0, outMs: nil)) } }
+                    .frame(minHeight: 44)
                     .disabled(!model.state.trim.isTrimmed)
             }
             Section("Regions") {
@@ -55,6 +75,16 @@ struct AudioStudioView: View {
         .toolbar {
             Button("Undo", systemImage: "arrow.uturn.backward") { Task { await model.undo() } }.disabled(!model.canUndo)
             Button("Redo", systemImage: "arrow.uturn.forward") { Task { await model.redo() } }.disabled(!model.canRedo)
+            Button("History", systemImage: "clock.arrow.circlepath") { showingHistory = true }
+        }
+        .sheet(isPresented: $showingHistory) {
+            HistorySheet(
+                history: history, effectiveSequences: model.effectiveSequences, canUndo: model.canUndo,
+                canRedo: model.canRedo, undo: { await model.undo() }, redo: { await model.redo() }
+            )
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, model.waitingCount > 0 { Task { await model.synchronize() } }
         }
         .task { await model.load() }
     }
@@ -69,6 +99,7 @@ struct AudioStudioView: View {
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
         await player.seek(to: CMTime(value: Int64(model.state.trim.inMs), timescale: 1000))
         player.play()
+        isPlaying = true
     }
     #endif
 }

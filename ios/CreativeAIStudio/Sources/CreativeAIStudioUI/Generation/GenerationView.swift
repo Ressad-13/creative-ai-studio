@@ -26,6 +26,7 @@ struct GenerationView: View {
                     }
                     TextField("Prompt", text: $prompt, axis: .vertical)
                     Button("Generate") { Task { if await model.submit(GenerationDraft(kind: kind, prompt: prompt)) != nil { prompt = "" } } }
+                        .frame(minHeight: 44)
                         .disabled(model.isSubmitting)
                     if model.failedDraft != nil {
                         Button("Retry", systemImage: "arrow.clockwise") { Task { await model.retrySubmission() } }
@@ -33,6 +34,9 @@ struct GenerationView: View {
                 }
             }
             Section("Generations") {
+                if model.generations.isEmpty {
+                    Text("No generation yet.").foregroundStyle(.secondary).frame(minHeight: 44)
+                }
                 ForEach(model.generations, id: \.id) { generation in
                     VStack(alignment: .leading) {
                         Text(generation.prompt).lineLimit(2)

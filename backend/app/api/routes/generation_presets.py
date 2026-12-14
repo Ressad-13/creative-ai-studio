@@ -20,12 +20,17 @@ from app.services.generation import GenerationError
 
 router = APIRouter(prefix="/api/v1/generation-presets", tags=["generations"])
 
-ReadLimit = Annotated[
-    None, rate_limit("generation_presets_read", limit=600, window_seconds=60, per="user")
-]
-WriteLimit = Annotated[
-    None, rate_limit("generation_presets_write", limit=120, window_seconds=60, per="user")
-]
+
+def _limit(name: str, limit: int):
+    return Annotated[
+        None, rate_limit(f"generation_presets_{name}", limit=limit, window_seconds=60, per="user")
+    ]
+
+
+ListLimit = _limit("list", 600)
+CreateLimit = _limit("create", 120)
+UpdateLimit = _limit("update", 120)
+DeleteLimit = _limit("delete", 120)
 
 
 def _out(preset: PresetRecord) -> GenerationPreset:
@@ -50,7 +55,7 @@ def _raise(error: GenerationError) -> None:
     responses=error_responses(401, 429),
     summary="List my generation presets, by name",
 )
-def list_presets(db: DbSession, user: CurrentUser, _limit: ReadLimit) -> GenerationPresetList:
+def list_presets(db: DbSession, user: CurrentUser, _limit: ListLimit) -> GenerationPresetList:
     return GenerationPresetList(items=[_out(p) for p in presets_service.list_presets(db, user.id)])
 
 
@@ -66,7 +71,7 @@ def create_preset(
     body: Annotated[GenerationPresetCreate, Body()],
     db: DbSession,
     user: CurrentUser,
-    _limit: WriteLimit,
+    _limit: CreateLimit,
 ) -> GenerationPreset:
     try:
         preset = presets_service.create_preset(
@@ -93,7 +98,7 @@ def update_preset(
     body: Annotated[GenerationPresetUpdate, Body()],
     db: DbSession,
     user: CurrentUser,
-    _limit: WriteLimit,
+    _limit: UpdateLimit,
 ) -> GenerationPreset:
     try:
         preset = presets_service.get_owned(db, preset_id, user.id)
@@ -112,7 +117,7 @@ def update_preset(
     summary="Delete a preset",
 )
 def delete_preset(
-    preset_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: WriteLimit
+    preset_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: DeleteLimit
 ) -> Response:
     try:
         presets_service.delete_preset(db, presets_service.get_owned(db, preset_id, user.id))

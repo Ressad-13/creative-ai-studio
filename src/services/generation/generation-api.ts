@@ -103,6 +103,8 @@ export function describeGenerationError(error: unknown, action: GenerationAction
   switch (code) {
     case "generation_engine_unavailable":
       return view("Image generation is not available on this server. Nothing was created.", { code, engineUnavailable: true });
+    case "generation_quota_exceeded":
+      return view("You have reached your generation quota on this server for the last 24 hours. Nothing was created.", { code });
     case "generation_not_cancellable":
       return view("This generation has already finished: it can no longer be cancelled.", { code });
     case "media_not_found":

@@ -125,3 +125,49 @@ def run_generation_jobs(database: Database, settings, worker: str = "w1") -> lis
         if job is None:
             return statuses
         statuses.append(job_service.run_job(database, settings, job, worker))
+
+
+def insert_generation_studio_resources(
+    api, headers, database: Database, owner_id: uuid.UUID
+) -> dict[str, str]:
+    """A preset, and a conversation with a proposed action written directly (no LLM needed).
+
+    For the authorization matrix (tests/test_security_authorization.py).
+    """
+    from app.models.generation_assistant import AssistantConversation, AssistantMessage
+
+    preset = api.post(
+        "/api/v1/generation-presets", json={"name": "P", "prompt": "x"}, headers=headers
+    )
+    assert preset.status_code == 201, preset.text
+    action_id = str(uuid.uuid4())
+    with database.sessions() as db:
+        conversation = AssistantConversation(owner_id=owner_id, title="T", agent="director")
+        db.add(conversation)
+        db.flush()
+        db.add(
+            AssistantMessage(
+                conversation_id=conversation.id,
+                owner_id=owner_id,
+                role="assistant",
+                content="Plan",
+                actions=[
+                    {
+                        "id": action_id,
+                        "tool": "open_studio",
+                        "arguments": {"studio": "photo-studio"},
+                        "summary": "Open Photo Studio",
+                        "status": "proposed",
+                        "result": None,
+                        "error": None,
+                    }
+                ],
+            )
+        )
+        db.commit()
+        conversation_id = str(conversation.id)
+    return {
+        "preset_id": preset.json()["id"],
+        "conversation_id": conversation_id,
+        "action_id": action_id,
+    }

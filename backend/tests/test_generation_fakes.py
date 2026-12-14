@@ -70,7 +70,10 @@ def serve(routes: dict[tuple[str, str], Handler]) -> Iterator[FakeServer]:
             status, payload = match(request) if match else (404, {"error": "not found"})
             data = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
             self.send_response(status)
-            self.send_header("Content-Type", "application/octet-stream" if isinstance(payload, bytes) else "application/json")
+            self.send_header(
+                "Content-Type",
+                "application/octet-stream" if isinstance(payload, bytes) else "application/json",
+            )
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -120,24 +123,37 @@ def comfyui_routes(image: bytes = PNG) -> dict[tuple[str, str], Handler]:
                 "p-1": {
                     "status": {"status_str": "success", "completed": True},
                     "outputs": {
-                        "9": {"images": [{"filename": "cas_0001.png", "subfolder": "", "type": "output"}]}
+                        "9": {
+                            "images": [
+                                {"filename": "cas_0001.png", "subfolder": "", "type": "output"}
+                            ]
+                        }
                     },
                 }
             },
         ),
         ("GET", "/view"): lambda r: (200, image),
-        ("POST", "/upload/image"): lambda r: (200, {"name": "in.png", "subfolder": "", "type": "input"}),
+        ("POST", "/upload/image"): lambda r: (
+            200,
+            {"name": "in.png", "subfolder": "", "type": "input"},
+        ),
         ("POST", "/interrupt"): lambda r: (200, {}),
         ("POST", "/queue"): lambda r: (200, {}),
     }
 
 
-def ollama_routes(reply: dict[str, Any] | None = None, *, tools_supported: bool = True) -> dict[tuple[str, str], Handler]:
+def ollama_routes(
+    reply: dict[str, Any] | None = None, *, tools_supported: bool = True
+) -> dict[tuple[str, str], Handler]:
     def chat(request: Request) -> tuple[int, Any]:
         body = request.json()
         if "tools" in body and not tools_supported:
             return 400, {"error": "registry.ollama.ai/library/tiny does not support tools"}
-        return 200, {"model": body["model"], "message": reply or {"role": "assistant", "content": "Hello."}, "done": True}
+        return 200, {
+            "model": body["model"],
+            "message": reply or {"role": "assistant", "content": "Hello."},
+            "done": True,
+        }
 
     return {
         ("GET", "/api/tags"): lambda r: (200, {"models": [{"name": "llama3.1:latest"}]}),

@@ -20,7 +20,7 @@ async function setup(page: Page, options: Parameters<typeof mockGenerationApi>[1
 test("without an engine: says image generation is not available and shows no form", async ({ page }) => {
   const api = await setup(page, { kinds: [] });
   await page.goto(route);
-  await expect(page.getByRole("heading", { level: 1, name: "Image Generation" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "AI Generation Studio" })).toBeVisible();
   await expect(page.getByTestId("generation-unavailable")).toContainText("Image generation is not available on this server");
   await expect(page.getByRole("form", { name: "Image generation request" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Generate" })).toHaveCount(0);

@@ -41,9 +41,14 @@ def _limit(name: str, limit: int):
     ]
 
 
-ReadLimit = _limit("read", 600)
-WriteLimit = _limit("write", 120)
+StatusLimit = _limit("status", 600)
+ListLimit = _limit("list", 600)
+GetLimit = _limit("get", 600)
+CreateLimit = _limit("create", 120)
+DeleteLimit = _limit("delete", 120)
 MessageLimit = _limit("message", 20)
+ConfirmLimit = _limit("confirm", 120)
+RejectLimit = _limit("reject", 120)
 
 
 def _raise(error: assistant_service.AssistantError) -> None:
@@ -77,7 +82,7 @@ def _conversation(record: ConversationRecord) -> Conversation:
     responses=error_responses(401, 429),
     summary="Whether the assistant is configured, and its agents",
 )
-def get_status(user: CurrentUser, _limit: ReadLimit) -> AssistantStatus:
+def get_status(user: CurrentUser, _limit: StatusLimit) -> AssistantStatus:
     names = [p.name for p in providers.candidates(providers.Capability.TEXT)]
     return AssistantStatus(
         configured=bool(names),
@@ -104,7 +109,7 @@ def get_status(user: CurrentUser, _limit: ReadLimit) -> AssistantStatus:
     responses=error_responses(401, 429),
     summary="My conversations, most recent first (kept when the assistant is off)",
 )
-def list_conversations(db: DbSession, user: CurrentUser, _limit: ReadLimit) -> ConversationList:
+def list_conversations(db: DbSession, user: CurrentUser, _limit: ListLimit) -> ConversationList:
     return ConversationList(
         items=[_conversation(c) for c in assistant_service.list_conversations(db, user.id)]
     )
@@ -122,7 +127,7 @@ def create_conversation(
     body: Annotated[ConversationCreate, Body()],
     db: DbSession,
     user: CurrentUser,
-    _limit: WriteLimit,
+    _limit: CreateLimit,
 ) -> Conversation:
     try:
         record = assistant_service.create_conversation(
@@ -140,7 +145,7 @@ def create_conversation(
     summary="A conversation and its messages",
 )
 def get_conversation(
-    conversation_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: ReadLimit
+    conversation_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: GetLimit
 ) -> ConversationDetail:
     try:
         record = assistant_service.get_owned(db, conversation_id, user.id)
@@ -159,7 +164,7 @@ def get_conversation(
     summary="Delete a conversation and its messages",
 )
 def delete_conversation(
-    conversation_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: WriteLimit
+    conversation_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: DeleteLimit
 ) -> Response:
     try:
         assistant_service.delete_conversation(
@@ -226,7 +231,7 @@ def confirm_action(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
-    _limit: WriteLimit,
+    _limit: ConfirmLimit,
 ) -> AssistantMessage:
     return _decide(conversation_id, action_id, db, settings, user, True)
 
@@ -243,6 +248,6 @@ def reject_action(
     db: DbSession,
     user: CurrentUser,
     settings: SettingsDep,
-    _limit: WriteLimit,
+    _limit: RejectLimit,
 ) -> AssistantMessage:
     return _decide(conversation_id, action_id, db, settings, user, False)

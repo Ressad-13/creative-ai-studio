@@ -54,6 +54,8 @@ class GenerationTask:
     prompt: str
     parameters: dict[str, Any]
     inputs: list[InputMedia] = field(default_factory=list)
+    # Engine or provider recorded on the request (a preferred provider for ``auto``).
+    engine: str | None = None
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,8 @@ class GenerationOutput:
     width: int | None = None
     height: int | None = None
     duration_ms: int | None = None
+    # The provider that actually produced it (multi-provider router), if known.
+    provider: str | None = None
 
 
 class GenerationEngineError(Exception):
@@ -121,10 +125,17 @@ def load_engines() -> None:
 
 
 def get_engine(settings: Settings) -> GenerationEngine | None:
-    """The engine configured for this process, or None (the default)."""
+    """The engine configured for this process, or None (the default).
+
+    GENERATION_ENGINE names a single registered engine. Without it, the provider
+    router (app/services/generation_providers.py) is used when at least one media
+    provider is enabled by its environment variables; none is by default.
+    """
     name = settings.generation_engine
     if not name:
-        return None
+        from app.services.generation_providers import router_if_configured
+
+        return router_if_configured()
     load_engines()
     factory = ENGINE_FACTORIES.get(name)
     if factory is None:

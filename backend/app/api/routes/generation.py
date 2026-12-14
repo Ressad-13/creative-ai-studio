@@ -18,15 +18,21 @@ from app.models.jobs import Job
 from app.schemas.errors import error_responses
 from app.schemas.generation import (
     Generation,
+    GenerationBatch,
+    GenerationBatchCreate,
     GenerationCapabilities,
     GenerationCreate,
     GenerationEngineInfo,
     GenerationError,
     GenerationKind,
     GenerationList,
+    GenerationProvider,
+    GenerationProviders,
+    GenerationQuota,
     GenerationStatus,
 )
 from app.services import generation as generation_service
+from app.services import generation_providers as providers_service
 from app.services.generation_engines import get_engine
 
 router = APIRouter(prefix="/api/v1/generations", tags=["generations"])
@@ -53,6 +59,8 @@ ListLimit = _per_user("list", READ_LIMIT)
 GetLimit = _per_user("get", READ_LIMIT)
 CancelLimit = _per_user("cancel", WRITE_LIMIT)
 EnginesLimit = _per_user("engines", READ_LIMIT)
+ProvidersLimit = _per_user("providers", READ_LIMIT)
+BatchLimit = _per_user("batch", CREATE_LIMIT)
 
 IdempotencyKey = Annotated[
     str | None,
@@ -99,6 +107,7 @@ def _out(generation: GenerationRecord, job: Job | None) -> Generation:
             else None
         ),
         job_id=generation.job_id,
+        batch_id=generation.batch_id,
         created_at=generation.created_at,
         updated_at=max(generation.updated_at, job.updated_at) if job else generation.updated_at,
     )
@@ -128,6 +137,79 @@ def list_engines(
     return GenerationCapabilities(available_kinds=kinds, engines=engines)  # type: ignore[arg-type]
 
 
+@router.get(
+    "/providers",
+    response_model=GenerationProviders,
+    responses=error_responses(401, 429),
+    summary="Every known provider, its capabilities and state, and my quota",
+    description=(
+        "Lists the adapters this server knows (local ComfyUI, local AUTOMATIC1111, local "
+        "Ollama, OpenAI-compatible) with their status. All are not_configured by default: "
+        "each is enabled only by server environment variables (setup). Configured ones are "
+        "probed (cached 30 s). Nothing is simulated."
+    ),
+)
+def list_providers(db: DbSession, user: CurrentUser, _limit: ProvidersLimit) -> GenerationProviders:
+    settings = providers_service.provider_settings()
+    states = providers_service.provider_states(settings)
+    limit = settings.generation_quota_per_day
+    used = generation_service.recent_generation_count(db, user.id)
+    return GenerationProviders(
+        providers=[GenerationProvider(**state.__dict__) for state in states],
+        selection=settings.generation_selection,  # type: ignore[arg-type]
+        order=[n.strip() for n in settings.generation_provider_order.split(",") if n.strip()],
+        quota=GenerationQuota(
+            limit=limit if limit > 0 else None,
+            used=used,
+            remaining=max(0, limit - used) if limit > 0 else None,
+        ),
+    )
+
+
+def _request_of(body: GenerationCreate) -> generation_service.GenerationRequest:
+    parameters = body.parameters.model_dump(mode="json", exclude_none=True)
+    if body.style_reference_ids:
+        parameters["style_reference_count"] = len(body.style_reference_ids)
+    return generation_service.GenerationRequest(
+        kind=body.kind,
+        prompt=body.prompt,
+        parameters=parameters,
+        input_media_ids=[*body.input_media_ids, *body.style_reference_ids],
+        project_id=body.project_id,
+        provider=None if body.provider in (None, providers_service.ROUTER_NAME) else body.provider,
+    )
+
+
+@router.post(
+    "/batch",
+    status_code=status.HTTP_201_CREATED,
+    response_model=GenerationBatch,
+    responses=error_responses(401, 404, 409, 422, 429, 503),
+    summary="Request several variations of one generation",
+    description=(
+        "Creates count generations (1 to 4) sharing a batch_id, each with its own job and "
+        "seed. Same checks as POST /api/v1/generations; the whole batch counts against the "
+        "quota (429 generation_quota_exceeded) and nothing is stored when it is refused."
+    ),
+)
+def create_generation_batch(
+    body: Annotated[GenerationBatchCreate, Body()],
+    db: DbSession,
+    user: CurrentUser,
+    settings: SettingsDep,
+    _limit: BatchLimit,
+) -> GenerationBatch:
+    try:
+        generations = generation_service.create_generation_batch(
+            db, settings, owner_id=user.id, request=_request_of(body.request), count=body.count
+        )
+    except generation_service.GenerationError as error:
+        _raise(error)
+    batch_id = generations[0].batch_id
+    assert batch_id is not None
+    return GenerationBatch(batch_id=batch_id, items=_list_out(db, generations))
+
+
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
@@ -149,7 +231,8 @@ def list_engines(
         "result_media_id is a new media in the caller's library (processing, then ready "
         "like an uploaded file). Inputs must be the caller's own ready media (404 "
         "media_not_found, 409 media_not_ready, 422 input_media_unsupported); project_id "
-        "must be one of the caller's projects (404 project_not_found)."
+        "must be one of the caller's projects (404 project_not_found). Each user has a "
+        "quota of requests per 24 hours (429 generation_quota_exceeded)."
     ),
 )
 def create_generation(
@@ -161,13 +244,7 @@ def create_generation(
     _limit: CreateLimit,
     idempotency_key: IdempotencyKey = None,
 ) -> Generation:
-    request = generation_service.GenerationRequest(
-        kind=body.kind,
-        prompt=body.prompt,
-        parameters=body.parameters.model_dump(mode="json", exclude_none=True),
-        input_media_ids=list(body.input_media_ids),
-        project_id=body.project_id,
-    )
+    request = _request_of(body)
     try:
         generation, created = generation_service.create_generation(
             db, settings, owner_id=user.id, request=request, idempotency_key=idempotency_key
@@ -191,6 +268,7 @@ def list_generations(
     user: CurrentUser,
     _limit: ListLimit,
     project_id: uuid.UUID | None = None,
+    batch_id: uuid.UUID | None = None,
     kind: GenerationKind | None = None,
     generation_status: Annotated[
         GenerationStatus | None, Query(alias="status", description="Only in this status.")
@@ -205,6 +283,7 @@ def list_generations(
             limit=limit,
             cursor=cursor,
             project_id=project_id,
+            batch_id=batch_id,
             kind=kind,
             status=generation_status,
         )

@@ -19,12 +19,13 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -44,6 +45,7 @@ from app.services.generation_engines import (
     InputMedia,
     get_engine,
 )
+from app.services.generation_providers import provider_settings
 from app.services.jobs import JobContext, JobFailure, register_handler
 from app.services.previews import THUMBNAIL_JOB
 
@@ -85,7 +87,9 @@ def engine_kinds(engine: GenerationEngine | None) -> list[str]:
     return sorted(set(engine.kinds()) & set(GENERATION_KINDS))
 
 
-def require_engine(settings: Settings, kind: str) -> GenerationEngine:
+def require_engine(
+    settings: Settings, kind: str, request: GenerationRequest | None = None
+) -> GenerationEngine:
     engine = get_engine(settings)
     if engine is None:
         raise GenerationError(503, "generation_engine_unavailable", ENGINE_UNAVAILABLE_MESSAGE)
@@ -96,7 +100,53 @@ def require_engine(settings: Settings, kind: str) -> GenerationEngine:
             f"The generation engine of this server cannot produce {kind} output.",
             kind=kind,
         )
+    # The provider router can say more precisely (image-to-image, style, provider).
+    reason_of = getattr(engine, "unsupported_reason", None)
+    if request is not None and callable(reason_of):
+        reason = reason_of(
+            kind,
+            inputs=len(request.input_media_ids),
+            style_references=int(request.parameters.get("style_reference_count", 0) or 0),
+            preferred=request.provider,
+        )
+        if reason is not None:
+            raise GenerationError(503, "generation_engine_unavailable", reason, kind=kind)
+    elif request is not None and request.provider and request.provider != engine.name:
+        raise GenerationError(
+            503,
+            "generation_engine_unavailable",
+            f"The provider {request.provider} is not configured on this server.",
+            kind=kind,
+        )
     return engine
+
+
+def check_quota(db: Session, owner_id: uuid.UUID, count: int) -> None:
+    """Refuse when the owner would exceed GENERATION_QUOTA_PER_DAY (0: no limit)."""
+    limit = provider_settings().generation_quota_per_day
+    if limit <= 0:
+        return
+    used = recent_generation_count(db, owner_id)
+    if used + count > limit:
+        raise GenerationError(
+            429,
+            "generation_quota_exceeded",
+            f"Your generation quota is {limit} requests per 24 hours on this server.",
+            limit=limit,
+            used=used,
+        )
+
+
+def recent_generation_count(db: Session, owner_id: uuid.UUID) -> int:
+    since = datetime.now(UTC) - timedelta(hours=24)
+    return int(
+        db.scalar(
+            select(func.count())
+            .select_from(Generation)
+            .where(Generation.owner_id == owner_id, Generation.created_at >= since)
+        )
+        or 0
+    )
 
 
 # --- Create -----------------------------------------------------------------------
@@ -109,6 +159,8 @@ class GenerationRequest:
     parameters: dict[str, Any]
     input_media_ids: list[uuid.UUID]
     project_id: uuid.UUID | None
+    # A provider the user prefers (multi-provider router); tried first.
+    provider: str | None = None
 
 
 def _check_project(db: Session, owner_id: uuid.UUID, project_id: uuid.UUID | None) -> None:
@@ -184,13 +236,38 @@ def create_generation(
     ``created`` is False when an earlier request with the same idempotency key is
     returned instead (nothing new is stored).
     """
-    engine = require_engine(settings, request.kind)
+    engine = require_engine(settings, request.kind, request)
     if idempotency_key is not None:
         existing = _replay(db, owner_id, idempotency_key, request)
         if existing is not None:
             return existing, False
     _check_project(db, owner_id, request.project_id)
     _check_inputs(db, owner_id, request.kind, request.input_media_ids)
+    check_quota(db, owner_id, 1)
+    generation = _add_generation(db, owner_id, request, engine, idempotency_key=idempotency_key)
+    try:
+        db.commit()
+    except IntegrityError:
+        # A concurrent request with the same idempotency key won the race.
+        db.rollback()
+        if idempotency_key is None:
+            raise
+        existing = _replay(db, owner_id, idempotency_key, request)
+        if existing is None:
+            raise
+        return existing, False
+    return generation, True
+
+
+def _add_generation(
+    db: Session,
+    owner_id: uuid.UUID,
+    request: GenerationRequest,
+    engine: GenerationEngine,
+    *,
+    idempotency_key: str | None = None,
+    batch_id: uuid.UUID | None = None,
+) -> Generation:
     generation_id = uuid.uuid4()
     job = job_service.enqueue(
         db,
@@ -208,23 +285,53 @@ def create_generation(
         prompt=request.prompt,
         parameters=request.parameters,
         input_media_ids=[str(i) for i in request.input_media_ids],
-        engine=engine.name[:50],
+        engine=(request.provider or engine.name)[:50],
         job_id=job.id,
         idempotency_key=idempotency_key,
+        batch_id=batch_id,
     )
     db.add(generation)
-    try:
-        db.commit()
-    except IntegrityError:
-        # A concurrent request with the same idempotency key won the race.
-        db.rollback()
-        if idempotency_key is None:
-            raise
-        existing = _replay(db, owner_id, idempotency_key, request)
-        if existing is None:
-            raise
-        return existing, False
-    return generation, True
+    return generation
+
+
+MAX_BATCH = 4
+
+
+def create_generation_batch(
+    db: Session,
+    settings: Settings,
+    *,
+    owner_id: uuid.UUID,
+    request: GenerationRequest,
+    count: int,
+) -> list[Generation]:
+    """``count`` requests sharing a batch id, each with its own seed (variations); commits.
+
+    The seed of item i is the request's seed + i when one is given, else a random
+    seed chosen here and recorded, so every variation can be reproduced.
+    """
+    engine = require_engine(settings, request.kind, request)
+    _check_project(db, owner_id, request.project_id)
+    _check_inputs(db, owner_id, request.kind, request.input_media_ids)
+    check_quota(db, owner_id, count)
+    batch_id = uuid.uuid4()
+    base_seed = request.parameters.get("seed")
+    generations = []
+    for index in range(count):
+        seed = (
+            (base_seed + index) % 2**32 if isinstance(base_seed, int) else secrets.randbelow(2**32)
+        )
+        item = GenerationRequest(
+            kind=request.kind,
+            prompt=request.prompt,
+            parameters={**request.parameters, "seed": seed, "batch_index": index},
+            input_media_ids=request.input_media_ids,
+            project_id=request.project_id,
+            provider=request.provider,
+        )
+        generations.append(_add_generation(db, owner_id, item, engine, batch_id=batch_id))
+    db.commit()
+    return generations
 
 
 # --- Read -------------------------------------------------------------------------
@@ -269,10 +376,13 @@ def list_generations(
     project_id: uuid.UUID | None = None,
     kind: str | None = None,
     status: str | None = None,
+    batch_id: uuid.UUID | None = None,
 ) -> tuple[list[Generation], str | None]:
     query = select(Generation).where(Generation.owner_id == owner_id)
     if project_id is not None:
         query = query.where(Generation.project_id == project_id)
+    if batch_id is not None:
+        query = query.where(Generation.batch_id == batch_id)
     if kind is not None:
         query = query.where(Generation.kind == kind)
     if status is not None:
@@ -423,6 +533,7 @@ def run_generation(ctx: JobContext) -> dict[str, Any]:
         prompt=generation.prompt,
         parameters=dict(generation.parameters or {}),
         inputs=_inputs(ctx, generation),
+        engine=generation.engine,
     )
     try:
         output = engine.generate(
@@ -433,4 +544,7 @@ def run_generation(ctx: JobContext) -> dict[str, Any]:
     output = _check_output(output, generation.kind, ctx.settings)
     media = _store_result(ctx, generation, output)
     generation.result_media_id = media.id
+    if output.provider:
+        # The provider that really produced the result (after any fallback).
+        generation.engine = output.provider[:50]
     return {"generation_id": str(generation.id), "media_id": str(media.id)}

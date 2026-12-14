@@ -10,6 +10,7 @@ import { BackendStatus } from "./backend-status";
 import { MediaSummary } from "./media-summary";
 import { ModuleCard } from "./module-card";
 import { RecentProjects } from "./recent-projects";
+import { InstallCard } from "@/components/pwa/install-card";
 
 const studios = modules.filter((module) => module.group === "create" || module.group === "generate");
 const tools = modules.filter((module) => module.group === "manage" || module.group === "system");
@@ -50,10 +51,12 @@ export function DashboardView() {
         <p>
           <span className="font-medium text-fg">Early build.</span>{" "}
           {listNames(workingStudios)} {workingStudios.length === 1 ? "is" : "are"}{" "}
-          {moduleStatusLabels.in_progress.toLowerCase()}. The other studios, including AI generation and the AI
-          Creative Director, are not available yet.
+          {moduleStatusLabels.in_progress.toLowerCase()}. AI generation and the AI Creative Director need an AI engine
+          configured on the server; the other studios are not available yet.
         </p>
       </div>
+
+      <InstallCard />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <RecentProjects />

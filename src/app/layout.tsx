@@ -4,6 +4,7 @@ import { SessionProvider } from "@/components/auth/session-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { ToastProvider } from "@/components/feedback/toast";
+import { ServiceWorkerRegistration } from "@/components/pwa/service-worker-registration";
 import { appConfig } from "@/config/app";
 import { sidebarBootScript } from "@/lib/sidebar";
 import { THEME_CANVAS, themeBootScript } from "@/lib/theme";
@@ -32,6 +33,9 @@ export const metadata: Metadata = {
   title: { default: appConfig.name, template: `%s · ${appConfig.name}` },
   description: appConfig.description,
   applicationName: appConfig.name,
+  // Home-screen app on iPhone (manifest: src/app/manifest.ts, icon: src/app/apple-icon.png).
+  appleWebApp: { capable: true, title: "Creative AI", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -61,6 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SessionProvider>
             <ToastProvider>
               <AppShell>{children}</AppShell>
+              <ServiceWorkerRegistration />
             </ToastProvider>
           </SessionProvider>
         </ThemeProvider>

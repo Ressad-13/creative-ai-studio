@@ -277,7 +277,7 @@ function boxBlurPass(source: Float32Array, out: Float32Array, width: number, hei
 /** Approximate Gaussian blur: three box passes in each direction (single channel). */
 export function blurChannel(source: Float32Array, width: number, height: number, radius: number, passes = 3): Float32Array {
   const r = Math.max(0, Math.round(radius));
-  let current = Float32Array.from(source);
+  const current = Float32Array.from(source);
   if (r === 0) return current;
   const scratch = new Float32Array(source.length);
   for (let pass = 0; pass < passes; pass++) {

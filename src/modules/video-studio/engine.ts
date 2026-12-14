@@ -40,6 +40,10 @@ interface Voice {
   gain: GainNode | null;
   wanted: number | null;
   requesting: boolean;
+  /** Target of the last seek (a file served without range requests cannot seek: it is not retried). */
+  lastSeek: number | null;
+  /** A frame was decoded once (it stays drawable while the element seeks). */
+  hasFrame: boolean;
 }
 
 /** Drift between a playing element and the clock before it is re-seeked. */
@@ -88,10 +92,14 @@ export class TimelineEngine {
     element.dataset.clipId = clip.clipId;
     element.dataset.mediaId = clip.mediaId;
     this.options.host?.append(element);
-    const created: Voice = { clipId: clip.clipId, mediaId: clip.mediaId, element, url: null, gain: null, wanted: null, requesting: false };
+    const created: Voice = { clipId: clip.clipId, mediaId: clip.mediaId, element, url: null, gain: null, wanted: null, requesting: false, lastSeek: null, hasFrame: false };
     const redraw = () => (this.dirty = true);
-    element.addEventListener("loadeddata", redraw);
+    element.addEventListener("loadeddata", () => {
+      created.hasFrame = true;
+      redraw();
+    });
     element.addEventListener("seeked", redraw);
+    element.addEventListener("play", () => (created.lastSeek = null));
     element.addEventListener("loadedmetadata", () => {
       this.options.onDuration(clip.mediaId, element.duration);
       if (created.wanted !== null) element.currentTime = created.wanted;
@@ -141,6 +149,8 @@ export class TimelineEngine {
   }
 
   private seek(voice: Voice, seconds: number) {
+    if (voice.lastSeek !== null && Math.abs(voice.lastSeek - seconds) < PAUSED_DRIFT_S) return;
+    voice.lastSeek = seconds;
     if (voice.element.readyState >= 1) voice.element.currentTime = seconds;
     else voice.wanted = seconds;
   }
@@ -213,7 +223,7 @@ export class TimelineEngine {
       sourceFor: (layer): LayerSource | null => {
         const voice = this.voices.get(layer.clip.clipId);
         const element = voice?.element;
-        if (!element || element.readyState < 2 || !element.videoWidth) return null;
+        if (!element || !element.videoWidth || (element.readyState < 2 && !voice?.hasFrame)) return null;
         return { image: element, width: element.videoWidth, height: element.videoHeight };
       },
     });

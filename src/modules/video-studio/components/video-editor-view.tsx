@@ -60,6 +60,7 @@ import {
   splitPoint,
   timelineDuration,
   trimEndTo,
+  trackLabel,
   trackName,
   trimStartTo,
   ZOOM_LEVELS,
@@ -768,7 +769,7 @@ function ClipInspector({
         <p className="truncate text-sm font-medium text-fg">{info?.media?.filename ?? "Video"}</p>
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-fg-muted tabular-nums">
           <dt>Track</dt>
-          <dd data-testid="clip-track">{clip.track + 1}</dd>
+          <dd data-testid="clip-track">{trackLabel(clip.track)}</dd>
           <dt>Start</dt>
           <dd data-testid="clip-start">{formatTimecode(clip.startMs)}</dd>
           <dt>Length</dt>

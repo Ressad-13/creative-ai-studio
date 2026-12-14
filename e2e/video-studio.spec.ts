@@ -99,7 +99,7 @@ test.describe("with media playback allowed", () => {
     expect(moves.length).toBeLessThanOrEqual(2);
     for (const move of moves) expect(move.parameters).not.toHaveProperty("delta");
     await expect(page.getByTestId("clip-start")).toHaveText("0:01.2");
-    await expect(page.getByTestId("clip-track")).toHaveText("2");
+    await expect(page.getByTestId("clip-track")).toHaveText("V2");
     await expect(clips(page).first()).toBeFocused();
   });
 

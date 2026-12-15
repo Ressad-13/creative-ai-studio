@@ -127,15 +127,21 @@ test("records a microphone take as a clip and exports the mix as a real WAV file
   await page.getByRole("button", { name: "Add the edited recording" }).click();
   await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
 
-  await page.getByRole("button", { name: "Record from the microphone" }).click();
-  await expect(page.getByTestId("take-elapsed")).toHaveText(/0:01\.\d/, { timeout: 5000 });
-  await page.getByRole("button", { name: "Stop recording" }).click();
-  await expect(page.getByRole("button", { name: /^Clip take-.*\.wav on Track 1/ })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
-  await expect.poll(() => audio.stateOf(project.id).clips?.length).toBe(2);
-  const take = (audio.stateOf(project.id).clips as { start_ms: number; in_ms: number; out_ms: number }[])[1];
-  expect(take.start_ms).toBe(2000);
-  expect(take.out_ms - take.in_ms).toBeGreaterThan(800);
+  // Some engines (Playwright's WebKit on Linux) have no MediaRecorder: the page must say so, and the mix still exports.
+  const canRecord = await page.evaluate(() => typeof window.MediaRecorder === "function");
+  if (!canRecord) {
+    await expect(page.getByText("Recording from the microphone is not available in this browser.")).toBeVisible();
+  } else {
+    await page.getByRole("button", { name: "Record from the microphone" }).click();
+    await expect(page.getByTestId("take-elapsed")).toHaveText(/0:01\.\d/, { timeout: 5000 });
+    await page.getByRole("button", { name: "Stop recording" }).click();
+    await expect(page.getByRole("button", { name: /^Clip take-.*\.wav on Track 1/ })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+    await expect.poll(() => audio.stateOf(project.id).clips?.length).toBe(2);
+    const take = (audio.stateOf(project.id).clips as { start_ms: number; in_ms: number; out_ms: number }[])[1];
+    expect(take.start_ms).toBe(2000);
+    expect(take.out_ms - take.in_ms).toBeGreaterThan(800);
+  }
 
   await page.getByLabel("Bit depth").selectOption("24");
   const exportButton = page.getByRole("button", { name: "Export WAV" });
@@ -159,6 +165,6 @@ test("records a microphone take as a clip and exports the mix as a real WAV file
   expect(bytes.readUInt32LE(24)).toBe(48_000);
   expect(bytes.readUInt16LE(34)).toBe(24);
   const seconds = bytes.readUInt32LE(40) / (48_000 * 2 * 3);
-  expect(seconds).toBeGreaterThan(2.8);
+  expect(seconds).toBeGreaterThan(canRecord ? 2.8 : 1.8);
   await expect(page.getByTestId("export-result")).toContainText("Saved to your media library.", { timeout: 15_000 });
 });

@@ -153,6 +153,11 @@ test("exports the timeline in the browser and saves it to the media library", as
   test.setTimeout(60_000);
   const { library } = await open(page);
   await page.getByRole("radio", { name: "Export" }).click();
+  // Engines without MediaRecorder (Playwright's WebKit on Linux) cannot record a canvas: the page must say so.
+  if (!(await page.evaluate(() => typeof window.MediaRecorder === "function"))) {
+    await expect(page.getByText("Export is not available in this browser")).toBeVisible();
+    return;
+  }
   await expect(page.getByTestId("export-panel")).toContainText("never on the server");
   await page.getByLabel("Resolution").selectOption("480p");
   await page.getByTestId("export-start").click();

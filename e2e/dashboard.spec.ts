@@ -74,6 +74,9 @@ test.describe("dashboard recent projects", () => {
     await expect(links.nth(2)).toContainText("Older");
     await expect(links.nth(0)).toHaveAttribute("href", projectRoutes.detail(P1));
 
+    // Covers load only near the viewport; on short phones (iPhone 15) the
+    // quick-create block pushes the list below the fold, so scroll to it.
+    await recent(page).scrollIntoViewIfNeeded();
     const cover = links.nth(0).getByTestId("project-cover");
     await expect(cover).toHaveAttribute("data-cover", "image");
     await expect(cover.locator("img")).toHaveAttribute("src", /^blob:/);

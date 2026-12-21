@@ -1,5 +1,6 @@
 "use client";
 
+import { DeviceAiSettings, deviceRuntime } from "@/components/pwa/device-ai-settings";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
@@ -147,6 +148,12 @@ function ImageGeneration({ service, studio, media }: { service: GenerationServic
       {available ? (
         <div className="flex flex-col gap-4 self-start">
           {providers && <ProvidersPanel data={providers} />}
+          {deviceRuntime && (
+            <details className="rounded-lg border border-line bg-surface p-3 text-sm">
+              <summary className="min-h-11 cursor-pointer py-2 font-medium text-fg">AI service on this device</summary>
+              <DeviceAiSettings onChange={recheck} />
+            </details>
+          )}
           <GenerationForm
             key={seed?.key ?? 0}
             initial={seed?.form}
@@ -166,7 +173,7 @@ function ImageGeneration({ service, studio, media }: { service: GenerationServic
           <h2 id="unavailable-title" className="sr-only">
             Availability
           </h2>
-          <NotConfigured data={providers} />
+          <NotConfigured data={providers} onDeviceChange={recheck} />
           <Button variant="secondary" onClick={recheck}>
             <Icon name="refresh" size={18} />
             Check again

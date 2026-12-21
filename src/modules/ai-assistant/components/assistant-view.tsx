@@ -1,5 +1,6 @@
 "use client";
 
+import { DeviceAiSettings, deviceRuntime } from "@/components/pwa/device-ai-settings";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -204,6 +205,16 @@ function Assistant({ service }: { service: AssistantService }) {
 }
 
 function NotConfigured({ status, onRecheck }: { status: AssistantStatus; onRecheck: () => void }) {
+  if (deviceRuntime) {
+    return (
+      <section className="flex flex-col items-start gap-3" data-testid="assistant-unavailable">
+        <Alert tone="info" title="Assistant not set up in this app yet">
+          Choose an AI service below to talk with the assistant. No answer is simulated.
+        </Alert>
+        <DeviceAiSettings onChange={onRecheck} />
+      </section>
+    );
+  }
   return (
     <section className="flex flex-col items-start gap-3" data-testid="assistant-unavailable">
       <Alert tone="info" title="Assistant not configured">

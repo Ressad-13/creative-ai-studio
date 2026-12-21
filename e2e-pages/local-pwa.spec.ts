@@ -73,3 +73,55 @@ test("once loaded, the app and its engine start without a connection", async ({ 
   expect(health).toBe(200);
   await context.setOffline(false);
 });
+
+test("the assistant answers through the user's own AI service key, saved on the device only", async ({ page, context }) => {
+  // Stand-in for an OpenAI-compatible service: the device engine calls it straight from the browser.
+  const seen: { path: string; auth: string | undefined; body: unknown }[] = [];
+  await context.route("https://ai.example.test/v1/**", async (route) => {
+    const request = route.request();
+    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST" };
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const path = new URL(request.url()).pathname;
+    seen.push({ path, auth: request.headers()["authorization"], body: request.postDataJSON?.() ?? null });
+    if (path.endsWith("/models")) return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ data: [{ id: "free-chat" }] }) });
+    return route.fulfill({
+      status: 200,
+      headers: cors,
+      contentType: "application/json",
+      body: JSON.stringify({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "Bonjour from your own service." } }] }),
+    });
+  });
+  await openApp(page);
+  await page.goto(`${BASE}/account/sign-up/`);
+  const signUp = page.getByRole("form", { name: "Create an account" });
+  await signUp.getByLabel("Email", { exact: true }).fill(`ai-${Date.now()}@device.example`);
+  await signUp.getByLabel("Password", { exact: true }).fill(password);
+  await signUp.getByLabel("Confirm password").fill(password);
+  await signUp.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/account\/settings\/?$/, { timeout: 60_000 });
+
+  await page.goto(`${BASE}/ai-assistant/`);
+  const settings = page.getByTestId("device-ai-settings");
+  await expect(settings).toBeVisible({ timeout: 60_000 });
+  await settings.getByLabel("Service").selectOption("other");
+  await settings.getByLabel("API address").fill("https://ai.example.test/v1");
+  await settings.getByLabel("API key").fill("my-free-key");
+  await settings.getByRole("button", { name: "Show the models of this key" }).click();
+  await settings.getByLabel("Model for the assistant").selectOption("free-chat");
+  await settings.getByRole("button", { name: "Save on this device" }).click();
+  // Saved: the assistant is now available and the setup form gives way to it.
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible({ timeout: 60_000 });
+  // The page never gets the key back.
+  const stored = await page.evaluate(async (base) => (await fetch(`${base}/__api/__device/ai`)).json(), BASE);
+  expect(stored).toMatchObject({ configured: true, has_key: true, chat_model: "free-chat" });
+  expect(JSON.stringify(stored)).not.toContain("my-free-key");
+
+  await page.reload();
+  await page.getByRole("button", { name: "Start" }).click({ timeout: 60_000 });
+  await page.getByLabel("Message", { exact: true }).fill("Plan a portrait series");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("message-assistant")).toContainText("Bonjour from your own service.", { timeout: 60_000 });
+  const chat = seen.find((call) => call.path.endsWith("/chat/completions"));
+  expect(chat?.auth).toBe("Bearer my-free-key");
+  expect(JSON.stringify(chat?.body)).toContain("Plan a portrait series");
+});

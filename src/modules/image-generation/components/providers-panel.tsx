@@ -1,5 +1,6 @@
 "use client";
 
+import { DeviceAiSettings, deviceRuntime } from "@/components/pwa/device-ai-settings";
 import { Alert } from "@/components/ui/alert";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { describeCost, type GenerationProvider, type GenerationProviders, type ProviderCapability, type ProviderStatus } from "@/services/generation/studio-api";
@@ -65,7 +66,17 @@ function ProviderRow({ provider }: { provider: GenerationProvider }) {
 }
 
 /** Honest screen when no image model is configured: how to configure one locally. */
-export function NotConfigured({ data }: { data: GenerationProviders | null }) {
+export function NotConfigured({ data, onDeviceChange }: { data: GenerationProviders | null; onDeviceChange?: () => void }) {
+  if (deviceRuntime) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Alert tone="info" title="Image generation is not set up in this app yet">
+          Nothing can be generated until an AI service is chosen below. No result or progress is simulated.
+        </Alert>
+        <DeviceAiSettings onChange={onDeviceChange} />
+      </div>
+    );
+  }
   const steps = data
     ? data.providers
         .filter((item) => item.capabilities.some((capability) => capability === "text_to_image" || capability === "image_to_image"))

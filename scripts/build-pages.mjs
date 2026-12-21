@@ -27,7 +27,7 @@ const PYODIDE_CDN = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
 // Python packages of the backend (versions of backend/requirements.lock where a
 // browser build exists; pydantic, pydantic-core, Pillow and their compiled
 // dependencies come from the Pyodide distribution).
-const PYODIDE_PACKAGES = ["micropip", "pydantic", "pillow"];
+const PYODIDE_PACKAGES = ["micropip", "pydantic", "pillow", "pyodide-http"];
 const PYPI_PACKAGES = ["fastapi==0.165.2", "starlette==1.10.0", "pydantic-settings==2.16.4", "sqlalchemy==2.1.10"];
 
 function run(command, args, env = {}) {

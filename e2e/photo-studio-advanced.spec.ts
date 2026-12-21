@@ -50,7 +50,7 @@ const lastOf = async (photo: Awaited<ReturnType<typeof open>>["photo"], type: st
   return photo.appends(project.id).filter((body) => body.type === type).at(-1)!;
 };
 
-test("curves: tap and drag adds a point, the keyboard moves it, the preview brightens", async ({ page }) => {
+test("curves: tap and drag adds a point, the keyboard moves it, the preview brightens", async ({ page, browserName }) => {
   const { photo } = await open(page);
   const before = await canvasStats(page);
   await page.getByRole("tab", { name: "Curves" }).click();
@@ -60,10 +60,25 @@ test("curves: tap and drag adds a point, the keyboard moves it, the preview brig
   const at = (x: number, y: number) => ({ x: box.x + ((x + 8) / 271) * box.width, y: box.y + ((255 - y + 8) / 271) * box.height });
   const start = at(128, 128);
   const end = at(128, 190);
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move(end.x, end.y, { steps: 4 });
-  await page.mouse.up();
+  if (browserName === "webkit") {
+    // Playwright's WebKit in iPhone mode does not turn its mouse into pointer events: drive the
+    // graph with the pointer events of a finger instead (pointerType "touch", as on an iPhone).
+    await editor.evaluate(
+      (svg, points) => {
+        const fire = (type: string, x: number, y: number) =>
+          svg.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x, clientY: y, button: 0, buttons: type === "pointerup" ? 0 : 1 }));
+        fire("pointerdown", points.start.x, points.start.y);
+        for (let i = 1; i <= 4; i += 1) fire("pointermove", points.start.x, points.start.y + ((points.end.y - points.start.y) * i) / 4);
+        fire("pointerup", points.end.x, points.end.y);
+      },
+      { start, end },
+    );
+  } else {
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 4 });
+    await page.mouse.up();
+  }
   const curves = await lastOf(photo, "photo.curves");
   const rgb = (curves.parameters as { rgb: number[][] }).rgb;
   expect(rgb).toHaveLength(3);

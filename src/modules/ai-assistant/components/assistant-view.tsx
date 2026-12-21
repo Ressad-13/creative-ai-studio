@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { inputClasses } from "@/components/ui/input";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,6 +61,7 @@ function Assistant({ service }: { service: AssistantService }) {
   const [agent, setAgent] = useState<AgentId>("director");
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [opening, setOpening] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,13 +78,14 @@ function Assistant({ service }: { service: AssistantService }) {
     setAttempt((value) => value + 1);
   };
 
-  async function start() {
+  async function start(firstMessage?: string) {
     if (starting) return;
     setStarting(true);
     setStartError(null);
     try {
       const conversation = await service.start(agent);
       setConversations((list) => [conversation, ...list]);
+      setOpening(firstMessage ?? null);
       setActive(conversation.id);
     } catch (error) {
       const described = describeAssistantError(error);
@@ -194,11 +196,9 @@ function Assistant({ service }: { service: AssistantService }) {
         </section>
       </aside>
       {active ? (
-        <Chat key={active} service={service} conversationId={active} configured={status.configured} onTitle={(title) => setConversations((list) => list.map((item) => (item.id === active ? { ...item, title } : item)))} />
+        <Chat key={active} service={service} conversationId={active} configured={status.configured} firstMessage={opening} onFirstMessageSent={() => setOpening(null)} onTitle={(title) => setConversations((list) => list.map((item) => (item.id === active ? { ...item, title } : item)))} />
       ) : (
-        <p className="self-start rounded-lg border border-dashed border-line-strong p-6 text-sm text-fg-muted">
-          {status.configured ? "Choose an agent and start a conversation, or open an earlier one." : "Earlier conversations stay readable here."}
-        </p>
+        <AiLabHome configured={status.configured} agentName={agentName(agent)} starting={starting} onAsk={(text) => void start(text)} />
       )}
     </div>
   );
@@ -233,7 +233,21 @@ function NotConfigured({ status, onRecheck }: { status: AssistantStatus; onReche
 
 type ChatState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; messages: AssistantMessage[] };
 
-function Chat({ service, conversationId, configured, onTitle }: { service: AssistantService; conversationId: string; configured: boolean; onTitle: (title: string) => void }) {
+function Chat({
+  service,
+  conversationId,
+  configured,
+  firstMessage = null,
+  onFirstMessageSent,
+  onTitle,
+}: {
+  service: AssistantService;
+  conversationId: string;
+  configured: boolean;
+  firstMessage?: string | null;
+  onFirstMessageSent?: () => void;
+  onTitle: (title: string) => void;
+}) {
   const [state, setState] = useState<ChatState>({ status: "loading" });
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -258,9 +272,7 @@ function Chat({ service, conversationId, configured, onTitle }: { service: Assis
     setState((current) => (current.status === "ready" ? { ...current, messages: current.messages.map((item) => (item.id === message.id ? message : item)) } : current));
   }, []);
 
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const content = draft.trim();
+  async function sendContent(content: string) {
     if (sending) return;
     if (!content) {
       setError("Write a message first.");
@@ -283,6 +295,23 @@ function Chat({ service, conversationId, configured, onTitle }: { service: Assis
       setSending(false);
     }
   }
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await sendContent(draft.trim());
+  }
+
+  // A message typed on the AI Lab home screen is sent once the new conversation is loaded.
+  const firstSent = useRef(false);
+  const ready = state.status === "ready";
+  useEffect(() => {
+    if (!ready || !firstMessage || firstSent.current) return;
+    firstSent.current = true;
+    onFirstMessageSent?.();
+    void sendContent(firstMessage);
+    // sendContent reads the latest state; this runs once per conversation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, firstMessage]);
 
   return (
     <section aria-label="Conversation" className="flex min-w-0 flex-col gap-3">
@@ -397,5 +426,80 @@ function ActionCard({ action, service, conversationId, onChange }: { action: Ass
       )}
       {error && <p className="text-sm text-danger">{error}</p>}
     </div>
+  );
+}
+
+const LAB_SHORTCUTS: readonly { href: string; label: string; icon: IconName }[] = [
+  { href: "/photo-studio", label: "Edit a photo", icon: "photo" },
+  { href: "/image-generation", label: "Make an image", icon: "sparkles" },
+  { href: "/video-studio", label: "New video", icon: "video" },
+  { href: "/audio-studio", label: "Clean up audio", icon: "audio" },
+];
+
+/**
+ * AI Lab home: shortcuts to the studios and one large box to ask the assistant;
+ * the message starts a conversation with the chosen agent and is sent at once.
+ */
+function AiLabHome({ configured, agentName, starting, onAsk }: { configured: boolean; agentName: string; starting: boolean; onAsk: (text: string) => void }) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const content = text.trim();
+    if (!content) return setError("Write what you want to make first.");
+    if (content.length > MESSAGE_MAX_LENGTH) return setError(`A message can be at most ${MESSAGE_MAX_LENGTH} characters.`);
+    setError(null);
+    onAsk(content);
+  };
+  return (
+    <section aria-labelledby="lab-title" className="order-first flex min-w-0 flex-col gap-4 self-start lg:order-none" data-testid="ai-lab">
+      <h2 id="lab-title" className="text-2xl font-semibold tracking-tight text-fg">
+        What shall we create?
+      </h2>
+      <ul className="flex flex-wrap gap-2" aria-label="Shortcuts">
+        {LAB_SHORTCUTS.map((item) => (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm text-fg transition-colors duration-(--duration-fast) hover:bg-surface-hover"
+            >
+              <Icon name={item.icon} size={18} />
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {configured ? (
+        <form onSubmit={submit} aria-label="Ask the assistant" className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 shadow-panel">
+          <label htmlFor="lab-prompt" className="sr-only">
+            Describe what you want to make
+          </label>
+          <textarea
+            id="lab-prompt"
+            rows={4}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="Describe a project, a look or a video idea…"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "lab-error" : undefined}
+            className={cn(inputClasses, "min-h-28 resize-y border-0 bg-transparent")}
+          />
+          {error && (
+            <p id="lab-error" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-fg-muted">Agent: {agentName}</span>
+            <Button type="submit" aria-disabled={starting || undefined}>
+              <Icon name="arrowRight" size={18} />
+              {starting ? "Starting…" : "Ask"}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <p className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-fg-muted">Earlier conversations stay readable here.</p>
+      )}
+    </section>
   );
 }

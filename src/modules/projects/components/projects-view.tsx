@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { LibraryTabs } from "@/components/layout/library-tabs";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { Icon } from "@/components/ui/icon";
 import { Alert } from "@/components/ui/alert";
@@ -52,6 +53,7 @@ function ProjectsScreen({ service }: { service: ProjectsService }) {
           </Button>
         }
       />
+      <LibraryTabs current="projects" />
       <div role="group" aria-label="Show" className="flex gap-2">
         {views.map((entry) => (
           <button

@@ -27,6 +27,7 @@ import {
 import { accountRoutes, signInWithReturn } from "../routes";
 import { DataSection } from "./data-section";
 import { EmailSection } from "./email-section";
+import { MeHeader } from "./me-header";
 import { SessionsSection } from "./sessions-section";
 import { SettingsSection as Section } from "./settings-section";
 
@@ -110,6 +111,7 @@ interface SignedInProps {
 function SignedIn({ manager, account, onDeleted }: SignedInProps) {
   return (
     <>
+      <MeHeader account={account} />
       <ProfileCard manager={manager} account={account} />
       <EmailSection manager={manager} account={account} />
       <PasswordCard manager={manager} />

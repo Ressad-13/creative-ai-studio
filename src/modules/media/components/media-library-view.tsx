@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { LibraryTabs } from "@/components/layout/library-tabs";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export function MediaLibraryView() {
         title="Media Library"
         description="Upload photos, videos and audio, then find, download or delete them."
       />
+      <LibraryTabs current="files" />
       {session.status === "signed_in" && session.manager && session.account ? (
         <MediaLibrary manager={session.manager} />
       ) : session.status === "signed_out" && session.restoreError && session.manager ? (

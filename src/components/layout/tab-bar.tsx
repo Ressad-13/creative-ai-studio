@@ -16,7 +16,7 @@ const TABS: readonly {
     label: "Create",
     icon: "plus",
     match:
-      /^\/$|^\/(photo|video|audio|workflow)-studio(\/|$)|^\/project-management(\/|$)/,
+      /^\/$|^\/(photo|video|audio|workflow)-studio(\/|$)/,
   },
   {
     href: "/ai-assistant",
@@ -28,7 +28,7 @@ const TABS: readonly {
     href: "/media-library",
     label: "Library",
     icon: "library",
-    match: /^\/media-library(\/|$)/,
+    match: /^\/(media-library|project-management)(\/|$)/,
   },
   {
     href: "/account/settings",

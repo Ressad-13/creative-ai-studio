@@ -109,7 +109,7 @@ test.describe("sign-in", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(new RegExp(`${accountRoutes.settings}$`));
     await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-    await expect(page.getByText("ada@example.com", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("me-header").getByText("ada@example.com", { exact: true })).toBeVisible();
     expect(await storedToken(page)).toBe("refresh-1");
     const persisted = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
     expect(persisted).not.toContain("access-1");

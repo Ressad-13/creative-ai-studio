@@ -114,3 +114,18 @@ test("assistant controls are at least 44 px on an iPhone-size viewport", async (
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("AI Lab: an idea typed in the large box starts a conversation and is sent at once", async ({ page }) => {
+  const calls = await mockAssistant(page, { configured: true });
+  await page.goto(route);
+  const lab = page.getByTestId("ai-lab");
+  await expect(lab.getByRole("link", { name: "Edit a photo" })).toHaveAttribute("href", "/photo-studio");
+  await lab.getByRole("button", { name: "Ask" }).click();
+  await expect(lab.getByText("Write what you want to make first.")).toBeVisible();
+  expect(calls.filter((call) => call.method === "POST")).toEqual([]);
+  await lab.getByLabel("Describe what you want to make").fill("Plan a moody portrait series");
+  await lab.getByRole("button", { name: "Ask" }).click();
+  await expect(page.getByTestId("message-assistant")).toContainText("Let us start with a photo project.");
+  await expect(page.getByTestId("message-user")).toContainText("Plan a moody portrait series");
+  expect(calls.filter((call) => call.method === "POST" && call.path.endsWith("/messages"))).toHaveLength(1);
+});

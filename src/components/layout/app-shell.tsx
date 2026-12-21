@@ -9,6 +9,7 @@ import { NavList } from "./nav-list";
 import { PageContext } from "./page-context";
 import { SidebarNav } from "./sidebar-nav";
 import { SidebarToggle } from "./sidebar-toggle";
+import { TabBar } from "./tab-bar";
 import { ThemeMenu } from "./theme-menu";
 
 /**
@@ -78,6 +79,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>
+        <Suspense fallback={null}>
+          <TabBar />
+        </Suspense>
       </div>
     </div>
   );

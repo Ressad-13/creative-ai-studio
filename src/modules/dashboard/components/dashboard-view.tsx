@@ -9,6 +9,7 @@ import { projectRoutes } from "@/modules/projects/routes";
 import { BackendStatus } from "./backend-status";
 import { MediaSummary } from "./media-summary";
 import { ModuleCard } from "./module-card";
+import { QuickCreate } from "./quick-create";
 import { RecentProjects } from "./recent-projects";
 import { InstallCard } from "@/components/pwa/install-card";
 
@@ -42,6 +43,10 @@ export function DashboardView() {
           </>
         }
       />
+
+      <div className="lg:hidden">
+        <QuickCreate />
+      </div>
 
       <div
         role="note"

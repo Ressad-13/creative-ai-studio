@@ -210,3 +210,19 @@ test.describe("project media section", () => {
     await expect(page.getByText("raw body limit")).toHaveCount(0);
   });
 });
+
+test("on a phone: four tabs at the bottom and large create buttons on the home screen", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "desktop", "the tab bar and the quick create grid are for phones and tablets");
+  await page.goto("/");
+  const tabs = page.getByRole("navigation", { name: "Main tabs" });
+  await expect(tabs.getByRole("link")).toHaveText(["Create", "AI Lab", "Library", "Me"]);
+  await expect(tabs.getByRole("link", { name: "Create" })).toHaveAttribute("aria-current", "page");
+  for (const link of await tabs.getByRole("link").all()) {
+    expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const create = page.getByTestId("quick-create");
+  await expect(create.getByRole("link", { name: /New video/ })).toHaveAttribute("href", "/video-studio");
+  await expect(create.getByRole("link", { name: /Edit a photo/ })).toHaveAttribute("href", "/photo-studio");
+  await tabs.getByRole("link", { name: "AI Lab" }).click();
+  await expect(page).toHaveURL(/\/ai-assistant/);
+});

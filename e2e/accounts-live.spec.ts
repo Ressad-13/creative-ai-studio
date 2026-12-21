@@ -28,7 +28,7 @@ test("an account can be created, used and signed into again through the real API
 
   await expect(page).toHaveURL(/\/account\/settings$/);
   await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByTestId("me-header").getByText(email)).toBeVisible();
 
   const profile = page.getByRole("form", { name: "Profile" });
   await profile.getByLabel("Display name").fill("Ada Lovelace");

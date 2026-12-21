@@ -191,7 +191,7 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
           <>
             {keepsKey ? "Leave empty to keep the saved key. " : ""}
             {chosen.keys && (
-              <a className="underline" href={chosen.keys} target="_blank" rel="noreferrer">
+              <a className="inline-flex min-h-11 items-center underline" href={chosen.keys} target="_blank" rel="noreferrer">
                 Get a key for {chosen.label}
               </a>
             )}

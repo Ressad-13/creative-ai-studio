@@ -10,6 +10,7 @@
  * run time is copied into out/: no third-party server is called by the app.
  */
 import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -126,6 +127,27 @@ if (process.env.PAGES_RUNTIME_ONLY === "1") {
   await buildFrontEnd();
 }
 await buildRuntime();
+// The service worker serves local-runtime/ from its cache: give it a version derived from the
+// engine's content, so installed apps fetch a changed engine (and only then).
+{
+  const hash = crypto.createHash("sha256");
+  const walk = (dir, skip = () => false) => {
+    for (const name of fs.readdirSync(dir).sort()) {
+      const file = path.join(dir, name);
+      if (skip(file)) continue;
+      if (fs.statSync(file).isDirectory()) walk(file, skip);
+      else hash.update(path.relative(root, file)).update(fs.readFileSync(file));
+    }
+  };
+  walk(runtimeOut, (file) => file.endsWith("app.zip"));
+  walk(path.join(root, "backend/app"), (file) => file.includes("__pycache__"));
+  walk(path.join(root, "local-runtime"));
+  const swPath = path.join(out, "sw.js");
+  const sw = fs.readFileSync(swPath, "utf8");
+  const versioned = sw.replace(/const VERSION = "([^"]+)";/, (_, base) => `const VERSION = "${base.replace(/(-[0-9a-f]{12})+$/, "")}-${hash.digest("hex").slice(0, 12)}";`);
+  if (versioned === sw) throw new Error("sw.js: VERSION not found");
+  fs.writeFileSync(swPath, versioned);
+}
 // GitHub Pages: serve files and folders starting with "_" (Next.js assets).
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
 console.log(`out/ ready for ${origin}${basePath}/`);

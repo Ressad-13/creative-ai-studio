@@ -128,7 +128,12 @@ def _probe_device_database(database) -> None:
 
         return await probes._timed("database", probe, timeout_seconds)
 
+    async def check_redis(url, timeout_seconds):  # noqa: ARG001
+        # Nothing on the device uses Redis (jobs run in the page's engine): say so instead of "degraded".
+        return probes.DependencyCheck(status="ok", detail="Not needed on this device: the on-device engine runs without Redis.")
+
     probes.check_postgres = check_postgres
+    probes.check_redis = check_redis
 
 
 def _secret_key() -> str:

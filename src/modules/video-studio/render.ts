@@ -101,9 +101,15 @@ function drawLayer(ctx: Context2D, layer: VideoLayer, options: DrawOptions) {
   };
   if (box.width > 0 && box.height > 0) {
     if (!options.filterSupported && !isNeutralGrade(layer.grade)) {
-      const pixels = sctx.getImageData(box.x, box.y, box.width, box.height);
-      gradePixels(pixels.data, layer.grade);
-      sctx.putImageData(pixels, box.x, box.y);
+      // A canvas the browser considers cross-origin (tainted) cannot be read: the frame is then
+      // drawn without the grade instead of failing the whole preview.
+      try {
+        const pixels = sctx.getImageData(box.x, box.y, box.width, box.height);
+        gradePixels(pixels.data, layer.grade);
+        sctx.putImageData(pixels, box.x, box.y);
+      } catch {
+        /* ungraded frame */
+      }
     } else {
       const tint = temperatureColor(layer.grade);
       if (tint) {

@@ -20,6 +20,7 @@ test("sign up, upload a photo, edit it and find everything again after a reload"
   await openApp(page);
   const health = await page.evaluate(async (base) => (await fetch(`${base}/__api/health`)).json(), BASE);
   expect(health.checks.database.status).toBe("ok");
+  expect(health.status).toBe("ok");
 
   await page.goto(`${BASE}/account/sign-up/`);
   const signUp = page.getByRole("form", { name: "Create an account" });

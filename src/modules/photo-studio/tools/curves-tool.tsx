@@ -86,9 +86,15 @@ function CurveEditor({ channel, points, disabled, onPreview, onCommit }: CurveEd
   const startDrag = (event: PointerEvent<SVGElement>, index: number, current: CurvePoint[]) => {
     event.preventDefault();
     event.stopPropagation();
-    svgRef.current?.setPointerCapture?.(event.pointerId);
     drag.current = { index, points: current };
     setSelected(index);
+    // Capture keeps the drag when the finger leaves the graph; some engines (WebKit) throw for
+    // pointers they do not track, and the drag must still work without it.
+    try {
+      svgRef.current?.setPointerCapture?.(event.pointerId);
+    } catch {
+      /* drag continues without capture */
+    }
   };
 
   const onBackgroundDown = (event: PointerEvent<SVGSVGElement>) => {

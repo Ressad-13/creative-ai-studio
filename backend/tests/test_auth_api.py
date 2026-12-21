@@ -10,6 +10,7 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from app.core.database import utcnow
+from app.core.rate_limit import MemoryRateLimiter
 from app.models.accounts import AccountToken, PasswordCredential
 from app.models.users import AuthSession
 from app.services import accounts_passwords
@@ -101,6 +102,9 @@ def test_sign_in_validation(accounts) -> None:
 
 
 def test_sign_in_is_rate_limited_per_ip(accounts) -> None:
+    # A clock-aligned window can reset between two slow requests on a busy runner:
+    # pin the clock in the middle of a window so the 21 attempts share it.
+    accounts.app.state.rate_limiter = MemoryRateLimiter(clock=lambda: 1_000_000_030.0)
     for index in range(20):
         response = accounts.post(
             SESSIONS, json={"email": f"u{index}@example.com", "password": PASSWORD}

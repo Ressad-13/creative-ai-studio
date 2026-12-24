@@ -11,7 +11,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { signInWithReturn } from "@/modules/accounts/routes";
-import { Notice, type NoticeState } from "@/modules/projects/components/notice";
+import { EditorNotice, type NoticeState } from "@/modules/projects/components/notice";
 import { SessionGate } from "@/modules/projects/components/session-gate";
 import { projectRoutes } from "@/modules/projects/routes";
 import type { SessionManager } from "@/services/auth/session-manager";
@@ -82,11 +82,8 @@ import { VideoIcon } from "./video-icons";
 export function VideoEditorView() {
   const projectId = useRouteId("projectId");
   return (
-    <div className="mx-auto flex w-full max-w-7xl animate-fade-in flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
-      <Link href={videoRoutes.list} className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm text-fg-muted hover:text-fg">
-        <Icon name="arrowLeft" size={16} />
-        All video projects
-      </Link>
+    // No animation class here: a transform on an ancestor would break the full-screen (fixed) editor.
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       <SessionGate returnPath={videoRoutes.editor(projectId)}>
         {(service) => <ProjectLoader key={projectId} projectId={projectId} service={service} />}
       </SessionGate>
@@ -424,91 +421,96 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
   const empty = timeline.clips.length === 0;
   const showPicker = ready && !readOnly && (picking || empty);
 
+  const iconButton =
+    "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:text-fg-subtle/50 aria-pressed:bg-fg aria-pressed:text-canvas";
+  const stripButton =
+    "flex min-h-16 min-w-[4.5rem] flex-1 shrink-0 flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-fg-subtle hover:text-fg disabled:pointer-events-none disabled:opacity-40";
+
   return (
-    <>
-      <header className="flex flex-col gap-1">
-        <p className="text-xs font-medium tracking-[0.08em] text-accent uppercase">Video Studio</p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-xl font-semibold tracking-tight break-words text-fg sm:text-2xl">{project.name}</h1>
-          {readOnly && <Pill tone="warning">In trash</Pill>}
-          <span role="status" aria-live="polite" className="text-sm text-fg-muted" data-testid="save-status">
+    /*
+     * Full screen on phones, like a native video editor: top bar, preview,
+     * playback, timeline, the panel of the selection (scrolls), add actions at
+     * the bottom. Desktop: preview and timeline on the left, panel on the right.
+     */
+    <div
+      data-testid="video-editor"
+      className="fixed inset-0 z-40 flex flex-col bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:z-auto lg:-mx-8 lg:-my-6 lg:h-[calc(100dvh-var(--spacing-topbar))]"
+    >
+      <header className="flex shrink-0 items-center gap-1 px-2 py-1.5 lg:px-4">
+        <Link href={videoRoutes.list} aria-label="All video projects" className={iconButton}>
+          <Icon name="chevronLeft" size={24} />
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col px-1">
+          <h1 className="truncate text-[15px] font-semibold text-fg">{project.name}</h1>
+          <span role="status" aria-live="polite" className="truncate text-xs text-fg-subtle" data-testid="save-status">
             {!ready ? "" : snapshot.saving ? "Saving…" : "All changes saved"}
           </span>
         </div>
+        {readOnly && <Pill tone="warning">In trash</Pill>}
+        <div role="toolbar" aria-label="Editor" className="flex shrink-0 items-center">
+          <button
+            type="button"
+            className={iconButton}
+            aria-label={snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
+            title="Undo"
+            disabled={readOnly || !snapshot.history.canUndo}
+            aria-disabled={snapshot.history.busy === "undo" || undefined}
+            aria-keyshortcuts="Control+Z Meta+Z"
+            onClick={() => void session.undo()}
+          >
+            <Icon name="undo" size={21} />
+          </button>
+          <button
+            type="button"
+            className={iconButton}
+            aria-label={snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
+            title="Redo"
+            disabled={readOnly || !snapshot.history.canRedo}
+            aria-disabled={snapshot.history.busy === "redo" || undefined}
+            aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
+            onClick={() => void session.redo()}
+          >
+            <Icon name="redo" size={21} />
+          </button>
+          <Button variant="accent" size="sm" className="ml-1 h-11 px-4" disabled={!ready || empty} onClick={() => setPanel("export")}>
+            Export
+          </Button>
+        </div>
       </header>
 
-      {readOnly && (
-        <Alert tone="warning" title="This project is in the trash">
-          Restore it from <Link href={projectRoutes.list} className="underline">Projects</Link> to edit the timeline. It is shown read-only.
-        </Alert>
-      )}
-
-      <div role="toolbar" aria-label="Editor" className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          disabled={readOnly || !snapshot.history.canUndo}
-          aria-disabled={snapshot.history.busy === "undo" || undefined}
-          aria-keyshortcuts="Control+Z Meta+Z"
-          onClick={() => void session.undo()}
-        >
-          <Icon name="undo" size={18} />
-          {snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={readOnly || !snapshot.history.canRedo}
-          aria-disabled={snapshot.history.busy === "redo" || undefined}
-          aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
-          onClick={() => void session.redo()}
-        >
-          <Icon name="redo" size={18} />
-          {snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
-        </Button>
-        {ready && !readOnly && !empty && !picking && (
-          <Button variant="secondary" disabled={historyBusy} onClick={() => setPicking(true)}>
-            <Icon name="plus" size={18} />
-            Add clip
-          </Button>
-        )}
-        {ready && !readOnly && (
-          <>
-            <Button variant="secondary" disabled={historyBusy} data-testid="add-title" onClick={() => addText("title")}>
-              <VideoIcon name="text" size={18} />
-              Add title
-            </Button>
-            <Button variant="secondary" disabled={historyBusy} data-testid="add-subtitle" onClick={() => addText("subtitle")}>
-              <VideoIcon name="subtitle" size={18} />
-              Add subtitle
-            </Button>
-          </>
-        )}
-      </div>
-
-      <Notice notice={notice} />
-      {sessionEnded && (
-        <ButtonLink href={signInWithReturn(videoRoutes.editor(project.id))} variant="secondary" className="self-start">
-          Sign in again
-        </ButtonLink>
+      {(readOnly || notice || sessionEnded) && (
+        <div className="flex shrink-0 flex-col gap-2 px-3 pb-2 lg:px-4">
+          {readOnly && (
+            <Alert tone="warning" title="This project is in the trash">
+              Restore it from <Link href={projectRoutes.list} className="underline">Projects</Link> to edit the timeline. It is shown read-only.
+            </Alert>
+          )}
+          <EditorNotice notice={notice} />
+          {sessionEnded && (
+            <ButtonLink href={signInWithReturn(videoRoutes.editor(project.id))} variant="secondary" className="self-start">
+              Sign in again
+            </ButtonLink>
+          )}
+        </div>
       )}
 
       {snapshot.status === "loading" ? (
-        <div role="status" aria-live="polite">
+        <div role="status" aria-live="polite" className="p-3">
           <span className="sr-only">Loading the timeline…</span>
           <Skeleton className="aspect-video max-h-[50dvh]" />
         </div>
       ) : snapshot.status === "error" ? (
-        <Button variant="secondary" className="self-start" onClick={() => void session.load()}>
-          Try again
-        </Button>
+        <div className="p-4">
+          <Button variant="secondary" onClick={() => void session.load()}>
+            Try again
+          </Button>
+        </div>
       ) : (
         <>
-          {showPicker && (
-            <ClipPicker api={api} projectId={project.id} disabled={historyBusy} onChoose={addMedia} onCancel={empty ? undefined : () => setPicking(false)} />
-          )}
-          {!empty && (
-            <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-              <section aria-label="Preview" className="flex min-w-0 flex-col gap-2">
-                <div className="relative mx-auto aspect-video w-full max-h-[50dvh] overflow-hidden rounded-lg border border-line bg-black">
+          <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-4 lg:px-4 lg:pb-4">
+            {!empty && (
+              <section aria-label="Preview" className="flex shrink-0 flex-col lg:col-start-1 lg:row-start-1">
+                <div className="relative mx-auto aspect-video w-full max-h-[34dvh] overflow-hidden bg-black lg:max-h-[36dvh] lg:rounded-2xl">
                   <canvas
                     ref={setCanvas}
                     width={1280}
@@ -549,22 +551,88 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                     {problemTexts.blocked.text(shownInfo ?? { media: null, url: null, durationMs: null, problem: null, loading: false })}
                   </Alert>
                 )}
-                <div role="group" aria-label="Playback" className="flex flex-wrap items-center gap-2">
-                  <Button variant="secondary" size="icon" aria-label="Go to start" onClick={() => player.seek(0)}>
-                    <VideoIcon name="toStart" size={18} />
-                  </Button>
-                  <Button variant="primary" className="min-w-28" aria-keyshortcuts="Space K" onClick={player.toggle}>
-                    <Icon name={player.playing ? "pause" : "play"} size={18} />
-                    {player.playing ? "Pause" : "Play"}
-                  </Button>
-                  <span className="font-mono text-sm text-fg tabular-nums" data-testid="timecode">
+                <div role="group" aria-label="Playback" className="flex items-center gap-1 px-3 py-1.5 lg:px-0">
+                  <button type="button" className={iconButton} aria-label="Go to start" onClick={() => player.seek(0)}>
+                    <VideoIcon name="toStart" size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-fg text-canvas"
+                    aria-label={player.playing ? "Pause" : "Play"}
+                    aria-keyshortcuts="Space K"
+                    onClick={player.toggle}
+                  >
+                    <Icon name={player.playing ? "pause" : "play"} size={20} />
+                  </button>
+                  <span className="ml-2 text-sm text-fg tabular-nums" data-testid="timecode">
                     {formatTimecode(playheadMs)}
                     <span className="text-fg-subtle"> / {totalMs === null ? `${formatTimecode(displayEnd(timeline, durations))}+` : formatTimecode(totalMs)}</span>
                   </span>
                 </div>
               </section>
+            )}
 
-              <aside className="flex min-w-0 flex-col gap-4 lg:row-span-2">
+            {!empty && (
+              <section aria-label="Timeline" className="flex shrink-0 flex-col border-t border-line lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:border-t-0">
+                <div role="toolbar" aria-label="Timeline tools" className="flex items-center gap-1 px-2 lg:px-0">
+                  <button type="button" className={iconButton} aria-label="Zoom out" disabled={zoomIndex === 0} onClick={() => setZoomIndex((value) => Math.max(0, value - 1))}>
+                    <VideoIcon name="zoomOut" size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className={iconButton}
+                    aria-label="Zoom in"
+                    disabled={zoomIndex === ZOOM_LEVELS.length - 1}
+                    onClick={() => setZoomIndex((value) => Math.min(ZOOM_LEVELS.length - 1, value + 1))}
+                  >
+                    <VideoIcon name="zoomIn" size={20} />
+                  </button>
+                  <button type="button" className={iconButton} aria-label="Snap" title="Snap" aria-pressed={snapping} onClick={() => setSnapping((value) => !value)}>
+                    <VideoIcon name="magnet" size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className={iconButton}
+                    aria-label="Split"
+                    title="Split"
+                    disabled={editingDisabled || !selected}
+                    aria-keyshortcuts="S"
+                    onClick={() => split(selected)}
+                  >
+                    <VideoIcon name="split" size={20} />
+                  </button>
+                </div>
+                <TimelineView
+                  timeline={timeline}
+                  durations={durations}
+                  nameOf={nameOf}
+                  kindOf={kindOf}
+                  selectedTrack={selectedTrack}
+                  onSelectTrack={selectTrack}
+                  selectedTextId={selectedText?.textId ?? null}
+                  onSelectText={selectText}
+                  onMoveText={(text, startMs) => apply(textUpdate(text.textId, { startMs }))}
+                  hasProblem={hasProblem}
+                  selectedId={selected?.clipId ?? null}
+                  onSelect={setSelectedId}
+                  playheadMs={playheadMs}
+                  onSeek={player.seek}
+                  follow={player.playing}
+                  pxPerSecond={ZOOM_LEVELS[zoomIndex]}
+                  snapping={snapping}
+                  disabled={editingDisabled || exporting}
+                  onMove={move}
+                  onTrim={trim}
+                />
+              </section>
+            )}
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line px-4 py-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:rounded-2xl lg:border">
+              {showPicker && (
+                <ClipPicker api={api} projectId={project.id} disabled={historyBusy} onChoose={addMedia} onCancel={empty ? undefined : () => setPicking(false)} />
+              )}
+              {!empty && (
+                <div className="flex flex-col gap-4">
                 <SegmentedControl
                   label="Side panel"
                   value={panel === "history" ? "edit" : panel}
@@ -576,7 +644,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                   onValueChange={(value) => setPanel(value)}
                 />
                 {panel === "subtitles" && (
-                  <section aria-labelledby="subtitles-title" className="rounded-lg border border-line bg-surface p-4">
+                  <section aria-labelledby="subtitles-title" className="border-t border-line pt-4 first:border-t-0 first:pt-0">
                     <h2 id="subtitles-title" className="mb-2 text-sm font-semibold text-fg">
                       Subtitles
                     </h2>
@@ -584,7 +652,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                   </section>
                 )}
                 {panel === "export" && (
-                  <section aria-labelledby="export-title" className="rounded-lg border border-line bg-surface p-4">
+                  <section aria-labelledby="export-title" className="border-t border-line pt-4 first:border-t-0 first:pt-0">
                     <h2 id="export-title" className="mb-2 text-sm font-semibold text-fg">
                       Export
                     </h2>
@@ -604,7 +672,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                   </section>
                 )}
                 {panel !== "subtitles" && panel !== "export" && (
-                <section aria-labelledby="clip-title" className="rounded-lg border border-line bg-surface p-4">
+                <section aria-labelledby="clip-title" className="border-t border-line pt-4 first:border-t-0 first:pt-0">
                   <h2 id="clip-title" className="mb-2 text-sm font-semibold text-fg">
                     {selected ? "Selected clip" : selectedText ? "Selected text" : selectedTrack !== null ? "Track" : "Clip"}
                   </h2>
@@ -666,74 +734,45 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                 </section>
                 )}
                 <AiToolsNote />
-                <section aria-labelledby="history-title" className="rounded-lg border border-line bg-surface p-4">
+                <section aria-labelledby="history-title" className="border-t border-line pt-4 first:border-t-0 first:pt-0">
                   <h2 id="history-title" className="mb-2 text-sm font-semibold text-fg">
                     History
                   </h2>
                   <VideoHistoryList items={snapshot.recent} head={snapshot.headSequence} />
                 </section>
-              </aside>
-
-              <section aria-label="Timeline" className="flex min-w-0 flex-col gap-2">
-                <div role="toolbar" aria-label="Timeline tools" className="flex flex-wrap items-center gap-2">
-                  <Button variant="secondary" size="icon" aria-label="Zoom out" disabled={zoomIndex === 0} onClick={() => setZoomIndex((value) => Math.max(0, value - 1))}>
-                    <VideoIcon name="zoomOut" size={18} />
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="icon"
-                    aria-label="Zoom in"
-                    disabled={zoomIndex === ZOOM_LEVELS.length - 1}
-                    onClick={() => setZoomIndex((value) => Math.min(ZOOM_LEVELS.length - 1, value + 1))}
-                  >
-                    <VideoIcon name="zoomIn" size={18} />
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    aria-pressed={snapping}
-                    className="aria-pressed:border-accent aria-pressed:text-accent"
-                    onClick={() => setSnapping((value) => !value)}
-                  >
-                    <VideoIcon name="magnet" size={18} />
-                    Snap
-                  </Button>
-                  <Button variant="secondary" disabled={editingDisabled || !selected} aria-keyshortcuts="S" onClick={() => split(selected)}>
-                    <VideoIcon name="split" size={18} />
-                    Split
-                  </Button>
+                  <p className="text-xs text-fg-subtle">
+                    The preview and the export are made in your browser: the server never decodes or re-encodes your media, and the originals are never changed.
+                  </p>
                 </div>
-                <TimelineView
-                  timeline={timeline}
-                  durations={durations}
-                  nameOf={nameOf}
-                  kindOf={kindOf}
-                  selectedTrack={selectedTrack}
-                  onSelectTrack={selectTrack}
-                  selectedTextId={selectedText?.textId ?? null}
-                  onSelectText={selectText}
-                  onMoveText={(text, startMs) => apply(textUpdate(text.textId, { startMs }))}
-                  hasProblem={hasProblem}
-                  selectedId={selected?.clipId ?? null}
-                  onSelect={setSelectedId}
-                  playheadMs={playheadMs}
-                  onSeek={player.seek}
-                  follow={player.playing}
-                  pxPerSecond={ZOOM_LEVELS[zoomIndex]}
-                  snapping={snapping}
-                  disabled={editingDisabled || exporting}
-                  onMove={move}
-                  onTrim={trim}
-                />
-                <p className="text-xs text-fg-subtle">
-                  The preview composes every track, text, transition, colour setting and keyframe in your browser; the export is encoded by your browser too.
-                  The server never decodes or re-encodes your media, and the originals are never changed.
-                </p>
-              </section>
+              )}
+            </div>
+          </div>
+
+          {ready && !readOnly && (
+            <div
+              role="toolbar"
+              aria-label="Add to the video"
+              className="flex shrink-0 overflow-x-auto border-t border-line px-1 pb-[env(safe-area-inset-bottom)] [scrollbar-width:none] lg:justify-center"
+            >
+              {!empty && !picking && (
+                <button type="button" className={stripButton} disabled={historyBusy} onClick={() => setPicking(true)}>
+                  <Icon name="plus" size={22} />
+                  Add clip
+                </button>
+              )}
+              <button type="button" className={stripButton} disabled={historyBusy} data-testid="add-title" aria-label="Add title" onClick={() => addText("title")}>
+                <VideoIcon name="text" size={22} />
+                Title
+              </button>
+              <button type="button" className={stripButton} disabled={historyBusy} data-testid="add-subtitle" aria-label="Add subtitle" onClick={() => addText("subtitle")}>
+                <VideoIcon name="subtitle" size={22} />
+                Subtitle
+              </button>
             </div>
           )}
         </>
       )}
-    </>
+    </div>
   );
 }
 

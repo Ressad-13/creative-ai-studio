@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { cn } from "@/lib/cn";
 import { signInWithReturn } from "@/modules/accounts/routes";
-import { Notice, type NoticeState } from "@/modules/projects/components/notice";
+import { EditorNotice, type NoticeState } from "@/modules/projects/components/notice";
 import { SessionGate } from "@/modules/projects/components/session-gate";
 import { projectRoutes } from "@/modules/projects/routes";
 import type { SessionManager } from "@/services/auth/session-manager";
@@ -325,7 +325,7 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
               Restore it from <Link href={projectRoutes.list} className="underline">Projects</Link> to edit the photo. The edits are shown read-only.
             </Alert>
           )}
-          <Notice notice={notice} />
+          <EditorNotice notice={notice} />
           {notice?.sessionEnded && (
             <ButtonLink href={signInWithReturn(photoRoutes.editor(project.id))} variant="secondary" className="self-start">
               Sign in again

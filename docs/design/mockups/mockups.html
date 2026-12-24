@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maquettes — Creative AI Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B0716;
+    --surface: #160F27;
+    --surface-2: #1F1636;
+    --text: #FFFFFF;
+    --muted: #A99CC7;
+    --pink: linear-gradient(135deg, #FF3D8B 0%, #FF7A59 100%);
+    --orange: linear-gradient(135deg, #FF8A00 0%, #FFC83D 100%);
+    --blue: linear-gradient(135deg, #2F7BFF 0%, #38E1FF 100%);
+    --violet: linear-gradient(135deg, #8B3DFF 0%, #E040FB 100%);
+    --green: linear-gradient(135deg, #00C389 0%, #9BF25C 100%);
+    --brand: linear-gradient(120deg, #FF3D8B 0%, #FF8A00 45%, #8B3DFF 100%);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #05030B; font-family: "Outfit", system-ui, sans-serif; color: var(--text); padding: 40px; }
+  .row { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; }
+  .label { text-align: center; color: #8A7FA8; font-size: 15px; margin-top: 14px; font-weight: 500; letter-spacing: .02em; }
+  .phone {
+    width: 390px; height: 844px; border-radius: 52px; overflow: hidden; position: relative;
+    background: var(--bg); box-shadow: 0 0 0 10px #1a1626, 0 30px 80px rgba(139,61,255,.25);
+  }
+  .status { height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 14px 32px 0; font-size: 15px; font-weight: 600; }
+  .status .island { width: 120px; height: 34px; background: #000; border-radius: 20px; position: absolute; left: 135px; top: 10px; }
+  .screen { height: calc(844px - 50px); overflow: hidden; position: relative; }
+  .glow { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; pointer-events: none; }
+  .scroll { padding: 8px 22px 120px; position: relative; }
+
+  /* header */
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .hello { font-size: 15px; color: var(--muted); font-weight: 500; }
+  .avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--violet); display: grid; place-items: center; font-weight: 700; font-size: 17px; box-shadow: 0 0 0 3px rgba(255,255,255,.08); }
+  h1.big { font-size: 34px; line-height: 1.08; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 26px; }
+  .grad-text { background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* bubbles */
+  .bubbles { display: flex; justify-content: space-between; margin-bottom: 34px; }
+  .bubble { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+  .bubble .disc { width: 72px; height: 72px; border-radius: 26px; display: grid; place-items: center; box-shadow: 0 12px 28px -8px var(--shadow); transform: rotate(-4deg); }
+  .bubble:nth-child(even) .disc { transform: rotate(4deg); }
+  .disc svg { width: 32px; height: 32px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(4deg); }
+
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .section-head h2 { font-size: 21px; font-weight: 700; }
+  .section-head a { font-size: 14px; color: #FF7AB0; font-weight: 600; text-decoration: none; }
+
+  .carousel { display: flex; gap: 14px; margin: 0 -22px 32px; padding: 0 22px; overflow: hidden; }
+  .thumb { flex: 0 0 140px; height: 190px; border-radius: 24px; position: relative; overflow: hidden; }
+  .thumb .meta { position: absolute; left: 12px; right: 12px; bottom: 12px; }
+  .thumb .meta b { display: block; font-size: 15px; font-weight: 700; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
+  .thumb .meta span { font-size: 12px; opacity: .85; }
+  .chip { position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: rgba(0,0,0,.35); backdrop-filter: blur(8px); }
+
+  /* art (illustrations instead of photos) */
+  .art1 { background: radial-gradient(circle at 30% 30%, #FFD36E 0 18%, transparent 19%), linear-gradient(180deg, #FF6FA3 0%, #FF9A5A 55%, #5B2A86 56%, #2A1250 100%); }
+  .art2 { background: radial-gradient(ellipse at 50% 110%, #38E1FF 0 30%, transparent 31%), linear-gradient(160deg, #1B1464 0%, #2F7BFF 60%, #0B0716 100%); }
+  .art3 { background: conic-gradient(from 200deg at 60% 40%, #FF3D8B, #8B3DFF, #2F7BFF, #FF3D8B); }
+  .art4 { background: radial-gradient(circle at 70% 25%, #fff6 0 6%, transparent 7%), linear-gradient(200deg, #FF8A00 0%, #FF3D8B 50%, #3B0F57 100%); }
+  .art5 { background: repeating-linear-gradient(90deg, #8B3DFF 0 10px, #B65CFF 10px 20px), #8B3DFF; }
+  .art6 { background: radial-gradient(circle at 40% 60%, #9BF25C 0 22%, transparent 23%), radial-gradient(circle at 70% 30%, #00C389 0 16%, transparent 17%), linear-gradient(140deg, #052E2B, #0B4F45); }
+  .mountains::before { content: ""; position: absolute; inset: auto 0 0 0; height: 48%; background: #4A1F7A; clip-path: polygon(0 55%, 22% 18%, 40% 48%, 62% 8%, 85% 42%, 100% 25%, 100% 100%, 0 100%); z-index: 1; }
+  .mountains::after { content: ""; position: absolute; inset: auto 0 0 0; height: 30%; background: #24104A; clip-path: polygon(0 40%, 30% 70%, 55% 30%, 78% 60%, 100% 35%, 100% 100%, 0 100%); z-index: 1; }
+  .thumb .meta, .chip, .compare { z-index: 2; }
+
+  .tools { display: flex; gap: 12px; margin: 0 -22px; padding: 0 22px; overflow: hidden; }
+  .tool { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 22px; background: var(--surface-2); }
+  .tool .ico { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; }
+  .tool .ico svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tool b { font-size: 15px; display: block; }
+  .tool span { font-size: 12px; color: var(--muted); }
+
+  /* tab bar */
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; padding: 10px 26px 30px; display: flex; justify-content: space-between; align-items: center;
+    background: rgba(11,7,22,.82); backdrop-filter: blur(20px); border-top: 1px solid rgba(255,255,255,.06); }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #7E7299; width: 52px; }
+  .tab svg { width: 25px; height: 25px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tab.on { color: #fff; }
+  .tab.on svg { stroke: #FF7AB0; }
+  .plus { width: 62px; height: 62px; border-radius: 22px; background: var(--brand); display: grid; place-items: center; margin-top: -26px; box-shadow: 0 10px 30px -6px rgba(255,61,139,.7); }
+  .plus svg { width: 30px; height: 30px; stroke: #fff; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+
+  /* create sheet */
+  .dim { position: absolute; inset: 0; background: rgba(5,3,11,.55); backdrop-filter: blur(6px); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 34px 34px 0 0; padding: 12px 22px 40px; }
+  .grabber { width: 44px; height: 5px; border-radius: 9px; background: #3A2F55; margin: 0 auto 20px; }
+  .sheet h3 { font-size: 24px; font-weight: 800; margin-bottom: 18px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .tile { height: 150px; border-radius: 26px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+  .tile svg { width: 34px; height: 34px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tile b { font-size: 18px; font-weight: 700; line-height: 1.15; }
+  .tile small { display: block; font-size: 12px; opacity: .85; font-weight: 500; margin-top: 3px; }
+  .tile::after { content: ""; position: absolute; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.14); right: -40px; top: -40px; }
+  .import { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; background: var(--surface-2); font-weight: 600; }
+  .import .ico { width: 44px; height: 44px; border-radius: 14px; background: #2B2147; display: grid; place-items: center; }
+  .import svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* editor */
+  .editor-top { display: flex; justify-content: space-between; align-items: center; padding: 6px 18px 14px; }
+  .round { width: 42px; height: 42px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; }
+  .round svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .export-btn { padding: 11px 20px; border-radius: 99px; background: var(--brand); font-weight: 700; font-size: 15px; }
+  .canvas { margin: 0 12px; height: 440px; border-radius: 28px; position: relative; overflow: hidden; }
+  .compare { position: absolute; top: 14px; left: 14px; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 99px; background: rgba(0,0,0,.4); backdrop-filter: blur(8px); }
+  .slider-zone { padding: 22px 26px 10px; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+  .slider-label em { font-style: normal; background: var(--pink); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+  .track { height: 6px; border-radius: 6px; background: #2B2147; position: relative; }
+  .track .fill { position: absolute; left: 50%; width: 18%; height: 100%; background: var(--pink); border-radius: 6px; }
+  .track .knob { position: absolute; left: 68%; top: -9px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255,61,139,.3); }
+  .strip { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 10px 34px; background: var(--surface); border-radius: 28px 28px 0 0; display: flex; gap: 6px; overflow: hidden; }
+  .st { flex: 0 0 68px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .st .ico { width: 50px; height: 50px; border-radius: 17px; background: var(--surface-2); display: grid; place-items: center; }
+  .st .ico svg { width: 23px; height: 23px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .st.on { color: #fff; }
+  .st.on .ico { background: var(--pink); box-shadow: 0 8px 20px -6px rgba(255,61,139,.8); }
+  .st.ai .ico { background: var(--violet); }
+  .st.ai span::after { content: " IA"; color: #E08BFF; font-weight: 800; }
+
+  /* projects */
+  .search { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--surface-2); color: var(--muted); font-size: 15px; margin-bottom: 16px; }
+  .search svg { width: 20px; height: 20px; stroke: var(--muted); fill: none; stroke-width: 2; stroke-linecap: round; }
+  .pills { display: flex; gap: 8px; margin-bottom: 18px; }
+  .pill { padding: 9px 16px; border-radius: 99px; background: var(--surface-2); font-size: 14px; font-weight: 600; color: var(--muted); }
+  .pill.on { background: #fff; color: #0B0716; }
+  .masonry { columns: 2; column-gap: 12px; }
+  .masonry .thumb { width: 100%; margin-bottom: 12px; break-inside: avoid; display: block; }
+
+  /* ai tab */
+  .ai-card { border-radius: 28px; padding: 18px; margin-bottom: 14px; position: relative; overflow: hidden; background: var(--surface-2); }
+  .ai-card .ba { display: flex; height: 120px; border-radius: 20px; overflow: hidden; margin-bottom: 14px; position: relative; }
+  .ai-card .ba div { flex: 1; }
+  .ai-card .ba::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: #fff; box-shadow: 0 0 12px #fff; }
+  .ai-card h4 { font-size: 19px; font-weight: 700; margin-bottom: 4px; }
+  .ai-card p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .ai-foot { display: flex; justify-content: space-between; align-items: center; }
+  .free { font-size: 12px; font-weight: 700; color: #9BF25C; }
+  .go { padding: 10px 18px; border-radius: 99px; font-weight: 700; font-size: 14px; }
+  .checker { background: repeating-conic-gradient(#2B2147 0 25%, #1F1636 0 50%) 0 0/16px 16px; }
+  .note { font-size: 11px; color: #6F648C; text-align: center; margin-top: 4px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 3v4M17 5h4"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/><path d="M3 3l18 18" stroke-dasharray="2 3"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M4 14v6h6M20 10V4h-6M4 20l7-7M20 4l-7 7"/></symbol>
+    <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 11h4M7 15h7M14 11h3"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+    <symbol id="i-curve" viewBox="0 0 24 24"><path d="M4 20C10 20 9 4 20 4"/><rect x="3" y="3" width="18" height="18" rx="3"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></symbol>
+    <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  </defs>
+</svg>
+
+<div class="row">
+
+<!-- 1. ACCUEIL -->
+<div>
+<div class="phone" id="accueil">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen">
+    <div class="glow" style="width:300px;height:300px;background:#FF3D8B;top:-120px;right:-120px"></div>
+    <div class="glow" style="width:260px;height:260px;background:#8B3DFF;top:120px;left:-160px;opacity:.35"></div>
+    <div class="scroll">
+      <div class="top"><div class="hello">Salut Massi</div><div class="avatar">M</div></div>
+      <h1 class="big">Qu'est-ce qu'on<br><span class="grad-text">crée aujourd'hui ?</span></h1>
+      <div class="bubbles">
+        <div class="bubble"><div class="disc" style="background:var(--pink);--shadow:#FF3D8B"><svg><use href="#i-photo"/></svg></div>Photo</div>
+        <div class="bubble"><div class="disc" style="background:var(--orange);--shadow:#FF8A00"><svg><use href="#i-video"/></svg></div>Vidéo</div>
+        <div class="bubble"><div class="disc" style="background:var(--blue);--shadow:#2F7BFF"><svg><use href="#i-audio"/></svg></div>Audio</div>
+        <div class="bubble"><div class="disc" style="background:var(--violet);--shadow:#8B3DFF"><svg><use href="#i-spark"/></svg></div>Image IA</div>
+      </div>
+      <div class="section-head"><h2>Tes projets</h2><a>Tout voir</a></div>
+      <div class="carousel">
+        <div class="thumb art1 mountains"><span class="chip">Photo</span><div class="meta"><b>Coucher Lisbonne</b><span>il y a 2 h</span></div></div>
+        <div class="thumb art4"><span class="chip">Vidéo · 0:42</span><div class="meta"><b>Vlog été</b><span>hier</span></div></div>
+        <div class="thumb art2"><span class="chip">Audio</span><div class="meta"><b>Intro podcast</b><span>lun.</span></div></div>
+      </div>
+      <div class="section-head"><h2>Outils IA</h2><a>Plus</a></div>
+      <div class="tools">
+        <div class="tool"><div class="ico" style="background:var(--violet)"><svg><use href="#i-cut"/></svg></div><div><b>Détourer</b><span>Fond transparent</span></div></div>
+        <div class="tool"><div class="ico" style="background:var(--blue)"><svg><use href="#i-up"/></svg></div><div><b>Agrandir ×2</b><span>Plus net</span></div></div>
+        <div class="tool"><div class="ico" style="background:var(--orange)"><svg><use href="#i-cc"/></svg></div><div><b>Sous-titres</b><span>Auto</span></div></div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab on"><svg><use href="#i-home"/></svg>Accueil</div>
+      <div class="tab"><svg><use href="#i-grid"/></svg>Projets</div>
+      <div class="plus"><svg><use href="#i-plus"/></svg></div>
+      <div class="tab"><svg><use href="#i-spark"/></svg>IA</div>
+      <div class="tab"><svg><use href="#i-user"/></svg>Moi</div>
+    </div>
+  </div>
+</div>
+<div class="label">1 · Accueil</div>
+</div>
+
+<!-- 2. CREER -->
+<div>
+<div class="phone" id="creer">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen">
+    <div class="scroll" style="opacity:.6">
+      <div class="top"><div class="hello">Salut Massi</div><div class="avatar">M</div></div>
+      <h1 class="big">Qu'est-ce qu'on<br><span class="grad-text">crée aujourd'hui ?</span></h1>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grabber"></div>
+      <h3>Créer</h3>
+      <div class="grid2">
+        <div class="tile" style="background:var(--orange)"><svg><use href="#i-video"/></svg><div><b>Nouvelle vidéo</b><small>Montage, titres, musique</small></div></div>
+        <div class="tile" style="background:var(--pink)"><svg><use href="#i-photo"/></svg><div><b>Retoucher une photo</b><small>Lumière, couleurs, looks</small></div></div>
+        <div class="tile" style="background:var(--blue)"><svg><use href="#i-audio"/></svg><div><b>Montage audio</b><small>Couper, mixer, effets</small></div></div>
+        <div class="tile" style="background:var(--violet)"><svg><use href="#i-spark"/></svg><div><b>Image par IA</b><small>Décris, on dessine</small></div></div>
+      </div>
+      <div class="import"><div class="ico"><svg><use href="#i-import"/></svg></div>Importer depuis la galerie</div>
+    </div>
+  </div>
+</div>
+<div class="label">2 · Bouton (+) Créer</div>
+</div>
+
+<!-- 3. EDITEUR PHOTO -->
+<div>
+<div class="phone" id="editeur">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen">
+    <div class="editor-top">
+      <div class="round"><svg><use href="#i-back"/></svg></div>
+      <div style="display:flex;gap:10px"><div class="round"><svg><use href="#i-undo"/></svg></div><div class="round" style="transform:scaleX(-1)"><svg><use href="#i-undo"/></svg></div></div>
+      <div class="export-btn">Exporter</div>
+    </div>
+    <div class="canvas art1 mountains"><span class="compare">Maintenir pour comparer</span></div>
+    <div class="slider-zone">
+      <div class="slider-label"><span>Luminosité</span><em>+18</em></div>
+      <div class="track"><div class="fill"></div><div class="knob"></div></div>
+    </div>
+    <div class="strip">
+      <div class="st on"><div class="ico"><svg><use href="#i-sun"/></svg></div>Lumière</div>
+      <div class="st"><div class="ico"><svg><use href="#i-drop"/></svg></div>Couleur</div>
+      <div class="st"><div class="ico"><svg><use href="#i-curve"/></svg></div>Courbes</div>
+      <div class="st"><div class="ico"><svg><use href="#i-wheel"/></svg></div>Looks</div>
+      <div class="st"><div class="ico"><svg><use href="#i-crop"/></svg></div>Recadrer</div>
+      <div class="st ai"><div class="ico"><svg><use href="#i-cut"/></svg></div><span>Détourer</span></div>
+    </div>
+  </div>
+</div>
+<div class="label">3 · Studio photo (plein écran)</div>
+</div>
+
+<!-- 4. PROJETS -->
+<div>
+<div class="phone" id="projets">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen">
+    <div class="glow" style="width:260px;height:260px;background:#FF8A00;top:-140px;left:-80px;opacity:.35"></div>
+    <div class="scroll">
+      <h1 class="big" style="margin-bottom:18px">Projets</h1>
+      <div class="search"><svg><use href="#i-search"/></svg>Rechercher</div>
+      <div class="pills"><div class="pill on">Tout</div><div class="pill">Photo</div><div class="pill">Vidéo</div><div class="pill">Audio</div></div>
+      <div class="masonry">
+        <div class="thumb art1 mountains" style="height:220px"><span class="chip">Photo</span><div class="meta"><b>Coucher Lisbonne</b></div></div>
+        <div class="thumb art3" style="height:150px"><span class="chip">Image IA</span><div class="meta"><b>Néon rêve</b></div></div>
+        <div class="thumb art6" style="height:160px"><span class="chip">Photo</span><div class="meta"><b>Jardin</b></div></div>
+        <div class="thumb art4" style="height:200px"><span class="chip">Vidéo · 0:42</span><div class="meta"><b>Vlog été</b></div></div>
+        <div class="thumb art2" style="height:170px"><span class="chip">Audio</span><div class="meta"><b>Intro podcast</b></div></div>
+        <div class="thumb art5" style="height:120px"><span class="chip">Vidéo</span><div class="meta"><b>Teaser</b></div></div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><svg><use href="#i-home"/></svg>Accueil</div>
+      <div class="tab on"><svg><use href="#i-grid"/></svg>Projets</div>
+      <div class="plus"><svg><use href="#i-plus"/></svg></div>
+      <div class="tab"><svg><use href="#i-spark"/></svg>IA</div>
+      <div class="tab"><svg><use href="#i-user"/></svg>Moi</div>
+    </div>
+  </div>
+</div>
+<div class="label">4 · Projets</div>
+</div>
+
+<!-- 5. IA -->
+<div>
+<div class="phone" id="ia">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen">
+    <div class="glow" style="width:300px;height:300px;background:#8B3DFF;top:-140px;right:-100px"></div>
+    <div class="scroll">
+      <h1 class="big" style="margin-bottom:6px">IA <span class="grad-text">magique</span></h1>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:20px">Gratuite, sur ton téléphone. Tes photos restent chez toi.</p>
+      <div class="ai-card">
+        <div class="ba"><div class="art1"></div><div class="checker" style="background-color:#1F1636"></div></div>
+        <h4>Détourer une photo</h4>
+        <p>Supprime le fond en un geste.</p>
+        <div class="ai-foot"><span class="free">Prêt · hors ligne</span><span class="go" style="background:var(--violet)">Essayer</span></div>
+      </div>
+      <div class="ai-card">
+        <div class="ba"><div class="art2" style="filter:blur(3px)"></div><div class="art2"></div></div>
+        <h4>Agrandir ×2</h4>
+        <p>Double la taille, garde les détails.</p>
+        <div class="ai-foot"><span class="free" style="color:#A99CC7">À télécharger · 20 Mo</span><span class="go" style="background:var(--blue)">Télécharger</span></div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><svg><use href="#i-home"/></svg>Accueil</div>
+      <div class="tab"><svg><use href="#i-grid"/></svg>Projets</div>
+      <div class="plus"><svg><use href="#i-plus"/></svg></div>
+      <div class="tab on"><svg><use href="#i-spark"/></svg>IA</div>
+      <div class="tab"><svg><use href="#i-user"/></svg>Moi</div>
+    </div>
+  </div>
+</div>
+<div class="label">5 · Onglet IA</div>
+</div>
+
+</div>
+<p class="note" style="margin-top:28px;font-size:13px">Maquettes : les vignettes sont des illustrations d'exemple ; dans l'app, ce seront tes vraies photos et vidéos.</p>
+</body>
+</html>

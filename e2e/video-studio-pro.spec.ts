@@ -225,9 +225,10 @@ test("exports the timeline in the browser and saves it to the media library", as
   expect(created).toHaveLength(1);
 });
 
-test("says that the AI editing tools need an AI engine", async ({ page }) => {
+test("points to on-device automatic subtitles and says what is not available", async ({ page }) => {
   await open(page);
-  await expect(page.getByText("AI editing tools need an AI engine")).toBeVisible();
+  await expect(page.getByText("AI tools for video")).toBeVisible();
+  await expect(page.getByRole("link", { name: "AI Model Manager", exact: true })).toHaveAttribute("href", "/model-manager");
   await expect(page.getByText("nothing is simulated")).toBeVisible();
 });
 

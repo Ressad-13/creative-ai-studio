@@ -30,4 +30,6 @@ export interface ModuleDefinition {
   roadmapPhase: number;
   /** Planned capabilities, taken from FEATURES.md. Not implemented unless status says so. */
   plannedCapabilities: readonly string[];
+  /** Why a blocked module cannot be built now, shown on its page. */
+  blocker?: string;
 }

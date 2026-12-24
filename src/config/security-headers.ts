@@ -16,14 +16,19 @@ export interface SecurityHeaderOptions {
   development: boolean;
 }
 
+/** Hosts the AI Model Manager downloads open models from. */
+export const MODEL_HOSTS = ["https://huggingface.co", "https://*.hf.co"] as const;
+
 export function contentSecurityPolicy({ apiOrigin, development }: SecurityHeaderOptions): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'", ...(development ? ["'unsafe-eval'"] : [])],
+    // 'wasm-unsafe-eval': the on-device AI engine (ONNX Runtime Web) compiles WebAssembly.
+    "script-src": ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", ...(development ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'"],
-    "connect-src": ["'self'", apiOrigin, ...(development ? ["ws:", "wss:"] : [])],
+    // Open models are downloaded from Hugging Face (its files are served from *.hf.co).
+    "connect-src": ["'self'", apiOrigin, ...MODEL_HOSTS, ...(development ? ["ws:", "wss:"] : [])],
     // <video>/<audio> elements play originals from signed API URLs (decoded on the device).
     "media-src": ["'self'", apiOrigin, "blob:"],
     "object-src": ["'none'"],

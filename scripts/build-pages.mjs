@@ -51,6 +51,7 @@ async function buildFrontEnd() {
   fs.rmSync(proxy);
   fs.writeFileSync(manifest, `export const dynamic = "force-static";\n${saved.manifest}`);
   try {
+    run("node", [path.join(root, "scripts/copy-ort.mjs")], {});
     run("npx", ["next", "build"], {
       CAS_STATIC_EXPORT: "1",
       NEXT_PUBLIC_BASE_PATH: basePath,

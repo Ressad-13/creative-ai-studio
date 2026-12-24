@@ -3,7 +3,7 @@ import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { moduleStatusLabels, modules } from "@/config/modules";
+import { moduleStatusLabels, modules, moduleWorks } from "@/config/modules";
 import type { ModuleDefinition } from "@/types/module";
 import { projectRoutes } from "@/modules/projects/routes";
 import { BackendStatus } from "./backend-status";
@@ -15,7 +15,7 @@ import { InstallCard } from "@/components/pwa/install-card";
 
 const studios = modules.filter((module) => module.group === "create" || module.group === "generate");
 const tools = modules.filter((module) => module.group === "manage" || module.group === "system");
-const workingStudios = modules.filter((module) => module.status !== "not_started");
+const workingStudios = modules.filter(moduleWorks);
 
 /**
  * Dashboard: real data only. Recent projects and the latest files come from
@@ -76,7 +76,7 @@ export function DashboardView() {
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {studios.map((module) => (
             <li key={module.id}>
-              <ModuleCard module={module} featured={module.status !== "not_started"} />
+              <ModuleCard module={module} featured={moduleWorks(module)} />
             </li>
           ))}
         </ul>

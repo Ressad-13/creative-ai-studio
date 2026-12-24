@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { ColorScopes } from "@/components/color/color-scopes";
 import { BUILT_IN_LOOKS, LutFormatError, lutFromFunction, lutToBase64, parseCubeLut } from "@/lib/color/grading";
@@ -418,12 +419,15 @@ export function TrackInspector({
 
 // --- AI tools ------------------------------------------------------------------
 
-/** Honest status of the AI editing tools: no engine is configured, nothing is simulated. */
+/** Honest status of the AI editing tools: what runs on the device, and what is not available. */
 export function AiToolsNote() {
   return (
-    <Alert tone="info" title="AI editing tools need an AI engine">
-      Automatic cuts, scene detection, automatic subtitles (speech to text) and smart reframing need an AI engine, which is not configured. They are not
-      available, and nothing is simulated. Subtitles can be imported from an SRT or WebVTT file.
+    <Alert tone="info" title="AI tools for video">
+      Automatic subtitles run on this device with a free open model: make them in the{" "}
+      <Link href="/model-manager" className="font-medium underline">
+        AI Model Manager
+      </Link>
+      , then import the SRT here (Subtitles). Automatic cuts, scene detection and smart reframing are not available, and nothing is simulated.
     </Alert>
   );
 }

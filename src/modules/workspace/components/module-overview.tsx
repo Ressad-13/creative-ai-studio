@@ -26,6 +26,17 @@ export function ModuleOverview({ module }: { module: ModuleDefinition }) {
         }
       />
 
+      {module.blocker && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Why it is not available</CardTitle>
+          </CardHeader>
+          <CardBody>
+            <p data-testid="module-blocker">{module.blocker}</p>
+          </CardBody>
+        </Card>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>

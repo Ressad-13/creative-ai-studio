@@ -175,3 +175,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
+
+# ONNX Runtime Web engine, copied from node_modules by scripts/copy-ort.mjs
+public/ort/

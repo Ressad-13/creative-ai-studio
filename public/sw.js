@@ -50,6 +50,8 @@ function isStaticAsset(url) {
     path.startsWith("_next/static/") ||
     path.startsWith("fonts/") ||
     path.startsWith("icons/") ||
+    // The AI model engine (ONNX Runtime Web), in a folder named after its version.
+    path.startsWith("ort/") ||
     // The on-device engine (Python runtime and packages): kept for offline use.
     url.pathname.startsWith(RUNTIME_ASSETS)
   );

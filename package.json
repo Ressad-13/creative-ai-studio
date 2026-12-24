@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-ort.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-ort.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -16,6 +18,7 @@
     "api:types:check": "node scripts/api-types.mjs --check"
   },
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

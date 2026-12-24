@@ -99,7 +99,9 @@ export const modules = [
     summary: "Text-to-video and image-to-video generation.",
     group: "generate",
     icon: "clapper",
-    status: "not_started",
+    status: "blocked",
+    blocker:
+      "Generating video needs large AI models (several GB) on powerful graphics cards. They cannot run on a phone, and every hosted video model is a paid service. With the budget at zero, this module stays closed rather than showing fake results. It can open with your approval of a paid service, or when a free model small enough for a phone appears.",
     roadmapPhase: 6,
     plannedCapabilities: [
       "Text-to-video and image-to-video",
@@ -187,15 +189,21 @@ export const modules = [
     summary: "Model registry, licenses and hardware checks.",
     group: "system",
     icon: "chip",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 6,
     plannedCapabilities: [
-      "Model registry with versions and licenses",
-      "Model download and installation",
-      "Hardware and GPU compatibility detection",
+      "Free open models with their licences",
+      "Download, offline use and removal on the device",
+      "WebGPU, WebAssembly and storage checks",
+      "Background removal, ×2 upscaling and automatic subtitles",
     ],
   },
 ] as const satisfies readonly ModuleDefinition[];
+
+/** True when the module has a working engine (it is not "not started" or "blocked"). */
+export function moduleWorks(module: Pick<ModuleDefinition, "status">): boolean {
+  return module.status !== "not_started" && module.status !== "blocked";
+}
 
 export type ModuleId = (typeof modules)[number]["id"];
 

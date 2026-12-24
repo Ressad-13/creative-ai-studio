@@ -266,6 +266,7 @@ Verification log
 * API_CONTRACTS.md: current contract and error format (implemented), conventions, shared interface, resources, data and operation model v0 (PROPOSED, not implemented).
 * CI: pull requests to claude/** branches also run the CI; all jobs stay on standard ubuntu-24.04 runners, free for this public repository. No macOS job.
 * Dependency licenses (inventory of the installed packages, 2026-12-06): 463 npm packages and 29 Python distributions, all open source, none with a paid tier. Licenses outside the permissive group, used unmodified: LGPL-3.0 (sharp's libvips binaries, psycopg), MPL-2.0 (lightningcss, axe-core), CC-BY-4.0 (caniuse-lite data). Compatible with the project as used (dynamic linking, no modification); to be kept in the license inventory before any distribution.
+* On-device AI models (2026-12-24): @huggingface/transformers 4.3.2 (Apache-2.0) with onnxruntime-web (MIT), engine files served by the app itself (scripts/copy-ort.mjs, public/ort/<version>/), never by a CDN. Models, downloaded by the user from Hugging Face into the browser cache, free: Xenova/modnet (Apache-2.0, background removal), Xenova/whisper-tiny (Apache-2.0; Whisper weights MIT, automatic subtitles), Xenova/swin2SR-classical-sr-x2-64 (Apache-2.0, upscaling ×2). briaai/RMBG-1.4 left out: its licence ("other") forbids commercial use. Video generation stays blocked: no free model runs on a phone and hosted video models are paid.
 
 Known Blockers
 

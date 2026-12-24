@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { modules } from "@/config/modules";
+import { modules, moduleWorks } from "@/config/modules";
 
 /** Studios and tools that work today (statuses from src/config/modules.ts). */
-const tools = modules.filter((module) => module.status !== "not_started");
+const tools = modules.filter(moduleWorks);
 
 const BIG: readonly { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: "/video-studio", label: "New video", hint: "Cut, titles, export", icon: "video" },

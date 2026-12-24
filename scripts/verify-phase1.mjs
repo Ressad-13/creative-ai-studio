@@ -260,7 +260,9 @@ async function main() {
     const csp = headers.get("content-security-policy") ?? "";
     assert(csp.includes("frame-ancestors 'none'"), "CSP without frame-ancestors");
     const connect = csp.split("; ").find((d) => d.startsWith("connect-src")) ?? "";
-    assert(connect === `connect-src 'self' ${new URL(apiUrl).origin}`, `unexpected ${connect}`);
+    // The app origin, the backend, and the hosts the AI Model Manager downloads open models from.
+    const expected = `connect-src 'self' ${new URL(apiUrl).origin} https://huggingface.co https://*.hf.co`;
+    assert(connect === expected, `unexpected ${connect}`);
     return `CSP ${connect}; nosniff; DENY; no X-Powered-By`;
   });
 

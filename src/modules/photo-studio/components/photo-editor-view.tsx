@@ -35,15 +35,21 @@ import { SourcePicker } from "./source-picker";
 export function PhotoEditorView() {
   const projectId = useRouteId("projectId");
   return (
-    <div className="mx-auto flex w-full max-w-7xl animate-fade-in flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
-      <Link href={photoRoutes.list} className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm text-fg-muted hover:text-fg">
-        <Icon name="arrowLeft" size={16} />
-        All photo projects
-      </Link>
+    // No animation class here: a transform on an ancestor would break the full-screen (fixed) editor.
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       <SessionGate returnPath={photoRoutes.editor(projectId)}>
         {(service) => <ProjectLoader key={projectId} projectId={projectId} service={service} />}
       </SessionGate>
     </div>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link href={photoRoutes.list} className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm text-fg-muted hover:text-fg">
+      <Icon name="arrowLeft" size={16} />
+      All photo projects
+    </Link>
   );
 }
 
@@ -70,6 +76,7 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
   if (state.status === "loading" || !manager) {
     return (
       <div role="status" aria-live="polite" className="flex flex-col gap-4">
+        <BackLink />
         <span className="sr-only">Loading the photo project…</span>
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="h-[52dvh]" />
@@ -79,6 +86,7 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
   if (state.status === "error") {
     return (
       <div className="flex flex-col items-start gap-4">
+        <BackLink />
         <h1 className="text-2xl font-semibold tracking-tight text-fg">{state.notFound ? "Project not found" : "Photo Studio"}</h1>
         <Alert tone="danger" title={state.notFound ? "This project is not available" : "The project could not be loaded"}>
           {state.message}
@@ -106,6 +114,7 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
   if (project.kind !== "photo") {
     return (
       <div className="flex flex-col items-start gap-4">
+        <BackLink />
         <h1 className="text-2xl font-semibold tracking-tight break-words text-fg">{project.name}</h1>
         <Alert tone="info" title="Not a photo project">
           The Photo Studio edits photo projects only. This project can be managed from Projects.
@@ -230,68 +239,72 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
   const mode = before ? "before" : tool.viewer;
   const Overlay = tool.Overlay;
 
+  const iconButton =
+    "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:text-fg-subtle/50";
+
   return (
-    <>
-      <header className="flex flex-col gap-1">
-        <p className="text-xs font-medium tracking-[0.08em] text-accent uppercase">Photo Studio</p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-xl font-semibold tracking-tight break-words text-fg sm:text-2xl">{project.name}</h1>
-          {readOnly && <Pill tone="warning">In trash</Pill>}
-          <span role="status" aria-live="polite" className="text-sm text-fg-muted" data-testid="save-status">
+    /*
+     * Full screen on phones (over the top bar, like a native editor): top bar,
+     * photo filling the free height, the active tool's controls, tool strip.
+     * Desktop: photo on the left, tools in a scrolling column on the right.
+     */
+    <div
+      data-testid="photo-editor"
+      className="fixed inset-0 z-40 flex flex-col bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:z-auto lg:-mx-8 lg:-my-6 lg:h-[calc(100dvh-var(--spacing-topbar))]"
+    >
+      <header className="flex shrink-0 items-center gap-1 px-2 py-1.5 lg:px-4">
+        <Link href={photoRoutes.list} aria-label="All photo projects" className={iconButton}>
+          <Icon name="chevronLeft" size={24} />
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col px-1">
+          <h1 className="truncate text-[15px] font-semibold text-fg">{project.name}</h1>
+          <span role="status" aria-live="polite" className="truncate text-xs text-fg-subtle" data-testid="save-status">
             {!ready ? "" : snapshot.saving ? "Saving…" : snapshot.previewing ? "Editing…" : "All changes saved"}
           </span>
         </div>
-      </header>
-
-      {readOnly && (
-        <Alert tone="warning" title="This project is in the trash">
-          Restore it from <Link href={projectRoutes.list} className="underline">Projects</Link> to edit the photo. The edits are shown read-only.
-        </Alert>
-      )}
-
-      <div role="toolbar" aria-label="Editor" className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          disabled={readOnly || !snapshot.history.canUndo}
-          aria-disabled={snapshot.history.busy === "undo" || undefined}
-          aria-keyshortcuts="Control+Z Meta+Z"
-          onClick={() => void session.undo()}
-        >
-          <Icon name="undo" size={18} />
-          {snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={readOnly || !snapshot.history.canRedo}
-          aria-disabled={snapshot.history.busy === "redo" || undefined}
-          aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
-          onClick={() => void session.redo()}
-        >
-          <Icon name="redo" size={18} />
-          {snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
-        </Button>
-        <Button
-          variant="secondary"
-          aria-pressed={before}
-          aria-keyshortcuts="\"
-          disabled={!imageReady}
-          className="aria-pressed:border-accent aria-pressed:text-accent"
-          onClick={() => setBefore((value) => !value)}
-        >
-          <PhotoIcon name="compare" size={18} />
-          Before / after
-        </Button>
-        <Button variant="secondary" disabled={!imageReady || !ready} onClick={() => setExporting(true)}>
-          <PhotoIcon name="download" size={18} />
-          Export
-        </Button>
-        {ready && !readOnly && snapshot.state.sourceMediaId && !picking && (
-          <Button variant="ghost" disabled={historyBusy} onClick={() => setPicking(true)}>
-            <Icon name="photo" size={18} />
-            Change photo
+        {readOnly && <Pill tone="warning">In trash</Pill>}
+        <div role="toolbar" aria-label="Editor" className="flex shrink-0 items-center">
+          <button
+            type="button"
+            className={iconButton}
+            aria-label={snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
+            title="Undo"
+            disabled={readOnly || !snapshot.history.canUndo}
+            aria-disabled={snapshot.history.busy === "undo" || undefined}
+            aria-keyshortcuts="Control+Z Meta+Z"
+            onClick={() => void session.undo()}
+          >
+            <Icon name="undo" size={21} />
+          </button>
+          <button
+            type="button"
+            className={iconButton}
+            aria-label={snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
+            title="Redo"
+            disabled={readOnly || !snapshot.history.canRedo}
+            aria-disabled={snapshot.history.busy === "redo" || undefined}
+            aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
+            onClick={() => void session.redo()}
+          >
+            <Icon name="redo" size={21} />
+          </button>
+          <button
+            type="button"
+            className={cn(iconButton, "aria-pressed:bg-fg aria-pressed:text-canvas")}
+            aria-label="Before / after"
+            title="Before / after"
+            aria-pressed={before}
+            aria-keyshortcuts="\"
+            disabled={!imageReady}
+            onClick={() => setBefore((value) => !value)}
+          >
+            <PhotoIcon name="compare" size={20} />
+          </button>
+          <Button variant="accent" size="sm" className="ml-1 h-11 px-4" disabled={!imageReady || !ready} onClick={() => setExporting(true)}>
+            Export
           </Button>
-        )}
-      </div>
+        </div>
+      </header>
 
       {imageReady && exporting && (
         <ExportDialog
@@ -305,39 +318,52 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
         />
       )}
 
-      <Notice notice={notice} />
-      {notice?.sessionEnded && (
-        <ButtonLink href={signInWithReturn(photoRoutes.editor(project.id))} variant="secondary" className="self-start">
-          Sign in again
-        </ButtonLink>
+      {(readOnly || notice) && (
+        <div className="flex shrink-0 flex-col gap-2 px-3 pb-2 lg:px-4">
+          {readOnly && (
+            <Alert tone="warning" title="This project is in the trash">
+              Restore it from <Link href={projectRoutes.list} className="underline">Projects</Link> to edit the photo. The edits are shown read-only.
+            </Alert>
+          )}
+          <Notice notice={notice} />
+          {notice?.sessionEnded && (
+            <ButtonLink href={signInWithReturn(photoRoutes.editor(project.id))} variant="secondary" className="self-start">
+              Sign in again
+            </ButtonLink>
+          )}
+        </div>
       )}
 
       {snapshot.status === "loading" ? (
-        <div role="status" aria-live="polite">
+        <div role="status" aria-live="polite" className="min-h-0 flex-1 p-3">
           <span className="sr-only">Loading the edits…</span>
-          <Skeleton className="h-[52dvh]" />
+          <Skeleton className="h-full" />
         </div>
       ) : snapshot.status === "error" ? (
-        <Button variant="secondary" className="self-start" onClick={() => void session.load()}>
-          Try again
-        </Button>
+        <div className="p-4">
+          <Button variant="secondary" onClick={() => void session.load()}>
+            Try again
+          </Button>
+        </div>
       ) : showPicker ? (
-        <SourcePicker
-          api={api}
-          projectId={project.id}
-          currentMediaId={snapshot.state.sourceMediaId}
-          disabled={historyBusy}
-          onCancel={snapshot.state.sourceMediaId ? () => setPicking(false) : undefined}
-          onChoose={(media) => {
-            setPicking(false);
-            if (media.id === snapshot.state.sourceMediaId) return;
-            session.commit({ ...snapshot.state, sourceMediaId: media.id });
-            void session.flush();
-          }}
-        />
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[env(safe-area-inset-bottom)] lg:px-6">
+          <SourcePicker
+            api={api}
+            projectId={project.id}
+            currentMediaId={snapshot.state.sourceMediaId}
+            disabled={historyBusy}
+            onCancel={snapshot.state.sourceMediaId ? () => setPicking(false) : undefined}
+            onChoose={(media) => {
+              setPicking(false);
+              if (media.id === snapshot.state.sourceMediaId) return;
+              session.commit({ ...snapshot.state, sourceMediaId: media.id });
+              void session.flush();
+            }}
+          />
+        </div>
       ) : (
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="min-w-0">
+        <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-4 lg:px-4 lg:pb-4">
+          <div className="flex min-h-0 flex-1 flex-col">
             <SourceView
               source={source}
               onRetry={() => setImageAttempt((value) => value + 1)}
@@ -354,8 +380,34 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
               )}
             />
           </div>
-          <aside className="flex min-w-0 flex-col gap-4">
-            <div role="tablist" aria-label="Tools" className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface p-1">
+          <aside className="flex max-h-[42dvh] min-h-0 shrink-0 flex-col border-t border-line lg:max-h-none lg:rounded-2xl lg:border">
+            <div
+              role="tabpanel"
+              id={`tool-panel-${tool.id}`}
+              aria-labelledby={`tool-tab-${tool.id}`}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3"
+            >
+              <tool.Panel {...toolProps} />
+              <section aria-labelledby="history-title" className="mt-6 border-t border-line pt-4">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h2 id="history-title" className="text-xs font-semibold tracking-eyebrow text-fg-subtle uppercase">
+                    History
+                  </h2>
+                  {ready && !readOnly && snapshot.state.sourceMediaId && !picking && (
+                    <Button variant="ghost" size="sm" className="h-11" disabled={historyBusy} onClick={() => setPicking(true)}>
+                      <Icon name="photo" size={16} />
+                      Change photo
+                    </Button>
+                  )}
+                </div>
+                <HistoryList items={snapshot.recent} head={snapshot.headSequence} />
+              </section>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Tools"
+              className="flex shrink-0 overflow-x-auto border-t border-line px-1 pb-[env(safe-area-inset-bottom)] [scrollbar-width:none] lg:order-first lg:flex-wrap lg:border-t-0 lg:border-b lg:pb-0"
+            >
               {photoTools.map((entry) => (
                 <button
                   key={entry.id}
@@ -376,33 +428,19 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
                     document.getElementById(`tool-tab-${target.id}`)?.focus();
                   }}
                   className={cn(
-                    "flex min-h-11 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium text-fg-muted hover:text-fg",
-                    "aria-selected:bg-surface-raised aria-selected:text-fg",
+                    "relative flex min-h-16 min-w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-fg-subtle hover:text-fg",
+                    "aria-selected:text-fg aria-selected:after:absolute aria-selected:after:bottom-1.5 aria-selected:after:size-1 aria-selected:after:rounded-full aria-selected:after:bg-accent",
                   )}
                 >
-                  <PhotoIcon name={entry.icon} size={18} />
+                  <PhotoIcon name={entry.icon} size={22} />
                   {entry.label}
                 </button>
               ))}
             </div>
-            <div
-              role="tabpanel"
-              id={`tool-panel-${tool.id}`}
-              aria-labelledby={`tool-tab-${tool.id}`}
-              className="rounded-lg border border-line bg-surface p-4"
-            >
-              <tool.Panel {...toolProps} />
-            </div>
-            <section aria-labelledby="history-title" className="rounded-lg border border-line bg-surface p-4">
-              <h2 id="history-title" className="mb-2 text-sm font-semibold text-fg">
-                History
-              </h2>
-              <HistoryList items={snapshot.recent} head={snapshot.headSequence} />
-            </section>
           </aside>
         </div>
       )}
-    </>
+    </div>
   );
 }
 

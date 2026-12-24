@@ -3,18 +3,19 @@ import type { ButtonHTMLAttributes, ComponentProps, Ref } from "react";
 import { cn } from "@/lib/cn";
 import { Spinner } from "./spinner";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "dangerOutline" | "outline" | "subtle";
+export type ButtonVariant = "primary" | "accent" | "secondary" | "ghost" | "danger" | "dangerOutline" | "outline" | "subtle";
 export type ButtonSize = "md" | "sm" | "lg" | "icon" | "iconSm";
 
 const base =
-  "relative inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap select-none " +
+  "relative inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap select-none " +
   "transition-[background-color,color,border-color,box-shadow,transform] duration-(--duration-fast) ease-standard " +
   "active:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-progress aria-disabled:opacity-70";
 
 const variants: Record<ButtonVariant, string> = {
-  primary:
-    "bg-accent text-accent-contrast hover:bg-accent-hover shadow-[0_1px_0_0_rgb(255_255_255/0.14)_inset,0_1px_2px_0_rgb(0_0_0/0.2)]",
-  secondary: "bg-surface-raised text-fg border border-line hover:border-line-strong hover:bg-surface-hover",
+  // Ink pill (v3 design): the accent colour is kept for the one main action of a screen ("accent").
+  primary: "bg-fg text-canvas hover:bg-fg/85",
+  accent: "bg-accent text-accent-contrast hover:bg-accent-hover",
+  secondary: "bg-surface-raised text-fg hover:bg-surface-hover",
   outline: "border border-line-strong text-fg hover:bg-surface-hover",
   subtle: "bg-accent-soft text-accent-fg hover:bg-accent-soft/80 hover:text-fg",
   ghost: "text-fg-muted hover:text-fg hover:bg-surface-hover",

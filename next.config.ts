@@ -30,6 +30,8 @@ export default function config(phase: string): NextConfig {
   }
 
   return {
+    // No floating development badge: it covers the editors' bottom tool bars in development.
+    devIndicators: false,
     cacheComponents: true,
     partialPrefetching: true,
     // Do not advertise the framework (X-Powered-By: Next.js).

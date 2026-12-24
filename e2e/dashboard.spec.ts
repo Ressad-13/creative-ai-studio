@@ -2,9 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { mockAccountsApi, type MockHandler } from "./support/mock-accounts-api";
 import { mediaItem, mockMediaApi, type MockMedia } from "./support/mock-media-api";
 import { projectRoutes } from "../src/modules/projects/routes";
+import { photoRoutes } from "../src/modules/photo-studio/routes";
 
 /**
- * Dashboard "Recent projects" (DSH) and the project page's "Media" section,
+ * Home screen (DSH: the project to resume and the recent ones) and the project page's "Media" section,
  * with the projects and media APIs mocked at the browser level: projects by
  * mockAccountsApi handlers, media by mockMediaApi (which lets the projects
  * requests fall through to the first mock).
@@ -33,18 +34,21 @@ async function signedIn(page: Page, handlers: Record<string, MockHandler | MockH
   return { projects, mediaApi };
 }
 
-const recent = (page: Page) => page.getByRole("list", { name: "Recent projects" });
+const recent = (page: Page) => page.getByRole("list", { name: "Projets récents" });
+const resume = (page: Page) => page.getByTestId("home-resume");
 
 test.describe("dashboard recent projects", () => {
-  test("signed out: the projects card invites to sign in", async ({ page }) => {
+  test("signed out: a welcome with sign in and sign up, and the ways to start", async ({ page }) => {
     await mockAccountsApi(page, {});
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 2, name: "Projects", exact: true })).toBeVisible();
-    await expect(page.getByText("Sign in to see your projects")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Recent projects" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: /Retouche, monte et mixe/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Se connecter" })).toHaveAttribute("href", "/account/sign-in");
+    await expect(page.getByRole("link", { name: "Créer un compte" })).toHaveAttribute("href", "/account/sign-up");
+    await expect(page.getByTestId("home-new").getByRole("link")).toHaveText(["Photo", "Vidéo", "Audio"]);
+    await expect(resume(page)).toHaveCount(0);
   });
 
-  test("signed in: latest projects with links, a cover for a ready image and an icon otherwise", async ({ page }) => {
+  test("signed in: the latest project to resume, the others as a grid, covers for ready images", async ({ page }) => {
     const { mediaApi } = await signedIn(
       page,
       {
@@ -54,7 +58,7 @@ test.describe("dashboard recent projects", () => {
             items: [
               project(P2, "Older", "2026-12-03T10:00:00Z"),
               project(P1, "Newest", "2026-12-05T10:00:00Z"),
-              project(P3, "Pending only", "2026-12-04T10:00:00Z"),
+              project(P3, "Pending only", "2026-12-04T10:00:00Z", { kind: "mixed" }),
             ],
             next_cursor: null,
           },
@@ -66,33 +70,32 @@ test.describe("dashboard recent projects", () => {
       ],
     );
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Recent projects" })).toBeVisible();
+    await expect(resume(page)).toContainText("Newest");
+    await expect(resume(page)).toContainText("Continuer");
+    // A photo project opens in the photo editor; a mixed one on its project page.
+    await expect(resume(page)).toHaveAttribute("href", photoRoutes.editor(P1));
     const links = recent(page).getByRole("link");
-    await expect(links).toHaveCount(3);
-    await expect(links.nth(0)).toContainText("Newest");
-    await expect(links.nth(1)).toContainText("Pending only");
-    await expect(links.nth(2)).toContainText("Older");
-    await expect(links.nth(0)).toHaveAttribute("href", projectRoutes.detail(P1));
+    await expect(links).toHaveCount(2);
+    await expect(links.nth(0)).toHaveAccessibleName(/^Pending only, Multimédia · modifié/);
+    await expect(links.nth(0)).toHaveAttribute("href", projectRoutes.detail(P3));
+    await expect(links.nth(1)).toHaveAccessibleName(/^Older, Photo · modifié/);
 
-    // Covers load only near the viewport; on short phones (iPhone 15) the
-    // quick-create block pushes the list below the fold, so scroll to it.
-    await recent(page).scrollIntoViewIfNeeded();
-    const cover = links.nth(0).getByTestId("project-cover");
+    const cover = resume(page).getByTestId("project-cover");
     await expect(cover).toHaveAttribute("data-cover", "image");
     await expect(cover.locator("img")).toHaveAttribute("src", /^blob:/);
-    await expect(links.nth(1).getByTestId("project-cover")).toHaveAttribute("data-cover", "icon");
-    await expect(links.nth(2).getByTestId("project-cover")).toHaveAttribute("data-cover", "icon");
+    // Covers load only near the viewport: bring the grid in.
+    await recent(page).scrollIntoViewIfNeeded();
+    await expect(links.nth(0)).toHaveAttribute("data-cover", "icon");
+    await expect(links.nth(1)).toHaveAttribute("data-cover", "icon");
 
-    // Cover lookups carry a project_id (the "Media library" card lists the latest files without one).
-    // The lookups start as each card nears the viewport: wait for all three.
+    // Cover lookups carry a project_id. The lookups start as each tile nears the viewport: wait for all three.
     const coverQueriesNow = () =>
       mediaApi
         .callsTo("GET", /^\/api\/v1\/media$/)
         .map((call) => new URLSearchParams(call.search))
         .filter((query) => query.has("project_id"));
     await expect.poll(() => coverQueriesNow().length).toBeGreaterThanOrEqual(3);
-    const coverQueries = coverQueriesNow();
-    for (const query of coverQueries) {
+    for (const query of coverQueriesNow()) {
       expect(query.get("limit")).toBe("1");
       expect(query.get("status")).toBe("ready");
     }
@@ -104,14 +107,14 @@ test.describe("dashboard recent projects", () => {
     expect(overflow).toBeLessThanOrEqual(0);
 
     await links.nth(0).click();
-    await expect(page).toHaveURL(projectRoutes.detail(P1));
+    await expect(page).toHaveURL(projectRoutes.detail(P3));
   });
 
-  test("signed in without projects: an empty state linking to project creation", async ({ page }) => {
+  test("signed in without projects: an invitation to start the first one", async ({ page }) => {
     await signedIn(page, { "GET /api/v1/projects": { status: 200, body: { items: [], next_cursor: null } } });
     await page.goto("/");
-    await expect(page.getByText("No projects yet")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Create a project" })).toHaveAttribute("href", projectRoutes.list);
+    await expect(page.getByRole("heading", { level: 1, name: /Ton premier projet/ })).toBeVisible();
+    await expect(page.getByTestId("home-new").getByRole("link", { name: "Photo" })).toHaveAttribute("href", "/photo-studio");
   });
 
   test("a load error is explained without server text and can be retried", async ({ page }) => {
@@ -122,11 +125,11 @@ test.describe("dashboard recent projects", () => {
       ],
     });
     await page.goto("/");
-    const alert = page.getByRole("alert").filter({ hasText: "Your projects could not be loaded." });
+    const alert = page.getByRole("alert").filter({ hasText: "Tes projets n'ont pas pu être chargés." });
     await expect(alert).toContainText("The server ran into a problem");
     await expect(alert).not.toContainText("Traceback");
-    await alert.getByRole("button", { name: "Try again" }).click();
-    await expect(recent(page).getByRole("link", { name: /Back/ })).toBeVisible();
+    await alert.getByRole("button", { name: "Réessayer" }).click();
+    await expect(resume(page)).toContainText("Back");
   });
 
   test("a 429 with a short Retry-After is retried automatically, a long one is explained", async ({ page }) => {
@@ -139,15 +142,15 @@ test.describe("dashboard recent projects", () => {
       ],
     });
     await page.goto("/");
-    const alert = page.getByRole("alert").filter({ hasText: "Your projects could not be loaded." });
+    const alert = page.getByRole("alert").filter({ hasText: "Tes projets n'ont pas pu être chargés." });
     // Two 429 in a row: one automatic retry, then the message with the delay.
     await expect(alert).toContainText("Too many requests. Wait 1 s and try again.");
     expect(projects.callsTo("GET", "/api/v1/projects")).toHaveLength(2);
-    await page.getByRole("button", { name: "Try again" }).click();
+    await page.getByRole("button", { name: "Réessayer" }).click();
     await expect(alert).toContainText("Wait 90 s and try again.");
-    await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
-    await page.getByRole("button", { name: "Try again" }).click();
-    await expect(recent(page).getByRole("link", { name: /Later/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Réessayer" })).toBeFocused();
+    await page.getByRole("button", { name: "Réessayer" }).click();
+    await expect(resume(page)).toContainText("Later");
   });
 });
 
@@ -217,18 +220,34 @@ test.describe("project media section", () => {
   });
 });
 
-test("on a phone: four tabs at the bottom and large create buttons on the home screen", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === "desktop", "the tab bar and the quick create grid are for phones and tablets");
+test("on a phone: four tabs and a (+) button that opens the Créer sheet", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "desktop", "the tab bar is for phones and tablets");
   await page.goto("/");
   const tabs = page.getByRole("navigation", { name: "Main tabs" });
-  await expect(tabs.getByRole("link")).toHaveText(["Create", "AI Lab", "Library", "Me"]);
-  await expect(tabs.getByRole("link", { name: "Create" })).toHaveAttribute("aria-current", "page");
-  for (const link of await tabs.getByRole("link").all()) {
-    expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await expect(tabs.getByRole("link")).toHaveText(["Accueil", "Projets", "Outils", "Profil"]);
+  await expect(tabs.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
+  for (const control of [...(await tabs.getByRole("link").all()), tabs.getByRole("button", { name: "Créer" })]) {
+    expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
-  const create = page.getByTestId("quick-create");
-  await expect(create.getByRole("link", { name: /New video/ })).toHaveAttribute("href", "/video-studio");
-  await expect(create.getByRole("link", { name: /Edit a photo/ })).toHaveAttribute("href", "/photo-studio");
-  await tabs.getByRole("link", { name: "AI Lab" }).click();
-  await expect(page).toHaveURL(/\/ai-assistant/);
+  // No navigation drawer on phones any more.
+  await expect(page.getByRole("button", { name: "Open navigation" })).toHaveCount(0);
+
+  await tabs.getByRole("button", { name: "Créer" }).click();
+  const sheet = page.getByRole("dialog", { name: "Créer" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("link")).toHaveText([
+    /Retoucher une photo/,
+    /Monter une vidéo/,
+    /Travailler un son/,
+    /Générer une image/,
+    /Importer des fichiers/,
+  ]);
+  await sheet.getByRole("link", { name: /Monter une vidéo/ }).click();
+  await expect(page).toHaveURL(/\/video-studio$/);
+  await expect(sheet).toBeHidden();
+  await expect(tabs.getByRole("link", { name: "Projets" })).toHaveAttribute("aria-current", "page");
+
+  await tabs.getByRole("link", { name: "Outils" }).click();
+  await expect(page).toHaveURL(/\/tools$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Outils" })).toBeVisible();
 });

@@ -2,9 +2,10 @@
 
 Static mockups of the planned phone interface. The HTML files are the sources;
 the PNG files are their renders at iPhone size (2x). Thumbnails are flat drawn
-illustrations, not photos. Not implemented yet: waiting for the owner's approval.
+illustrations, not photos.
 
-- v3 (current): dark, photo-first, monochrome line icons, one accent colour
+- v3 (current, approved; step A built: colours, display font, tab bar with the
+  (+) Créer sheet, home screen, Outils page; the other screens follow): dark, photo-first, monochrome line icons, one accent colour
   (#FF5C39), Inter Tight and Instrument Serif (SIL OFL). Photos from Pexels
   (Pexels licence: free use), loaded from images.pexels.com, not stored here.
   Files `v3-*`.

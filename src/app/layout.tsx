@@ -21,6 +21,13 @@ const geistSans = localFont({
   weight: "100 900",
   display: "swap",
 });
+// Instrument Serif (SIL OFL 1.1), public/fonts/instrument-serif: display titles.
+const instrumentSerif = localFont({
+  src: "../../public/fonts/instrument-serif/InstrumentSerif-Regular.woff2",
+  variable: "--font-instrument-serif",
+  weight: "400",
+  display: "swap",
+});
 const geistMono = localFont({
   src: "../../public/fonts/geist/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
@@ -54,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <head>
         {/* Inline on purpose (CSP script-src allows 'unsafe-inline', src/config/security-headers.ts). */}

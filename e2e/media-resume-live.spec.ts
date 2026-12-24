@@ -96,8 +96,6 @@ test("an upload stopped by a reload is resumed with the same file and completes"
   await page.goto(`/project-management/${projectId}`);
   await expect(page.getByRole("list", { name: "Project files" }).getByText(filename)).toBeVisible();
   await page.goto("/");
-  await expect(page.getByRole("list", { name: "Recent projects" }).getByRole("link", { name: /Resume trip/ })).toHaveAttribute(
-    "href",
-    `/project-management/${projectId}`,
-  );
+  // The home screen offers to resume the latest project (opened in its studio, or its page for mixed projects).
+  await expect(page.getByTestId("home-resume")).toContainText("Resume trip");
 });

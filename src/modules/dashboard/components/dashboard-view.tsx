@@ -1,129 +1,301 @@
-import Link from "next/link";
-import { PageContainer, PageHeader } from "@/components/layout/page-header";
-import { ButtonLink } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { moduleStatusLabels, modules, moduleWorks } from "@/config/modules";
-import type { ModuleDefinition } from "@/types/module";
-import { projectRoutes } from "@/modules/projects/routes";
-import { BackendStatus } from "./backend-status";
-import { MediaSummary } from "./media-summary";
-import { ModuleCard } from "./module-card";
-import { QuickCreate } from "./quick-create";
-import { RecentProjects } from "./recent-projects";
-import { InstallCard } from "@/components/pwa/install-card";
+"use client";
 
-const studios = modules.filter((module) => module.group === "create" || module.group === "generate");
-const tools = modules.filter((module) => module.group === "manage" || module.group === "system");
-const workingStudios = modules.filter(moduleWorks);
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { InstallCard } from "@/components/pwa/install-card";
+import { Button } from "@/components/ui/button";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "@/hooks/use-session";
+import { accountRoutes } from "@/modules/accounts/routes";
+import type { SessionManager } from "@/services/auth/session-manager";
+import type { MediaApi } from "@/services/media/media-api";
+import { mediaApiFor } from "@/services/media/session-media-api";
+import { describeProjectError } from "@/services/projects/errors";
+import { createProjectsService } from "@/services/projects/projects-api";
+import type { Project } from "@/types/projects";
+import { homeKindLabels, projectOpenHref, relativeDate } from "../home-format";
+import { useProjectCover } from "../use-project-cover";
+
+/** Projects asked for: the one to resume and six recent ones (latest updated first). */
+export const HOME_PROJECTS_COUNT = 7;
+
+const NEW: readonly { href: string; label: string; icon: IconName }[] = [
+  { href: "/photo-studio", label: "Photo", icon: "photo" },
+  { href: "/video-studio", label: "Vidéo", icon: "video" },
+  { href: "/audio-studio", label: "Audio", icon: "audio" },
+];
 
 /**
- * Dashboard: real data only. Recent projects and the latest files come from
- * the projects and media APIs; the studios and their statuses from
- * src/config/modules.ts. No totals, activity feed or assistant are shown
- * because no API provides them yet.
+ * Home screen (docs/design/mockups v3): the last project in large to resume
+ * it, three ways to start something new, then the recent projects as a photo
+ * grid. Real data only (projects and media APIs); technical state lives on
+ * the Outils page.
  */
 export function DashboardView() {
+  const session = useSession();
   return (
-    <PageContainer>
-      <PageHeader
-        eyebrow="Dashboard"
-        title="Creative workspace"
-        description="Your projects, your media and the studios of Creative AI Studio, with their real status."
-        actions={
-          <>
-            <ButtonLink href="/media-library" variant="secondary">
-              <Icon name="upload" size={18} />
-              Upload media
-            </ButtonLink>
-            <ButtonLink href={projectRoutes.list}>
-              <Icon name="plus" size={18} />
-              New project
-            </ButtonLink>
-          </>
-        }
-      />
-
-      <div className="lg:hidden">
-        <QuickCreate />
-      </div>
-
-      <div
-        role="note"
-        className="flex gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted shadow-panel"
-      >
-        <Icon name="info" className="mt-0.5 shrink-0 text-info" />
-        <p>
-          <span className="font-medium text-fg">Early build.</span>{" "}
-          {listNames(workingStudios)} {workingStudios.length === 1 ? "is" : "are"}{" "}
-          {moduleStatusLabels.in_progress.toLowerCase()}. AI generation and the AI Creative Director need an AI engine
-          configured on the server; the other studios are not available yet.
-        </p>
-      </div>
-
+    <div className="mx-auto flex w-full max-w-3xl animate-fade-in flex-col gap-9 px-5 pt-5 pb-10 lg:max-w-5xl lg:px-10 lg:pt-10">
+      {session.status === "signed_in" && session.manager ? (
+        <SignedInHome manager={session.manager} />
+      ) : session.status === "loading" ? (
+        <>
+          <HeroSkeleton />
+          <NewSection />
+        </>
+      ) : (
+        <SignedOutHome />
+      )}
       <InstallCard />
+    </div>
+  );
+}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <RecentProjects />
-        <div className="flex flex-col gap-6">
-          <MediaSummary />
-          <BackendStatus />
+function Caption({ id, children, action }: { id: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <h2 id={id} className="text-xs font-semibold tracking-eyebrow text-fg-subtle uppercase">
+        {children}
+      </h2>
+      {action}
+    </div>
+  );
+}
+
+function NewSection() {
+  return (
+    <section aria-labelledby="home-new">
+      <Caption id="home-new">Nouveau</Caption>
+      <ul className="grid grid-cols-3 gap-2 lg:gap-3" data-testid="home-new">
+        {NEW.map((item) => (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              className="flex min-h-24 flex-col justify-between gap-5 rounded-2xl border border-line bg-surface p-3.5 text-[15px] font-semibold text-fg transition-colors duration-(--duration-fast) hover:bg-surface-hover"
+            >
+              <Icon name={item.icon} size={22} />
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function HeroSkeleton() {
+  return (
+    <div role="status" aria-live="polite" className="flex flex-col gap-3">
+      <span className="sr-only">Chargement de tes projets…</span>
+      <Skeleton className="aspect-[7/5] rounded-2xl lg:aspect-[21/9]" />
+      <Skeleton className="h-8 w-2/3" />
+    </div>
+  );
+}
+
+function SignedOutHome() {
+  return (
+    <>
+      <section aria-labelledby="home-welcome" className="flex flex-col gap-5 pt-4">
+        <h1 id="home-welcome" className="font-display text-[44px] leading-[1.02] tracking-tight text-fg lg:text-6xl">
+          Retouche, monte et mixe.
+          <br />
+          <span className="text-fg-subtle">Directement sur ton téléphone.</span>
+        </h1>
+        <p className="max-w-md text-[15px] text-fg-muted">
+          Tes projets restent privés sur ton compte, et les outils de détourage et d&apos;agrandissement tournent sur
+          l&apos;appareil.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={accountRoutes.signIn}
+            className="inline-flex min-h-11 items-center rounded-full bg-fg px-5 text-[15px] font-semibold text-canvas"
+          >
+            Se connecter
+          </Link>
+          <Link
+            href={accountRoutes.signUp}
+            className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 text-[15px] font-semibold text-fg hover:bg-surface-hover"
+          >
+            Créer un compte
+          </Link>
         </div>
-      </div>
-
-      <section aria-labelledby="studios-title" className="flex flex-col gap-3">
-        <SectionTitle id="studios-title">Studios</SectionTitle>
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {studios.map((module) => (
-            <li key={module.id}>
-              <ModuleCard module={module} featured={moduleWorks(module)} />
-            </li>
-          ))}
-        </ul>
       </section>
-
-      <section aria-labelledby="tools-title" className="flex flex-col gap-3">
-        <SectionTitle id="tools-title">Library and tools</SectionTitle>
-        <ul className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2">
-          {tools.map((module) => (
-            <li key={module.id} className="bg-surface">
-              <ToolRow module={module} />
-            </li>
-          ))}
-        </ul>
-      </section>
-    </PageContainer>
+      <NewSection />
+    </>
   );
 }
 
-function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
+type ListState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; items: Project[] };
+
+function SignedInHome({ manager }: { manager: SessionManager }) {
+  const service = useMemo(() => createProjectsService(manager), [manager]);
+  const mediaApi = useMemo(() => mediaApiFor(manager), [manager]);
+  const [state, setState] = useState<ListState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const retried = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    service.listProjects({ limit: HOME_PROJECTS_COUNT, signal: controller.signal }).then(
+      (page) => {
+        const items = [...page.items].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, HOME_PROJECTS_COUNT);
+        setState({ status: "ready", items });
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({ status: "error", message: describeProjectError(error, "list").message });
+      },
+    );
+    return () => controller.abort();
+  }, [service, attempt]);
+
+  useEffect(() => {
+    if (state.status === "error" && retried.current) retryRef.current?.focus();
+  }, [state]);
+
+  const retry = useCallback(() => {
+    retried.current = true;
+    setState({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }, []);
+
+  if (state.status === "loading") {
+    return (
+      <>
+        <HeroSkeleton />
+        <NewSection />
+      </>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <>
+        <div role="alert" className="flex flex-col items-start gap-3 border-b border-line pb-6">
+          <p className="font-display text-3xl text-fg">Tes projets n&apos;ont pas pu être chargés.</p>
+          <p className="text-sm text-fg-muted">{state.message}</p>
+          <Button ref={retryRef} variant="secondary" onClick={retry}>
+            <Icon name="retry" size={16} />
+            Réessayer
+          </Button>
+        </div>
+        <NewSection />
+      </>
+    );
+  }
+  const [latest, ...recent] = state.items;
+  if (!latest) {
+    return (
+      <>
+        <section aria-labelledby="home-first" className="flex flex-col gap-2 pt-4">
+          <h1 id="home-first" className="font-display text-[44px] leading-[1.02] tracking-tight text-fg">
+            Ton premier projet
+            <br />
+            <span className="text-fg-subtle">commence ici.</span>
+          </h1>
+          <p className="text-[15px] text-fg-muted">Choisis ce que tu veux créer : tout est enregistré sur ton compte.</p>
+        </section>
+        <NewSection />
+      </>
+    );
+  }
   return (
-    <h2 id={id} className="text-2xs font-semibold tracking-eyebrow text-fg-subtle uppercase">
-      {children}
-    </h2>
+    <>
+      <h1 className="sr-only">Accueil</h1>
+      <section aria-labelledby="home-resume">
+        <Caption id="home-resume">Reprendre</Caption>
+        <ResumeHero project={latest} mediaApi={mediaApi} />
+      </section>
+      <NewSection />
+      {recent.length > 0 && (
+        <section aria-labelledby="home-recent">
+          <Caption
+            id="home-recent"
+            action={
+              <Link
+                href="/media-library"
+                className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-fg underline-offset-4 hover:underline"
+              >
+                Tout voir
+              </Link>
+            }
+          >
+            Récents
+          </Caption>
+          <ul aria-label="Projets récents" className="-mx-5 grid grid-cols-3 gap-0.5 lg:mx-0 lg:grid-cols-6 lg:gap-2">
+            {recent.map((project) => (
+              <li key={project.id}>
+                <RecentTile project={project} mediaApi={mediaApi} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }
 
-function ToolRow({ module }: { module: ModuleDefinition }) {
+function kindIcon(kind: string): IconName {
+  return kind === "video" ? "video" : kind === "audio" ? "audio" : kind === "photo" ? "photo" : "layers";
+}
+
+function meta(project: Project): string {
+  return `${homeKindLabels[project.kind]} · modifié ${relativeDate(project.updated_at)}`;
+}
+
+function ResumeHero({ project, mediaApi }: { project: Project; mediaApi: MediaApi }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const cover = useProjectCover(mediaApi, project.id, ref);
   return (
-    <Link
-      href={`/${module.id}`}
-      className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-(--duration-fast) hover:bg-surface-hover"
-    >
-      <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-raised text-fg-muted group-hover:text-accent-fg">
-        <Icon name={module.icon} size={18} />
+    <Link ref={ref} href={projectOpenHref(project)} className="group flex flex-col gap-3" data-testid="home-resume">
+      <span
+        className="grid aspect-[7/5] place-items-center overflow-hidden rounded-2xl bg-surface text-fg-subtle lg:aspect-[21/9]"
+        data-testid="project-cover"
+        data-cover={cover ? "image" : "icon"}
+      >
+        {cover ? (
+          // A blob: URL of a server-made JPEG; next/image cannot optimize it.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
+        ) : (
+          <Icon name={kindIcon(project.kind)} size={40} />
+        )}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-medium text-fg">{module.name}</span>
-        <span className="truncate text-xs text-fg-muted">{module.summary}</span>
+      <span className="flex items-end justify-between gap-4">
+        <span className="flex min-w-0 flex-col gap-1.5">
+          <span className="truncate font-display text-[30px] leading-none text-fg">{project.name}</span>
+          <span className="truncate text-[13px] text-fg-subtle">{meta(project)}</span>
+        </span>
+        <span className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-fg px-5 text-[15px] font-semibold text-canvas">
+          Continuer
+        </span>
       </span>
-      <StatusBadge status={module.status} />
     </Link>
   );
 }
 
-function listNames(items: readonly ModuleDefinition[]): string {
-  const names = items.map((module) => module.name);
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+function RecentTile({ project, mediaApi }: { project: Project; mediaApi: MediaApi }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const cover = useProjectCover(mediaApi, project.id, ref);
+  return (
+    <Link
+      ref={ref}
+      href={projectOpenHref(project)}
+      aria-label={`${project.name}, ${meta(project)}`}
+      className="relative grid aspect-square place-items-center overflow-hidden bg-surface text-fg-subtle lg:rounded-xl"
+      data-testid="project-cover"
+      data-cover={cover ? "image" : "icon"}
+    >
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={cover} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <span className="flex flex-col items-center gap-2 px-2 text-center">
+          <Icon name={kindIcon(project.kind)} size={22} />
+          <span className="line-clamp-2 text-xs font-medium text-fg-muted">{project.name}</span>
+        </span>
+      )}
+    </Link>
+  );
 }

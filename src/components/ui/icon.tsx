@@ -265,6 +265,28 @@ const paths = {
     </>
   ),
   minus: <path d="M5 12h14" />,
+  home: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1v-8.5Z" />,
+  wand: <path d="M4 20 15.5 8.5M14 3.5V6M20.5 10H18M18.5 5.5l-1.8 1.8M13 7l4 4" />,
+  image: (
+    <>
+      <path d="M3.5 19.5 9 9.5l4 6.5 2.5-4 5 7.5Z" />
+      <circle cx="17" cy="6" r="1.75" />
+    </>
+  ),
+  scissors: (
+    <>
+      <circle cx="6" cy="7" r="2.5" />
+      <circle cx="6" cy="17" r="2.5" />
+      <path d="M8 8.5 20 18M8 15.5 20 6" />
+    </>
+  ),
+  expand: <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />,
+  captions: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M7 13h4M13 13h4M7 16h7" />
+    </>
+  ),
   grid: (
     <>
       <rect x="4" y="4" width="6.5" height="6.5" rx="1.25" />

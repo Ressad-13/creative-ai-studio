@@ -5,11 +5,17 @@ import { expect, test } from "@playwright/test";
 const backendUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const healthUrl = `${backendUrl}/health`;
 
+/** The backend card lives in the closed "Détails techniques" section of the Outils page. */
+async function openDetails(page: import("@playwright/test").Page) {
+  await page.getByTestId("technical-details").locator("summary").click();
+}
+
 test.describe("frontend ↔ backend communication", () => {
-  test("dashboard displays the live /health response", async ({ page }) => {
+  test("the Outils page displays the live /health response", async ({ page }) => {
     const responsePromise = page.waitForResponse(healthUrl);
-    await page.goto("/");
+    await page.goto("/tools");
     const response = await responsePromise;
+    await openDetails(page);
 
     // The browser really called the backend, and CORS allowed it.
     expect(response.status()).toBe(200);
@@ -24,8 +30,9 @@ test.describe("frontend ↔ backend communication", () => {
   });
 
   test("“Check again” performs a new request", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/tools");
     await page.waitForResponse(healthUrl);
+    await openDetails(page);
     const button = page.getByRole("button", { name: "Check again" });
     await expect(button).toBeEnabled();
 
@@ -38,7 +45,8 @@ test.describe("frontend ↔ backend communication", () => {
   test("shows an error state when the backend cannot be reached", async ({ page }) => {
     // Fails the connection at the browser level (no fake response is returned).
     await page.route(healthUrl, (route) => route.abort("connectionrefused"));
-    await page.goto("/");
+    await page.goto("/tools");
+    await openDetails(page);
 
     const card = page.getByRole("region", { name: "Backend API" });
     await expect(card.getByText("Unreachable", { exact: true })).toBeVisible();
@@ -67,7 +75,8 @@ test("an HTML error page from a gateway is reported as an HTTP error", async ({ 
   const { port } = gateway.address() as AddressInfo;
   try {
     await page.route(healthUrl, (route) => route.continue({ url: `http://127.0.0.1:${port}/health` }));
-    await page.goto("/");
+    await page.goto("/tools");
+    await openDetails(page);
 
     const card = page.getByRole("region", { name: "Backend API" });
     const alert = card.getByRole("alert");
@@ -89,15 +98,10 @@ test("an unknown page returns a real 404 on the first request", async ({ page })
 });
 
 test("module pages are reachable from the navigation", async ({ page, isMobile }) => {
-  await page.goto("/");
-  let container = page.locator("aside");
-  if (isMobile) {
-    await page.getByRole("button", { name: "Open navigation" }).click();
-    container = page.getByRole("dialog", { name: "Navigation" });
-    await expect(container).toBeVisible();
-  }
+  await page.goto(isMobile ? "/tools" : "/");
+  const container = isMobile ? page.getByRole("main") : page.locator("aside");
   // A module that cannot be built yet (the others have their own pages).
-  await container.getByRole("link", { name: /Video Generation/ }).click();
+  await container.getByRole("link", { name: isMobile ? /Vidéo IA/ : /Video Generation/ }).click();
   await expect(page).toHaveURL(/\/video-generation$/);
   await expect(page.getByRole("heading", { level: 1, name: "Video Generation" })).toBeVisible();
   await expect(page.getByText("Not available", { exact: true })).toBeVisible();

@@ -23,32 +23,33 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --canvas: #0c0d10;
-  --surface-sunken: #08090b;
-  --surface: #131418;
-  --surface-raised: #1a1c21;
-  --surface-hover: #23252c;
-  --overlay: rgb(4 5 7 / 0.68);
-  --line: #25272e;
-  --line-strong: #393c47;
+  /* v3 redesign (docs/design/mockups): near-black, photo-first, one warm accent. */
+  --canvas: #0b0b0c;
+  --surface-sunken: #070708;
+  --surface: #141416;
+  --surface-raised: #1c1c1f;
+  --surface-hover: #242428;
+  --overlay: rgb(0 0 0 / 0.62);
+  --line: #26262a;
+  --line-strong: #3a3a3f;
 
-  --fg: #ededf0;
-  --fg-muted: #a8aab5;
-  --fg-subtle: #8e919d;
+  --fg: #f3f1ed;
+  --fg-muted: #b3b0aa;
+  --fg-subtle: #939089;
 
-  --accent: #9d8cff;
-  --accent-hover: #b3a6ff;
-  --accent-contrast: #0c0d10;
-  --accent-soft: rgb(157 140 255 / 0.14);
-  --accent-fg: #b9aeff;
-  --highlight: #ff9f5a;
+  --accent: #ff5c39;
+  --accent-hover: #ff7556;
+  --accent-contrast: #0b0b0c;
+  --accent-soft: rgb(255 92 57 / 0.14);
+  --accent-fg: #ff8a6e;
+  --highlight: #ffb35c;
 
   --success: #4ad295;
   --warning: #f2b84b;
   --danger: #ff6b6b;
   --info: #62b6ff;
 
-  --focus-ring: #c4baff;
+  --focus-ring: #ff8a6e;
 
   --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.035) inset, 0 8px 24px -14px rgb(0 0 0 / 0.7);
   --shadow-raised: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 12px 32px -12px rgb(0 0 0 / 0.75);
@@ -71,11 +72,11 @@
   --fg-muted: #4b4b53;
   --fg-subtle: #63636b;
 
-  --accent: #5b45e0;
-  --accent-hover: #4a35cc;
+  --accent: #b3341a;
+  --accent-hover: #982b13;
   --accent-contrast: #ffffff;
-  --accent-soft: rgb(91 69 224 / 0.1);
-  --accent-fg: #4d39cf;
+  --accent-soft: rgb(193 58 28 / 0.1);
+  --accent-fg: #982b13;
   --highlight: #c95a12;
 
   --success: #0c7343;
@@ -83,7 +84,7 @@
   --danger: #b42a29;
   --info: #1767b8;
 
-  --focus-ring: #5b45e0;
+  --focus-ring: #b3341a;
 
   --shadow-panel: 0 1px 2px 0 rgb(23 23 26 / 0.05), 0 1px 0 0 rgb(23 23 26 / 0.02);
   --shadow-raised: 0 2px 4px -1px rgb(23 23 26 / 0.06), 0 8px 20px -8px rgb(23 23 26 / 0.12);
@@ -116,6 +117,7 @@
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
 
   --shadow-panel: var(--shadow-panel);
   --shadow-raised: var(--shadow-raised);

@@ -68,13 +68,14 @@ describe("theme preference", () => {
     assert.equal(resolveTheme("dark", false), "dark");
   });
 
-  it("stores explicit choices and removes the key for system", () => {
+  it("stores every choice, system included, and defaults to dark", () => {
     const storage = fakeStorage();
+    assert.equal(readStoredPreference(storage), "dark");
     assert.equal(storePreference(storage, "light"), true);
     assert.equal(storage.data.get(THEME_STORAGE_KEY), "light");
     assert.equal(readStoredPreference(storage), "light");
     assert.equal(storePreference(storage, "system"), true);
-    assert.equal(storage.data.has(THEME_STORAGE_KEY), false);
+    assert.equal(storage.data.get(THEME_STORAGE_KEY), "system");
     assert.equal(readStoredPreference(storage), "system");
   });
 
@@ -82,8 +83,8 @@ describe("theme preference", () => {
     const storage = fakeStorage({}, { fail: true });
     assert.equal(storePreference(storage, "dark"), false);
     assert.equal(storePreference(null, "dark"), false);
-    assert.equal(readStoredPreference(storage), "system");
-    assert.equal(readStoredPreference(undefined), "system");
+    assert.equal(readStoredPreference(storage), "dark");
+    assert.equal(readStoredPreference(undefined), "dark");
   });
 
   it("applies the resolved theme to the root element", () => {
@@ -97,7 +98,7 @@ describe("theme preference", () => {
 describe("theme boot script", () => {
   it("is a self-contained expression", () => {
     const source = themeBootScript();
-    assert.match(source, /^\(.*\)\("cas\.theme","\(prefers-color-scheme: dark\)"\);$/s);
+    assert.match(source, /^\(.*\)\("cas\.theme","\(prefers-color-scheme: dark\)","dark"\);$/s);
     assert.ok(!source.includes("</script"), "must be safe inside an inline <script>");
   });
 
@@ -109,18 +110,18 @@ describe("theme boot script", () => {
     assert.equal(boot({ stored: "dark", systemDark: false }).attributes["data-theme"], "dark");
   });
 
-  it("follows the system without a stored value or with an invalid one", () => {
-    assert.equal(boot({ systemDark: false }).attributes["data-theme"], "light");
-    assert.equal(boot({ systemDark: true }).attributes["data-theme"], "dark");
+  it("is dark without a stored value or with an invalid one, and follows the system when asked", () => {
+    assert.equal(boot({ systemDark: false }).attributes["data-theme"], "dark");
     const invalid = boot({ stored: "neon", systemDark: false });
-    assert.equal(invalid.attributes["data-theme"], "light");
-    assert.equal(invalid.attributes["data-theme-preference"], "system");
+    assert.equal(invalid.attributes["data-theme"], "dark");
+    assert.equal(invalid.attributes["data-theme-preference"], "dark");
+    assert.equal(boot({ stored: "system", systemDark: false }).attributes["data-theme"], "light");
+    assert.equal(boot({ stored: "system", systemDark: true }).attributes["data-theme"], "dark");
   });
 
-  it("falls back to the system when storage throws, and to dark without matchMedia", () => {
-    assert.equal(boot({ stored: "light", storageFails: true, systemDark: false }).attributes["data-theme"], "light");
-    assert.equal(boot({ stored: "light", storageFails: true, systemDark: true }).attributes["data-theme"], "dark");
-    assert.equal(boot({ noMatchMedia: true }).attributes["data-theme"], "dark");
+  it("keeps the dark default when storage throws, and dark for system without matchMedia", () => {
+    assert.equal(boot({ stored: "light", storageFails: true, systemDark: false }).attributes["data-theme"], "dark");
+    assert.equal(boot({ stored: "system", noMatchMedia: true }).attributes["data-theme"], "dark");
   });
 });
 

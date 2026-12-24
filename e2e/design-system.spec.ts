@@ -10,7 +10,7 @@ import { contrastRatio } from "../src/lib/contrast";
 /** "180ms", ".18s" (minified) → 180. */
 const toMs = (value: string) => (value.endsWith("ms") ? parseFloat(value) : Math.round(parseFloat(value) * 1000));
 
-const CANVAS = { dark: "rgb(12, 13, 16)", light: "rgb(246, 245, 242)" };
+const CANVAS = { dark: "rgb(11, 11, 12)", light: "rgb(246, 245, 242)" };
 
 async function theme(page: Page) {
   return page.evaluate(() => ({
@@ -33,7 +33,7 @@ test.describe("theme switch", () => {
   test("light and dark choices apply at once and persist across reloads", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
-    expect(await theme(page)).toMatchObject({ theme: "dark", preference: "system", stored: null, body: CANVAS.dark });
+    expect(await theme(page)).toMatchObject({ theme: "dark", preference: "dark", stored: null, body: CANVAS.dark });
 
     await chooseTheme(page, "Light");
     await expect.poll(async () => (await theme(page)).body).toBe(CANVAS.light);
@@ -68,10 +68,10 @@ test.describe("theme switch", () => {
   test("system follows the operating system setting, live", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/");
-    expect((await theme(page)).theme).toBe("light");
-    await chooseTheme(page, "Dark");
+    // Dark by default, whatever the system says.
+    expect((await theme(page)).theme).toBe("dark");
     await chooseTheme(page, "System");
-    expect(await theme(page)).toMatchObject({ theme: "light", preference: "system", stored: null });
+    expect(await theme(page)).toMatchObject({ theme: "light", preference: "system", stored: "system" });
     await page.emulateMedia({ colorScheme: "dark" });
     await expect.poll(async () => (await theme(page)).theme).toBe("dark");
   });

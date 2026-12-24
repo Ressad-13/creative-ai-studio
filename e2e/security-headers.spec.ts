@@ -25,8 +25,9 @@ test("the CSP allows the app and its backend, and nothing is blocked", async ({ 
 
   const backendUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
   const health = page.waitForResponse(`${backendUrl}/health`);
-  await page.goto("/");
+  await page.goto("/tools");
   expect((await health).status()).toBe(200);
+  await page.getByTestId("technical-details").locator("summary").click();
   await expect(page.getByRole("region", { name: "Backend API" }).getByText(/^(Connected|Degraded)$/)).toBeVisible();
 
   // Navigation (client-side, RSC requests) must not be blocked either.

@@ -11,8 +11,8 @@ import { modules } from "@/config/modules";
  * path with the static module registry: no I/O.
  */
 const moduleIds = new Set<string>(modules.map((module) => module.id));
-/** Single-segment pages that are not modules (app/design: design system showcase; app/offline: PWA offline page). */
-const staticPages = new Set<string>(["design", "offline"]);
+/** Single-segment pages that are not modules (app/design: design system showcase; app/offline: PWA offline page; app/tools: tools hub). */
+const staticPages = new Set<string>(["design", "offline", "tools"]);
 
 export function proxy(request: NextRequest) {
   const segment = /^\/([^/]+)$/.exec(request.nextUrl.pathname)?.[1];

@@ -4,7 +4,6 @@ import { Icon } from "@/components/ui/icon";
 import { appConfig } from "@/config/app";
 import { AccountMenu } from "./account-menu";
 import { Brand } from "./brand";
-import { MobileNav } from "./mobile-nav";
 import { NavList } from "./nav-list";
 import { PageContext } from "./page-context";
 import { SidebarNav } from "./sidebar-nav";
@@ -17,7 +16,8 @@ import { ThemeMenu } from "./theme-menu";
  * - Desktop (lg+): sidebar with the studio groups, collapsible to icons
  *   (<html data-sidebar="collapsed">), and a top bar with the page context,
  *   the theme switch and the account menu.
- * - Mobile/tablet: the same top bar with a navigation drawer.
+ * - Mobile/tablet: a slim top bar (wordmark, theme, account) and the bottom
+ *   tab bar with the (+) Créer button; every page is listed on /tools.
  * No search field: there is no search feature yet.
  */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -56,10 +56,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-topbar items-center gap-1 border-b border-line bg-canvas/85 px-2 backdrop-blur-md lg:px-3">
-          <div className="lg:hidden">
-            <MobileNav />
-          </div>
-          <div className="lg:hidden">
+          {/* Phones: the tab bar and the Outils page replace the navigation drawer. */}
+          <div className="pl-2 lg:hidden">
             <Brand />
           </div>
           <div className="hidden lg:block">

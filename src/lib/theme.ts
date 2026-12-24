@@ -17,9 +17,15 @@ export type ResolvedTheme = "light" | "dark";
 export const THEME_STORAGE_KEY = "cas.theme";
 export const THEME_PREFERENCES: readonly ThemePreference[] = ["system", "light", "dark"];
 export const DARK_QUERY = "(prefers-color-scheme: dark)";
+/**
+ * Preference used when nothing (or something invalid) is stored: the app is
+ * designed dark first (photo-first editing screens, docs/design/mockups v3).
+ * "system" is an explicit choice and is stored like the others.
+ */
+export const DEFAULT_PREFERENCE: ThemePreference = "dark";
 
 /** Browser colors of the canvas token per theme (theme-color meta, kept in sync with globals.css). */
-export const THEME_CANVAS: Record<ResolvedTheme, string> = { dark: "#0c0d10", light: "#f6f5f2" };
+export const THEME_CANVAS: Record<ResolvedTheme, string> = { dark: "#0b0b0c", light: "#f6f5f2" };
 
 export function parseThemePreference(value: unknown): ThemePreference {
   return value === "light" || value === "dark" || value === "system" ? value : "system";
@@ -35,13 +41,13 @@ export function resolveTheme(preference: ThemePreference, systemPrefersDark: boo
  * reference anything outside its body. Storage access can throw (Safari private
  * mode, blocked storage): the system preference is used then.
  */
-function bootTheme(key: string, query: string) {
-  let preference = "system";
+function bootTheme(key: string, query: string, fallback: string) {
+  let preference = fallback;
   try {
     const stored = window.localStorage.getItem(key);
-    if (stored === "light" || stored === "dark") preference = stored;
+    if (stored === "light" || stored === "dark" || stored === "system") preference = stored;
   } catch {
-    // Storage unavailable: follow the system.
+    // Storage unavailable: keep the default.
   }
   let dark = true;
   try {
@@ -58,26 +64,26 @@ function bootTheme(key: string, query: string) {
 
 /** Source of the inline <script> placed in <head> by the root layout. */
 export function themeBootScript(): string {
-  return `(${bootTheme.toString()})(${JSON.stringify(THEME_STORAGE_KEY)},${JSON.stringify(DARK_QUERY)});`;
+  return `(${bootTheme.toString()})(${JSON.stringify(THEME_STORAGE_KEY)},${JSON.stringify(DARK_QUERY)},${JSON.stringify(DEFAULT_PREFERENCE)});`;
 }
 
 export function readStoredPreference(storage: Pick<Storage, "getItem"> | null | undefined): ThemePreference {
   try {
-    return parseThemePreference(storage?.getItem(THEME_STORAGE_KEY));
+    const value = storage?.getItem(THEME_STORAGE_KEY);
+    return value === "light" || value === "dark" || value === "system" ? value : DEFAULT_PREFERENCE;
   } catch {
-    return "system";
+    return DEFAULT_PREFERENCE;
   }
 }
 
-/** Persists a preference; "system" removes the stored value. Returns false when storage refused it. */
+/** Persists a preference ("system" included). Returns false when storage refused it. */
 export function storePreference(
   storage: Pick<Storage, "setItem" | "removeItem"> | null | undefined,
   preference: ThemePreference,
 ): boolean {
   if (!storage) return false;
   try {
-    if (preference === "system") storage.removeItem(THEME_STORAGE_KEY);
-    else storage.setItem(THEME_STORAGE_KEY, preference);
+    storage.setItem(THEME_STORAGE_KEY, preference);
     return true;
   } catch {
     return false;

@@ -3,7 +3,7 @@
   "info": {
     "title": "Creative AI Studio API",
     "version": "0.1.0",
-    "x-source-sha256": "dd09c53bdb8b9b6fa4290a4856b5f77b5e10cf8620503bf0301ca6a5a90cc7c8",
+    "x-source-sha256": "49655b68ba7504cad9939b97d01cab0ce598dfa4db0ca1abf6872ef3bf73ba43",
     "x-derived-by": "ios/CreativeAIStudioAPI/Scripts/derive_openapi.py"
   },
   "paths": {
@@ -11198,6 +11198,58 @@
         ],
         "title": "PhotoFlipState"
       },
+      "PhotoGradeState": {
+        "properties": {
+          "shadows": {
+            "$ref": "#/components/schemas/PhotoGradeWheelState"
+          },
+          "midtones": {
+            "$ref": "#/components/schemas/PhotoGradeWheelState"
+          },
+          "highlights": {
+            "$ref": "#/components/schemas/PhotoGradeWheelState"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "shadows",
+          "midtones",
+          "highlights",
+          "balance"
+        ],
+        "title": "PhotoGradeState"
+      },
+      "PhotoGradeWheelState": {
+        "properties": {
+          "hue": {
+            "type": "number",
+            "title": "Hue",
+            "default": 0.0
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "default": 0.0
+          },
+          "luminance": {
+            "type": "number",
+            "title": "Luminance",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "hue",
+          "amount",
+          "luminance"
+        ],
+        "title": "PhotoGradeWheelState"
+      },
       "PhotoHslRangeState": {
         "properties": {
           "hue": {
@@ -11409,6 +11461,43 @@
         ],
         "title": "PhotoLinearMaskState"
       },
+      "PhotoLutState": {
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "default": 0
+          },
+          "data": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Data",
+            "description": "Base64 RGB triples, red fastest; null: no LUT."
+          },
+          "intensity": {
+            "type": "number",
+            "title": "Intensity",
+            "default": 100.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "size",
+          "data",
+          "intensity"
+        ],
+        "title": "PhotoLutState"
+      },
       "PhotoMaskStrokeState": {
         "properties": {
           "mode": {
@@ -11561,6 +11650,12 @@
           "vignette": {
             "$ref": "#/components/schemas/PhotoVignetteState"
           },
+          "grade": {
+            "$ref": "#/components/schemas/PhotoGradeState"
+          },
+          "lut": {
+            "$ref": "#/components/schemas/PhotoLutState"
+          },
           "layers": {
             "items": {
               "$ref": "#/components/schemas/PhotoLayerState"
@@ -11601,6 +11696,8 @@
           "hsl",
           "detail",
           "vignette",
+          "grade",
+          "lut",
           "layers",
           "applied_sequences",
           "ignored_sequences"
@@ -12940,6 +13037,9 @@
           "effects": {
             "$ref": "#/components/schemas/VideoEffectsState"
           },
+          "look": {
+            "$ref": "#/components/schemas/VideoLookState"
+          },
           "keyframes": {
             "$ref": "#/components/schemas/VideoKeyframesState"
           }
@@ -12958,6 +13058,7 @@
           "muted",
           "media_kind",
           "effects",
+          "look",
           "keyframes"
         ],
         "title": "VideoClipState"
@@ -13099,6 +13200,43 @@
           "y"
         ],
         "title": "VideoKeyframesState"
+      },
+      "VideoLookState": {
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "default": 0
+          },
+          "data": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Data",
+            "description": "Base64 RGB triples, red fastest."
+          },
+          "intensity": {
+            "type": "number",
+            "title": "Intensity",
+            "default": 100.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "size",
+          "data",
+          "intensity"
+        ],
+        "title": "VideoLookState"
       },
       "VideoParameters": {
         "properties": {

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maquettes v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B0B0C; --s1: #141416; --s2: #1C1C1F; --line: #26262A;
+    --text: #F3F1ED; --sub: #8D8A85; --dim: #5C5A57; --accent: #FF5C39;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; font-family: "Inter Tight", system-ui, sans-serif; color: var(--text); padding: 40px; -webkit-font-smoothing: antialiased; }
+  .row { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; }
+  .label { text-align: center; color: #6d6a66; font-size: 14px; margin-top: 14px; }
+  .phone { width: 390px; height: 844px; border-radius: 52px; overflow: hidden; position: relative; background: var(--bg); box-shadow: 0 0 0 9px #1b1b1d; }
+  .status { height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 14px 32px 0; font-size: 15px; font-weight: 600; position: relative; z-index: 5; }
+  .island { width: 120px; height: 34px; background: #000; border-radius: 20px; position: absolute; left: 135px; top: 10px; }
+  .screen { height: 794px; overflow: hidden; position: relative; }
+  .pad { padding: 6px 20px 120px; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .serif { font-family: "Instrument Serif", serif; font-weight: 400; letter-spacing: -0.01em; }
+
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .wm { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .wm span { color: var(--sub); font-weight: 500; }
+  .av { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; }
+  .cap { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); margin-bottom: 12px; }
+
+  .hero { border-radius: 16px; overflow: hidden; height: 250px; margin-bottom: 12px; position: relative; }
+  .hero-meta { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 30px; }
+  .hero-meta h3 { font-size: 30px; line-height: 1; }
+  .hero-meta p { font-size: 13px; color: var(--sub); margin-top: 6px; }
+  .btn { padding: 11px 18px; border-radius: 99px; background: var(--text); color: #0B0B0C; font-weight: 600; font-size: 14px; }
+
+  .new { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 30px; }
+  .new div { background: var(--s1); border: 1px solid var(--line); border-radius: 14px; padding: 14px 12px; display: flex; flex-direction: column; gap: 18px; font-size: 14px; font-weight: 600; }
+  .new div svg { color: var(--text); }
+
+  .recent { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 0 -20px; }
+  .recent div { aspect-ratio: 1; position: relative; }
+  .recent .d { position: absolute; right: 6px; bottom: 5px; font-size: 11px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; padding: 10px 28px 26px; display: flex; justify-content: space-between; align-items: center; background: rgba(11,11,12,.92); backdrop-filter: blur(20px); border-top: 1px solid var(--line); }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 500; color: var(--dim); width: 50px; }
+  .tab.on { color: var(--text); }
+  .plus { width: 48px; height: 48px; border-radius: 50%; background: var(--text); color: #0B0B0C; display: grid; place-items: center; }
+  .plus svg { width: 24px; height: 24px; stroke-width: 2; }
+
+  /* sheet */
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--s1); border-radius: 22px 22px 0 0; padding: 10px 0 34px; border-top: 1px solid var(--line); }
+  .grab { width: 36px; height: 5px; border-radius: 9px; background: #3a3a3f; margin: 0 auto 16px; }
+  .sheet h4 { font-size: 13px; font-weight: 600; color: var(--sub); padding: 0 20px 8px; letter-spacing: .06em; text-transform: uppercase; }
+  .roll { display: flex; gap: 4px; padding: 0 20px 18px; }
+  .roll div { width: 78px; height: 78px; border-radius: 8px; overflow: hidden; flex: none; position: relative; }
+  .roll .d { position: absolute; right: 5px; bottom: 4px; font-size: 10px; font-weight: 600; }
+  .opt { display: flex; align-items: center; gap: 14px; padding: 15px 20px; border-top: 1px solid var(--line); }
+  .opt b { font-size: 16px; font-weight: 600; display: block; }
+  .opt span { font-size: 13px; color: var(--sub); }
+  .opt .chev { margin-left: auto; color: var(--dim); }
+
+  /* photo editor */
+  .ed-top { display: flex; justify-content: space-between; align-items: center; padding: 4px 16px 10px; }
+  .ghost { color: var(--text); width: 36px; height: 36px; display: grid; place-items: center; }
+  .export { padding: 8px 16px; border-radius: 99px; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; }
+  .photo { height: 470px; position: relative; }
+  .hint { position: absolute; left: 12px; bottom: 12px; font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 99px; background: rgba(0,0,0,.55); backdrop-filter: blur(10px); }
+  .histo { position: absolute; right: 12px; top: 12px; width: 92px; height: 44px; border-radius: 8px; background: rgba(0,0,0,.5); backdrop-filter: blur(10px); padding: 6px; display: flex; align-items: flex-end; gap: 1px; }
+  .histo i { flex: 1; background: rgba(243,241,237,.75); border-radius: 1px; }
+  .adj { padding: 18px 22px 0; }
+  .adj .l { display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; color: var(--sub); margin-bottom: 12px; }
+  .adj .l b { color: var(--text); font-weight: 600; }
+  .ruler { height: 26px; position: relative; background: repeating-linear-gradient(90deg, #3a3a3f 0 1px, transparent 1px 9px); }
+  .ruler::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #6a6a70 0 1px, transparent 1px 45px); }
+  .ruler::after { content: ""; position: absolute; left: 61%; top: -5px; bottom: -5px; width: 2px; background: var(--accent); }
+  .tools { position: absolute; left: 0; right: 0; bottom: 0; display: flex; padding: 12px 6px 30px; border-top: 1px solid var(--line); background: var(--bg); }
+  .t { flex: 0 0 75px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 500; color: var(--dim); }
+  .t.on { color: var(--text); }
+  .t.on::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+
+  /* video editor */
+  .preview { height: 300px; margin: 0 0 0; position: relative; }
+  .tc { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--sub); }
+  .tc b { color: var(--text); font-weight: 600; }
+  .play { width: 34px; height: 34px; border-radius: 50%; background: var(--text); display: grid; place-items: center; }
+  .play::before { content: ""; border-left: 11px solid #0B0B0C; border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px; }
+  .timeline { position: relative; padding: 10px 0 0 60px; }
+  .ruler-t { display: flex; gap: 0; font-size: 10px; color: var(--dim); margin-bottom: 8px; }
+  .ruler-t span { width: 70px; }
+  .track { display: flex; gap: 2px; height: 54px; margin-bottom: 6px; }
+  .clip { height: 100%; border-radius: 6px; overflow: hidden; display: flex; position: relative; }
+  .clip img { width: 40px; flex: none; }
+  .clip.sel { outline: 2px solid var(--text); outline-offset: 0; }
+  .clip.sel::before, .clip.sel::after { content: ""; position: absolute; top: 0; bottom: 0; width: 10px; background: var(--text); z-index: 2; }
+  .clip.sel::before { left: 0; border-radius: 6px 0 0 6px; } .clip.sel::after { right: 0; border-radius: 0 6px 6px 0; }
+  .text-track { height: 26px; border-radius: 6px; background: #2a2a2e; font-size: 11px; font-weight: 600; display: flex; align-items: center; padding: 0 8px; color: var(--text); margin-bottom: 6px; width: 150px; margin-left: 60px; }
+  .audio-track { height: 30px; border-radius: 6px; background: #17262b; display: flex; align-items: center; gap: 2px; padding: 0 6px; overflow: hidden; width: 330px; }
+  .audio-track i { width: 2px; background: #5fb7c9; border-radius: 1px; flex: none; }
+  .playhead { position: absolute; left: 195px; top: 0; bottom: -20px; width: 2px; background: var(--text); z-index: 3; }
+  .playhead::before { content: ""; position: absolute; top: 0; left: -5px; width: 12px; height: 12px; border-radius: 3px; background: var(--text); }
+
+  /* projects */
+  .big { font-size: 40px; line-height: 1; margin-bottom: 16px; }
+  .seg { display: inline-flex; background: var(--s1); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+  .seg span { padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--sub); border-radius: 7px; }
+  .seg span.on { background: var(--s2); color: var(--text); }
+  .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+  .pc .im { aspect-ratio: 4/5; border-radius: 12px; overflow: hidden; position: relative; margin-bottom: 8px; }
+  .pc b { font-size: 14px; font-weight: 600; display: block; }
+  .pc span { font-size: 12px; color: var(--sub); }
+  .badge { position: absolute; left: 8px; top: 8px; display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 99px; background: rgba(0,0,0,.55); backdrop-filter: blur(10px); }
+  .badge svg { width: 13px; height: 13px; stroke-width: 2; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></symbol>
+  <symbol id="video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></symbol>
+  <symbol id="audio" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+  <symbol id="image" viewBox="0 0 24 24"><path d="M4 20l5-12 4 8 3-5 4 9z"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+  <symbol id="wand" viewBox="0 0 24 24"><path d="M4 20L16 8M14 4v3M20 10h-3M18.5 5.5l-2 2"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+  <symbol id="light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+  <symbol id="color" viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="15" cy="10" r="5"/><circle cx="12" cy="15" r="5"/></symbol>
+  <symbol id="curve" viewBox="0 0 24 24"><path d="M4 20C10 20 9 4 20 4"/><path d="M4 4v16h16"/></symbol>
+  <symbol id="crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+  <symbol id="cutout" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><path d="M3 3h3M18 3h3M3 21h3M18 21h3M3 3v3M21 3v3M3 18v3M21 18v3"/></symbol>
+  <symbol id="split" viewBox="0 0 24 24"><path d="M12 3v18M7 8l-4 4 4 4M17 8l4 4-4 4"/></symbol>
+  <symbol id="text" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></symbol>
+  <symbol id="speed" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M4 18a9 9 0 1 1 16 0"/></symbol>
+  <symbol id="music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+</defs></svg>
+
+<div class="row">
+
+<!-- 1 ACCUEIL -->
+<div><div class="phone" id="s-accueil">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen"><div class="pad">
+    <div class="head"><div class="wm">Creative <span>Studio</span></div><div class="av"><img src="https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=900"></div></div>
+    <div class="cap">Reprendre</div>
+    <div class="hero"><img src="https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg?auto=compress&cs=tinysrgb&w=900"></div>
+    <div class="hero-meta"><div><h3 class="serif">Lac de Moraine</h3><p>Photo · retouché il y a 2 h</p></div><div class="btn">Continuer</div></div>
+    <div class="cap">Nouveau</div>
+    <div class="new">
+      <div><svg class="i"><use href="#photo"/></svg>Photo</div>
+      <div><svg class="i"><use href="#video"/></svg>Vidéo</div>
+      <div><svg class="i"><use href="#audio"/></svg>Audio</div>
+    </div>
+    <div class="cap">Récents</div>
+    <div class="recent">
+      <div><img src="https://images.pexels.com/photos/1462935/pexels-photo-1462935.jpeg?auto=compress&cs=tinysrgb&w=900"></div>
+      <div><img src="https://images.pexels.com/photos/1105666/pexels-photo-1105666.jpeg?auto=compress&cs=tinysrgb&w=900"><span class="d">0:42</span></div>
+      <div><img src="https://images.pexels.com/photos/2387873/pexels-photo-2387873.jpeg?auto=compress&cs=tinysrgb&w=900"></div>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div class="tab on"><svg class="i"><use href="#home"/></svg>Accueil</div>
+    <div class="tab"><svg class="i"><use href="#grid"/></svg>Projets</div>
+    <div class="plus"><svg class="i"><use href="#plus"/></svg></div>
+    <div class="tab"><svg class="i"><use href="#wand"/></svg>Outils</div>
+    <div class="tab"><svg class="i"><use href="#user"/></svg>Profil</div>
+  </div></div>
+</div><div class="label">1 · Accueil</div></div>
+
+<!-- 2 CREER -->
+<div><div class="phone" id="s-creer">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen">
+    <div class="pad" style="opacity:.5"><div class="head"><div class="wm">Creative <span>Studio</span></div></div><div class="hero"><img src="https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg?auto=compress&cs=tinysrgb&w=900"></div></div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <h4>Depuis tes photos</h4>
+      <div class="roll">
+        <div><img src="https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=900"></div><div><img src="https://images.pexels.com/photos/3586966/pexels-photo-3586966.jpeg?auto=compress&cs=tinysrgb&w=900"></div><div><img src="https://images.pexels.com/photos/3062541/pexels-photo-3062541.jpeg?auto=compress&cs=tinysrgb&w=900"><span class="d">0:18</span></div><div><img src="https://images.pexels.com/photos/2662116/pexels-photo-2662116.jpeg?auto=compress&cs=tinysrgb&w=900"></div>
+      </div>
+      <div class="opt"><svg class="i"><use href="#photo"/></svg><div><b>Retoucher une photo</b><span>Lumière, couleur, recadrage</span></div><svg class="i chev"><use href="#chev"/></svg></div>
+      <div class="opt"><svg class="i"><use href="#video"/></svg><div><b>Monter une vidéo</b><span>Clips, titres, musique</span></div><svg class="i chev"><use href="#chev"/></svg></div>
+      <div class="opt"><svg class="i"><use href="#audio"/></svg><div><b>Travailler un son</b><span>Couper, mixer, nettoyer</span></div><svg class="i chev"><use href="#chev"/></svg></div>
+      <div class="opt"><svg class="i"><use href="#image"/></svg><div><b>Générer une image</b><span>À partir d'une description</span></div><svg class="i chev"><use href="#chev"/></svg></div>
+    </div>
+  </div>
+</div><div class="label">2 · Bouton (+)</div></div>
+
+<!-- 3 STUDIO PHOTO -->
+<div><div class="phone" id="s-photo">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen">
+    <div class="ed-top">
+      <div class="ghost"><svg class="i"><use href="#back"/></svg></div>
+      <div style="display:flex;gap:6px"><div class="ghost"><svg class="i"><use href="#undo"/></svg></div><div class="ghost" style="color:var(--dim)"><svg class="i"><use href="#redo"/></svg></div></div>
+      <div class="export">Exporter</div>
+    </div>
+    <div class="photo"><img src="https://images.pexels.com/photos/1586298/pexels-photo-1586298.jpeg?auto=compress&cs=tinysrgb&w=900">
+      <div class="histo"><i style="height:20%"></i><i style="height:35%"></i><i style="height:55%"></i><i style="height:70%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:95%"></i><i style="height:75%"></i><i style="height:60%"></i><i style="height:48%"></i><i style="height:52%"></i><i style="height:40%"></i><i style="height:30%"></i><i style="height:22%"></i><i style="height:15%"></i><i style="height:10%"></i></div>
+      <span class="hint">Maintenir pour voir l'original</span>
+    </div>
+    <div class="adj"><div class="l"><span>Exposition</span><b>+0,35</b></div><div class="ruler"></div></div>
+    <div class="tools">
+      <div class="t on"><svg class="i"><use href="#light"/></svg>Lumière</div>
+      <div class="t"><svg class="i"><use href="#color"/></svg>Couleur</div>
+      <div class="t"><svg class="i"><use href="#curve"/></svg>Courbes</div>
+      <div class="t"><svg class="i"><use href="#crop"/></svg>Recadrer</div>
+      <div class="t"><svg class="i"><use href="#cutout"/></svg>Détourer</div>
+    </div>
+  </div>
+</div><div class="label">3 · Studio photo</div></div>
+
+<!-- 4 STUDIO VIDEO -->
+<div><div class="phone" id="s-video">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen">
+    <div class="ed-top">
+      <div class="ghost"><svg class="i"><use href="#back"/></svg></div>
+      <div style="font-size:13px;color:var(--sub)">1080p · 30 i/s</div>
+      <div class="export">Exporter</div>
+    </div>
+    <div class="preview"><img src="https://images.pexels.com/photos/3586966/pexels-photo-3586966.jpeg?auto=compress&cs=tinysrgb&w=900"></div>
+    <div class="tc"><span><b>00:07</b> / 00:42</span><div class="play"></div><div style="display:flex;gap:14px;color:var(--text)"><svg class="i"><use href="#undo"/></svg><svg class="i"><use href="#redo"/></svg></div></div>
+    <div class="timeline">
+      <div class="playhead"></div>
+      <div class="ruler-t"><span>0:00</span><span>0:05</span><span>0:10</span><span>0:15</span></div>
+      <div class="text-track" style="margin-left:0">Brooklyn, 2 h du matin</div>
+      <div class="track">
+        <div class="clip" style="width:120px"><img src="https://images.pexels.com/photos/3062541/pexels-photo-3062541.jpeg?auto=compress&cs=tinysrgb&w=900"><img src="https://images.pexels.com/photos/3062541/pexels-photo-3062541.jpeg?auto=compress&cs=tinysrgb&w=900" style="object-position:30% 50%"><img src="https://images.pexels.com/photos/3062541/pexels-photo-3062541.jpeg?auto=compress&cs=tinysrgb&w=900" style="object-position:70% 50%"></div>
+        <div class="clip sel" style="width:160px"><img src="https://images.pexels.com/photos/3586966/pexels-photo-3586966.jpeg?auto=compress&cs=tinysrgb&w=900"><img src="https://images.pexels.com/photos/3586966/pexels-photo-3586966.jpeg?auto=compress&cs=tinysrgb&w=900" style="object-position:20% 50%"><img src="https://images.pexels.com/photos/3586966/pexels-photo-3586966.jpeg?auto=compress&cs=tinysrgb&w=900" style="object-position:50% 50%"><img src="https://images.pexels.com/photos/3586966/pexels-photo-3586966.jpeg?auto=compress&cs=tinysrgb&w=900" style="object-position:80% 50%"></div>
+        <div class="clip" style="width:120px"><img src="https://images.pexels.com/photos/1105666/pexels-photo-1105666.jpeg?auto=compress&cs=tinysrgb&w=900"><img src="https://images.pexels.com/photos/1105666/pexels-photo-1105666.jpeg?auto=compress&cs=tinysrgb&w=900" style="object-position:40% 50%"><img src="https://images.pexels.com/photos/1105666/pexels-photo-1105666.jpeg?auto=compress&cs=tinysrgb&w=900" style="object-position:80% 50%"></div>
+      </div>
+      <div class="audio-track">
+        <script>document.write(Array.from({length:110},(_,i)=>`<i style="height:${6+Math.abs(Math.sin(i*0.7)*Math.cos(i*0.23))*20}px"></i>`).join(""))</script>
+      </div>
+    </div>
+    <div class="tools">
+      <div class="t"><svg class="i"><use href="#split"/></svg>Couper</div>
+      <div class="t"><svg class="i"><use href="#speed"/></svg>Vitesse</div>
+      <div class="t"><svg class="i"><use href="#text"/></svg>Texte</div>
+      <div class="t"><svg class="i"><use href="#music"/></svg>Musique</div>
+      <div class="t"><svg class="i"><use href="#color"/></svg>Couleur</div>
+    </div>
+  </div>
+</div><div class="label">4 · Studio vidéo</div></div>
+
+<!-- 5 PROJETS -->
+<div><div class="phone" id="s-projets">
+  <div class="status"><span>9:41</span><div class="island"></div><span>100%</span></div>
+  <div class="screen"><div class="pad">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h1 class="big serif">Projets</h1><svg class="i" style="margin-bottom:14px"><use href="#search"/></svg></div>
+    <div class="seg"><span class="on">Tout</span><span>Photo</span><span>Vidéo</span><span>Audio</span></div>
+    <div class="pgrid">
+      <div class="pc"><div class="im"><img src="https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg?auto=compress&cs=tinysrgb&w=900"><span class="badge"><svg class="i"><use href="#photo"/></svg>Photo</span></div><b>Lac de Moraine</b><span>Il y a 2 h</span></div>
+      <div class="pc"><div class="im"><img src="https://images.pexels.com/photos/3586966/pexels-photo-3586966.jpeg?auto=compress&cs=tinysrgb&w=900"><span class="badge"><svg class="i"><use href="#video"/></svg>0:42</span></div><b>Brooklyn de nuit</b><span>Hier</span></div>
+      <div class="pc"><div class="im"><img src="https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=900"><span class="badge"><svg class="i"><use href="#photo"/></svg>Photo</span></div><b>Portrait Inès</b><span>Lundi</span></div>
+      <div class="pc"><div class="im"><img src="https://images.pexels.com/photos/1105666/pexels-photo-1105666.jpeg?auto=compress&cs=tinysrgb&w=900"><span class="badge"><svg class="i"><use href="#audio"/></svg>3:10</span></div><b>Live concert</b><span>12 déc.</span></div>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div class="tab"><svg class="i"><use href="#home"/></svg>Accueil</div>
+    <div class="tab on"><svg class="i"><use href="#grid"/></svg>Projets</div>
+    <div class="plus"><svg class="i"><use href="#plus"/></svg></div>
+    <div class="tab"><svg class="i"><use href="#wand"/></svg>Outils</div>
+    <div class="tab"><svg class="i"><use href="#user"/></svg>Profil</div>
+  </div></div>
+</div><div class="label">5 · Projets</div></div>
+
+</div>
+</body>
+</html>

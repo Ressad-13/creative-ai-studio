@@ -42,14 +42,14 @@ export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }
       }}
       onDrop={onDrop}
       className={cn(
-        "flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-8 text-center transition-colors",
+        "flex items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-left transition-colors sm:flex-col sm:py-8 sm:text-center",
         dragging ? "border-accent bg-accent-soft" : "border-line-strong bg-surface",
       )}
     >
-      <span className="flex size-11 items-center justify-center rounded-full bg-surface-raised text-accent">
+      <span className="hidden size-11 shrink-0 items-center justify-center rounded-full bg-surface-raised text-fg sm:flex">
         <Icon name="upload" size={22} />
       </span>
-      <p className="text-sm text-fg">
+      <p className="min-w-0 flex-1 text-sm text-fg sm:flex-none">
         <span className="hidden sm:inline">Drop files here, or </span>
         <span className="sm:hidden">Add photos, videos or audio files.</span>
       </p>
@@ -67,7 +67,7 @@ export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }
           }}
         />
       </label>
-      <p className="max-w-md text-xs text-fg-subtle">
+      <p className="hidden max-w-md text-xs text-fg-subtle sm:block">
         JPEG, PNG, WebP, HEIC, TIFF, MP4, MOV, WebM, MP3, AAC, M4A, WAV, FLAC or OGG. Large files are sent in parts and
         resume after a lost connection.
       </p>

@@ -45,9 +45,9 @@ export function LibraryToolbar({ query, onChange }: LibraryToolbarProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-row items-end gap-2 sm:gap-3">
         <form role="search" aria-label="Search files" onSubmit={submit} className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Label htmlFor="library-search">Search by file name</Label>
+          <Label htmlFor="library-search" className="max-sm:sr-only">Search by file name</Label>
           <Input
             id="library-search"
             type="search"
@@ -56,13 +56,13 @@ export function LibraryToolbar({ query, onChange }: LibraryToolbarProps) {
             autoComplete="off"
             spellCheck={false}
             maxLength={MAX_SEARCH_LENGTH}
-            placeholder="For example beach or IMG_0042"
+            placeholder="Search, e.g. beach"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
         </form>
-        <div className="flex flex-col gap-1.5 sm:w-52">
-          <Label htmlFor="library-sort">Sort by</Label>
+        <div className="flex w-32 shrink-0 flex-col gap-1.5 sm:w-52">
+          <Label htmlFor="library-sort" className="max-sm:sr-only">Sort by</Label>
           <select
             id="library-sort"
             className={inputClasses}

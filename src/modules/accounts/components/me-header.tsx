@@ -16,23 +16,23 @@ export function MeHeader({ account }: { account: AccountResponse }) {
   return (
     <>
       <div className="flex items-center gap-4" data-testid="me-header">
-        <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full bg-accent text-2xl font-semibold text-accent-contrast">
+        <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full bg-surface-raised font-display text-3xl text-fg">
           {name.charAt(0).toUpperCase()}
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-lg font-semibold text-fg">{name}</span>
+          <span className="truncate font-display text-[28px] leading-tight text-fg">{name}</span>
           {name !== account.email && <span className="truncate text-sm text-fg-muted">{account.email}</span>}
         </span>
       </div>
       <nav aria-label="Your content">
-        <ul className="grid grid-cols-4 gap-2 rounded-xl border border-line bg-surface p-2">
+        <ul className="-mx-2 grid grid-cols-4 gap-1">
           {SHORTCUTS.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}
-                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg text-center text-2xs text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg"
+                className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg text-center text-xs text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg"
               >
-                <Icon name={item.icon} size={20} />
+                <Icon name={item.icon} size={22} />
                 {item.label}
               </Link>
             </li>

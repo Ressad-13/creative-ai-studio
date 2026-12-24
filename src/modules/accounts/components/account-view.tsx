@@ -37,10 +37,9 @@ export function AccountView() {
   const [deleted, setDeleted] = useState(false);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl animate-fade-in flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto flex w-full max-w-2xl animate-fade-in flex-col gap-8 px-5 pt-5 pb-10 sm:px-6 sm:py-10">
       <header className="flex flex-col gap-2">
-        <p className="text-xs font-medium tracking-[0.08em] text-accent uppercase">Settings</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">Your account</h1>
+        <h1 className="font-display text-[40px] leading-none tracking-tight text-fg">Your account</h1>
       </header>
 
       {deleted && session.status !== "signed_in" ? (

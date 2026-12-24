@@ -35,6 +35,13 @@ Types:
 * ``photo.vignette`` a non-empty subset of ``amount`` (-100..100, negative
   darkens the corners), ``midpoint`` (0..100), ``feather`` (0..100),
   ``roundness`` (0..100).
+* ``photo.grade``   colour wheels: a non-empty subset of ``shadows``,
+  ``midtones``, ``highlights`` (each a non-empty subset of ``hue`` 0..360,
+  ``amount`` 0..100, ``luminance`` -100..100) and ``balance`` (-100..100, moves
+  the split between shadows and highlights).
+* ``photo.lut``     a 3D colour lookup table: ``lut`` ``{"name", "size" 2..17,
+  "data"}`` (``data`` is base64 of size**3 RGB byte triples, red fastest, as in
+  a .cube file) or null to remove it, and/or ``intensity`` (0..100).
 
 Adjustment layers (applied in order on top of the global edits, before the
 vignette), each with its own tone/colour sliders, opacity and mask. Mask
@@ -60,6 +67,8 @@ to -1..2), so masks stay on the subject when the photo is cropped or turned:
 
 from __future__ import annotations
 
+import base64
+import binascii
 import uuid
 from typing import Annotated, Literal
 
@@ -258,6 +267,54 @@ class PhotoVignetteParameters(_NonEmpty):
     roundness: Percent = None  # type: ignore[assignment]
 
 
+class GradeWheel(NonEmptyParameters):
+    """One colour wheel: hue (degrees 0..360), amount (0..100) and luminance
+    (-100..100). Only the fields sent change."""
+
+    hue: Annotated[float, Field(ge=0.0, le=360.0, allow_inf_nan=False)] = None  # type: ignore[assignment]
+    amount: Percent = None  # type: ignore[assignment]
+    luminance: Slider = None  # type: ignore[assignment]
+
+
+class PhotoGradeParameters(_NonEmpty):
+    """Set the colour wheels of shadows, midtones and highlights and/or the
+    balance between them (-100..100). Only the fields sent change."""
+
+    shadows: GradeWheel = None  # type: ignore[assignment]
+    midtones: GradeWheel = None  # type: ignore[assignment]
+    highlights: GradeWheel = None  # type: ignore[assignment]
+    balance: Slider = None  # type: ignore[assignment]
+
+
+LUT_MAX_SIZE = 17
+
+
+class LutTable(OperationParameters):
+    """A 3D lookup table: size points per axis (2..17), data = base64 of
+    size**3 RGB byte triples, red index fastest, then green, then blue."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    size: Annotated[int, Field(ge=2, le=LUT_MAX_SIZE)]
+    data: Annotated[str, StringConstraints(max_length=4 * ((LUT_MAX_SIZE**3 * 3 + 2) // 3))]
+
+    @model_validator(mode="after")
+    def _data_length(self):
+        try:
+            raw = base64.b64decode(self.data, validate=True)
+        except (binascii.Error, ValueError) as error:
+            raise ValueError("data must be base64") from error
+        if len(raw) != self.size**3 * 3:
+            raise ValueError("data must hold size**3 RGB triples")
+        return self
+
+
+class PhotoLutParameters(_NonEmpty):
+    """Set the lookup table (null removes it) and/or its intensity (0..100)."""
+
+    lut: LutTable | None = None
+    intensity: Percent = None  # type: ignore[assignment]
+
+
 MAX_LAYERS = 8
 MAX_STROKES = 500
 MAX_STROKE_POINTS = 2000
@@ -408,6 +465,8 @@ PHOTO_OPERATION_TYPES: dict[str, type[_Parameters]] = {
     "photo.hsl": PhotoHslParameters,
     "photo.detail": PhotoDetailParameters,
     "photo.vignette": PhotoVignetteParameters,
+    "photo.grade": PhotoGradeParameters,
+    "photo.lut": PhotoLutParameters,
     "photo.layer_add": PhotoLayerAddParameters,
     "photo.layer_update": PhotoLayerUpdateParameters,
     "photo.layer_remove": PhotoLayerRemoveParameters,
@@ -504,6 +563,28 @@ class PhotoVignetteState(ResponseModel):
     roundness: float = 0.0
 
 
+class PhotoGradeWheelState(ResponseModel):
+    hue: float = 0.0
+    amount: float = 0.0
+    luminance: float = 0.0
+
+
+class PhotoGradeState(ResponseModel):
+    shadows: PhotoGradeWheelState = Field(default_factory=PhotoGradeWheelState)
+    midtones: PhotoGradeWheelState = Field(default_factory=PhotoGradeWheelState)
+    highlights: PhotoGradeWheelState = Field(default_factory=PhotoGradeWheelState)
+    balance: float = 0.0
+
+
+class PhotoLutState(ResponseModel):
+    name: str | None = None
+    size: int = 0
+    data: str | None = Field(
+        default=None, description="Base64 RGB triples, red fastest; null: no LUT."
+    )
+    intensity: float = 100.0
+
+
 class PhotoLinearMaskState(ResponseModel):
     x1: float
     y1: float
@@ -564,6 +645,8 @@ class PhotoState(ResponseModel):
     hsl: PhotoHslState
     detail: PhotoDetailState
     vignette: PhotoVignetteState
+    grade: PhotoGradeState = Field(default_factory=PhotoGradeState)
+    lut: PhotoLutState = Field(default_factory=PhotoLutState)
     layers: list[PhotoLayerState] = Field(
         description="Adjustment layers, bottom first (applied in this order)."
     )

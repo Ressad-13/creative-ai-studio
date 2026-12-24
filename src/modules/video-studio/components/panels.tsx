@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ChangeEvent, type ReactNode } from "react";
+import { ColorScopes } from "@/components/color/color-scopes";
+import { BUILT_IN_LOOKS, LutFormatError, lutFromFunction, lutToBase64, parseCubeLut } from "@/lib/color/grading";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -25,6 +27,7 @@ import {
   GAIN_DB_MAX,
   GAIN_DB_MIN,
   isAudioTrack,
+  LOOK_MAX_SIZE,
   MAX_TEXT_LENGTH,
   MAX_TRANSITION_MS,
   trackName,
@@ -61,6 +64,7 @@ export function ClipFxPanel({
   disabled,
   onTransition,
   onEffects,
+  onLook,
   onKeyframes,
 }: {
   clip: TimelineClip;
@@ -72,6 +76,7 @@ export function ClipFxPanel({
   disabled: boolean;
   onTransition: (edge: "in" | "out", kind: "none" | "fade" | "crossfade", durationMs: number) => void;
   onEffects: (grade: Partial<Grade>) => void;
+  onLook: (look: { lut?: { name: string; size: number; data: string } | null; intensity?: number }) => void;
   onKeyframes: (property: KeyframeProperty, keyframes: Keyframe[]) => void;
 }) {
   return (
@@ -146,6 +151,8 @@ export function ClipFxPanel({
         </fieldset>
       )}
 
+      {picture && <ClipLookControls clip={clip} disabled={disabled} onLook={onLook} />}
+
       {picture && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold text-fg">Animation (keyframes)</legend>
@@ -166,6 +173,80 @@ export function ClipFxPanel({
         </fieldset>
       )}
     </div>
+  );
+}
+
+/** The clip's look: a built-in LUT or a .cube file, its intensity, or none. */
+function ClipLookControls({ clip, disabled, onLook }: { clip: TimelineClip; disabled: boolean; onLook: (look: { lut?: { name: string; size: number; data: string } | null; intensity?: number }) => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  const look = clip.look;
+
+  const importCube = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setError(null);
+    if (file.size > 20 * 1024 * 1024) {
+      setError("This file is larger than 20 MB; a .cube LUT is usually a few MB at most.");
+      return;
+    }
+    setReading(true);
+    try {
+      const { title, lut } = parseCubeLut(await file.text(), LOOK_MAX_SIZE);
+      const name = (title ?? file.name.replace(/\.cube$/i, "")).slice(0, 80).trim() || "Imported LUT";
+      onLook({ lut: { name, size: lut.size, data: lutToBase64(lut) } });
+    } catch (failure) {
+      setError(failure instanceof LutFormatError ? failure.message : "This file could not be read as a .cube LUT.");
+    } finally {
+      setReading(false);
+    }
+  };
+
+  return (
+    <fieldset className="flex flex-col gap-2" data-testid="clip-look">
+      <legend className="mb-1 text-sm font-semibold text-fg">Look (LUT)</legend>
+      <p className="text-xs text-fg-muted" data-testid="clip-look-current">
+        {look.data ? `Applied: ${look.name ?? "LUT"}` : "No LUT on this clip."}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        {BUILT_IN_LOOKS.map((entry) => (
+          <Button
+            key={entry.id}
+            variant="secondary"
+            size="sm"
+            className="h-11"
+            disabled={disabled}
+            aria-pressed={look.name === entry.name}
+            onClick={() => {
+              setError(null);
+              const lut = lutFromFunction(LOOK_MAX_SIZE, entry.transform);
+              onLook({ lut: { name: entry.name, size: lut.size, data: lutToBase64(lut) } });
+            }}
+          >
+            {entry.name}
+          </Button>
+        ))}
+      </div>
+      <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-dashed border-line-strong px-3 text-sm text-fg hover:bg-surface-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+        {reading ? "Reading the LUT…" : "Import a .cube file for this clip"}
+        <input type="file" accept=".cube,text/plain" className="sr-only" disabled={disabled || reading} onChange={(event) => void importCube(event)} />
+      </label>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      {look.data && (
+        <>
+          <Slider label="Look intensity" min={0} max={100} step={1} value={look.intensity} disabled={disabled} format={(value) => `${value} %`} onValueChange={(value) => onLook({ intensity: value })} />
+          <Button variant="ghost" size="sm" className="h-11 self-start" disabled={disabled} onClick={() => onLook({ lut: null })}>
+            Remove the look
+          </Button>
+        </>
+      )}
+      <ColorScopes source={() => document.querySelector<HTMLCanvasElement>('[data-testid="preview-canvas"]')} watch={clip} />
+    </fieldset>
   );
 }
 

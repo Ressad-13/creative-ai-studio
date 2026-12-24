@@ -261,6 +261,13 @@ def test_photo_state_of_a_new_project_is_neutral(api, headers, project):
         },
         "detail": {"sharpness": 0.0, "clarity": 0.0},
         "vignette": {"amount": 0.0, "midpoint": 50.0, "feather": 50.0, "roundness": 0.0},
+        "grade": {
+            "shadows": {"hue": 0.0, "amount": 0.0, "luminance": 0.0},
+            "midtones": {"hue": 0.0, "amount": 0.0, "luminance": 0.0},
+            "highlights": {"hue": 0.0, "amount": 0.0, "luminance": 0.0},
+            "balance": 0.0,
+        },
+        "lut": {"name": None, "size": 0, "data": None, "intensity": 100.0},
         "layers": [],
         "applied_sequences": [],
         "ignored_sequences": [],

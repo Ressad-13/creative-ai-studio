@@ -2940,6 +2940,35 @@ export interface components {
              */
             vertical: boolean;
         };
+        /** PhotoGradeState */
+        PhotoGradeState: {
+            shadows: components["schemas"]["PhotoGradeWheelState"];
+            midtones: components["schemas"]["PhotoGradeWheelState"];
+            highlights: components["schemas"]["PhotoGradeWheelState"];
+            /**
+             * Balance
+             * @default 0
+             */
+            balance: number;
+        };
+        /** PhotoGradeWheelState */
+        PhotoGradeWheelState: {
+            /**
+             * Hue
+             * @default 0
+             */
+            hue: number;
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /**
+             * Luminance
+             * @default 0
+             */
+            luminance: number;
+        };
         /** PhotoHslRangeState */
         PhotoHslRangeState: {
             /**
@@ -3048,6 +3077,26 @@ export interface components {
             /** Y2 */
             y2: number;
         };
+        /** PhotoLutState */
+        PhotoLutState: {
+            /** Name */
+            name: string | null;
+            /**
+             * Size
+             * @default 0
+             */
+            size: number;
+            /**
+             * Data
+             * @description Base64 RGB triples, red fastest; null: no LUT.
+             */
+            data: string | null;
+            /**
+             * Intensity
+             * @default 100
+             */
+            intensity: number;
+        };
         /** PhotoMaskStrokeState */
         PhotoMaskStrokeState: {
             /**
@@ -3124,6 +3173,8 @@ export interface components {
             hsl: components["schemas"]["PhotoHslState"];
             detail: components["schemas"]["PhotoDetailState"];
             vignette: components["schemas"]["PhotoVignetteState"];
+            grade: components["schemas"]["PhotoGradeState"];
+            lut: components["schemas"]["PhotoLutState"];
             /**
              * Layers
              * @description Adjustment layers, bottom first (applied in this order).
@@ -3795,6 +3846,7 @@ export interface components {
             transition_in: components["schemas"]["VideoTransitionState"] | null;
             transition_out: components["schemas"]["VideoTransitionState"] | null;
             effects: components["schemas"]["VideoEffectsState"];
+            look: components["schemas"]["VideoLookState"];
             keyframes: components["schemas"]["VideoKeyframesState"];
         };
         /** VideoEffectsState */
@@ -3861,6 +3913,26 @@ export interface components {
             x: components["schemas"]["KeyframeState"][];
             /** Y */
             y: components["schemas"]["KeyframeState"][];
+        };
+        /** VideoLookState */
+        VideoLookState: {
+            /** Name */
+            name: string | null;
+            /**
+             * Size
+             * @default 0
+             */
+            size: number;
+            /**
+             * Data
+             * @description Base64 RGB triples, red fastest.
+             */
+            data: string | null;
+            /**
+             * Intensity
+             * @default 100
+             */
+            intensity: number;
         };
         /** VideoParameters */
         VideoParameters: {

@@ -354,6 +354,7 @@ def test_timeline_edits_replay_with_absolute_values(api, headers, project, make_
         "transition_in": None,
         "transition_out": None,
         "effects": {"brightness": 0, "contrast": 0, "saturation": 0, "temperature": 0},
+        "look": {"name": None, "size": 0, "data": None, "intensity": 100.0},
         "keyframes": {"opacity": [], "scale": [], "x": [], "y": []},
     }
     assert clips[c] == {

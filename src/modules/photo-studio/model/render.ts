@@ -1,5 +1,5 @@
 import { computeRenderGeometry, previewSize, type RenderGeometry } from "./geometry";
-import { curvesStep, detailStep, hslStep, levelsStep, vignetteStep } from "./render-advanced";
+import { curvesStep, detailStep, gradeStep, hslStep, levelsStep, lutStep, vignetteStep } from "./render-advanced";
 import { createLayersStep } from "./render-layers";
 import type { PhotoEditState } from "./state";
 
@@ -150,8 +150,8 @@ export const colorStep: RenderStep = {
 /**
  * The pixel steps, in order: exposure and white balance (linear light),
  * levels, tone (contrast, highlights, shadows, whites, blacks), curves,
- * vibrance and saturation, colour mixer, detail, the adjustment layers
- * (each through its mask), then the post-crop vignette.
+ * vibrance and saturation, colour mixer, colour wheels, LUT, detail, the
+ * adjustment layers (each through its mask), then the post-crop vignette.
  */
 export const layersStep: RenderStep = createLayersStep(() => [exposureWhiteBalanceStep, toneStep, colorStep]);
 
@@ -162,6 +162,8 @@ export const DEFAULT_PIXEL_STEPS: readonly RenderStep[] = [
   curvesStep,
   colorStep,
   hslStep,
+  gradeStep,
+  lutStep,
   detailStep,
   layersStep,
   vignetteStep,

@@ -36,6 +36,7 @@ interface Clip {
   transition_in?: unknown;
   transition_out?: unknown;
   effects?: Record<string, number>;
+  look?: { name: string | null; size: number; data: string | null; intensity: number };
   keyframes?: Record<string, unknown[]>;
 }
 
@@ -56,6 +57,7 @@ const TYPES = new Set([
   "video.track_set",
   "video.clip_transition",
   "video.clip_effects",
+  "video.clip_look",
   "video.clip_keyframes",
   "video.text_add",
   "video.text_update",
@@ -133,6 +135,13 @@ function applyOperation(clips: Map<string, Clip>, type: string, p: Record<string
   if (type === "video.clip_effects") {
     const grade = Object.fromEntries(Object.entries(p).filter(([key]) => key !== "clip_id"));
     clip.effects = { ...(clip.effects ?? {}), ...(grade as Record<string, number>) };
+    return true;
+  }
+  if (type === "video.clip_look") {
+    const look = { name: null, size: 0, data: null, intensity: 100, ...(clip.look ?? {}) } as NonNullable<Clip["look"]>;
+    if (Object.hasOwn(p, "lut")) Object.assign(look, (p.lut as object | null) ?? { name: null, size: 0, data: null });
+    if (typeof p.intensity === "number") look.intensity = p.intensity;
+    clip.look = look;
     return true;
   }
   if (type === "video.clip_keyframes") {

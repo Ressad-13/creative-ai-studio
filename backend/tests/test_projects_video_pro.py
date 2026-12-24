@@ -430,3 +430,64 @@ def test_other_project_kinds_have_no_video_state(api, headers):  # noqa: F811
     photo = create_project(api, headers, kind="photo")
     response = api.get(f"/api/v1/projects/{photo['id']}/video-state", headers=headers)
     assert_error(response, 409, "not_a_video_project")
+
+
+def _lut(size):
+    import base64
+
+    step = 255 / (size - 1)
+    raw = bytearray()
+    for b in range(size):
+        for g in range(size):
+            for r in range(size):
+                raw += bytes((round(r * step), round(g * step), round(b * step)))
+    return base64.b64encode(bytes(raw)).decode()
+
+
+def test_clip_look_sets_a_lut_and_intensity_and_split_keeps_it(api, headers, project, video):  # noqa: F811
+    clip = add_clip(api, headers, project, video, out_ms=10_000)
+    assert clips_by_id(video_state(api, headers, project))[clip]["look"] == {
+        "name": None,
+        "size": 0,
+        "data": None,
+        "intensity": 100,
+    }
+    table = _lut(3)
+    edit_ok(
+        api,
+        headers,
+        project,
+        "video.clip_look",
+        {"clip_id": clip, "lut": {"name": "Warm", "size": 3, "data": table}},
+    )
+    edit_ok(api, headers, project, "video.clip_look", {"clip_id": clip, "intensity": 55})
+    second = new_id()
+    edit_ok(
+        api,
+        headers,
+        project,
+        "video.clip_split",
+        {"clip_id": clip, "at_ms": 4_000, "new_clip_id": second},
+    )
+    clips = clips_by_id(video_state(api, headers, project))
+    for clip_id in (clip, second):
+        assert clips[clip_id]["look"] == {"name": "Warm", "size": 3, "data": table, "intensity": 55}
+    edit_ok(api, headers, project, "video.clip_look", {"clip_id": second, "lut": None})
+    assert clips_by_id(video_state(api, headers, project))[second]["look"]["data"] is None
+    history(api, headers, project, "undo")
+    assert clips_by_id(video_state(api, headers, project))[second]["look"]["name"] == "Warm"
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        {},
+        {"intensity": 101},
+        {"lut": {"name": "x", "size": 3, "data": "AAAA"}},
+        {"lut": {"name": "x", "size": 30, "data": "AAAA"}},
+    ],
+)
+def test_invalid_clip_look_is_refused(api, headers, project, video, parameters):  # noqa: F811
+    clip = add_clip(api, headers, project, video, out_ms=10_000)
+    response = edit(api, headers, project, "video.clip_look", {"clip_id": clip, **parameters})
+    assert_error(response, 422, "invalid_operation_parameters")

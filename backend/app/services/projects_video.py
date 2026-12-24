@@ -73,6 +73,7 @@ CLIP_TYPES = frozenset(
         "video.clip_volume",
         "video.clip_transition",
         "video.clip_effects",
+        "video.clip_look",
         "video.clip_keyframes",
     }
 )
@@ -99,6 +100,7 @@ def _new_clip(p: Any) -> dict[str, Any]:
         "transition_in": None,
         "transition_out": None,
         "effects": {"brightness": 0, "contrast": 0, "saturation": 0, "temperature": 0},
+        "look": {"name": None, "size": 0, "data": None, "intensity": 100.0},
         "keyframes": {name: [] for name in KEYFRAME_PROPERTIES},
     }
 
@@ -169,6 +171,7 @@ def _apply_clip(clips: Clips, type: str, p: Any) -> bool:
             "in_ms": p.at_ms,
             "transition_in": None,
             "effects": dict(clip["effects"]),
+            "look": dict(clip["look"]),
             "keyframes": keyframes_after,
         }
         clip["out_ms"] = p.at_ms
@@ -187,6 +190,14 @@ def _apply_clip(clips: Clips, type: str, p: Any) -> bool:
             **clip["effects"],
             **p.model_dump(exclude_unset=True, exclude={"clip_id"}),
         }
+        return True
+    if type == "video.clip_look":
+        values = p.model_dump(exclude_unset=True, exclude={"clip_id"})
+        look = dict(clip["look"])
+        if "lut" in values:
+            look.update(values.pop("lut") or {"name": None, "size": 0, "data": None})
+        look.update(values)
+        clip["look"] = look
         return True
     if type == "video.clip_keyframes":
         clip["keyframes"] = {

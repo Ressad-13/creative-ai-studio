@@ -56,6 +56,8 @@ interface EditState {
   hsl: Record<string, Record<string, number>>;
   detail: Record<string, number>;
   vignette: Record<string, number>;
+  grade: Record<string, Record<string, number> | number>;
+  lut: { name: string | null; size: number; data: string | null; intensity: number };
   layers: PhotoEditState["layers"];
   [part: string]: unknown;
 }
@@ -73,6 +75,13 @@ const neutral = (): EditState => ({
   hsl: Object.fromEntries(["red", "orange", "yellow", "green", "aqua", "blue", "purple", "magenta"].map((name) => [name, { hue: 0, saturation: 0, luminance: 0 }])),
   detail: { sharpness: 0, clarity: 0 },
   vignette: { amount: 0, midpoint: 50, feather: 50, roundness: 0 },
+  grade: {
+    shadows: { hue: 0, amount: 0, luminance: 0 },
+    midtones: { hue: 0, amount: 0, luminance: 0 },
+    highlights: { hue: 0, amount: 0, luminance: 0 },
+    balance: 0,
+  },
+  lut: { name: null, size: 0, data: null, intensity: 100 },
   layers: [],
 });
 
@@ -88,6 +97,16 @@ function apply(state: EditState, type: string, parameters: Record<string, unknow
   if (type === "photo.hsl") for (const [name, range] of Object.entries(parameters)) Object.assign(next.hsl[name], range);
   if (type === "photo.detail") Object.assign(next.detail, parameters);
   if (type === "photo.vignette") Object.assign(next.vignette, parameters);
+  if (type === "photo.grade") {
+    for (const [name, value] of Object.entries(parameters)) {
+      if (typeof value === "number") next.grade[name] = value;
+      else Object.assign(next.grade[name] as Record<string, number>, value);
+    }
+  }
+  if (type === "photo.lut") {
+    if (Object.hasOwn(parameters, "lut")) Object.assign(next.lut, (parameters.lut as object | null) ?? { name: null, size: 0, data: null });
+    if (typeof parameters.intensity === "number") next.lut.intensity = parameters.intensity;
+  }
   if ((LAYER_OPERATION_TYPES as readonly string[]).includes(type)) {
     next.layers = applyLayerOperation({ layers: next.layers } as PhotoEditState, type as LayerOperationType, parameters).layers;
   }
@@ -124,6 +143,8 @@ const KNOWN = new Set([
   "photo.hsl",
   "photo.detail",
   "photo.vignette",
+  "photo.grade",
+  "photo.lut",
   ...LAYER_OPERATION_TYPES,
 ]);
 

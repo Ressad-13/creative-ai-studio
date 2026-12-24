@@ -9,6 +9,12 @@ import {
   levelsEqual,
   NEUTRAL_LEVELS,
   vignetteEqual,
+  gradeEqual,
+  lutEqual,
+  GRADE_FIELDS,
+  GRADE_WHEELS,
+  type GradeField,
+  type GradeWheelName,
   type AdjustKey,
   type CurveChannel,
   type HslField,
@@ -43,7 +49,9 @@ export type StandardOperationType =
   | "photo.levels"
   | "photo.hsl"
   | "photo.detail"
-  | "photo.vignette";
+  | "photo.vignette"
+  | "photo.grade"
+  | "photo.lut";
 
 /** Every photo.* type: the standard ones (diffed from states) and the layer ones (sent explicitly). */
 export type PhotoOperationType = StandardOperationType | LayerOperationType;
@@ -95,7 +103,19 @@ export interface HslRangeParameter {
   label: string;
 }
 
-export type ParameterSpec = NumberParameter | BooleanParameter | TextParameter | CurveParameter | HslRangeParameter;
+/** One colour wheel of photo.grade: a non-empty subset of hue (0..360), amount (0..100), luminance (-100..100). */
+export interface GradeWheelParameter {
+  kind: "grade_wheel";
+  label: string;
+}
+
+/** The table of photo.lut: {name, size 2..17, data base64 of size³ RGB triples}, or null (none). */
+export interface LutParameter {
+  kind: "lut";
+  label: string;
+}
+
+export type ParameterSpec = NumberParameter | BooleanParameter | TextParameter | CurveParameter | HslRangeParameter | GradeWheelParameter | LutParameter;
 
 export const CURVE_MAX_POINTS = 16;
 
@@ -173,6 +193,16 @@ export const VIGNETTE_PARAMETERS = {
   feather: percent("Feather", 50),
   roundness: percent("Roundness", 0),
 } as const satisfies Record<string, NumberParameter>;
+
+export const GRADE_WHEEL_PARAMETERS = {
+  hue: { kind: "number", label: "Hue", min: 0, max: 360, defaultValue: 0, step: 1, unit: "°" },
+  amount: percent("Amount", 0),
+  luminance: slider("Luminance"),
+} as const satisfies Record<GradeField, NumberParameter>;
+
+export const GRADE_WHEEL_LABELS: Record<GradeWheelName, string> = { shadows: "Shadows", midtones: "Midtones", highlights: "Highlights" };
+export const LUT_MAX_SIZE = 17;
+export const LUT_INTENSITY: NumberParameter = percent("Intensity", 100);
 
 export const HSL_RANGE_LABELS: Record<HslRangeName, string> = {
   red: "Red",
@@ -513,6 +543,84 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
     diff: (from, to) => (vignetteEqual(from.vignette, to.vignette) ? null : numberDiff(from.vignette, to.vignette, VIGNETTE_PARAMETERS)),
     describe: (parameters) => `Vignette: ${describeNumbers(parameters, VIGNETTE_PARAMETERS)}`,
   },
+  "photo.grade": {
+    type: "photo.grade",
+    label: "Color wheels",
+    stage: "pixels",
+    parameters: {
+      ...Object.fromEntries(GRADE_WHEELS.map((name) => [name, { kind: "grade_wheel", label: GRADE_WHEEL_LABELS[name] }])),
+      balance: slider("Balance"),
+    },
+    mode: "subset",
+    apply: (state, parameters) => {
+      const grade = { ...state.grade };
+      for (const name of GRADE_WHEELS) {
+        const wheel = parameters[name] as Record<string, unknown> | undefined;
+        if (!wheel) continue;
+        const next = { ...grade[name] };
+        for (const field of GRADE_FIELDS) if (typeof wheel[field] === "number") next[field] = wheel[field] as number;
+        grade[name] = next;
+      }
+      if (typeof parameters.balance === "number") grade.balance = parameters.balance;
+      return { ...state, grade };
+    },
+    diff: (from, to) => {
+      if (gradeEqual(from.grade, to.grade)) return null;
+      const changed: PhotoParameters = {};
+      for (const name of GRADE_WHEELS) {
+        const fields: Record<string, number> = {};
+        for (const field of GRADE_FIELDS) {
+          if (differs(from.grade[name][field], to.grade[name][field])) fields[field] = clampToSpec(to.grade[name][field], GRADE_WHEEL_PARAMETERS[field]);
+        }
+        if (Object.keys(fields).length > 0) changed[name] = fields;
+      }
+      if (differs(from.grade.balance, to.grade.balance)) changed.balance = clampToSpec(to.grade.balance, SLIDER);
+      return Object.keys(changed).length > 0 ? changed : null;
+    },
+    describe: (parameters) => {
+      const parts = GRADE_WHEELS.filter((name) => parameters[name]).map((name) => {
+        const wheel = parameters[name] as Record<string, number>;
+        const fields = GRADE_FIELDS.filter((field) => typeof wheel[field] === "number").map((field) => `${GRADE_WHEEL_PARAMETERS[field].label.toLowerCase()} ${field === "luminance" ? signed(wheel[field]) : String(wheel[field])}`);
+        return `${GRADE_WHEEL_LABELS[name]} ${fields.join(" ")}`;
+      });
+      if (typeof parameters.balance === "number") parts.push(`balance ${signed(parameters.balance)}`);
+      return `Color wheels: ${parts.join(", ")}`;
+    },
+  },
+  "photo.lut": {
+    type: "photo.lut",
+    label: "LUT",
+    stage: "pixels",
+    parameters: { lut: { kind: "lut", label: "Table" }, intensity: LUT_INTENSITY },
+    mode: "subset",
+    apply: (state, parameters) => {
+      const lut = { ...state.lut };
+      if (Object.hasOwn(parameters, "lut")) {
+        const table = parameters.lut as { name: string; size: number; data: string } | null;
+        Object.assign(lut, table ? { name: table.name, size: table.size, data: table.data } : { name: null, size: 0, data: null });
+      }
+      if (typeof parameters.intensity === "number") lut.intensity = parameters.intensity;
+      return { ...state, lut };
+    },
+    diff: (from, to) => {
+      if (lutEqual(from.lut, to.lut)) return null;
+      const changed: PhotoParameters = {};
+      if (from.lut.data !== to.lut.data || from.lut.name !== to.lut.name || from.lut.size !== to.lut.size) {
+        changed.lut = to.lut.data === null ? null : { name: to.lut.name ?? "LUT", size: to.lut.size, data: to.lut.data };
+      }
+      if (differs(from.lut.intensity, to.lut.intensity)) changed.intensity = clampToSpec(to.lut.intensity, LUT_INTENSITY);
+      return changed;
+    },
+    describe: (parameters) => {
+      const parts: string[] = [];
+      if (Object.hasOwn(parameters, "lut")) {
+        const table = parameters.lut as { name: string } | null;
+        parts.push(table ? `LUT “${table.name}”` : "LUT removed");
+      }
+      if (typeof parameters.intensity === "number") parts.push(`intensity ${String(parameters.intensity)} %`);
+      return parts.join(", ");
+    },
+  },
 };
 
 /** Types in the order a state difference is sent (the source first). */
@@ -560,6 +668,29 @@ function checkValue(name: string, spec: ParameterSpec, value: unknown): string |
     case "curve": {
       const problem = checkCurve(value);
       return problem ? `${name}: ${problem}.` : null;
+    }
+    case "grade_wheel": {
+      if (typeof value !== "object" || value === null || Array.isArray(value)) return `${name} must be an object.`;
+      const entries = Object.entries(value as Record<string, unknown>);
+      if (entries.length === 0) return `${name} needs at least one of hue, amount, luminance.`;
+      for (const [field, fieldValue] of entries) {
+        if (!(GRADE_FIELDS as readonly string[]).includes(field)) return `Unknown parameter: ${name}.${field}.`;
+        const problem = checkValue(`${name}.${field}`, GRADE_WHEEL_PARAMETERS[field as GradeField], fieldValue);
+        if (problem) return problem;
+      }
+      return null;
+    }
+    case "lut": {
+      if (value === null) return null;
+      if (typeof value !== "object" || Array.isArray(value)) return `${name} must be an object or null.`;
+      const table = value as Record<string, unknown>;
+      if (Object.keys(table).some((key) => !["name", "size", "data"].includes(key))) return `${name} has unknown fields.`;
+      if (typeof table.name !== "string" || table.name.trim() === "" || table.name.length > 80) return `${name}.name must be 1 to 80 characters.`;
+      if (!Number.isInteger(table.size) || (table.size as number) < 2 || (table.size as number) > LUT_MAX_SIZE) return `${name}.size must be 2 to ${LUT_MAX_SIZE}.`;
+      const size = table.size as number;
+      const expected = 4 * Math.ceil((size ** 3 * 3) / 3);
+      if (typeof table.data !== "string" || table.data.length !== expected || !/^[A-Za-z0-9+/]*={0,2}$/.test(table.data)) return `${name}.data must be base64 of size³ RGB triples.`;
+      return null;
     }
     case "hsl_range": {
       if (typeof value !== "object" || value === null || Array.isArray(value)) return `${name} must be an object.`;
@@ -648,6 +779,13 @@ export function mergePhotoOperations(earlier: PhotoOperationInput, later: PhotoO
   if (later.type === "photo.layer_update") {
     const adjust = { ...((earlier.parameters.adjust as object | undefined) ?? {}), ...((later.parameters.adjust as object | undefined) ?? {}) };
     return { type: later.type, parameters: { ...earlier.parameters, ...later.parameters, ...(Object.keys(adjust).length > 0 ? { adjust } : {}) } };
+  }
+  if (later.type === "photo.grade") {
+    const parameters: PhotoParameters = { ...earlier.parameters };
+    for (const [name, wheel] of Object.entries(later.parameters)) {
+      parameters[name] = typeof wheel === "number" ? wheel : { ...((parameters[name] as Record<string, number> | undefined) ?? {}), ...(wheel as Record<string, number>) };
+    }
+    return { type: later.type, parameters };
   }
   if (later.type === "photo.hsl") {
     const parameters: PhotoParameters = { ...earlier.parameters };

@@ -1,3 +1,4 @@
+import { applyLut, lutFromBase64, type Lut3d } from "@/lib/color/grading";
 import { cssFilter, gradePixels, isNeutralGrade, temperatureColor } from "./model/effects";
 import type { Frame, VideoLayer } from "./model/compose";
 import type { TextLayer } from "./model/timeline";
@@ -70,12 +71,26 @@ export function drawFrame(ctx: Context2D, frame: Frame, options: DrawOptions): v
   for (const text of frame.texts) drawText(ctx, text, width, height);
 }
 
+/** Decoded clip LUTs by their base64 text (decoded once, not per frame). */
+const decodedLooks = new Map<string, Lut3d | null>();
+
+export function lookTable(look: VideoLayer["look"] | undefined): Lut3d | null {
+  if (!look || look.data === null || look.intensity <= 0) return null;
+  const key = `${look.size}:${look.data}`;
+  if (!decodedLooks.has(key)) {
+    if (decodedLooks.size > 16) decodedLooks.clear();
+    decodedLooks.set(key, lutFromBase64(look.size, look.data));
+  }
+  return decodedLooks.get(key) ?? null;
+}
+
 function drawLayer(ctx: Context2D, layer: VideoLayer, options: DrawOptions) {
   if (layer.opacity <= 0) return;
   const source = options.sourceFor(layer);
   if (!source) return;
   const rect = layerRect(layer, source, options.width, options.height);
-  const plain = isNeutralGrade(layer.grade) && layer.black <= 0;
+  const lut = lookTable(layer.look);
+  const plain = isNeutralGrade(layer.grade) && layer.black <= 0 && !lut;
   if (plain) {
     ctx.globalAlpha = layer.opacity;
     ctx.drawImage(source.image, rect.x, rect.y, rect.width, rect.height);
@@ -116,6 +131,17 @@ function drawLayer(ctx: Context2D, layer: VideoLayer, options: DrawOptions) {
         sctx.globalCompositeOperation = "multiply";
         sctx.fillStyle = tint;
         sctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+      }
+    }
+    if (lut) {
+      // The LUT works on the pixels (after the grade). A tainted canvas cannot be read: the frame
+      // is then drawn without the look instead of failing the preview.
+      try {
+        const pixels = sctx.getImageData(box.x, box.y, box.width, box.height);
+        applyLut(pixels, lut, layer.look.intensity);
+        sctx.putImageData(pixels, box.x, box.y);
+      } catch {
+        /* frame without the look */
       }
     }
     if (layer.black > 0) {

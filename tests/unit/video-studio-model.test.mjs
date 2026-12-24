@@ -38,6 +38,7 @@ describe("video timeline: replay mirror", () => {
       transitionIn: null,
       transitionOut: null,
       effects: { brightness: 0, contrast: 0, saturation: 0, temperature: 0 },
+      look: { name: null, size: 0, data: null, intensity: 100 },
       keyframes: { opacity: [], scale: [], x: [], y: [] },
     });
     assert.equal(state.clips[2].outMs, 500);

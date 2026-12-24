@@ -322,6 +322,7 @@ describe("projects service: video state", () => {
           transition_in: null,
           transition_out: null,
           effects: { brightness: 0, contrast: 0, saturation: 0, temperature: 0 },
+          look: { name: null, size: 0, data: null, intensity: 100 },
           keyframes: { opacity: [], scale: [], x: [], y: [] },
         },
       ],

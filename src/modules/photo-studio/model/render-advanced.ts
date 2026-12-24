@@ -1,6 +1,9 @@
 import type { PhotoHslState, PhotoLevelsState, PhotoVignetteState } from "@/types/photo";
 import type { PixelBuffer, RenderStep } from "./render";
+import { applyGrade, applyLut, lutFromBase64, type Lut3d } from "@/lib/color/grading";
 import {
+  hasLut,
+  isNeutralGrade,
   HSL_RANGES,
   isIdentityCurve,
   isNeutralCurves,
@@ -365,6 +368,40 @@ export const vignetteStep: RenderStep = {
           }
         }
       }
+    };
+  },
+};
+
+// --- Colour grading (colour wheels, then the LUT) ---------------------------
+
+export const gradeStep: RenderStep = {
+  id: "grade",
+  label: "Color wheels",
+  isIdentity: (state) => isNeutralGrade(state.grade),
+  prepare: (state) => (buffer) => applyGrade(buffer, state.grade),
+};
+
+/** Decoded tables by their base64 text (a project keeps one LUT; decoding is not repeated per render). */
+const decodedLuts = new Map<string, Lut3d | null>();
+
+export function decodeStateLut(lut: PhotoEditState["lut"]): Lut3d | null {
+  if (lut.data === null) return null;
+  const key = `${lut.size}:${lut.data}`;
+  if (!decodedLuts.has(key)) {
+    if (decodedLuts.size > 4) decodedLuts.clear();
+    decodedLuts.set(key, lutFromBase64(lut.size, lut.data));
+  }
+  return decodedLuts.get(key) ?? null;
+}
+
+export const lutStep: RenderStep = {
+  id: "lut",
+  label: "LUT",
+  isIdentity: (state) => !hasLut(state.lut) || decodeStateLut(state.lut) === null,
+  prepare: (state) => {
+    const table = decodeStateLut(state.lut);
+    return (buffer) => {
+      if (table) applyLut(buffer, table, state.lut.intensity);
     };
   },
 };

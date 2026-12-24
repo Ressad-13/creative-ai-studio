@@ -20,6 +20,7 @@ export const VIDEO_OPERATION_TYPES: readonly VideoOperationType[] = [
   "video.track_set",
   "video.clip_transition",
   "video.clip_effects",
+  "video.clip_look",
   "video.clip_keyframes",
   "video.text_add",
   "video.text_update",
@@ -101,6 +102,11 @@ export function clipEffects(clipId: string, grade: Partial<Grade>): VideoOperati
   return { type: "video.clip_effects", parameters: { clip_id: clipId, ...grade } };
 }
 
+/** A LUT on a clip (table null removes it) and/or its intensity. */
+export function clipLook(clipId: string, look: { lut?: { name: string; size: number; data: string } | null; intensity?: number }): VideoOperation {
+  return { type: "video.clip_look", parameters: { clip_id: clipId, ...look } };
+}
+
 export function clipKeyframes(clipId: string, property: KeyframeProperty, keyframes: readonly Keyframe[]): VideoOperation {
   return {
     type: "video.clip_keyframes",
@@ -166,7 +172,7 @@ export function subtitlesImport(items: readonly { textId: string; startMs: numbe
   };
 }
 
-const MERGEABLE = new Set<string>(["video.clip_move", "video.clip_trim", "video.clip_volume", "video.clip_effects", "video.track_set", "video.text_update", "video.clip_keyframes"]);
+const MERGEABLE = new Set<string>(["video.clip_move", "video.clip_trim", "video.clip_volume", "video.clip_effects", "video.clip_look", "video.track_set", "video.text_update", "video.clip_keyframes"]);
 
 /** The field that names the target of a mergeable operation. */
 const targetOf = (operation: VideoOperationInput) => {
@@ -229,6 +235,13 @@ export function describeVideoOperation(operation: Pick<VideoOperationInput, "typ
         : `${p.kind === "crossfade" ? "Crossfade" : "Fade"} ${p.edge === "in" ? "in" : "out"} (${(Number(p.duration_ms) / 1000).toFixed(1)} s)`;
     case "video.clip_effects":
       return "Colour adjusted";
+    case "video.clip_look": {
+      const parts: string[] = [];
+      if (p.lut === null) parts.push("Look removed");
+      else if (p.lut && typeof p.lut === "object") parts.push(`Look “${String((p.lut as { name?: unknown }).name)}”`);
+      if (typeof p.intensity === "number") parts.push(`look intensity ${p.intensity} %`);
+      return parts.join(", ") || "Look changed";
+    }
     case "video.clip_keyframes": {
       const count = Array.isArray(p.keyframes) ? p.keyframes.length : 0;
       return count ? `${String(p.property)} animated (${count} keyframe${count === 1 ? "" : "s"})` : `${String(p.property)} keyframes cleared`;

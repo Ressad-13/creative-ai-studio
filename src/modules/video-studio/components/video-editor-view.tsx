@@ -26,6 +26,7 @@ import type { SessionErrorAction, VideoEditSnapshot } from "../model/edit-sessio
 import {
   clipAdd,
   clipEffects,
+  clipLook,
   clipKeyframes,
   clipMove,
   clipRemove,
@@ -636,6 +637,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                         disabled={editingDisabled}
                         onTransition={(edge, kind, durationMs) => apply(clipTransition(selected.clipId, edge, kind, durationMs))}
                         onEffects={(grade) => apply(clipEffects(selected.clipId, grade))}
+                        onLook={(look) => apply(clipLook(selected.clipId, look))}
                         onKeyframes={(property, keyframes) => apply(clipKeyframes(selected.clipId, property, keyframes))}
                       />
                     </div>

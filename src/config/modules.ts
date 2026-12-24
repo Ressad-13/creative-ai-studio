@@ -69,13 +69,13 @@ export const modules = [
     summary: "Professional color correction and grading.",
     group: "create",
     icon: "color",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 5,
     plannedCapabilities: [
-      "RGB curves and color wheels",
-      "LUT management",
-      "Video scopes",
-      "HDR workflows where supported",
+      "Color wheels for shadows, midtones and highlights",
+      "Built-in looks and .cube LUT import",
+      "Histogram, waveform and vectorscope",
+      "LUT looks on video clips",
     ],
   },
   {

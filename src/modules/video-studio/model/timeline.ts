@@ -61,7 +61,32 @@ export interface TimelineClip {
   transitionIn: Transition | null;
   transitionOut: Transition | null;
   effects: Grade;
+  /** 3D LUT of the clip (data null: none). */
+  look: ClipLook;
   keyframes: ClipKeyframes;
+}
+
+export interface ClipLook {
+  name: string | null;
+  size: number;
+  /** Base64 of size³ RGB triples, red fastest; null: no LUT. */
+  data: string | null;
+  intensity: number;
+}
+
+export const NO_LOOK: Readonly<ClipLook> = Object.freeze({ name: null, size: 0, data: null, intensity: 100 });
+export const LOOK_MAX_SIZE = 17;
+
+/** A LUT table of video.clip_look as the backend accepts it, or null. */
+export function parseLookTable(value: unknown): { name: string; size: number; data: string } | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "object" || Array.isArray(value)) return undefined;
+  const table = value as Record<string, unknown>;
+  const size = table.size;
+  if (typeof table.name !== "string" || table.name.trim() === "" || table.name.length > 80) return undefined;
+  if (typeof size !== "number" || !Number.isInteger(size) || size < 2 || size > LOOK_MAX_SIZE) return undefined;
+  if (typeof table.data !== "string" || table.data.length !== 4 * Math.ceil((size ** 3 * 3) / 3)) return undefined;
+  return { name: table.name, size, data: table.data };
 }
 
 export interface TrackSettings {
@@ -119,6 +144,7 @@ export type VideoOperationType =
   | "video.track_set"
   | "video.clip_transition"
   | "video.clip_effects"
+  | "video.clip_look"
   | "video.clip_keyframes"
   | "video.text_add"
   | "video.text_update"
@@ -208,6 +234,7 @@ export function fromVideoState(state: VideoState): TimelineState {
       transitionIn: toTransition(clip.transition_in),
       transitionOut: toTransition(clip.transition_out),
       effects: { ...NEUTRAL_GRADE, ...(clip.effects ?? {}) },
+      look: { ...NO_LOOK, ...(clip.look ?? {}) },
       keyframes: {
         opacity: toKeyframes(clip.keyframes?.opacity),
         scale: toKeyframes(clip.keyframes?.scale),
@@ -299,6 +326,7 @@ function newClip(p: Record<string, unknown>, clipId: string, inMs: number, outMs
     transitionIn: null,
     transitionOut: null,
     effects: { ...NEUTRAL_GRADE },
+    look: { ...NO_LOOK },
     keyframes: emptyKeyframes(),
   };
 }
@@ -474,6 +502,19 @@ function applyClip(state: TimelineState, type: string, p: Record<string, unknown
       const effects = { ...clip.effects };
       for (const field of fields) effects[field] = p[field] as number;
       return replaceWith({ ...clip, effects });
+    }
+    case "video.clip_look": {
+      const hasLut = has(p, "lut");
+      const hasIntensity = has(p, "intensity");
+      if (!hasLut && !hasIntensity) return unchanged;
+      const table = hasLut ? parseLookTable(p.lut) : undefined;
+      if (hasLut && table === undefined) return unchanged;
+      const intensity = p.intensity;
+      if (hasIntensity && (typeof intensity !== "number" || !Number.isFinite(intensity) || intensity < 0 || intensity > 100)) return unchanged;
+      const look = { ...clip.look };
+      if (hasLut) Object.assign(look, table ?? { name: null, size: 0, data: null });
+      if (hasIntensity) look.intensity = intensity as number;
+      return replaceWith({ ...clip, look });
     }
     case "video.clip_keyframes": {
       const property = p.property as KeyframeProperty;

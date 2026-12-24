@@ -26,6 +26,8 @@ from app.schemas.operations_photo import (
     PhotoCurvesState,
     PhotoDetailState,
     PhotoFlipState,
+    PhotoGradeState,
+    PhotoGradeWheelState,
     PhotoHslRangeState,
     PhotoHslState,
     PhotoLayerAddParameters,
@@ -35,6 +37,7 @@ from app.schemas.operations_photo import (
     PhotoLayerState,
     PhotoLayerUpdateParameters,
     PhotoLevelsState,
+    PhotoLutState,
     PhotoMaskStrokeParameters,
     PhotoRotationState,
     PhotoState,
@@ -56,6 +59,8 @@ _TARGETS = {
     "photo.hsl": "hsl",
     "photo.detail": "detail",
     "photo.vignette": "vignette",
+    "photo.grade": "grade",
+    "photo.lut": "lut",
 }
 
 
@@ -160,10 +165,15 @@ def replay_photo_state(log: list[Any]) -> dict[str, Any]:
                 values = parameters.model_dump()
             if row.type == "photo.curves":
                 values = {name: [list(point) for point in curve] for name, curve in values.items()}
-            if row.type == "photo.hsl":
-                for name, fields in values.items():
-                    part.setdefault(name, {}).update(fields)  # per range, per field
-                values = {}
+            if row.type == "photo.lut" and "lut" in values:
+                table = values.pop("lut") or {"name": None, "size": 0, "data": None}
+                part.update(table)
+            if row.type in ("photo.hsl", "photo.grade"):
+                for name, fields in list(values.items()):
+                    if not isinstance(fields, dict):
+                        continue
+                    values.pop(name)
+                    part.setdefault(name, {}).update(fields)  # per range/wheel, per field
             part.update(values)
         applied.append(sequence)
     return {
@@ -179,6 +189,13 @@ def replay_photo_state(log: list[Any]) -> dict[str, Any]:
         ),
         "detail": PhotoDetailState(**parts["detail"]),
         "vignette": PhotoVignetteState(**parts["vignette"]),
+        "grade": PhotoGradeState(
+            **{
+                name: PhotoGradeWheelState(**fields) if isinstance(fields, dict) else fields
+                for name, fields in parts["grade"].items()
+            }
+        ),
+        "lut": PhotoLutState(**parts["lut"]),
         "layers": [PhotoLayerState(**layer) for layer in layers],
         "applied_sequences": applied,
         "ignored_sequences": ignored,

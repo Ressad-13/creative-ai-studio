@@ -42,6 +42,9 @@ its sound is used), an audio media only on an audio track.
   ``none`` removes the transition of that edge.
 * ``video.clip_effects``    ``brightness``, ``contrast``, ``saturation``,
   ``temperature`` (-100..100, 0 neutral), applied by the client's preview and export.
+* ``video.clip_look``       ``{"clip_id", "lut"?, "intensity"?}``: a 3D LUT on the
+  clip (the same table as ``photo.lut``: ``{"name", "size" 2..17, "data"}``, null
+  removes it) and/or its intensity (0..100).
 * ``video.clip_keyframes``  ``{"clip_id", "property", "keyframes": [{"at_ms", "value",
   "easing"?}]}``: replaces the keyframes of one property (opacity 0..1, scale
   0.1..4, x and y -1..1 as a fraction of the frame); ``at_ms`` counts from the
@@ -69,6 +72,7 @@ from app.schemas.operations_parameters import (
     OperationParameters,
     TimeMs,
 )
+from app.schemas.operations_photo import LutTable, Percent
 
 VIDEO_NAMESPACE = "video."
 VIDEO_STATE_SCHEMA_VERSION = 1
@@ -290,6 +294,25 @@ class VideoClipEffectsParameters(OperationParameters):
         return self
 
 
+class VideoClipLookParameters(OperationParameters):
+    """Set a 3D LUT on a clip (null removes it) and/or its intensity (0..100).
+    At least one is required. The client applies it to the preview and the export."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"anyOf": [{"required": ["lut"]}, {"required": ["intensity"]}]}
+    )
+
+    clip_id: uuid.UUID
+    lut: LutTable | None = None
+    intensity: Percent = None  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _something_to_set(self):
+        if not {"lut", "intensity"} & self.model_fields_set:
+            raise ValueError("lut or intensity is required")
+        return self
+
+
 KeyframeProperty = Literal["opacity", "scale", "x", "y"]
 
 
@@ -477,6 +500,7 @@ VIDEO_OPERATION_TYPES: dict[str, type[OperationParameters]] = {
     "video.track_set": VideoTrackSetParameters,
     "video.clip_transition": VideoClipTransitionParameters,
     "video.clip_effects": VideoClipEffectsParameters,
+    "video.clip_look": VideoClipLookParameters,
     "video.clip_keyframes": VideoClipKeyframesParameters,
     "video.text_add": VideoTextAddParameters,
     "video.text_update": VideoTextUpdateParameters,
@@ -498,6 +522,13 @@ class VideoEffectsState(ResponseModel):
     contrast: int = 0
     saturation: int = 0
     temperature: int = 0
+
+
+class VideoLookState(ResponseModel):
+    name: str | None = None
+    size: int = 0
+    data: str | None = Field(default=None, description="Base64 RGB triples, red fastest.")
+    intensity: float = 100.0
 
 
 class KeyframeState(ResponseModel):
@@ -534,6 +565,7 @@ class VideoClipState(ResponseModel):
     transition_in: VideoTransitionState | None = None
     transition_out: VideoTransitionState | None = None
     effects: VideoEffectsState = Field(default_factory=lambda: VideoEffectsState())
+    look: VideoLookState = Field(default_factory=lambda: VideoLookState())
     keyframes: VideoKeyframesState = Field(default_factory=lambda: VideoKeyframesState())
 
 

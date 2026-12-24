@@ -55,6 +55,8 @@ test("curves: tap and drag adds a point, the keyboard moves it, the preview brig
   const before = await canvasStats(page);
   await page.getByRole("tab", { name: "Curves" }).click();
   const editor = page.getByTestId("curve-editor");
+  // On phones the graph sits below the tool tabs: bring it on screen before dragging.
+  await editor.scrollIntoViewIfNeeded();
   const box = (await editor.boundingBox())!;
   // The graph spans -8..263 in its viewBox: x=128 is at (128+8)/271 of the width.
   const at = (x: number, y: number) => ({ x: box.x + ((x + 8) / 271) * box.width, y: box.y + ((255 - y + 8) / 271) * box.height });

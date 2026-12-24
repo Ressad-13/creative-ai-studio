@@ -202,7 +202,32 @@ function parsePhotoLayers(value: unknown): PhotoState["layers"] {
   });
 }
 
-function parsePhotoAdvanced(body: UnknownRecord): Pick<PhotoState, "curves" | "levels" | "hsl" | "detail" | "vignette" | "layers"> {
+const GRADE_WHEELS = ["shadows", "midtones", "highlights"] as const;
+
+/** Colour wheels (photo.grade); missing reads as neutral. */
+function parsePhotoGrade(value: unknown): PhotoState["grade"] {
+  if (value !== undefined && !isRecord(value)) invalid("photo state");
+  const grade = (value ?? {}) as UnknownRecord;
+  const wheel = (part: unknown) => numberFields(part, ["hue", "amount", "luminance"] as const, { hue: 0, amount: 0, luminance: 0 });
+  return {
+    shadows: wheel(grade.shadows),
+    midtones: wheel(grade.midtones),
+    highlights: wheel(grade.highlights),
+    balance: isFiniteNumber(grade.balance) ? grade.balance : 0,
+  };
+}
+
+/** A lookup table (photo.lut, or a video clip's look); missing reads as none. */
+function parsePhotoLut(value: unknown): PhotoState["lut"] {
+  if (value === undefined || value === null) return { name: null, size: 0, data: null, intensity: 100 };
+  if (!isRecord(value)) invalid("photo state");
+  const intensity = isFiniteNumber(value.intensity) ? value.intensity : 100;
+  if (value.data === null || value.data === undefined) return { name: null, size: 0, data: null, intensity };
+  if (typeof value.data !== "string" || typeof value.name !== "string" || !isCount(value.size)) invalid("photo state");
+  return { name: value.name, size: value.size, data: value.data, intensity };
+}
+
+function parsePhotoAdvanced(body: UnknownRecord): Pick<PhotoState, "curves" | "levels" | "hsl" | "detail" | "vignette" | "grade" | "lut" | "layers"> {
   const identity = () => [
     [0, 0],
     [255, 255],
@@ -222,6 +247,8 @@ function parsePhotoAdvanced(body: UnknownRecord): Pick<PhotoState, "curves" | "l
     ) as PhotoState["hsl"],
     detail: numberFields(body.detail, ["sharpness", "clarity"], { sharpness: 0, clarity: 0 }),
     vignette: numberFields(body.vignette, ["amount", "midpoint", "feather", "roundness"], { amount: 0, midpoint: 50, feather: 50, roundness: 0 }),
+    grade: parsePhotoGrade(body.grade),
+    lut: parsePhotoLut(body.lut),
     layers: parsePhotoLayers(body.layers),
   };
 }
@@ -314,6 +341,7 @@ function parseVideoClip(body: unknown): VideoClipState {
     transition_in: parseVideoTransition(body.transition_in),
     transition_out: parseVideoTransition(body.transition_out),
     effects: parseVideoEffects(body.effects),
+    look: parsePhotoLut(body.look),
     keyframes: parseVideoKeyframes(body.keyframes),
   };
 }

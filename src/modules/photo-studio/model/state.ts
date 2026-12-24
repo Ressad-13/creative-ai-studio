@@ -4,10 +4,12 @@ import type {
   PhotoCurvesState,
   PhotoDetailState,
   PhotoFlipState,
+  PhotoGradeState,
   PhotoHslRangeState,
   PhotoHslState,
   PhotoLayerState,
   PhotoLevelsState,
+  PhotoLutState,
   PhotoRotationState,
   PhotoState,
   PhotoVignetteState,
@@ -31,6 +33,10 @@ export interface PhotoEditState {
   hsl: PhotoHslState;
   detail: PhotoDetailState;
   vignette: PhotoVignetteState;
+  /** Colour wheels of shadows, midtones and highlights. */
+  grade: PhotoGradeState;
+  /** 3D lookup table (data null: none). */
+  lut: PhotoLutState;
   /** Adjustment layers, bottom first. */
   layers: PhotoLayer[];
 }
@@ -89,6 +95,26 @@ export const NEUTRAL_LEVELS: Readonly<PhotoLevelsState> = Object.freeze({ black:
 export const NEUTRAL_DETAIL: Readonly<PhotoDetailState> = Object.freeze({ sharpness: 0, clarity: 0 });
 export const NEUTRAL_VIGNETTE: Readonly<PhotoVignetteState> = Object.freeze({ amount: 0, midpoint: 50, feather: 50, roundness: 0 });
 
+export type GradeWheelName = "shadows" | "midtones" | "highlights";
+export const GRADE_WHEELS: readonly GradeWheelName[] = ["shadows", "midtones", "highlights"];
+export const GRADE_FIELDS = ["hue", "amount", "luminance"] as const;
+export type GradeField = (typeof GRADE_FIELDS)[number];
+
+export function neutralGrade(): PhotoGradeState {
+  return {
+    shadows: { hue: 0, amount: 0, luminance: 0 },
+    midtones: { hue: 0, amount: 0, luminance: 0 },
+    highlights: { hue: 0, amount: 0, luminance: 0 },
+    balance: 0,
+  };
+}
+
+export function copyGrade(grade: PhotoGradeState): PhotoGradeState {
+  return { shadows: { ...grade.shadows }, midtones: { ...grade.midtones }, highlights: { ...grade.highlights }, balance: grade.balance };
+}
+
+export const NO_LUT: Readonly<PhotoLutState> = Object.freeze({ name: null, size: 0, data: null, intensity: 100 });
+
 export function identityCurves(): PhotoCurvesState {
   return { rgb: copyCurve(IDENTITY_CURVE), red: copyCurve(IDENTITY_CURVE), green: copyCurve(IDENTITY_CURVE), blue: copyCurve(IDENTITY_CURVE) };
 }
@@ -145,6 +171,8 @@ export function emptyEditState(): PhotoEditState {
     hsl: neutralHsl(),
     detail: { ...NEUTRAL_DETAIL },
     vignette: { ...NEUTRAL_VIGNETTE },
+    grade: neutralGrade(),
+    lut: { ...NO_LUT },
     layers: [],
   };
 }
@@ -167,6 +195,8 @@ export function fromPhotoState(state: PhotoState): PhotoEditState {
     hsl: Object.fromEntries(HSL_RANGES.map((name) => [name, { ...state.hsl[name] }])) as unknown as PhotoHslState,
     detail: { ...state.detail },
     vignette: { ...state.vignette },
+    grade: copyGrade(state.grade ?? neutralGrade()),
+    lut: { ...(state.lut ?? NO_LUT) },
     layers: copyLayers(state.layers ?? []),
   };
 }
@@ -221,6 +251,22 @@ export function vignetteEqual(a: PhotoVignetteState, b: PhotoVignetteState): boo
   return VIGNETTE_KEYS.every((key) => near(a[key], b[key]));
 }
 
+export function isNeutralGrade(grade: PhotoGradeState): boolean {
+  return near(grade.balance, 0) && GRADE_WHEELS.every((name) => near(grade[name].amount, 0) && near(grade[name].luminance, 0));
+}
+
+export function gradeEqual(a: PhotoGradeState, b: PhotoGradeState): boolean {
+  return near(a.balance, b.balance) && GRADE_WHEELS.every((name) => GRADE_FIELDS.every((field) => near(a[name][field], b[name][field])));
+}
+
+export function hasLut(lut: PhotoLutState): boolean {
+  return lut.data !== null && lut.size >= 2 && lut.intensity > 0;
+}
+
+export function lutEqual(a: PhotoLutState, b: PhotoLutState): boolean {
+  return a.data === b.data && a.name === b.name && a.size === b.size && near(a.intensity, b.intensity);
+}
+
 /** True when the pixel edits (everything but geometry and the source) leave the pixels unchanged. */
 export function hasNoPixelEdits(state: PhotoEditState): boolean {
   return (
@@ -231,6 +277,8 @@ export function hasNoPixelEdits(state: PhotoEditState): boolean {
     near(state.detail.sharpness, 0) &&
     near(state.detail.clarity, 0) &&
     near(state.vignette.amount, 0) &&
+    isNeutralGrade(state.grade) &&
+    !hasLut(state.lut) &&
     !state.layers.some(layerHasEffect)
   );
 }
@@ -265,6 +313,8 @@ export function editStatesEqual(a: PhotoEditState, b: PhotoEditState): boolean {
     hslEqual(a.hsl, b.hsl) &&
     detailEqual(a.detail, b.detail) &&
     vignetteEqual(a.vignette, b.vignette) &&
+    gradeEqual(a.grade, b.grade) &&
+    lutEqual(a.lut, b.lut) &&
     layersEqual(a.layers, b.layers)
   );
 }

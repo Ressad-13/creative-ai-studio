@@ -18,26 +18,40 @@ import type { ProjectsService } from "@/services/projects/projects-api";
 import { PROJECT_NAME_MAX_LENGTH, type Project } from "@/types/projects";
 import { photoRoutes } from "../routes";
 
-/** /photo-studio: open a photo project or create one. */
-export function PhotoProjectsView() {
+interface PhotoProjectsViewProps {
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  /** This page's path (the return path after signing in). */
+  returnPath?: string;
+  /** Tool the editor opens on (?tool=), e.g. "grade" from the Color Grading page. */
+  tool?: string;
+}
+
+/** /photo-studio (and /color-grading, opening on the Grade tool): open a photo project or create one. */
+export function PhotoProjectsView({
+  eyebrow = "Create",
+  title = "Photo Studio",
+  description = "Non-destructive photo editing: your original stays untouched, every edit is saved as a step you can undo.",
+  returnPath = photoRoutes.list,
+  tool,
+}: PhotoProjectsViewProps = {}) {
   return (
     <PageContainer>
-      <PageHeader
-        eyebrow="Create"
-        title="Photo Studio"
-        description="Non-destructive photo editing: your original stays untouched, every edit is saved as a step you can undo."
-      />
-      <SessionGate returnPath={photoRoutes.list}>{(service) => <PhotoProjects service={service} />}</SessionGate>
+      <PageHeader eyebrow={eyebrow} title={title} description={description} />
+      <SessionGate returnPath={returnPath}>{(service) => <PhotoProjects service={service} tool={tool} />}</SessionGate>
     </PageContainer>
   );
 }
+
+const editorHref = (projectId: string, tool?: string) => `${photoRoutes.editor(projectId)}${tool ? `?tool=${encodeURIComponent(tool)}` : ""}`;
 
 type ListState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "ready"; items: Project[]; cursor: string | null; loadingMore: boolean; moreError?: string };
 
-function PhotoProjects({ service }: { service: ProjectsService }) {
+function PhotoProjects({ service, tool }: { service: ProjectsService; tool?: string }) {
   const [state, setState] = useState<ListState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -111,7 +125,7 @@ function PhotoProjects({ service }: { service: ProjectsService }) {
                 {state.items.map((project) => (
                   <li key={project.id}>
                     <Link
-                      href={photoRoutes.editor(project.id)}
+                      href={editorHref(project.id, tool)}
                       className="flex min-h-16 items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3 hover:border-line-strong"
                     >
                       <span className="min-w-0">
@@ -139,12 +153,12 @@ function PhotoProjects({ service }: { service: ProjectsService }) {
           </>
         )}
       </section>
-      <CreatePhotoProject service={service} />
+      <CreatePhotoProject service={service} tool={tool} />
     </div>
   );
 }
 
-function CreatePhotoProject({ service }: { service: ProjectsService }) {
+function CreatePhotoProject({ service, tool }: { service: ProjectsService; tool?: string }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [name, setName] = useState("");
@@ -167,7 +181,7 @@ function CreatePhotoProject({ service }: { service: ProjectsService }) {
     setPending(true);
     try {
       const project = await service.createProject({ name, kind: "photo" });
-      router.push(photoRoutes.editor(project.id));
+      router.push(editorHref(project.id, tool));
     } catch (failure) {
       const described = describeProjectError(failure, "create");
       if (described.fieldErrors.name) setNameError(described.fieldErrors.name);

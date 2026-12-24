@@ -4,6 +4,7 @@ import {
   isAudioTrack,
   mixGain,
   sourceTimeAt,
+  type ClipLook,
   type MediaDurations,
   type TextLayer,
   type TimelineClip,
@@ -30,6 +31,8 @@ export interface VideoLayer {
   x: number;
   y: number;
   grade: Grade;
+  /** The clip's LUT (data null: none). */
+  look: ClipLook;
 }
 
 export interface AudioVoice {
@@ -80,6 +83,7 @@ export function frameAt(state: TimelineState, timeMs: number, durations: MediaDu
       x: propertyAt(clip.keyframes, "x", localMs),
       y: propertyAt(clip.keyframes, "y", localMs),
       grade: clip.effects,
+      look: clip.look,
     });
   }
   // Bottom first: higher track indices are lower; on a track, the later start is on top.

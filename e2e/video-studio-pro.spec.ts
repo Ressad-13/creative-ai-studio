@@ -158,6 +158,46 @@ test("sets transitions, colour and keyframes of a clip", async ({ page, browserN
   }).toBe(true);
 });
 
+test("a look (LUT) on a clip: a built-in look, a .cube file and its intensity, then removed", async ({ page, browserName }) => {
+  const { video } = await open(page);
+  await clips(page).first().click();
+  const look = page.getByTestId("clip-look");
+  await look.getByRole("button", { name: "Black and white" }).click();
+  await expect(look.getByTestId("clip-look-current")).toHaveText("Applied: Black and white");
+  await saved(page);
+  await expect.poll(() => video.stateOf(project.id).clips[0].look).toMatchObject({ name: "Black and white", size: 17 });
+  const readable = await centrePixel(page).then(
+    () => true,
+    (error: Error) => (browserName === "webkit" && /insecure|SecurityError/i.test(error.message) ? false : Promise.reject(error)),
+  );
+  if (readable) {
+    // The red clip is drawn grey through the black-and-white table.
+    await expect.poll(async () => {
+      const [r, g, b] = await centrePixel(page);
+      return Math.abs(r - g) < 10 && Math.abs(r - b) < 10;
+    }).toBe(true);
+  }
+
+  const lines = ['TITLE "Swap RB"', "LUT_3D_SIZE 2"];
+  for (let b = 0; b < 2; b++) for (let g = 0; g < 2; g++) for (let r = 0; r < 2; r++) lines.push(`${b} ${g} ${r}`);
+  await look.getByLabel("Import a .cube file for this clip").setInputFiles({ name: "swap.cube", mimeType: "text/plain", buffer: Buffer.from(lines.join("\n")) });
+  await expect(look.getByTestId("clip-look-current")).toHaveText("Applied: Swap RB");
+  if (readable) {
+    // Red becomes blue.
+    await expect.poll(async () => {
+      const [r, , b] = await centrePixel(page);
+      return b > 120 && r < 80;
+    }).toBe(true);
+  }
+  await look.getByLabel("Look intensity").fill("30");
+  await saved(page);
+  await expect.poll(() => video.stateOf(project.id).clips[0].look).toMatchObject({ name: "Swap RB", size: 2, intensity: 30 });
+  await look.getByRole("button", { name: "Remove the look" }).click();
+  await expect(look.getByTestId("clip-look-current")).toHaveText("No LUT on this clip.");
+  await expect.poll(() => video.stateOf(project.id).clips[0].look?.data).toBeNull();
+  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Look removed");
+});
+
 test("exports the timeline in the browser and saves it to the media library", async ({ page }) => {
   test.setTimeout(60_000);
   const { library } = await open(page);

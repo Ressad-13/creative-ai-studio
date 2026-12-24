@@ -169,6 +169,12 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
   const api = useMemo(() => mediaApiFor(manager), [manager]);
   const { session, snapshot } = usePhotoSession(service, project.id);
   const [toolId, setToolId] = useState(photoTools[0].id);
+  // ?tool=grade (from the Color Grading page) opens that tool once.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tool");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (requested && photoTools.some((entry) => entry.id === requested)) setToolId(requested);
+  }, []);
   const [before, setBefore] = useState(false);
   const [picking, setPicking] = useState(false);
   const [exporting, setExporting] = useState(false);

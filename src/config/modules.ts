@@ -172,12 +172,13 @@ export const modules = [
     summary: "Rendering queues and export presets.",
     group: "manage",
     icon: "export",
-    status: "not_started",
+    status: "in_progress",
     roadmapPhase: 5,
     plannedCapabilities: [
-      "Image and video export presets",
-      "Resolution, frame rate and bitrate settings",
+      "Image, video and audio export presets, plus your own",
+      "Resolution, frame rate, bitrate, sample rate and bit depth",
       "Render queue with progress and cancellation",
+      "Download or save results to the media library",
     ],
   },
   {

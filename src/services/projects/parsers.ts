@@ -202,8 +202,6 @@ function parsePhotoLayers(value: unknown): PhotoState["layers"] {
   });
 }
 
-const GRADE_WHEELS = ["shadows", "midtones", "highlights"] as const;
-
 /** Colour wheels (photo.grade); missing reads as neutral. */
 function parsePhotoGrade(value: unknown): PhotoState["grade"] {
   if (value !== undefined && !isRecord(value)) invalid("photo state");

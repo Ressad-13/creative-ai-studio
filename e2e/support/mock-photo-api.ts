@@ -279,5 +279,15 @@ export async function mockPhotoApi(
       const entry = store.get(projectId)!;
       return photoState(entry);
     },
+    /** Appends operations to a project as if another device had sent them. */
+    seed: (projectId: string, operations: { type: string; parameters: Record<string, unknown> }[]) => {
+      const entry = store.get(projectId)!;
+      for (const { type, parameters } of operations) {
+        const before = entry.states.get(entry.effective.at(-1)!)!;
+        const operation = record(entry, type, parameters, `seed-${entry.project.head_sequence + 1}`, null);
+        entry.states.set(operation.sequence, apply(before, type, parameters));
+        entry.effective.push(operation.sequence);
+      }
+    },
   };
 }

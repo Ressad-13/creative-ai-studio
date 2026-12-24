@@ -84,11 +84,14 @@ test.describe("dashboard recent projects", () => {
     await expect(links.nth(2).getByTestId("project-cover")).toHaveAttribute("data-cover", "icon");
 
     // Cover lookups carry a project_id (the "Media library" card lists the latest files without one).
-    const coverQueries = mediaApi
-      .callsTo("GET", /^\/api\/v1\/media$/)
-      .map((call) => new URLSearchParams(call.search))
-      .filter((query) => query.has("project_id"));
-    expect(coverQueries.length).toBeGreaterThanOrEqual(3);
+    // The lookups start as each card nears the viewport: wait for all three.
+    const coverQueriesNow = () =>
+      mediaApi
+        .callsTo("GET", /^\/api\/v1\/media$/)
+        .map((call) => new URLSearchParams(call.search))
+        .filter((query) => query.has("project_id"));
+    await expect.poll(() => coverQueriesNow().length).toBeGreaterThanOrEqual(3);
+    const coverQueries = coverQueriesNow();
     for (const query of coverQueries) {
       expect(query.get("limit")).toBe("1");
       expect(query.get("status")).toBe("ready");

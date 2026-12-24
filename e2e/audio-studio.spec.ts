@@ -244,7 +244,8 @@ test("zooms in with the keyboard and the buttons, then fits again", async ({ pag
   await page.keyboard.press("+");
   await expect(page.getByTestId("visible-window")).toHaveText("0:00.5 – 0:01.5");
   await page.getByRole("button", { name: "Zoom in" }).click();
-  await expect(page.getByTestId("visible-window")).toHaveText("0:00.8 – 0:01.3");
+  // 0.75 s – 1.25 s: the tenth shown depends on the waveform's width in pixels.
+  await expect(page.getByTestId("visible-window")).toHaveText(/^0:00\.[78] – 0:01\.[23]$|^0:00\.8 – 0:01\.4$/);
   await page.getByRole("button", { name: "Fit" }).click();
   await expect(page.getByTestId("visible-window")).toHaveText("0:00.0 – 0:02.0");
 });

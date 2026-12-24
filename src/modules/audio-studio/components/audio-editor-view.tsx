@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { cn } from "@/lib/cn";
 import { signInWithReturn } from "@/modules/accounts/routes";
-import { Notice, type NoticeState } from "@/modules/projects/components/notice";
+import { EditorNotice, type NoticeState } from "@/modules/projects/components/notice";
 import { SessionGate } from "@/modules/projects/components/session-gate";
 import { projectRoutes } from "@/modules/projects/routes";
 import type { SessionManager } from "@/services/auth/session-manager";
@@ -39,11 +39,8 @@ import { WaveformView, type Selection } from "./waveform-view";
 export function AudioEditorView() {
   const projectId = useRouteId("projectId");
   return (
-    <div className="mx-auto flex w-full max-w-7xl animate-fade-in flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
-      <Link href={audioRoutes.list} className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm text-fg-muted hover:text-fg">
-        <Icon name="arrowLeft" size={16} />
-        All audio projects
-      </Link>
+    // No animation class here: a transform on an ancestor would break the full-screen (fixed) editor.
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       <SessionGate returnPath={audioRoutes.editor(projectId)}>
         {(service) => <ProjectLoader key={projectId} projectId={projectId} service={service} />}
       </SessionGate>
@@ -311,118 +308,133 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
     commit: (next?: typeof state) => void session.commit(next),
   };
 
+  const iconButton =
+    "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:text-fg-subtle/50";
+
   return (
-    <>
-      <header className="flex flex-col gap-1">
-        <p className="text-xs font-medium tracking-[0.08em] text-accent uppercase">Audio Studio</p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-xl font-semibold tracking-tight break-words text-fg sm:text-2xl">{project.name}</h1>
-          {project.kind === "mixed" && <Pill tone="neutral">Mixed</Pill>}
-          {readOnly && <Pill tone="warning">In trash</Pill>}
-          <span role="status" aria-live="polite" className="text-sm text-fg-muted" data-testid="save-status">
+    /*
+     * Full screen on phones: top bar, the view switch and playback, then the
+     * waveform, the active panel (scrolls) and the panel strip at the bottom.
+     * Multitrack fills the space below the top rows. Desktop: two columns.
+     */
+    <div
+      data-testid="audio-editor"
+      className="fixed inset-0 z-40 flex flex-col bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:z-auto lg:-mx-8 lg:-my-6 lg:h-[calc(100dvh-var(--spacing-topbar))]"
+    >
+      <header className="flex shrink-0 items-center gap-1 px-2 py-1.5 lg:px-4">
+        <Link href={audioRoutes.list} aria-label="All audio projects" className={iconButton}>
+          <Icon name="chevronLeft" size={24} />
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col px-1">
+          <h1 className="truncate text-[15px] font-semibold text-fg">{project.name}</h1>
+          <span role="status" aria-live="polite" className="truncate text-xs text-fg-subtle" data-testid="save-status">
             {!ready ? "" : snapshot.saving ? "Saving…" : snapshot.previewing ? "Editing…" : "All changes saved"}
           </span>
         </div>
+        {project.kind === "mixed" && <Pill tone="neutral">Mixed</Pill>}
+        {readOnly && <Pill tone="warning">In trash</Pill>}
+        <div role="toolbar" aria-label="Editor" className="flex shrink-0 items-center">
+          <button
+            type="button"
+            className={iconButton}
+            aria-label={snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
+            title="Undo"
+            disabled={readOnly || !snapshot.history.canUndo}
+            aria-disabled={snapshot.history.busy === "undo" || undefined}
+            aria-keyshortcuts="Control+Z Meta+Z"
+            onClick={() => void session.undo()}
+          >
+            <Icon name="undo" size={21} />
+          </button>
+          <button
+            type="button"
+            className={iconButton}
+            aria-label={snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
+            title="Redo"
+            disabled={readOnly || !snapshot.history.canRedo}
+            aria-disabled={snapshot.history.busy === "redo" || undefined}
+            aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
+            onClick={() => void session.redo()}
+          >
+            <Icon name="redo" size={21} />
+          </button>
+        </div>
       </header>
 
-      {readOnly && (
-        <Alert tone="warning" title="This project is in the trash">
-          Restore it from{" "}
-          <Link href={projectRoutes.list} className="underline">
-            Projects
-          </Link>{" "}
-          to edit the recording. The edits are shown read-only.
-        </Alert>
-      )}
-
-      {ready && (
-        <SegmentedControl
-          label="Editor view"
-          value={shownMode}
-          onValueChange={changeMode}
-          options={[
-            { value: "recording", label: "Recording" },
-            { value: "mix", label: "Multitrack" },
-          ]}
-          className="self-start"
-        />
-      )}
-
-      <div role="toolbar" aria-label="Editor" className="flex flex-wrap items-center gap-2">
-        {shownMode === "recording" && (
-          <Button variant="primary" disabled={!audioReady} aria-keyshortcuts="Space" onClick={togglePlay} className="min-w-28">
-            {playing ? <AudioIcon name="stop" size={18} /> : <Icon name="play" size={18} />}
-            {playing ? "Stop" : "Play"}
-          </Button>
+      <div className="flex shrink-0 flex-col gap-2 px-3 pb-2 lg:px-4">
+        {readOnly && (
+          <Alert tone="warning" title="This project is in the trash">
+            Restore it from{" "}
+            <Link href={projectRoutes.list} className="underline">
+              Projects
+            </Link>{" "}
+            to edit the recording. The edits are shown read-only.
+          </Alert>
         )}
-        <Button
-          variant="secondary"
-          disabled={readOnly || !snapshot.history.canUndo}
-          aria-disabled={snapshot.history.busy === "undo" || undefined}
-          aria-keyshortcuts="Control+Z Meta+Z"
-          onClick={() => void session.undo()}
-        >
-          <Icon name="undo" size={18} />
-          {snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={readOnly || !snapshot.history.canRedo}
-          aria-disabled={snapshot.history.busy === "redo" || undefined}
-          aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
-          onClick={() => void session.redo()}
-        >
-          <Icon name="redo" size={18} />
-          {snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
-        </Button>
-        {shownMode === "recording" && ready && !readOnly && state.sourceMediaId && !picking && (
-          <Button
-            variant="ghost"
-            disabled={historyBusy}
-            onClick={() => {
-              stop();
-              setPicking(true);
-            }}
-          >
-            <Icon name="audio" size={18} />
-            Change recording
-          </Button>
+        {ready && (
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl
+              label="Editor view"
+              value={shownMode}
+              onValueChange={changeMode}
+              options={[
+                { value: "recording", label: "Recording" },
+                { value: "mix", label: "Multitrack" },
+              ]}
+            />
+            {shownMode === "recording" && (
+              <div className="ml-auto flex items-center gap-2">
+                {audioReady && (
+                  <span className="text-sm text-fg-muted tabular-nums" data-testid="playhead">
+                    <span className="sr-only">Playhead </span>
+                    {formatTime(playheadMs, 2)} / {formatTime(durationMs, 2)}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-fg text-canvas disabled:opacity-40"
+                  aria-label={playing ? "Stop" : "Play"}
+                  disabled={!audioReady}
+                  aria-keyshortcuts="Space"
+                  onClick={togglePlay}
+                >
+                  {playing ? <AudioIcon name="stop" size={20} /> : <Icon name="play" size={20} />}
+                </button>
+              </div>
+            )}
+          </div>
         )}
-        {shownMode === "recording" && audioReady && (
-          <span className="ml-auto font-mono text-sm text-fg-muted tabular-nums" data-testid="playhead">
-            <span className="sr-only">Playhead </span>
-            {formatTime(playheadMs, 2)} / {formatTime(durationMs, 2)}
-          </span>
+        <EditorNotice notice={notice} />
+        {notice?.sessionEnded && (
+          <ButtonLink href={signInWithReturn(audioRoutes.editor(project.id))} variant="secondary" className="self-start">
+            Sign in again
+          </ButtonLink>
+        )}
+        {cleanedName && (
+          <EditorNotice
+            notice={{ tone: "success", title: "Cleaned recording saved", text: `“${cleanedName}” is now the recording of this project. The original is still in your library (Change recording).` }}
+          />
+        )}
+        {playError && (
+          <Alert tone="warning" title="Playback did not start">
+            {playError}
+          </Alert>
         )}
       </div>
 
-      <Notice notice={notice} />
-      {notice?.sessionEnded && (
-        <ButtonLink href={signInWithReturn(audioRoutes.editor(project.id))} variant="secondary" className="self-start">
-          Sign in again
-        </ButtonLink>
-      )}
-      {cleanedName && (
-        <Alert tone="success" title="Cleaned recording saved">
-          “{cleanedName}” is now the recording of this project. The original is still in your library (Change recording).
-        </Alert>
-      )}
-      {playError && (
-        <Alert tone="warning" title="Playback did not start">
-          {playError}
-        </Alert>
-      )}
-
       {snapshot.status === "loading" ? (
-        <div role="status" aria-live="polite">
+        <div role="status" aria-live="polite" className="p-3">
           <span className="sr-only">Loading the edits…</span>
           <Skeleton className="h-56" />
         </div>
       ) : snapshot.status === "error" ? (
-        <Button variant="secondary" className="self-start" onClick={() => void session.load()}>
-          Try again
-        </Button>
+        <div className="p-4">
+          <Button variant="secondary" onClick={() => void session.load()}>
+            Try again
+          </Button>
+        </div>
       ) : shownMode === "mix" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:px-4">
         <MixEditor
           api={api}
           projectId={project.id}
@@ -434,7 +446,9 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
           cancelPreview={() => session.cancelPreview()}
           source={audioReady && state.sourceMediaId ? { mediaId: state.sourceMediaId, durationMs } : null}
         />
+        </div>
       ) : showPicker ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[env(safe-area-inset-bottom)] lg:px-6">
         <AudioSourcePicker
           api={api}
           projectId={project.id}
@@ -451,9 +465,10 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
             void session.flush();
           }}
         />
+        </div>
       ) : (
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-4 lg:px-4 lg:pb-4">
+          <div className="flex shrink-0 flex-col gap-2 px-3 pb-3 lg:px-0">
             <SourceView
               source={source}
               onRetry={() => setAudioAttempt((value) => value + 1)}
@@ -486,44 +501,14 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
                 />
               )}
             />
-            {audioReady && (
-              <p className="text-xs text-fg-subtle">
-                Preview only: the gain, fades and trim are applied while playing in this browser; the original file is never changed. Use Multitrack to mix and export a WAV file.
-              </p>
-            )}
           </div>
-          <aside className="flex min-w-0 flex-col gap-4">
-            <div role="tablist" aria-label="Edit panels" className="grid grid-cols-2 gap-1 rounded-lg sm:grid-cols-4 lg:grid-cols-2 border border-line bg-surface p-1">
-              {panels.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  role="tab"
-                  id={`audio-tab-${entry.id}`}
-                  aria-selected={entry.id === panel}
-                  aria-controls={`audio-panel-${entry.id}`}
-                  tabIndex={entry.id === panel ? 0 : -1}
-                  onClick={() => setPanel(entry.id)}
-                  onKeyDown={(event) => {
-                    const index = panels.findIndex((item) => item.id === panel);
-                    const next = event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1 : null;
-                    if (next === null) return;
-                    event.preventDefault();
-                    const target = panels[(next + panels.length) % panels.length];
-                    setPanel(target.id);
-                    document.getElementById(`audio-tab-${target.id}`)?.focus();
-                  }}
-                  className={cn(
-                    "flex min-h-11 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium text-fg-muted hover:text-fg",
-                    "aria-selected:bg-surface-raised aria-selected:text-fg",
-                  )}
-                >
-                  <AudioIcon name={entry.icon} size={18} />
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-            <div role="tabpanel" id={`audio-panel-${panel}`} aria-labelledby={`audio-tab-${panel}`} className="rounded-lg border border-line bg-surface p-4">
+          <aside className="flex min-h-0 flex-1 flex-col border-t border-line lg:rounded-2xl lg:border">
+            <div
+              role="tabpanel"
+              id={`audio-panel-${panel}`}
+              aria-labelledby={`audio-tab-${panel}`}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3"
+            >
               {panel === "levels" ? (
                 <LevelsPanel {...panelProps} />
               ) : panel === "trim" ? (
@@ -560,17 +545,73 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
                   newId={newRegionId}
                 />
               )}
+              <section aria-labelledby="audio-history-title" className="mt-6 border-t border-line pt-4">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h2 id="audio-history-title" className="text-xs font-semibold tracking-eyebrow text-fg-subtle uppercase">
+                    History
+                  </h2>
+                  {ready && !readOnly && state.sourceMediaId && !picking && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-11"
+                      disabled={historyBusy}
+                      onClick={() => {
+                        stop();
+                        setPicking(true);
+                      }}
+                    >
+                      <Icon name="audio" size={16} />
+                      Change recording
+                    </Button>
+                  )}
+                </div>
+                <HistoryList items={snapshot.recent} head={snapshot.headSequence} />
+                {audioReady && (
+                  <p className="mt-3 text-xs text-fg-subtle">
+                    Preview only: gain, fades and trim are applied while playing in this browser; the original file is never changed. Use Multitrack to mix and export a WAV file.
+                  </p>
+                )}
+              </section>
             </div>
-            <section aria-labelledby="audio-history-title" className="rounded-lg border border-line bg-surface p-4">
-              <h2 id="audio-history-title" className="mb-2 text-sm font-semibold text-fg">
-                History
-              </h2>
-              <HistoryList items={snapshot.recent} head={snapshot.headSequence} />
-            </section>
+            <div
+              role="tablist"
+              aria-label="Edit panels"
+              className="flex shrink-0 overflow-x-auto border-t border-line px-1 pb-[env(safe-area-inset-bottom)] [scrollbar-width:none] lg:order-first lg:border-t-0 lg:border-b lg:pb-0"
+            >
+              {panels.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="tab"
+                  id={`audio-tab-${entry.id}`}
+                  aria-selected={entry.id === panel}
+                  aria-controls={`audio-panel-${entry.id}`}
+                  tabIndex={entry.id === panel ? 0 : -1}
+                  onClick={() => setPanel(entry.id)}
+                  onKeyDown={(event) => {
+                    const index = panels.findIndex((item) => item.id === panel);
+                    const next = event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1 : null;
+                    if (next === null) return;
+                    event.preventDefault();
+                    const target = panels[(next + panels.length) % panels.length];
+                    setPanel(target.id);
+                    document.getElementById(`audio-tab-${target.id}`)?.focus();
+                  }}
+                  className={cn(
+                    "relative flex min-h-16 min-w-[4.5rem] flex-1 shrink-0 flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-fg-subtle hover:text-fg",
+                    "aria-selected:text-fg aria-selected:after:absolute aria-selected:after:bottom-1.5 aria-selected:after:size-1 aria-selected:after:rounded-full aria-selected:after:bg-accent",
+                  )}
+                >
+                  <AudioIcon name={entry.icon} size={22} />
+                  {entry.label}
+                </button>
+              ))}
+            </div>
           </aside>
         </div>
       )}
-    </>
+    </div>
   );
 }
 

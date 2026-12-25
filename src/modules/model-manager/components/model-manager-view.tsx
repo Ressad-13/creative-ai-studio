@@ -122,7 +122,7 @@ function ModelCard({ model, info, onChange }: { model: ModelEntry; info: Install
         <dt className="text-fg-muted">Source</dt>
         <dd className="text-fg">{model.origin}</dd>
         <dt className="text-fg-muted">Télécharger</dt>
-        <dd className="text-fg">about {formatBytes(model.downloadBytes)}, free</dd>
+        <dd className="text-fg">environ {formatBytes(model.downloadBytes)}, gratuit</dd>
         <dt className="text-fg-muted">État</dt>
         <dd className="text-fg" data-testid="model-status">
           {info === undefined ? "Vérification…" : info.installed ? `Installé (${formatBytes(info.bytes)} sur cet appareil)` : "Non installé"}

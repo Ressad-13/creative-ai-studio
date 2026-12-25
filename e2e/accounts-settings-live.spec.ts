@@ -37,8 +37,8 @@ test("sessions, email change request and export work through the real API", asyn
   await expect(list.getByRole("listitem")).toHaveCount(3);
   await expect(list.getByRole("listitem").first()).toContainText("Cet appareil");
 
-  await sessions.getByRole("button", { name: "Sign out Safari on iPhone" }).click();
-  await expect(sessions.getByText("Safari on iPhone a été déconnecté.")).toBeVisible();
+  await sessions.getByRole("button", { name: "Déconnecter Safari sur iPhone" }).click();
+  await expect(sessions.getByText("Safari sur iPhone a été déconnecté.")).toBeVisible();
   await expect(list.getByRole("listitem")).toHaveCount(2);
   const me = await request.get(`${apiUrl}/api/v1/accounts/me`, { headers: { Authorization: `Bearer ${phoneToken}` } });
   expect(me.status()).toBe(401);

@@ -49,7 +49,7 @@ test("searches, filters and sorts the real library; a RAW photo keeps its origin
   // "_" and "%" are literal for the server: "alps_" matches nothing.
   const search = page.getByRole("searchbox", { name: "Chercher par nom de fichier" });
   await search.fill("alps_");
-  await expect(page.getByText("No files match “alps_”.")).toBeVisible();
+  await expect(page.getByText("Aucun fichier ne correspond à « alps_ ».")).toBeVisible();
   await page.getByRole("button", { name: "Effacer la recherche et les filtres" }).click();
   await expect(files.getByRole("listitem")).toHaveCount(3);
 

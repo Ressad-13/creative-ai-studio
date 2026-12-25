@@ -23,38 +23,38 @@ test("sign up, upload a photo, edit it and find everything again after a reload"
   expect(health.status).toBe("ok");
 
   await page.goto(`${BASE}/account/sign-up/`);
-  const signUp = page.getByRole("form", { name: "Create an account" });
-  await signUp.getByLabel("Email", { exact: true }).fill(`me-${Date.now()}@device.example`);
-  await signUp.getByLabel("Password", { exact: true }).fill(password);
-  await signUp.getByLabel("Confirm password").fill(password);
-  await signUp.getByRole("button", { name: "Create account" }).click();
+  const signUp = page.getByRole("form", { name: "Créer un compte" });
+  await signUp.getByLabel("E-mail", { exact: true }).fill(`me-${Date.now()}@device.example`);
+  await signUp.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await signUp.getByLabel("Confirme le mot de passe").fill(password);
+  await signUp.getByRole("button", { name: "Créer le compte" }).click();
   await expect(page).toHaveURL(/\/account\/settings\/?$/, { timeout: 60_000 });
 
   await page.goto(`${BASE}/media-library/`);
-  await expect(page.getByText("No files yet.")).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel("Choose files").setInputFiles({ name: "gradient.png", mimeType: "image/png", buffer: gradientPng(96, 64) });
-  const row = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name: "gradient.png" });
-  await expect(row.getByText("Uploaded with thumbnail.")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText(/^Aucun fichier pour l'instant\./)).toBeVisible({ timeout: 60_000 });
+  await page.getByLabel("Choisir des fichiers").setInputFiles({ name: "gradient.png", mimeType: "image/png", buffer: gradientPng(96, 64) });
+  const row = page.getByRole("list", { name: "Envois" }).getByRole("listitem", { name: "gradient.png" });
+  await expect(row.getByText("Envoyé avec miniature.")).toBeVisible({ timeout: 90_000 });
 
   // Photo Studio: a project, a photo, an edit; then the project URL opened directly
   // (one prerendered page serves every project through the service worker).
   await page.goto(`${BASE}/photo-studio/`);
-  await page.getByLabel("Name").fill("Device photo");
-  await page.getByRole("button", { name: "Create and open" }).click();
+  await page.getByLabel("Nom").fill("Device photo");
+  await page.getByRole("button", { name: "Créer et ouvrir" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Device photo" })).toBeVisible({ timeout: 60_000 });
   const projectUrl = page.url();
   expect(projectUrl).toMatch(/\/photo-studio\/[0-9a-f-]{36}\/?$/);
-  await page.getByLabel("Upload a photo").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: gradientPng(120, 80) });
+  await page.getByLabel("Importer une photo").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: gradientPng(120, 80) });
   const canvas = page.getByTestId("photo-viewer").locator("canvas");
   await expect(canvas).toBeVisible({ timeout: 90_000 });
   await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.width)).toBe(120);
-  await page.getByLabel("Exposure").fill("0.75");
-  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Exposure +0.75 EV");
-  await expect(page.getByTestId("save-status")).toHaveText("All changes saved", { timeout: 30_000 });
+  await page.getByLabel("Exposition").fill("0.75");
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Exposition +0.75 EV");
+  await expect(page.getByTestId("save-status")).toHaveText("Tout est enregistré", { timeout: 30_000 });
 
   await openApp(page, new URL(projectUrl).pathname.slice(BASE.length));
   await expect(page.getByRole("heading", { level: 1, name: "Device photo" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Exposure +0.75 EV", { timeout: 60_000 });
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Exposition +0.75 EV", { timeout: 60_000 });
 
   // Everything is still there after a reload (browser storage).
   await openApp(page, "/media-library/");
@@ -93,33 +93,33 @@ test("the assistant answers through the user's own AI service key, saved on the 
   });
   await openApp(page);
   await page.goto(`${BASE}/account/sign-up/`);
-  const signUp = page.getByRole("form", { name: "Create an account" });
-  await signUp.getByLabel("Email", { exact: true }).fill(`ai-${Date.now()}@device.example`);
-  await signUp.getByLabel("Password", { exact: true }).fill(password);
-  await signUp.getByLabel("Confirm password").fill(password);
-  await signUp.getByRole("button", { name: "Create account" }).click();
+  const signUp = page.getByRole("form", { name: "Créer un compte" });
+  await signUp.getByLabel("E-mail", { exact: true }).fill(`ai-${Date.now()}@device.example`);
+  await signUp.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await signUp.getByLabel("Confirme le mot de passe").fill(password);
+  await signUp.getByRole("button", { name: "Créer le compte" }).click();
   await expect(page).toHaveURL(/\/account\/settings\/?$/, { timeout: 60_000 });
 
   await page.goto(`${BASE}/ai-assistant/`);
   const settings = page.getByTestId("device-ai-settings");
   await expect(settings).toBeVisible({ timeout: 60_000 });
   await settings.getByLabel("Service").selectOption("other");
-  await settings.getByLabel("API address").fill("https://ai.example.test/v1");
-  await settings.getByLabel("API key").fill("my-free-key");
-  await settings.getByRole("button", { name: "Show the models of this key" }).click();
-  await settings.getByLabel("Model for the assistant").selectOption("free-chat");
-  await settings.getByRole("button", { name: "Save on this device" }).click();
+  await settings.getByLabel("Adresse de l'API").fill("https://ai.example.test/v1");
+  await settings.getByLabel("Clé API").fill("my-free-key");
+  await settings.getByRole("button", { name: "Voir les modèles de cette clé" }).click();
+  await settings.getByLabel("Modèle pour l'assistant").selectOption("free-chat");
+  await settings.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   // Saved: the assistant is now available and the setup form gives way to it.
-  await expect(page.getByRole("button", { name: "Start" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Début" })).toBeVisible({ timeout: 60_000 });
   // The page never gets the key back.
   const stored = await page.evaluate(async (base) => (await fetch(`${base}/__api/__device/ai`)).json(), BASE);
   expect(stored).toMatchObject({ configured: true, has_key: true, chat_model: "free-chat" });
   expect(JSON.stringify(stored)).not.toContain("my-free-key");
 
   await page.reload();
-  await page.getByRole("button", { name: "Start" }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Début" }).click({ timeout: 60_000 });
   await page.getByLabel("Message", { exact: true }).fill("Plan a portrait series");
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Envoyer" }).click();
   await expect(page.getByTestId("message-assistant")).toContainText("Bonjour from your own service.", { timeout: 60_000 });
   const chat = seen.find((call) => call.path.endsWith("/chat/completions"));
   expect(chat?.auth).toBe("Bearer my-free-key");

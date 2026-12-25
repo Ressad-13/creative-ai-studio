@@ -88,7 +88,7 @@ test("a photo project is edited through the real API: source, adjust, rotate, un
   expect((await photoState()).source_media_id).toMatch(/^[0-9a-f-]{36}$/);
 
   await page.getByLabel("Exposition").fill("0.75");
-  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Exposure +0.75 EV");
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Exposition +0.75 EV");
   await page.getByRole("tab", { name: "Rotation" }).click();
   await page.getByRole("button", { name: "Pivoter à droite" }).click();
   await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.width)).toBe(80);

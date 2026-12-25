@@ -97,7 +97,7 @@ test("a real image is uploaded, gets a thumbnail from the worker, is downloaded 
     )
     .toBe(true);
 
-  const card = page.getByRole("list", { name: "Fichiers" }).getByRole("button", { name: new RegExp(`^${filename.replace(".", "\\.")}, Ready`) });
+  const card = page.getByRole("list", { name: "Fichiers" }).getByRole("button", { name: new RegExp(`^${filename.replace(".", "\\.")}, Prêt`) });
   await expect(card).toBeVisible();
   await expect(card.locator("img")).toHaveAttribute("src", /^blob:/);
   // The thumbnail really decoded (a JPEG made by the worker from the PNG).

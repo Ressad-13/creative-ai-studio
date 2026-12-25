@@ -83,10 +83,10 @@ test("projects can be created, edited, versioned and trashed through the real AP
   await expect(history.getByRole("button", { name: "Rétablir" })).toBeDisabled();
   await history.getByRole("button", { name: "Annuler" }).click();
   await expect(history.getByText("Annulé")).toBeVisible();
-  await expect(operations.getByRole("listitem").first()).toContainText("History: back to state #1");
+  await expect(operations.getByRole("listitem").first()).toContainText("Historique : retour à l'état n° 1");
   await history.getByRole("button", { name: "Rétablir" }).click();
   await expect(history.getByText("Rétabli", { exact: true })).toBeVisible();
-  await expect(operations.getByRole("listitem").first()).toContainText("History: back to state #2");
+  await expect(operations.getByRole("listitem").first()).toContainText("Historique : retour à l'état n° 2");
   await expect(history.getByText("État actuel : n° 4.")).toBeVisible();
   await history.getByRole("button", { name: "Rétablir" }).click();
   await expect(history.getByText("Il n'y a rien à rétablir.")).toBeVisible();
@@ -96,7 +96,7 @@ test("projects can be created, edited, versioned and trashed through the real AP
   const versions = page.getByRole("region", { name: "Versions" });
   await versions.getByLabel("Nom de la version").fill("Before the big edit");
   await versions.getByRole("button", { name: "Enregistrer la version" }).click();
-  await expect(versions.getByText('"Before the big edit" points to state #4.')).toBeVisible();
+  await expect(versions.getByText("« Before the big edit » renvoie à l'état n° 4.")).toBeVisible();
   await appendOperation(request, token, projectId, { ev: 2 });
   // The page is behind (head 4 vs 5): the restore gets sequence_conflict and reloads.
   await versions.getByRole("button", { name: "Restaurer la version Before the big edit" }).click();
@@ -105,7 +105,7 @@ test("projects can be created, edited, versioned and trashed through the real AP
   await versions.getByRole("button", { name: "Restaurer la version Before the big edit" }).click();
   await expect(versions.getByText("Version restaurée")).toBeVisible();
   await expect(history.getByText("État actuel : n° 6.")).toBeVisible();
-  await expect(operations.getByRole("listitem").first()).toContainText("History: back to state #4");
+  await expect(operations.getByRole("listitem").first()).toContainText("Historique : retour à l'état n° 4");
 
   // Move to the trash from the detail page, restore from the trash view.
   await page.getByRole("button", { name: "Mettre à la corbeille" }).click();

@@ -106,7 +106,7 @@ test("a video project is edited through the real API: add, split, mute, undo and
     [0, false],
     [1000, true],
   ]);
-  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Clip split at source 0:01.0");
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Clip coupé à 0:01.0 de la source");
 
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(page.getByText("Annulé", { exact: true })).toBeVisible();

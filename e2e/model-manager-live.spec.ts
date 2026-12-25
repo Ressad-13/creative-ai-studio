@@ -45,7 +45,7 @@ async function install(page: Page, id: string) {
   const card = page.locator(`[data-testid="model-card"][data-model="${id}"]`);
   await card.getByRole("button", { name: "Télécharger" }).click();
   await expect(card).toHaveAttribute("data-installed", "yes", { timeout: 240_000 });
-  await expect(card.getByTestId("model-status")).toContainText("Installed");
+  await expect(card.getByTestId("model-status")).toContainText("Installé");
 }
 
 /** Pixel data of the result image: [width, height, transparent pixel ratio]. */
@@ -119,5 +119,5 @@ test("downloads the models, runs them on this device and deletes one", async ({ 
   const background = page.locator('[data-testid="model-card"][data-model="background"]');
   await background.getByRole("button", { name: "Supprimer de cet appareil" }).click();
   await expect(background).toHaveAttribute("data-installed", "no");
-  await expect(page.getByTestId("tool-background")).toContainText("Download “Background removal (MODNet)” above");
+  await expect(page.getByTestId("tool-background")).toContainText("Télécharge « Détourage (MODNet) » ci-dessus");
 });

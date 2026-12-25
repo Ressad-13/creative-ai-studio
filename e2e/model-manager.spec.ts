@@ -16,7 +16,7 @@ test("lists the free models with licence and size, and downloads nothing by itse
   const cards = page.getByTestId("model-card");
   await expect(cards).toHaveCount(3);
   await expect(cards.filter({ hasText: "Détourage (MODNet)" })).toContainText("Apache-2.0");
-  await expect(cards.filter({ hasText: "Sous-titres automatiques (Whisper tiny)" })).toContainText("about 42.4 MB, free");
+  await expect(cards.filter({ hasText: "Sous-titres automatiques (Whisper tiny)" })).toContainText("environ 42.4 MB, gratuit");
   for (const card of await cards.all()) {
     await expect(card.getByTestId("model-status")).toHaveText("Non installé");
     await expect(card.getByRole("button", { name: "Télécharger" })).toBeEnabled();

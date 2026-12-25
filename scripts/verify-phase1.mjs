@@ -266,18 +266,22 @@ async function main() {
     return `CSP ${connect}; nosniff; DENY; no X-Powered-By`;
   });
 
+  // Since the redesign the status card sits in the Tools page, under "Détails techniques" (collapsed).
+  const openDetails = (p) => p.getByTestId("technical-details").locator("summary").click();
+
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     const consoleErrors = [];
     page.on("console", (message) => message.type() === "error" && consoleErrors.push(message.text()));
-    const card = page.getByRole("region", { name: "Backend API" });
+    const card = page.getByRole("region", { name: "API du serveur" });
 
     await check("I1", "Browser request from the frontend reaches the backend", async () => {
       const requestPromise = page.waitForRequest((request) => request.url().includes("/health"));
       const responsePromise = page.waitForResponse((response) => response.url().includes("/health"));
-      await page.goto(frontendOrigin);
+      await page.goto(`${frontendOrigin}/tools`);
+      await openDetails(page);
       const request = await requestPromise;
       const response = await responsePromise;
       assert(request.url() === `${apiUrl}/health`, `requested ${request.url()}`);
@@ -293,7 +297,7 @@ async function main() {
     await check("I2", "Dashboard displays the response it received", async () => {
       const body = page.lastHealth;
       assert(body, "no response captured");
-      const label = body.status === "ok" ? "Connected" : "Degraded";
+      const label = body.status === "ok" ? "Connecté" : "Dégradé";
       await card.getByText(label, { exact: true }).waitFor({ timeout: 5000 });
       await card.getByText(body.version, { exact: true }).waitFor({ timeout: 2000 });
       await card.getByText(body.environment, { exact: true }).waitFor({ timeout: 2000 });
@@ -311,33 +315,35 @@ async function main() {
       await cdp.send("Network.emulateNetworkConditions", {
         offline: false, latency: 1500, downloadThroughput: -1, uploadThroughput: -1,
       });
-      await slow.goto(frontendOrigin, { waitUntil: "domcontentloaded" });
-      const slowCard = slow.getByRole("region", { name: "Backend API" });
-      await slowCard.getByText("Checking", { exact: true }).waitFor({ timeout: 3000 });
+      await slow.goto(`${frontendOrigin}/tools`, { waitUntil: "domcontentloaded" });
+      await openDetails(slow);
+      const slowCard = slow.getByRole("region", { name: "API du serveur" });
+      await slowCard.getByText("Vérification", { exact: true }).waitFor({ timeout: 3000 });
       assert((await slowCard.getAttribute("aria-busy")) === "true", "aria-busy not true");
-      const button = slowCard.getByRole("button", { name: "Check again" });
+      const button = slowCard.getByRole("button", { name: "Vérifier à nouveau" });
       assert(await button.isDisabled(), "button enabled while loading");
-      await slowCard.getByText(/^(Connected|Degraded)$/).waitFor({ timeout: 10_000 });
+      await slowCard.getByText(/^(Connecté|Dégradé)$/).waitFor({ timeout: 10_000 });
       assert((await slowCard.getAttribute("aria-busy")) === "false", "aria-busy still true");
       await slow.close();
-      return '"Checking" + aria-busy=true + button disabled, then settled';
+      return '"Vérification" + aria-busy=true + button disabled, then settled';
     });
 
     await check("F4", "Client timeout is reported (latency 6 s > 5 s timeout)", async () => {
       const slow = await context.newPage();
-      await slow.goto(frontendOrigin);
-      const slowCard = slow.getByRole("region", { name: "Backend API" });
-      await slowCard.getByText(/^(Connected|Degraded)$/).waitFor({ timeout: 10_000 });
+      await slow.goto(`${frontendOrigin}/tools`);
+      await openDetails(slow);
+      const slowCard = slow.getByRole("region", { name: "API du serveur" });
+      await slowCard.getByText(/^(Connecté|Dégradé)$/).waitFor({ timeout: 10_000 });
       const cdp = await context.newCDPSession(slow);
       await cdp.send("Network.enable");
       await cdp.send("Network.emulateNetworkConditions", {
         offline: false, latency: 6000, downloadThroughput: -1, uploadThroughput: -1,
       });
-      await slowCard.getByRole("button", { name: "Check again" }).click();
-      await slowCard.getByText("No response within 5 s.").waitFor({ timeout: 10_000 });
-      await slowCard.getByText("Unreachable", { exact: true }).waitFor({ timeout: 1000 });
+      await slowCard.getByRole("button", { name: "Vérifier à nouveau" }).click();
+      await slowCard.getByText("Pas de réponse en 5 s.").waitFor({ timeout: 10_000 });
+      await slowCard.getByText("Injoignable", { exact: true }).waitFor({ timeout: 1000 });
       await slow.close();
-      return '"No response within 5 s." displayed';
+      return '"Pas de réponse en 5 s." displayed';
     });
 
     await check("I3", "Backend stopped: error state after retry", async () => {
@@ -350,32 +356,33 @@ async function main() {
       }
       assert(refused, "backend still answering after stop");
       consoleErrors.length = 0;
-      await card.getByRole("button", { name: "Check again" }).click();
-      await card.getByText("Unreachable", { exact: true }).waitFor({ timeout: 8000 });
+      await card.getByRole("button", { name: "Vérifier à nouveau" }).click();
+      await card.getByText("Injoignable", { exact: true }).waitFor({ timeout: 8000 });
       const alert = await card.getByRole("alert").innerText();
-      assert(alert.includes("The backend could not be reached."), `alert text: ${alert}`);
+      assert(alert.includes("Impossible de joindre le serveur."), `alert text: ${alert}`);
       const netError = consoleErrors.find((text) => /ERR_CONNECTION_REFUSED|Failed to fetch/.test(text));
-      return `"Unreachable" displayed${netError ? `; browser console: ${netError.split("\n")[0]}` : ""}`;
+      return `"Injoignable" displayed${netError ? `; browser console: ${netError.split("\n")[0]}` : ""}`;
     });
 
     await check("I4", "Backend stopped: error state on first page load", async () => {
       const fresh = await context.newPage();
-      await fresh.goto(frontendOrigin);
-      const freshCard = fresh.getByRole("region", { name: "Backend API" });
-      await freshCard.getByText("Unreachable", { exact: true }).waitFor({ timeout: 8000 });
+      await fresh.goto(`${frontendOrigin}/tools`);
+      await openDetails(fresh);
+      const freshCard = fresh.getByRole("region", { name: "API du serveur" });
+      await freshCard.getByText("Injoignable", { exact: true }).waitFor({ timeout: 8000 });
       await fresh.close();
-      return '"Unreachable" displayed, page otherwise usable';
+      return '"Injoignable" displayed, page otherwise usable';
     });
 
     await check("I5", "Backend restarted: recovery after retry", async () => {
       backend = startBackend();
       await waitFor(`${apiUrl}/health`, 30_000);
       const responsePromise = page.waitForResponse((response) => response.url().includes("/health"));
-      await card.getByRole("button", { name: "Check again" }).click();
+      await card.getByRole("button", { name: "Vérifier à nouveau" }).click();
       const response = await responsePromise;
       assert(response.status() === 200, `status ${response.status()}`);
-      await card.getByText(/^(Connected|Degraded)$/).waitFor({ timeout: 5000 });
-      assert((await card.getByText("Unreachable", { exact: true }).count()) === 0, "still unreachable");
+      await card.getByText(/^(Connecté|Dégradé)$/).waitFor({ timeout: 5000 });
+      assert((await card.getByText("Injoignable", { exact: true }).count()) === 0, "still unreachable");
       return "200 received, error state cleared";
     });
   } finally {

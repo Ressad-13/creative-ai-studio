@@ -507,7 +507,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
         </div>
       ) : (
         <>
-          <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-4 lg:px-4 lg:pb-4">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:overflow-visible lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-4 lg:px-4 lg:pb-4">
             {!empty && (
               <section aria-label="Aperçu" className="flex shrink-0 flex-col lg:col-start-1 lg:row-start-1">
                 <div className="relative mx-auto aspect-video w-full max-h-[34dvh] overflow-hidden bg-black lg:max-h-[36dvh] lg:rounded-2xl">
@@ -627,7 +627,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
               </section>
             )}
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line px-4 py-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:rounded-2xl lg:border">
+            <div className="min-h-48 flex-1 overflow-y-auto overscroll-contain border-t border-line px-4 py-3 lg:min-h-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:rounded-2xl lg:border">
               {showPicker && (
                 <ClipPicker api={api} projectId={project.id} disabled={historyBusy} onChoose={addMedia} onCancel={empty ? undefined : () => setPicking(false)} />
               )}

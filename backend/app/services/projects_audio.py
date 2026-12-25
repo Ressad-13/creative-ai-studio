@@ -65,7 +65,7 @@ def not_an_audio_project() -> ApiError:
     return ApiError(
         409,
         "not_an_audio_project",
-        "The audio state exists only for projects of kind audio or mixed.",
+        "L'état audio n'existe que pour les projets audio ou mixtes.",
     )
 
 
@@ -233,7 +233,7 @@ def check_audio_operation(db: Session, project: Project, type: str, model: BaseM
             model.media_id,
             content_type_prefix=AUDIO_CONTENT_TYPE_PREFIX,
             wrong_type_code="media_not_audio",
-            wrong_type_message="The media is not an audio file.",
+            wrong_type_message="Le média n'est pas un fichier audio.",
         )
         return
     if not isinstance(
@@ -262,7 +262,7 @@ def check_audio_operation(db: Session, project: Project, type: str, model: BaseM
     regions: dict[uuid.UUID, Any] = state["regions"]
     if isinstance(model, AudioRegionRemoveParameters):
         if model.region_id not in regions:
-            raise parameter_error("region_not_found", "The region does not exist.", "region_id")
+            raise parameter_error("region_not_found", "La région n'existe pas.", "region_id")
         return
     duration = media_duration_ms(db, project, state["source_media_id"])
     if isinstance(model, AudioTrimParameters):
@@ -273,7 +273,7 @@ def check_audio_operation(db: Session, project: Project, type: str, model: BaseM
         raise ApiError(
             422,
             "too_many_regions",
-            f"An audio project holds at most {MAX_REGIONS} regions.",
+            f"Un projet audio contient au maximum {MAX_REGIONS} régions.",
             max_regions=MAX_REGIONS,
         )
     check_within_media("start_ms", model.start_ms, duration)
@@ -281,7 +281,7 @@ def check_audio_operation(db: Session, project: Project, type: str, model: BaseM
 
 
 def _track_not_found() -> ApiError:
-    return parameter_error("track_not_found", "The track does not exist.", "track_id")
+    return parameter_error("track_not_found", "La piste n'existe pas.", "track_id")
 
 
 def _check_mix_operation(db: Session, project: Project, state: dict[str, Any], model: Any) -> None:
@@ -292,7 +292,7 @@ def _check_mix_operation(db: Session, project: Project, state: dict[str, Any], m
             raise ApiError(
                 422,
                 "too_many_tracks",
-                f"An audio project holds at most {MAX_TRACKS} tracks.",
+                f"Un projet audio contient au maximum {MAX_TRACKS} pistes.",
                 max_tracks=MAX_TRACKS,
             )
         return
@@ -302,7 +302,7 @@ def _check_mix_operation(db: Session, project: Project, state: dict[str, Any], m
         return
     if isinstance(model, AudioClipRemoveParameters):
         if model.clip_id not in clips:
-            raise parameter_error("clip_not_found", "The clip does not exist.", "clip_id")
+            raise parameter_error("clip_not_found", "Le clip n'existe pas.", "clip_id")
         return
     # audio.clip_set
     if model.track_id not in tracks:
@@ -311,7 +311,7 @@ def _check_mix_operation(db: Session, project: Project, state: dict[str, Any], m
         raise ApiError(
             422,
             "too_many_clips",
-            f"An audio project holds at most {MAX_CLIPS} clips.",
+            f"Un projet audio contient au maximum {MAX_CLIPS} clips.",
             max_clips=MAX_CLIPS,
         )
     media = check_media(
@@ -320,7 +320,7 @@ def _check_mix_operation(db: Session, project: Project, state: dict[str, Any], m
         model.media_id,
         content_type_prefix=AUDIO_CONTENT_TYPE_PREFIX,
         wrong_type_code="media_not_audio",
-        wrong_type_message="The media is not an audio file.",
+        wrong_type_message="Le média n'est pas un fichier audio.",
     )
     check_within_media("in_ms", model.in_ms, media.duration_ms)
     check_end_within_media("out_ms", model.out_ms, media.duration_ms)

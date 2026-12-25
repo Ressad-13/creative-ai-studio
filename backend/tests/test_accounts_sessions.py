@@ -35,17 +35,17 @@ SESSION_FIELDS = {"id", "device_label", "user_agent", "created_at", "last_used_a
 @pytest.mark.parametrize(
     ("user_agent", "label"),
     [
-        (IPHONE, "Safari on iPhone"),
-        (WINDOWS_CHROME, "Chrome on Windows"),
+        (IPHONE, "Safari sur iPhone"),
+        (WINDOWS_CHROME, "Chrome sur Windows"),
         (
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Gecko/20100101 Firefox/133.0",
-            "Firefox on macOS",
+            "Firefox sur macOS",
         ),
-        ("Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36 Edg/131.0", "Edge on Windows"),
-        ("CreativeStudio-iOS/1.0 (iPhone)", "Creative AI Studio app on iPhone"),
+        ("Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36 Edg/131.0", "Edge sur Windows"),
+        ("CreativeStudio-iOS/1.0 (iPhone)", "App Creative AI Studio sur iPhone"),
         ("curl/8.5.0", "curl/8.5.0"),
-        ("", "Unknown device"),
-        (None, "Unknown device"),
+        ("", "Appareil inconnu"),
+        (None, "Appareil inconnu"),
     ],
 )
 def test_device_label(user_agent, label) -> None:
@@ -62,8 +62,8 @@ def test_list_sessions_shows_metadata_only(accounts, sign_up, sign_in) -> None:
     assert len(items) == 2
     assert all(set(item) == SESSION_FIELDS for item in items)
     assert items[0]["current"] is True and items[1]["current"] is False
-    assert items[0]["device_label"] == "Chrome on Windows"
-    assert items[1]["device_label"] == "Safari on iPhone"
+    assert items[0]["device_label"] == "Chrome sur Windows"
+    assert items[1]["device_label"] == "Safari sur iPhone"
     assert items[1]["user_agent"] == IPHONE
     # No token, no hash anywhere in the answer.
     for secret in (phone["access_token"], phone["refresh_token"], laptop["access_token"]):

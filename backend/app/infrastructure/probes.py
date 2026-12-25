@@ -27,17 +27,19 @@ async def _timed(
         await asyncio.wait_for(probe(), timeout=timeout_seconds)
     except TimeoutError:
         logger.warning("%s check timed out after %.1fs", name, timeout_seconds)
-        return DependencyCheck(status="error", detail=f"Timed out after {timeout_seconds:g}s.")
+        return DependencyCheck(
+            status="error", detail=(f"Pas de réponse après {timeout_seconds:g} s.")
+        )
     except Exception as exc:
         logger.warning("%s check failed: %s", name, type(exc).__name__)
-        return DependencyCheck(status="error", detail="Connection failed.")
+        return DependencyCheck(status="error", detail="La connexion a échoué.")
     latency_ms = round((time.perf_counter() - started) * 1000, 2)
     return DependencyCheck(status="ok", latency_ms=latency_ms)
 
 
 async def check_postgres(url: str | None, timeout_seconds: float) -> DependencyCheck:
     if not url:
-        return DependencyCheck(status="not_configured", detail="DATABASE_URL is not set.")
+        return DependencyCheck(status="not_configured", detail="DATABASE_URL n'est pas défini.")
 
     async def probe() -> None:
         connect_timeout = max(1, int(timeout_seconds))
@@ -54,7 +56,7 @@ async def check_postgres(url: str | None, timeout_seconds: float) -> DependencyC
 
 async def check_redis(url: str | None, timeout_seconds: float) -> DependencyCheck:
     if not url:
-        return DependencyCheck(status="not_configured", detail="REDIS_URL is not set.")
+        return DependencyCheck(status="not_configured", detail="REDIS_URL n'est pas défini.")
 
     async def probe() -> None:
         client = Redis.from_url(

@@ -71,7 +71,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <div
       role={assertive ? "alert" : "status"}
       aria-live={assertive ? "assertive" : "polite"}
-      aria-label={assertive ? "Error notifications" : "Notifications"}
+      aria-label={assertive ? "Notifications d'erreur" : "Notifications"}
       className="flex w-full flex-col items-center gap-2 sm:items-end"
     >
       {toasts
@@ -117,7 +117,7 @@ function ToastItem({ toast, onDismiss }: { toast: ToastEntry; onDismiss: () => v
       <button
         type="button"
         onClick={onDismiss}
-        aria-label={`Dismiss: ${toast.title}`}
+        aria-label={`Fermer : ${toast.title}`}
         className="-my-1.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-fg"
       >
         <Icon name="close" size={16} />

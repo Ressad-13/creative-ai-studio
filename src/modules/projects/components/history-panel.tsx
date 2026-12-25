@@ -129,7 +129,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
               Historique
             </CardTitle>
             <p className="text-xs text-fg-subtle">
-              Current state: #{head}. Undo and redo add an entry; nothing is erased.
+              État actuel : n° {head}. Annuler et rétablir ajoutent une entrée ; rien n&apos;est effacé.
             </p>
           </div>
           <Button

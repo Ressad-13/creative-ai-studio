@@ -113,7 +113,7 @@ test("scopes are computed from the preview and switch between histogram, wavefor
   await open(page);
   await page.getByRole("tab", { name: "Étalonner" }).click();
   const scopes = page.getByTestId("color-scopes");
-  await expect(scopes.getByTestId("scope-summary")).toContainText("Clipped shadows");
+  await expect(scopes.getByTestId("scope-summary")).toContainText("Ombres bouchées");
   const lit = () =>
     scopes.getByTestId("scope-canvas").evaluate((canvas: HTMLCanvasElement) => {
       const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);

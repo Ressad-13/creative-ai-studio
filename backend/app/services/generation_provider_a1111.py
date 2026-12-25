@@ -116,13 +116,13 @@ class A1111Provider(Provider):
         images = body.get("images") if isinstance(body, dict) else None
         if not isinstance(images, list) or not images or not isinstance(images[0], str):
             raise ProviderError(
-                "provider_invalid_response", "The SD WebUI server returned no image."
+                "provider_invalid_response", "Le serveur SD WebUI n'a renvoyé aucune image."
             )
         try:
             data = base64.b64decode(images[0].split(",", 1)[-1], validate=True)
         except (binascii.Error, ValueError) as error:
             raise ProviderError(
-                "provider_invalid_response", "The image is not valid base64."
+                "provider_invalid_response", "L'image n'est pas un base64 valide."
             ) from error
         width, height = measure_image(data)
         context.progress(100)
@@ -150,6 +150,6 @@ register_provider(
         capabilities=A1111Provider.capabilities,
         setup=("GENERATION_A1111_URL",),
         build=build,
-        note="Start the SD WebUI with --api, then set GENERATION_A1111_URL=http://127.0.0.1:7860.",
+        note="Lance SD WebUI avec --api, puis définis GENERATION_A1111_URL=http://127.0.0.1:7860.",
     )
 )

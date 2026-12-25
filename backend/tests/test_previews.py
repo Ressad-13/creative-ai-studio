@@ -75,7 +75,7 @@ def test_corrupt_image_fails_the_job_and_the_media(api, headers, settings, db_se
     completed = upload_whole(api, headers, data, "image/jpeg", filename="broken.jpg")
     assert run_once(api.app.state.database, settings)[1] == "failed"
     job = db_session.get(Job, uuid.UUID(completed["job_id"]))
-    assert job.error == {"code": "invalid_image", "message": "The image cannot be decoded."}
+    assert job.error == {"code": "invalid_image", "message": "L'image ne peut pas être décodée."}
     assert job.attempts == 1
     media = db_session.get(Media, uuid.UUID(completed["media"]["id"]))
     assert media.status == "failed" and media.thumbnail_key is None

@@ -54,7 +54,7 @@ def sign_in(
         raise ApiError(
             429,
             "too_many_attempts",
-            "Too many sign-in attempts for this account. Try again later.",
+            "Trop de tentatives de connexion pour ce compte. Réessaie plus tard.",
             headers={"Retry-After": str(result.retry_after_seconds)},
         )
     user = db.scalar(select(User).where(User.email == email))
@@ -74,7 +74,9 @@ def refresh(db: Session, refresh_token: str, settings: Settings) -> tuple[User, 
     tokens = core_rotate_refresh_token(db, refresh_token, settings)
     if tokens is None:
         raise ApiError(
-            401, "invalid_refresh_token", "The refresh token is invalid, expired or already used."
+            401,
+            "invalid_refresh_token",
+            ("Le jeton de renouvellement est invalide, expiré ou déjà utilisé."),
         )
     session = db.get(AuthSession, tokens.session_id)
     assert session is not None

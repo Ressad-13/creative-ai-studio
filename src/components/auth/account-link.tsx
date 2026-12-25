@@ -15,7 +15,7 @@ export function AccountLink({ className, compact = false }: { className?: string
   return (
     <Link
       href={signedIn ? accountRoutes.settings : accountRoutes.signIn}
-      aria-label={signedIn ? `Your account (${label})` : "Se connecter"}
+      aria-label={signedIn ? `Ton compte (${label})` : "Se connecter"}
       className={cn(
         "flex min-h-11 min-w-11 items-center gap-2 rounded-md px-2.5 text-sm text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg",
         status === "loading" && "opacity-60",

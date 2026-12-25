@@ -78,7 +78,7 @@ async def _validation_exception_handler(_: Request, exc: Exception) -> Response:
         {"location": list(err.get("loc", ())), "message": err.get("msg", "")}
         for err in exc.errors()
     ]
-    return error_response(422, "validation_error", "Request validation failed.", details=details)
+    return error_response(422, "validation_error", "La requête n'est pas valide.", details=details)
 
 
 async def catch_unhandled_exceptions(
@@ -93,7 +93,7 @@ async def catch_unhandled_exceptions(
         return await call_next(request)
     except Exception:
         logger.exception("Unhandled error on %s %s", request.method, request.url.path)
-        return error_response(500, "internal_error", "An unexpected error occurred.")
+        return error_response(500, "internal_error", "Une erreur inattendue est survenue.")
 
 
 def register_exception_handlers(app: FastAPI) -> None:

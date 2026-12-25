@@ -69,7 +69,7 @@ test("puts a sound file on an audio track and sets track volume and mute", async
   await inspector.getByRole("switch", { name: "Couper le son de la piste" }).click();
   await saved(page);
   await expect.poll(() => video.stateOf(project.id).tracks[8]).toMatchObject({ gain_db: -12, muted: true });
-  await expect(page.locator('[data-testid="timeline-track"][data-track="8"]').getByTestId("track-label")).toContainText("muted");
+  await expect(page.locator('[data-testid="timeline-track"][data-track="8"]').getByTestId("track-label")).toContainText("son coupé");
 });
 
 test("adds a title, edits it, moves it with the keyboard and undoes", async ({ page }) => {
@@ -101,7 +101,7 @@ test("imports an SRT file as one step and exports WebVTT", async ({ page }) => {
   const srt = "1\r\n00:00:00,500 --> 00:00:01,500\r\n<i>Olá</i>\r\n\r\n2\r\n00:00:02,000 --> 00:00:03,250\r\nTwo\r\nlines\r\n\r\nbroken block\r\n";
   await page.getByTestId("subtitles-file").setInputFiles({ name: "lisbon.srt", mimeType: "application/x-subrip", buffer: Buffer.from(srt) });
   await expect(page.getByText("2 sous-titres importés depuis SRT")).toBeVisible();
-  await expect(page.getByText("1 block was skipped")).toBeVisible();
+  await expect(page.getByText("1 bloc a été ignoré")).toBeVisible();
   await saved(page);
   const [imported] = ops(video, "video.subtitles_import");
   expect((imported.parameters as { items: unknown[] }).items).toHaveLength(2);

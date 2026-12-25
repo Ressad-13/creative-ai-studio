@@ -312,37 +312,37 @@ const isRecord = (value: unknown): value is Parameters => typeof value === "obje
 
 function fields(p: Parameters, allowed: readonly string[], required: readonly string[], prefix = ""): string[] {
   const problems: string[] = [];
-  for (const key of Object.keys(p)) if (!allowed.includes(key)) problems.push(`Unknown parameter: ${prefix}${key}.`);
-  for (const key of required) if (!Object.hasOwn(p, key)) problems.push(`Missing parameter: ${prefix}${key}.`);
+  for (const key of Object.keys(p)) if (!allowed.includes(key)) problems.push(`Paramètre inconnu : ${prefix}${key}.`);
+  for (const key of required) if (!Object.hasOwn(p, key)) problems.push(`Paramètre manquant : ${prefix}${key}.`);
   return problems;
 }
 
 function numberIn(p: Parameters, key: string, min: number, max: number, problems: string[], prefix = "") {
   if (!Object.hasOwn(p, key)) return;
   const value = p[key];
-  if (!isNumber(value)) problems.push(`${prefix}${key} must be a number.`);
-  else if (value < min || value > max) problems.push(`${prefix}${key} must be between ${min} and ${max}.`);
+  if (!isNumber(value)) problems.push(`${prefix}${key} doit être un nombre.`);
+  else if (value < min || value > max) problems.push(`${prefix}${key} doit être compris entre ${min} et ${max}.`);
 }
 
 function integerIn(p: Parameters, key: string, min: number, max: number, problems: string[]) {
   if (!Object.hasOwn(p, key)) return;
   const value = p[key];
-  if (typeof value !== "number" || !Number.isInteger(value)) problems.push(`${key} must be a whole number.`);
-  else if (value < min || value > max) problems.push(`${key} must be between ${min} and ${max}.`);
+  if (typeof value !== "number" || !Number.isInteger(value)) problems.push(`${key} doit être un nombre entier.`);
+  else if (value < min || value > max) problems.push(`${key} doit être compris entre ${min} et ${max}.`);
 }
 
 function uuidField(p: Parameters, key: string, problems: string[]) {
-  if (Object.hasOwn(p, key) && !isUuid(p[key])) problems.push(`${key} must be a UUID.`);
+  if (Object.hasOwn(p, key) && !isUuid(p[key])) problems.push(`${key} doit être un UUID.`);
 }
 
 function boolField(p: Parameters, key: string, problems: string[]) {
-  if (Object.hasOwn(p, key) && typeof p[key] !== "boolean") problems.push(`${key} must be true or false.`);
+  if (Object.hasOwn(p, key) && typeof p[key] !== "boolean") problems.push(`${key} doit être vrai ou faux.`);
 }
 
 function validateNested(value: unknown, name: string, spec: Record<string, [number, number, boolean]>, problems: string[]) {
   if (value === null) return;
   if (!isRecord(value)) {
-    problems.push(`${name} must be an object or null.`);
+    problems.push(`${name} doit être un objet ou null.`);
     return;
   }
   const keys = Object.keys(spec);
@@ -368,8 +368,8 @@ export function validateMixOperation(type: MixOperationType, p: Parameters): str
       problems.push(...fields(p, ["track_id", "name", "position", "gain_db", "pan", "muted", "solo"], ["track_id", "position", "gain_db", "pan", "muted", "solo"]));
       uuidField(p, "track_id", problems);
       if (Object.hasOwn(p, "name") && p.name !== null) {
-        if (typeof p.name !== "string") problems.push("name must be text.");
-        else if (p.name.trim().length > MAX_TRACK_NAME_LENGTH) problems.push(`name must be at most ${MAX_TRACK_NAME_LENGTH} characters.`);
+        if (typeof p.name !== "string") problems.push("name doit être un texte.");
+        else if (p.name.trim().length > MAX_TRACK_NAME_LENGTH) problems.push(`name doit faire au plus ${MAX_TRACK_NAME_LENGTH} caractères.`);
       }
       integerIn(p, "position", 0, MAX_TRACKS - 1, problems);
       numberIn(p, "gain_db", MIX_GAIN_DB_RANGE.min, MIX_GAIN_DB_RANGE.max, problems);
@@ -400,8 +400,8 @@ export function validateMixOperation(type: MixOperationType, p: Parameters): str
       integerIn(p, "fade_out_ms", 0, MAX_FADE_MS, problems);
       if (problems.length === 0) {
         const [start, inMs, outMs] = [p.start_ms as number, p.in_ms as number, p.out_ms as number];
-        if (outMs <= inMs) problems.push("out_ms must be greater than in_ms.");
-        else if (start + (outMs - inMs) > MAX_TIME_MS) problems.push("The clip must end within 24 hours.");
+        if (outMs <= inMs) problems.push("out_ms doit être supérieur à in_ms.");
+        else if (start + (outMs - inMs) > MAX_TIME_MS) problems.push("Le clip doit finir avant 24 heures.");
       }
       break;
     case "audio.clip_remove":
@@ -412,17 +412,17 @@ export function validateMixOperation(type: MixOperationType, p: Parameters): str
       problems.push(...fields(p, ["track_id", "eq", "compressor", "reverb"], ["track_id", "eq", "compressor", "reverb"]));
       uuidField(p, "track_id", problems);
       if (Object.hasOwn(p, "eq")) {
-        if (!Array.isArray(p.eq)) problems.push("eq must be a list.");
+        if (!Array.isArray(p.eq)) problems.push("eq doit être une liste.");
         else {
-          if (p.eq.length > MAX_EQ_BANDS) problems.push(`eq holds at most ${MAX_EQ_BANDS} bands.`);
+          if (p.eq.length > MAX_EQ_BANDS) problems.push(`eq contient au maximum ${MAX_EQ_BANDS} bandes.`);
           p.eq.forEach((band: unknown, index: number) => {
             const name = `eq[${index}]`;
             if (!isRecord(band)) {
-              problems.push(`${name} must be an object.`);
+              problems.push(`${name} doit être un objet.`);
               return;
             }
             problems.push(...fields(band, ["type", "frequency_hz", "gain_db", "q"], ["type", "frequency_hz"], `${name}.`));
-            if (!EQ_BAND_TYPES.includes(band.type as EqBandType)) problems.push(`${name}.type is not a known band type.`);
+            if (!EQ_BAND_TYPES.includes(band.type as EqBandType)) problems.push(`${name}.type n'est pas un type de bande connu.`);
             numberIn(band, "frequency_hz", 20, 20_000, problems, `${name}.`);
             numberIn(band, "gain_db", -24, 24, problems, `${name}.`);
             numberIn(band, "q", 0.1, 18, problems, `${name}.`);

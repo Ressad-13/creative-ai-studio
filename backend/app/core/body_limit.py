@@ -20,7 +20,12 @@ from collections.abc import Iterable
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 ERROR_BODY = json.dumps(
-    {"error": {"code": "request_too_large", "message": "The request body is too large."}}
+    {
+        "error": {
+            "code": "request_too_large",
+            "message": "Le corps de la requête est trop volumineux.",
+        }
+    }
 ).encode()
 
 

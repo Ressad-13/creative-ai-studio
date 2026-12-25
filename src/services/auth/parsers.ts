@@ -32,7 +32,7 @@ export function parseAccountResponse(body: unknown): AccountResponse {
       version: body.version,
     };
   }
-  throw new TypeError("Invalid account response");
+  throw new TypeError("Réponse de compte invalide");
 }
 
 export function parseTokenResponse(body: unknown): TokenResponse {
@@ -56,5 +56,5 @@ export function parseTokenResponse(body: unknown): TokenResponse {
       account: parseAccountResponse(body.account),
     };
   }
-  throw new TypeError("Invalid token response");
+  throw new TypeError("Réponse de jeton invalide");
 }

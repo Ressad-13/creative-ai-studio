@@ -36,7 +36,7 @@ def tool_payload(tools: list[ToolSpec]) -> list[dict[str, Any]]:
 
 class OllamaProvider(Provider):
     name = "ollama"
-    label = "Ollama (local LLM)"
+    label = "Ollama (LLM local)"
     location = "local"
     cost = 0.0
     capabilities = frozenset({Capability.TEXT})
@@ -54,7 +54,8 @@ class OllamaProvider(Provider):
         names |= {str(n).split(":", 1)[0] for n in names if n}
         if self.model not in names and f"{self.model}:latest" not in names:
             raise ProviderError(
-                "model_missing", f"The model {self.model} is not pulled on the Ollama server."
+                "model_missing",
+                (f"Le modèle {self.model} n'est pas téléchargé sur le serveur Ollama."),
             )
 
     def chat(self, messages: list[ChatMessage], tools: list[ToolSpec]) -> ChatReply:
@@ -79,7 +80,7 @@ class OllamaProvider(Provider):
             )
         message = answer.get("message") if isinstance(answer, dict) else None
         if not isinstance(message, dict):
-            raise ProviderError("provider_invalid_response", "Ollama returned no message.")
+            raise ProviderError("provider_invalid_response", "Ollama n'a renvoyé aucun message.")
         calls = []
         for raw in message.get("tool_calls") or []:
             function = raw.get("function") if isinstance(raw, dict) else None
@@ -98,7 +99,7 @@ def build(settings: ProviderSettings) -> OllamaProvider | None:
     if not url and not model:
         return None
     if not url or not model:
-        raise ValueError("Set both ASSISTANT_OLLAMA_URL and ASSISTANT_OLLAMA_MODEL.")
+        raise ValueError("Définis ASSISTANT_OLLAMA_URL et ASSISTANT_OLLAMA_MODEL.")
     return OllamaProvider(
         check_base_url(url),
         model,
@@ -116,8 +117,8 @@ register_provider(
         setup=("ASSISTANT_OLLAMA_URL", "ASSISTANT_OLLAMA_MODEL"),
         build=build,
         note=(
-            "Install Ollama, pull a model (ollama pull llama3.1), then set "
-            "ASSISTANT_OLLAMA_URL=http://127.0.0.1:11434 and ASSISTANT_OLLAMA_MODEL=llama3.1."
+            "Installe Ollama, télécharge un modèle (ollama pull llama3.1), puis définis "
+            "ASSISTANT_OLLAMA_URL=http://127.0.0.1:11434 et ASSISTANT_OLLAMA_MODEL=llama3.1."
         ),
     )
 )

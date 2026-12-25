@@ -221,13 +221,13 @@ export const CURVE_CHANNEL_LABELS: Record<CurveChannel, string> = { rgb: "RGB", 
 
 /** Problem with a curve, or null when it is valid (same rules as the backend). */
 export function checkCurve(value: unknown): string | null {
-  if (!Array.isArray(value) || value.length < 2 || value.length > CURVE_MAX_POINTS) return `a curve needs 2 to ${CURVE_MAX_POINTS} points`;
+  if (!Array.isArray(value) || value.length < 2 || value.length > CURVE_MAX_POINTS) return `une courbe demande de 2 à ${CURVE_MAX_POINTS} points`;
   let previous = -1;
   for (const point of value) {
     if (!Array.isArray(point) || point.length !== 2 || !point.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)) {
-      return "curve points must be [x, y] with integers 0..255";
+      return "les points de la courbe doivent être [x, y] avec des entiers de 0 à 255";
     }
-    if (point[0] <= previous) return "curve points must have strictly increasing x";
+    if (point[0] <= previous) return "les points de la courbe doivent avoir des x strictement croissants";
     previous = point[0];
   }
   return null;
@@ -340,7 +340,7 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
     check: (parameters) => {
       const { x, y, width, height } = parameters as Record<string, number>;
       return x + width > 1 + CROP_TOLERANCE || y + height > 1 + CROP_TOLERANCE
-        ? "The crop rectangle must lie inside the image."
+        ? "Le rectangle de recadrage doit rester dans l'image."
         : null;
     },
     apply: (state, parameters) => ({
@@ -458,7 +458,7 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
     parameters: LEVELS_PARAMETERS,
     mode: "all",
     optional: ["output_black", "output_white"],
-    check: (parameters) => ((parameters.white as number) <= (parameters.black as number) ? "White must be greater than black." : null),
+    check: (parameters) => ((parameters.white as number) <= (parameters.black as number) ? "Le blanc doit être supérieur au noir." : null),
     apply: (state, parameters) => ({
       ...state,
       levels: {
@@ -651,30 +651,30 @@ export function normalizeCrop(crop: PhotoEditState["crop"]): PhotoParameters {
 function checkValue(name: string, spec: ParameterSpec, value: unknown): string | null {
   switch (spec.kind) {
     case "number": {
-      if (typeof value !== "number" || !Number.isFinite(value)) return `${name} must be a number.`;
-      if (spec.integer && !Number.isInteger(value)) return `${name} must be a whole number.`;
+      if (typeof value !== "number" || !Number.isFinite(value)) return `${name} doit être un nombre.`;
+      if (spec.integer && !Number.isInteger(value)) return `${name} doit être un nombre entier.`;
       if (value > spec.max || value < spec.min || (spec.exclusiveMin && value <= spec.min)) {
-        return `${name} must be between ${spec.min} and ${spec.max}.`;
+        return `${name} doit être compris entre ${spec.min} et ${spec.max}.`;
       }
       return null;
     }
     case "boolean":
-      return typeof value === "boolean" ? null : `${name} must be true or false.`;
+      return typeof value === "boolean" ? null : `${name} doit être vrai ou faux.`;
     case "uuid":
-      return typeof value === "string" && UUID_PATTERN.test(value) ? null : `${name} must be a media id.`;
+      return typeof value === "string" && UUID_PATTERN.test(value) ? null : `${name} doit être un identifiant de média.`;
     case "aspect_ratio":
       if (value === null && spec.nullable) return null;
-      return typeof value === "string" && ASPECT_RATIO_PATTERN.test(value) ? null : `${name} must look like "4:3".`;
+      return typeof value === "string" && ASPECT_RATIO_PATTERN.test(value) ? null : `${name} doit ressembler à "4:3".`;
     case "curve": {
       const problem = checkCurve(value);
       return problem ? `${name}: ${problem}.` : null;
     }
     case "grade_wheel": {
-      if (typeof value !== "object" || value === null || Array.isArray(value)) return `${name} must be an object.`;
+      if (typeof value !== "object" || value === null || Array.isArray(value)) return `${name} doit être un objet.`;
       const entries = Object.entries(value as Record<string, unknown>);
-      if (entries.length === 0) return `${name} needs at least one of hue, amount, luminance.`;
+      if (entries.length === 0) return `${name} demande au moins un champ parmi hue, amount, luminance.`;
       for (const [field, fieldValue] of entries) {
-        if (!(GRADE_FIELDS as readonly string[]).includes(field)) return `Unknown parameter: ${name}.${field}.`;
+        if (!(GRADE_FIELDS as readonly string[]).includes(field)) return `Paramètre inconnu : ${name}.${field}.`;
         const problem = checkValue(`${name}.${field}`, GRADE_WHEEL_PARAMETERS[field as GradeField], fieldValue);
         if (problem) return problem;
       }
@@ -682,22 +682,22 @@ function checkValue(name: string, spec: ParameterSpec, value: unknown): string |
     }
     case "lut": {
       if (value === null) return null;
-      if (typeof value !== "object" || Array.isArray(value)) return `${name} must be an object or null.`;
+      if (typeof value !== "object" || Array.isArray(value)) return `${name} doit être un objet ou null.`;
       const table = value as Record<string, unknown>;
-      if (Object.keys(table).some((key) => !["name", "size", "data"].includes(key))) return `${name} has unknown fields.`;
-      if (typeof table.name !== "string" || table.name.trim() === "" || table.name.length > 80) return `${name}.name must be 1 to 80 characters.`;
-      if (!Number.isInteger(table.size) || (table.size as number) < 2 || (table.size as number) > LUT_MAX_SIZE) return `${name}.size must be 2 to ${LUT_MAX_SIZE}.`;
+      if (Object.keys(table).some((key) => !["name", "size", "data"].includes(key))) return `${name} a des champs inconnus.`;
+      if (typeof table.name !== "string" || table.name.trim() === "" || table.name.length > 80) return `${name}.name doit faire de 1 à 80 caractères.`;
+      if (!Number.isInteger(table.size) || (table.size as number) < 2 || (table.size as number) > LUT_MAX_SIZE) return `${name}.size doit valoir de 2 à ${LUT_MAX_SIZE}.`;
       const size = table.size as number;
       const expected = 4 * Math.ceil((size ** 3 * 3) / 3);
-      if (typeof table.data !== "string" || table.data.length !== expected || !/^[A-Za-z0-9+/]*={0,2}$/.test(table.data)) return `${name}.data must be base64 of size³ RGB triples.`;
+      if (typeof table.data !== "string" || table.data.length !== expected || !/^[A-Za-z0-9+/]*={0,2}$/.test(table.data)) return `${name}.data doit être le base64 de size³ triplets RVB.`;
       return null;
     }
     case "hsl_range": {
-      if (typeof value !== "object" || value === null || Array.isArray(value)) return `${name} must be an object.`;
+      if (typeof value !== "object" || value === null || Array.isArray(value)) return `${name} doit être un objet.`;
       const entries = Object.entries(value as Record<string, unknown>);
-      if (entries.length === 0) return `${name} needs at least one of hue, saturation, luminance.`;
+      if (entries.length === 0) return `${name} demande au moins un champ parmi hue, saturation, luminance.`;
       for (const [field, fieldValue] of entries) {
-        if (!(HSL_FIELDS as readonly string[]).includes(field)) return `Unknown parameter: ${name}.${field}.`;
+        if (!(HSL_FIELDS as readonly string[]).includes(field)) return `Paramètre inconnu : ${name}.${field}.`;
         const problem = checkValue(`${name}.${field}`, SLIDER, fieldValue);
         if (problem) return problem;
       }
@@ -712,23 +712,23 @@ function checkValue(name: string, spec: ParameterSpec, value: unknown): string |
  * Returns the problems found (empty when valid).
  */
 export function validatePhotoOperation(type: string, parameters: unknown): string[] {
-  if (!isPhotoOperationType(type)) return [`Unknown photo operation type: ${type}.`];
-  if (typeof parameters !== "object" || parameters === null || Array.isArray(parameters)) return ["Parameters must be an object."];
+  if (!isPhotoOperationType(type)) return [`Type d'opération photo inconnu : ${type}.`];
+  if (typeof parameters !== "object" || parameters === null || Array.isArray(parameters)) return ["Les paramètres doivent être un objet."];
   if (isLayerOperationType(type)) return validateLayerOperation(type, parameters as PhotoParameters);
   const definition = photoOperations[type];
   const values = parameters as PhotoParameters;
   const problems: string[] = [];
   for (const key of Object.keys(values)) {
-    if (!Object.hasOwn(definition.parameters, key)) problems.push(`Unknown parameter: ${key}.`);
+    if (!Object.hasOwn(definition.parameters, key)) problems.push(`Paramètre inconnu : ${key}.`);
   }
   const names = Object.keys(definition.parameters);
   if (definition.mode === "subset" && !names.some((name) => Object.hasOwn(values, name))) {
-    problems.push("At least one parameter is required.");
+    problems.push("Au moins un paramètre est obligatoire.");
   }
   for (const name of names) {
     const present = Object.hasOwn(values, name);
     if (!present) {
-      if (definition.mode === "all" && !definition.optional?.includes(name)) problems.push(`Missing parameter: ${name}.`);
+      if (definition.mode === "all" && !definition.optional?.includes(name)) problems.push(`Paramètre manquant : ${name}.`);
       continue;
     }
     const problem = checkValue(name, definition.parameters[name], values[name]);
@@ -774,7 +774,7 @@ export function canMergePhotoOperations(earlier: PhotoOperationInput, later: Pho
  * the later value wins per field; a crop replaces the whole crop).
  */
 export function mergePhotoOperations(earlier: PhotoOperationInput, later: PhotoOperationInput): PhotoOperationInput {
-  if (earlier.type !== later.type) throw new Error("Only operations of the same type can be merged.");
+  if (earlier.type !== later.type) throw new Error("Seules les opérations du même type peuvent être fusionnées.");
   if (later.type === "photo.crop" || later.type === "photo.source" || later.type === "photo.levels") return later;
   if (later.type === "photo.layer_update") {
     const adjust = { ...((earlier.parameters.adjust as object | undefined) ?? {}), ...((later.parameters.adjust as object | undefined) ?? {}) };

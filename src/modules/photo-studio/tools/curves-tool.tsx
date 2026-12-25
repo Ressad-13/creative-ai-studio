@@ -201,7 +201,7 @@ function CurveEditor({ channel, points, disabled, onPreview, onCommit }: CurveEd
       </svg>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="font-mono text-xs text-fg-muted tabular-nums" aria-live="polite">
-          {selectedPoint ? `Input ${selectedPoint[0]} → output ${selectedPoint[1]}` : "Sélectionne un point pour le déplacer"}
+          {selectedPoint ? `Entrée ${selectedPoint[0]} → sortie ${selectedPoint[1]}` : "Sélectionne un point pour le déplacer"}
         </span>
         <div className="flex gap-1">
           <Button
@@ -259,7 +259,7 @@ function CurvesPanel({ state, disabled, preview, commit }: PhotoToolProps) {
             disabled={disabled || isIdentityCurve(curve)}
             onClick={() => commit(withCurve(copyCurve(IDENTITY_CURVE)))}
           >
-            Reset {CURVE_CHANNEL_LABELS[channel]}
+            Réinitialiser {CURVE_CHANNEL_LABELS[channel]}
           </Button>
         </div>
         <SegmentedControl

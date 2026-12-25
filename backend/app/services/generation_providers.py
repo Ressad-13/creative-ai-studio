@@ -169,10 +169,10 @@ class Provider:
         raise NotImplementedError
 
     def generate(self, task: GenerationTask, context: EngineContext) -> GenerationOutput:
-        raise ProviderError("capability_unsupported", f"{self.name} does not generate media.")
+        raise ProviderError("capability_unsupported", f"{self.name} ne génère pas de médias.")
 
     def chat(self, messages: list[ChatMessage], tools: list[ToolSpec]) -> ChatReply:
-        raise ProviderError("capability_unsupported", f"{self.name} does not chat.")
+        raise ProviderError("capability_unsupported", f"{self.name} ne fait pas de conversation.")
 
 
 @dataclass(frozen=True)
@@ -272,7 +272,7 @@ def provider_states(
         provider, problem = _build(spec, settings)
         status, message, quality, cost = (
             "not_configured",
-            "Not configured on this server.",
+            "Non configuré sur ce serveur.",
             None,
             None,
         )
@@ -381,12 +381,16 @@ def _run_with_fallback(
         return result
     if not errors:
         raise GenerationEngineError(
-            "generation_engine_unavailable", f"No provider on this server can do {what}."
+            "generation_engine_unavailable",
+            (f"Aucun fournisseur de ce serveur ne peut faire {what}."),
         )
     last = errors[-1]
     raise GenerationEngineError(
         "providers_failed",
-        f"Every provider able to do {what} failed. Last error: {last.message}",
+        (
+            f"Tous les fournisseurs capables de faire {what} ont échoué. Dernière erreur : "
+            f"{last.message}"
+        ),
         retryable=all(e.retryable for e in errors),
     )
 
@@ -417,12 +421,12 @@ class ProviderRouter:
         found = candidates(capability, settings=self.settings, also=also)
         if preferred and preferred != ROUTER_NAME:
             if preferred not in {p.name for p in configured_providers(self.settings)}:
-                return f"The provider {preferred} is not configured on this server."
+                return f"Le fournisseur {preferred} n'est pas configuré sur ce serveur."
             if preferred not in {p.name for p in found}:
-                return f"The provider {preferred} cannot do {capability.value}."
+                return f"Le fournisseur {preferred} ne peut pas faire {capability.value}."
         if not found:
-            extra = " with style references" if style_references else ""
-            return f"No provider on this server can do {capability.value}{extra}."
+            extra = " avec des références de style" if style_references else ""
+            return f"Aucun fournisseur de ce serveur ne peut faire {capability.value}{extra}."
         return None
 
     def generate(self, task: GenerationTask, context: EngineContext) -> GenerationOutput:

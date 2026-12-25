@@ -43,7 +43,7 @@ def test_audio_media_goes_on_audio_tracks_only(api, headers, project, audio, vid
     error = assert_error(
         edit(api, headers, project, "video.clip_add", parameters), 422, "media_not_a_video"
     )
-    assert "audio track" in error["message"]
+    assert "piste audio" in error["message"]
     music = add_clip(api, headers, project, audio, track=8)
     sound_of_video = add_clip(api, headers, project, video, track=9)
     state = video_state(api, headers, project)

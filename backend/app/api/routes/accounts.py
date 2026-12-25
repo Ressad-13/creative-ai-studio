@@ -48,7 +48,7 @@ def _hit_user_limit(limiter: RateLimiter, key: str, limit: int, window: int) -> 
         raise ApiError(
             429,
             "too_many_requests",
-            "Too many requests. Try again later.",
+            "Trop de demandes. Réessaie plus tard.",
             headers={"Retry-After": str(result.retry_after_seconds)},
         )
 
@@ -261,7 +261,7 @@ def request_email_change(
     service.check_password_of_signed_in_user(db, user, body.current_password, hasher, limiter)
     if body.new_email == user.email:
         raise ApiError(
-            422, "email_unchanged", "The new email address is the same as the current one."
+            422, "email_unchanged", "La nouvelle adresse e-mail est identique à l'adresse actuelle."
         )
     _hit_user_limit(
         limiter,

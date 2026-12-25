@@ -288,7 +288,7 @@ def test_unconfigured_preferred_provider_is_refused(api, headers) -> None:
     with serve(a1111_routes()) as server:
         configure(generation_a1111_url=server.url)
         error = create(api, headers, expected=503, provider="comfyui")["error"]
-    assert "not configured" in error["message"]
+    assert "pas configuré" in error["message"]
 
 
 def test_selection_policy_and_explicit_order() -> None:

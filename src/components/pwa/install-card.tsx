@@ -78,9 +78,9 @@ export function InstallCard() {
         </h2>
         {mode === "ios" ? (
           <p className="text-fg-muted">
-            Dans Safari, touche <span className="font-medium text-fg">Partager</span>, then{" "}
-            <span className="font-medium text-fg">Sur l&apos;écran d&apos;accueil</span>: the app opens full screen, like a native
-            app.
+            Dans Safari, touche <span className="font-medium text-fg">Partager</span>, puis{" "}
+            <span className="font-medium text-fg">Sur l&apos;écran d&apos;accueil</span> : l&apos;app s&apos;ouvre en plein écran, comme une app
+            native.
           </p>
         ) : (
           <p className="text-fg-muted">Ajoute l&apos;app sur ton appareil : elle s&apos;ouvre dans sa propre fenêtre, sans les barres du navigateur.</p>

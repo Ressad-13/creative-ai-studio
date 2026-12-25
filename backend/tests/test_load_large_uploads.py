@@ -536,7 +536,10 @@ def read_response(sock: socket.socket) -> tuple[int, dict[str, str], bytes]:
 def assert_413(status: int, headers: dict[str, str], body: bytes) -> None:
     assert status == 413, body
     assert json.loads(body) == {
-        "error": {"code": "request_too_large", "message": "The request body is too large."}
+        "error": {
+            "code": "request_too_large",
+            "message": "Le corps de la requête est trop volumineux.",
+        }
     }
     for name, value in API_SECURITY_HEADERS.items():
         assert headers[name.lower()] == value, name

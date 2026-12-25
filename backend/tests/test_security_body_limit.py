@@ -49,7 +49,10 @@ def concrete(path: str) -> str:
 def assert_413(response) -> None:
     assert response.status_code == 413, response.text
     assert response.json() == {
-        "error": {"code": "request_too_large", "message": "The request body is too large."}
+        "error": {
+            "code": "request_too_large",
+            "message": "Le corps de la requête est trop volumineux.",
+        }
     }
     for name, value in API_SECURITY_HEADERS.items():
         assert response.headers[name] == value, name

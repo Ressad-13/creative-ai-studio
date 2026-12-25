@@ -237,7 +237,7 @@ function PasswordCard({ manager }: { manager: SessionManager }) {
         )}
         {changed && (
           <Alert tone="success" title="Ton mot de passe a été changé.">
-            Your other sessions have been signed out; this one stays signed in.
+            Tes autres sessions ont été déconnectées ; celle-ci reste connectée.
           </Alert>
         )}
         <FormField

@@ -53,7 +53,7 @@ export function PendingUploads({ api, items, status, complete, error, onReload, 
     <section aria-labelledby="pending-heading" className="flex flex-col gap-3 rounded-lg border border-warning/30 bg-warning/5 px-3 py-4 sm:px-4">
       <div className="flex flex-col gap-1">
         <h3 id="pending-heading" ref={headingRef} tabIndex={-1} className="text-sm font-semibold text-fg outline-none">
-          Unfinished uploads ({items.length})
+          Envois inachevés ({items.length})
         </h3>
         <p className="text-xs text-fg-muted">
           Ces envois se sont arrêtés avant la fin, par exemple quand la page a été rechargée ou fermée. Le serveur a gardé la partie
@@ -173,7 +173,7 @@ function PendingRow({
             {media.filename}
           </p>
           <p className="text-xs text-fg-muted">
-            {formatBytes(media.received_bytes)} of {formatBytes(media.size_bytes)} received ({received}%) · started{" "}
+            {formatBytes(media.received_bytes)} sur {formatBytes(media.size_bytes)} reçus ({received} %) · commencé le{" "}
             {formatDate(media.created_at)}
           </p>
         </div>

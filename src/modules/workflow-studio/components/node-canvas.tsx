@@ -159,7 +159,7 @@ export function NodeCanvas({ graph, catalog, issues, selected, nodeStatuses, onS
         ref={surface}
         role="application"
         aria-label="Canevas de l'automatisation"
-        aria-roledescription="node editor"
+        aria-roledescription="éditeur d'étapes"
         className="relative"
         style={{
           width,
@@ -236,7 +236,7 @@ export function NodeCanvas({ graph, catalog, issues, selected, nodeStatuses, onS
               key={node.id}
               role="group"
               tabIndex={0}
-              aria-label={`${label} (${node.id})${errors ? `, ${errors} problem${errors > 1 ? "s" : ""}` : ""}`}
+              aria-label={`${label} (${node.id})${errors ? `, ${errors} problème${errors > 1 ? "s" : ""}` : ""}`}
               data-node-id={node.id}
               className={cn(
                 "absolute flex flex-col rounded-lg border bg-surface-raised shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
@@ -318,7 +318,7 @@ export function NodeCanvas({ graph, catalog, issues, selected, nodeStatuses, onS
       </div>
       {pending && !pending.at && (
         <p role="status" className="sticky bottom-2 left-2 m-2 inline-block rounded-md bg-surface-raised px-3 py-2 text-sm shadow">
-          Choose an input to connect to ({pending.type}). Escape cancels.
+          Choisis une entrée à relier ({pending.type}). Échap annule.
         </p>
       )}
     </div>

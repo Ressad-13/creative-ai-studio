@@ -268,6 +268,8 @@ function ExportCenterBody({ service, api }: { service: ProjectsService; api: Med
 /** Jobs → the project their result is saved into (null: no project); absent: not saved. */
 const saveTargets = new Map<string, string | null>();
 
+const KIND_NAMES: Record<ExportKind, string> = { image: "image", video: "vidéo", audio: "audio" };
+
 function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disabled: boolean; onCreate: (preset: ExportPreset) => void }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -326,7 +328,7 @@ function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disa
 
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border border-line p-3" data-testid="new-preset">
-      <legend className="px-1 text-sm font-semibold text-fg">New {kind} preset</legend>
+      <legend className="px-1 text-sm font-semibold text-fg">Nouveau préréglage {KIND_NAMES[kind]}</legend>
       {field("Nom", <Input id={`${id}-name`} value={name} maxLength={60} onChange={(event) => setName(event.currentTarget.value)} />, "name")}
       {kind === "image" && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

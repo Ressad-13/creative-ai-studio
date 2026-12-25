@@ -167,7 +167,7 @@ def test_run_inputs_are_checked(api, headers, user, db_session, storage, user_fa
     assert run["status"] == "queued"
     assert run["trigger"] == "manual"
     assert [n["status"] for n in run["nodes"]] == ["pending", "pending"]
-    assert run["logs"][0]["message"] == "Run queued."
+    assert run["logs"][0]["message"] == "Exécution en attente."
 
 
 def test_import_automations_are_limited(api, headers):

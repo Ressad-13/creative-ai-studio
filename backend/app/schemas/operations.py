@@ -56,9 +56,11 @@ class ProjectOperationCreate(RequestModel):
         try:
             size = serialized_size(value)
         except ValueError as error:
-            raise ValueError("parameters must be valid JSON (no NaN or Infinity)") from error
+            raise ValueError(
+                "parameters doit être un JSON valide (sans NaN ni Infinity)"
+            ) from error
         if size > MAX_PARAMETERS_BYTES:
-            raise ValueError(f"parameters must be at most {MAX_PARAMETERS_BYTES} bytes")
+            raise ValueError(f"parameters doit faire au plus {MAX_PARAMETERS_BYTES} octets")
         return value
 
     @field_validator("author_device")

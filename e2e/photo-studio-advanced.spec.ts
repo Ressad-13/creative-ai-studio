@@ -199,7 +199,7 @@ test("export: downloads a full-resolution PNG of the edits and saves a JPEG as a
   const chunks: Buffer[] = [];
   for await (const chunk of (await download.createReadStream())!) chunks.push(chunk as Buffer);
   expect(pngSize(Buffer.concat(chunks))).toEqual({ width: 240, height: 240 });
-  await expect(page.getByTestId("export-status")).toContainText("Downloaded lisbon-edited.png");
+  await expect(page.getByTestId("export-status")).toContainText("lisbon-edited.png téléchargée");
 
   await dialog.getByRole("radio", { name: "JPEG" }).click();
   await dialog.getByLabel("Qualité").fill("0.8");

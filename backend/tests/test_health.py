@@ -36,7 +36,7 @@ def test_health_is_degraded_when_dependencies_not_configured(client: TestClient)
     assert body["checks"]["database"] == {
         "status": "not_configured",
         "latency_ms": None,
-        "detail": "DATABASE_URL is not set.",
+        "detail": "DATABASE_URL n'est pas défini.",
     }
     assert body["checks"]["redis"]["status"] == "not_configured"
 

@@ -27,7 +27,7 @@ function isRecord(value: unknown): value is UnknownRecord {
 }
 
 function invalid(what: string): never {
-  throw new TypeError(`Invalid ${what}`);
+  throw new TypeError(`Réponse invalide : ${what}`);
 }
 
 const str = (value: unknown, what: string): string => (typeof value === "string" ? value : invalid(what));

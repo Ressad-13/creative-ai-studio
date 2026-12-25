@@ -101,7 +101,7 @@ class AudioFadeParameters(OperationParameters):
     @model_validator(mode="after")
     def _at_least_one(self):
         if not self.model_fields_set:
-            raise ValueError("fade_in_ms or fade_out_ms is required")
+            raise ValueError("fade_in_ms ou fade_out_ms est obligatoire")
         return self
 
 
@@ -116,7 +116,7 @@ class AudioTrimParameters(OperationParameters):
     @model_validator(mode="after")
     def _points(self):
         if self.out_ms is not None and self.out_ms <= self.in_ms:
-            raise ValueError("out_ms must be greater than in_ms")
+            raise ValueError("out_ms doit être supérieur à in_ms")
         return self
 
 
@@ -135,7 +135,7 @@ class AudioRegionSetParameters(OperationParameters):
     @model_validator(mode="after")
     def _range(self):
         if self.end_ms <= self.start_ms:
-            raise ValueError("end_ms must be greater than start_ms")
+            raise ValueError("end_ms doit être supérieur à start_ms")
         if self.label == "":
             self.label = None
         return self
@@ -198,9 +198,9 @@ class AudioClipSetParameters(OperationParameters):
     @model_validator(mode="after")
     def _range(self):
         if self.out_ms <= self.in_ms:
-            raise ValueError("out_ms must be greater than in_ms")
+            raise ValueError("out_ms doit être supérieur à in_ms")
         if self.start_ms + (self.out_ms - self.in_ms) > MAX_TIME_MS:
-            raise ValueError("the clip must end within 24 hours")
+            raise ValueError("le clip doit finir avant 24 heures")
         return self
 
 

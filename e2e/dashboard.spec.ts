@@ -197,7 +197,7 @@ test.describe("project media section", () => {
     void projects;
     await page.goto(projectRoutes.detail(P1));
     const section = page.getByRole("region", { name: "Média" });
-    await expect(section).toContainText("The project's files could not be loaded.");
+    await expect(section).toContainText("Les fichiers du projet n'ont pas pu être chargés.");
     await section.getByRole("button", { name: "Réessayer" }).click();
     await expect(section.getByText("Aucun fichier dans ce projet pour l'instant.")).toBeVisible();
     await expect(section.getByRole("link", { name: "Ajouter des fichiers dans la bibliothèque" })).toHaveAttribute(

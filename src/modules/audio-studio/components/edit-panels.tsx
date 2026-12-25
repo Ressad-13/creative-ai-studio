@@ -172,7 +172,7 @@ export function RegionsPanel({ state, disabled, commit, selection, selectedRegio
           {full
             ? `Un projet contient au maximum ${MAX_REGIONS} régions.`
             : selection
-              ? `Selection ${formatTime(selection.startMs, 2)} – ${formatTime(selection.endMs, 2)}.`
+              ? `Sélection ${formatTime(selection.startMs, 2)} – ${formatTime(selection.endMs, 2)}.`
               : "Fais glisser sur la forme d'onde pour sélectionner un passage."}
         </p>
       </div>

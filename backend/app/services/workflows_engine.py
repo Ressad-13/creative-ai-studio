@@ -177,7 +177,7 @@ def _on_cancel(db: Session, job: Job) -> None:
         .where(WorkflowRunNode.run_id == run.id, WorkflowRunNode.status == "running")
         .values(status="cancelled", finished_at=now, updated_at=now)
     )
-    add_log(db, run.id, "Run cancelled.")
+    add_log(db, run.id, "Exécution annulée.")
 
 
 def _on_failure(db: Session, job: Job) -> None:
@@ -193,7 +193,7 @@ def _on_failure(db: Session, job: Job) -> None:
         "message": str(error.get("message", "The run failed unexpectedly.")),
         "node_id": None,
     }
-    add_log(db, run.id, f"Run failed: {run.error['message']}", level="error")
+    add_log(db, run.id, f"Exécution échouée : {run.error['message']}", level="error")
 
 
 # --- Node execution ----------------------------------------------------------------
@@ -218,38 +218,46 @@ class Executor:
         )
         if not raw:
             raise NodeFailure(
-                "input_missing", "No image: choose one in the node or give one to the run."
+                "input_missing",
+                ("Aucune image : choisis-en une dans l'étape ou donne-en une à l'exécution."),
             )
         try:
             media_id = uuid.UUID(str(raw))
         except ValueError as exc:
-            raise NodeFailure("input_missing", "The chosen image id is invalid.") from exc
+            raise NodeFailure(
+                "input_missing", ("L'identifiant de l'image choisie est invalide.")
+            ) from exc
         with self.ctx.database.sessions() as db:
             media = db.scalar(
                 select(Media).where(Media.id == media_id, Media.owner_id == self.run.owner_id)
             )
         if media is None:
-            raise NodeFailure("media_not_found", "The image is no longer in your library.")
+            raise NodeFailure("media_not_found", "L'image n'est plus dans ta bibliothèque.")
         if media.status != "ready":
-            raise NodeFailure("media_not_ready", "The image is not ready (still processing).")
+            raise NodeFailure("media_not_ready", "L'image n'est pas prête (traitement en cours).")
         fmt = images.INPUT_FORMATS.get(media.content_type)
         if fmt is None:
             raise NodeFailure(
                 "unsupported_input",
-                "Only JPEG, PNG, WebP and TIFF images can be processed on the server "
-                "(HEIC, RAW, video and audio files are decoded on your device only).",
+                (
+                    "Seules les images JPEG, PNG, WebP et TIFF peuvent être traitées sur le "
+                    "serveur (les fichiers HEIC, RAW, vidéo et audio ne sont décodés que sur ton "
+                    "appareil)."
+                ),
             )
         try:
             with self.ctx.storage.open(media.storage_key) as source:
                 return images.decode(source, fmt)
         except ObjectNotFoundError as exc:
-            raise NodeFailure("file_missing", "The stored file of the image is missing.") from exc
+            raise NodeFailure(
+                "file_missing", ("Le fichier enregistré de l'image est introuvable.")
+            ) from exc
 
     def _generate(self, prompt: str, reference: images.Picture | None) -> images.Picture:
         engine = get_engine(self.ctx.settings)
         if engine is None or "image" not in set(engine.kinds()):
             raise NodeFailure(
-                "node_unavailable", "No generation engine is configured on this server."
+                "node_unavailable", "Aucun moteur de génération n'est configuré sur ce serveur."
             )
         inputs = []
         if reference is not None:
@@ -279,15 +287,17 @@ class Executor:
         except GenerationEngineError as error:
             raise NodeFailure(error.code, error.message) from error
         if not isinstance(output, GenerationOutput) or not isinstance(output.data, bytes):
-            raise NodeFailure("invalid_engine_output", "The engine returned no file.")
+            raise NodeFailure("invalid_engine_output", "Le moteur n'a renvoyé aucun fichier.")
         fmt = GENERATED_TYPES.get(output.content_type)
         if fmt is None or not output.data:
-            raise NodeFailure("invalid_engine_output", "The engine returned an unusable file.")
+            raise NodeFailure(
+                "invalid_engine_output", ("Le moteur a renvoyé un fichier inutilisable.")
+            )
         try:
             return images.decode(output.data, fmt)
         except images.ImageOperationError as exc:
             raise NodeFailure(
-                "invalid_engine_output", "The engine output cannot be decoded."
+                "invalid_engine_output", "Le résultat du moteur ne peut pas être décodé."
             ) from exc
 
     def execute(self, node_id: str, values: dict[str, Value]) -> Value | None:
@@ -301,7 +311,7 @@ class Executor:
         def image() -> images.Picture:
             value = inputs.get("image")
             if not isinstance(value, images.Picture):
-                raise NodeFailure("missing_input", "The image input has no image.")
+                raise NodeFailure("missing_input", "L'entrée image n'a pas d'image.")
             return value
 
         kind = node_type.type
@@ -337,14 +347,14 @@ class Executor:
         if kind == AI_NODE:
             prompt = inputs.get("prompt")
             if not isinstance(prompt, str) or not prompt.strip():
-                raise NodeFailure("missing_input", "The prompt is empty.")
+                raise NodeFailure("missing_input", "La description est vide.")
             reference = inputs.get("image")
             return self._generate(
                 prompt.strip(), reference if isinstance(reference, images.Picture) else None
             )
         if kind == OUTPUT_NODE:
             return None
-        raise NodeFailure("unknown_node_type", "Unknown node type.")
+        raise NodeFailure("unknown_node_type", "Type d'étape inconnu.")
 
     # Outputs
     def store_intermediate(self, node_id: str, picture: images.Picture) -> dict[str, Any]:
@@ -390,9 +400,7 @@ class Executor:
 
         data = images.encode(picture)
         if len(data) > self.ctx.settings.media_max_upload_bytes:
-            raise NodeFailure(
-                "output_too_large", "The image is larger than the maximum media size."
-            )
+            raise NodeFailure("output_too_large", "L'image dépasse la taille maximale d'un média.")
         params = self.nodes[node_id].get("params") or {}
         stem = str(params.get("filename") or "").strip() or f"{self.run.workflow_name}-{node_id}"
         filename = f"{stem}.{images.EXTENSIONS[picture.format]}"
@@ -442,7 +450,10 @@ class Executor:
             add_log(
                 db,
                 self.run.id,
-                f"Saved “{media.filename}” to the library ({picture.width} × {picture.height} px).",
+                (
+                    f"« {media.filename} » enregistrée dans la bibliothèque ({picture.width} × "
+                    f"{picture.height} px)."
+                ),
                 node_id=node_id,
             )
             db.commit()
@@ -456,7 +467,7 @@ def _fail(state: RunState, node_id: str, code: str, message: str) -> JobFailure:
         status="failed",
         error={"code": code, "message": message},
         finished_at=now,
-        log=f"Failed: {message}",
+        log=f"Échec : {message}",
         level="error",
     )
     state.run(
@@ -464,7 +475,7 @@ def _fail(state: RunState, node_id: str, code: str, message: str) -> JobFailure:
         status="failed",
         error={"code": code, "message": message, "node_id": node_id},
         finished_at=now,
-        log="Run failed.",
+        log="Exécution échouée.",
     )
     return JobFailure(code, message, retryable=False)
 
@@ -488,7 +499,7 @@ def run_workflow(ctx: JobContext) -> dict[str, Any]:
         raise JobFailure("invalid_payload", "The job has no run id.", retryable=False) from exc
     run = ctx.db.get(WorkflowRun, run_id)
     if run is None or run.owner_id != ctx.owner_id:
-        raise JobFailure("run_missing", "The workflow run does not exist.", retryable=False)
+        raise JobFailure("run_missing", "L'exécution n'existe pas.", retryable=False)
     rows = {
         row.node_id: row
         for row in ctx.db.scalars(select(WorkflowRunNode).where(WorkflowRunNode.run_id == run.id))
@@ -501,7 +512,7 @@ def run_workflow(ctx: JobContext) -> dict[str, Any]:
     )
     if not validation.valid:
         first = next(issue for issue in validation.issues if issue.severity == "error")
-        message = f"The workflow is not valid: {first.message}"
+        message = f"L'automatisation n'est pas valide : {first.message}"
         state.run(
             only_if=ACTIVE_RUN_STATUSES,
             status="failed",
@@ -515,7 +526,7 @@ def run_workflow(ctx: JobContext) -> dict[str, Any]:
         only_if=ACTIVE_RUN_STATUSES,
         status="running",
         started_at=run.started_at or utcnow(),
-        log=f"Run started (attempt {run.attempt}).",
+        log=f"Exécution lancée (tentative {run.attempt}).",
     )
     if not started:
         raise JobCancelled()
@@ -543,14 +554,14 @@ def run_workflow(ctx: JobContext) -> dict[str, Any]:
                 error=None,
                 started_at=utcnow(),
                 finished_at=None,
-                log=f"{node_type.label}: started.",
+                log=f"{node_type.label} : démarrée.",
             )
             try:
                 value = executor.execute(node_id, values)
                 if node_type.type == OUTPUT_NODE:
                     source = values.get(inputs_of(run.graph, node_id)["image"][0])
                     if not isinstance(source, images.Picture):
-                        raise NodeFailure("missing_input", "The image input has no image.")
+                        raise NodeFailure("missing_input", "L'entrée image n'a pas d'image.")
                     outputs.append(str(executor.save_output(node_id, source)))
                 else:
                     assert value is not None
@@ -559,7 +570,7 @@ def run_workflow(ctx: JobContext) -> dict[str, Any]:
                         summary = f"{value.width} × {value.height} px, {value.format.upper()}"
                     else:
                         output = {"kind": "text", "text": value}
-                        summary = f"{len(value)} characters"
+                        summary = f"{len(value)} caractères"
                     values[node_id] = value
                     state.node(
                         node_id,
@@ -567,7 +578,7 @@ def run_workflow(ctx: JobContext) -> dict[str, Any]:
                         output=output,
                         error=None,
                         finished_at=utcnow(),
-                        log=f"{node_type.label}: done ({summary}).",
+                        log=f"{node_type.label} : terminée ({summary}).",
                     )
             except (JobCancelled, JobFailure):
                 raise
@@ -576,7 +587,7 @@ def run_workflow(ctx: JobContext) -> dict[str, Any]:
             except Exception as error:
                 logger.exception("workflow run %s: node %s failed", run.id, node_id)
                 raise _fail(
-                    state, node_id, "internal_error", "The node failed unexpectedly."
+                    state, node_id, "internal_error", "L'étape a échoué de façon inattendue."
                 ) from error
             ctx.progress(round((index + 1) * 100 / max(1, len(order))))
     except JobCancelled:
@@ -588,7 +599,7 @@ def run_workflow(ctx: JobContext) -> dict[str, Any]:
         status="succeeded",
         error=None,
         finished_at=utcnow(),
-        log=f"Run succeeded: {len(outputs)} image(s) saved to the library.",
+        log=f"Exécution réussie : {len(outputs)} image(s) enregistrée(s) dans la bibliothèque.",
     )
     if not finished:
         raise JobCancelled()

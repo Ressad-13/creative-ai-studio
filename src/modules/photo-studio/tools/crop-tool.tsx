@@ -67,7 +67,7 @@ function CropPanel({ state, source, disabled, commit }: PhotoToolProps) {
   };
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-fg-muted">Drag the frame or its corners on the photo. Arrow keys move the focused frame; Shift + arrows resize it.</p>
+      <p className="text-sm text-fg-muted">Fais glisser le cadre ou ses coins sur la photo. Les flèches déplacent le cadre sélectionné ; Maj + flèches le redimensionnent.</p>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Format</legend>
         <div className="grid grid-cols-3 gap-2">

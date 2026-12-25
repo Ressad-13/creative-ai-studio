@@ -66,7 +66,7 @@ test("lists photo projects only and creates one, then opens the editor", async (
   await expect(list.getByText("Clip")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Créer et ouvrir" }).click();
-  await expect(page.getByLabel("Nom")).toHaveAccessibleDescription(/Enter a project name/);
+  await expect(page.getByLabel("Nom")).toHaveAccessibleDescription(/Saisis un nom de projet/);
   await page.getByLabel("Nom").fill("Porto at night");
   await page.getByRole("button", { name: "Créer et ouvrir" }).click();
   await expect(page).toHaveURL(/\/photo-studio\/0b5c3a52-/);
@@ -245,7 +245,7 @@ test("a project of another kind is not opened in the editor", async ({ page }) =
 
 test("controls are at least 44 px and the editor fits the viewport", async ({ page }) => {
   await openWithSource(page);
-  for (const name of ["Annuler", "Rétablir", "Avant / après", "Zoomer", "Dézoomer", "Ajuster", "100%", "Reset light"]) {
+  for (const name of ["Annuler", "Rétablir", "Avant / après", "Zoomer", "Dézoomer", "Ajuster", "100%", "Réinitialiser lumière"]) {
     const box = await page.getByRole("button", { name, exact: true }).boundingBox();
     expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0, name).toBeGreaterThanOrEqual(44);

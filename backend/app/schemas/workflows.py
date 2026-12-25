@@ -53,7 +53,7 @@ class WorkflowNode(RequestModel):
     @classmethod
     def _few_params(cls, value: dict[str, Any]) -> dict[str, Any]:
         if len(value) > MAX_PARAMS:
-            raise ValueError(f"At most {MAX_PARAMS} parameters.")
+            raise ValueError(f"Au maximum {MAX_PARAMS} paramètres.")
         return value
 
 

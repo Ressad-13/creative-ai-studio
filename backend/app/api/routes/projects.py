@@ -100,7 +100,9 @@ def parse_if_match(value: str | None) -> int | None:
         text = text[2:]
     text = text.strip('"')
     if not text.isdigit():
-        raise ApiError(422, "invalid_if_match", "If-Match must be a project version number.")
+        raise ApiError(
+            422, "invalid_if_match", ("If-Match doit être un numéro de version du projet.")
+        )
     return int(text)
 
 

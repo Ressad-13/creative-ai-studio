@@ -51,7 +51,7 @@ test("an engine that only makes videos does not enable the image form", async ({
 test("with an engine: validates like the backend, then sends the request", async ({ page }) => {
   const api = await setup(page, { kinds: ["image"] });
   await page.goto(route);
-  await expect(page.getByText("Engine on this server: test-engine")).toBeVisible();
+  await expect(page.getByText("Moteur de ce serveur : test-engine")).toBeVisible();
   await page.getByRole("button", { name: "Générer" }).click();
   await expect(page.getByLabel("Description", { exact: true })).toHaveAccessibleDescription(/Décris l'image à générer\./);
   expect(api.posts()).toEqual([]);
@@ -94,7 +94,7 @@ test("shows the statuses reported by the API and cancels an active generation", 
   const items = page.getByTestId("generation-item");
   await expect(items).toHaveCount(3);
   await expect(items.nth(0)).toContainText("En cours");
-  await expect(items.nth(0)).toContainText("40% (reported by the engine)");
+  await expect(items.nth(0)).toContainText("40 % (indiqué par le moteur)");
   await expect(items.nth(1)).toContainText("Réussie");
   await expect(items.nth(1).getByRole("link", { name: "Enregistrée dans ta bibliothèque" })).toBeVisible();
   await expect(items.nth(2)).toContainText("The engine ran out of memory.");
@@ -102,7 +102,7 @@ test("shows the statuses reported by the API and cancels an active generation", 
 
   // The page re-reads the active generation: a change made by the engine appears.
   api.advance(running.id, { progress: 70 });
-  await expect(items.nth(0)).toContainText("70% (reported by the engine)", { timeout: 10_000 });
+  await expect(items.nth(0)).toContainText("70 % (indiqué par le moteur)", { timeout: 10_000 });
 
   await items.nth(0).getByRole("button", { name: /Annuler la génération «/ }).click();
   await expect(items.nth(0)).toContainText("Annulé");
@@ -119,7 +119,7 @@ test("a server that loses its engine answers 503: the page says so and re-checks
           status: 503,
           headers: { "Access-Control-Allow-Origin": `http://localhost:${process.env.E2E_FRONTEND_PORT ?? "3000"}` },
           contentType: "application/json",
-          body: JSON.stringify({ error: { code: "generation_engine_unavailable", message: "No generation engine is configured on this server." } }),
+          body: JSON.stringify({ error: { code: "generation_engine_unavailable", message: "Aucun moteur de génération n'est configuré sur ce serveur." } }),
         })
       : request.fallback(),
   );

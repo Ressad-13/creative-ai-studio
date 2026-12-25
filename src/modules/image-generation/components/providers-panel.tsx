@@ -22,8 +22,8 @@ export const capabilityLabels: Record<ProviderCapability, string> = {
 
 /** Setup steps shown when the providers list cannot be read (same as the backend's notes). */
 const FALLBACK_STEPS = [
-  { title: "ComfyUI (local)", lines: ["GENERATION_COMFYUI_URL=http://127.0.0.1:8188", "GENERATION_COMFYUI_CHECKPOINT=<a checkpoint file of that server>"] },
-  { title: "AUTOMATIC1111 / SD WebUI (local, started with --api)", lines: ["GENERATION_A1111_URL=http://127.0.0.1:7860"] },
+  { title: "ComfyUI (local)", lines: ["GENERATION_COMFYUI_URL=http://127.0.0.1:8188", "GENERATION_COMFYUI_CHECKPOINT=<un fichier checkpoint de ce serveur>"] },
+  { title: "AUTOMATIC1111 / SD WebUI (local, lancé avec --api)", lines: ["GENERATION_A1111_URL=http://127.0.0.1:7860"] },
 ];
 
 /** Every provider the server knows, with its real state (from GET /generations/providers). */
@@ -34,8 +34,8 @@ export function ProvidersPanel({ data }: { data: GenerationProviders }) {
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-medium text-fg">
         <span>Modèles de ce serveur</span>
         <span className="text-xs font-normal text-fg-muted">
-          {media.filter((item) => item.status === "available").length} available · order by {data.selection}
-          {data.quota.limit !== null ? ` · quota ${data.quota.remaining}/${data.quota.limit} left today` : ""}
+          {media.filter((item) => item.status === "available").length} disponible(s) · ordre : {data.selection === "quality" ? "qualité" : "coût"}
+          {data.quota.limit !== null ? ` · quota : ${data.quota.remaining}/${data.quota.limit} restant(s) aujourd'hui` : ""}
         </span>
       </summary>
       <ul className="mt-2 flex flex-col gap-2" aria-label="Services de génération">

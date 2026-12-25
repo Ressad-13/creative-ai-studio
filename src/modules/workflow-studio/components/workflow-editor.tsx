@@ -141,7 +141,7 @@ export function WorkflowEditor({
       setSaved(result);
       setGraph(result.graph);
       setDirty(false);
-      setMessage({ tone: "success", text: result.validation.valid ? "Saved." : "Enregistrée comme brouillon : corrige les problèmes pour la lancer." });
+      setMessage({ tone: "success", text: result.validation.valid ? "Enregistrée." : "Enregistrée comme brouillon : corrige les problèmes pour la lancer." });
       return result;
     } catch (error) {
       setMessage({ tone: "danger", text: describeWorkflowError(error).message });
@@ -293,7 +293,7 @@ export function WorkflowEditor({
                         {items.map((type) => (
                           <option key={type.type} value={type.type}>
                             {type.label}
-                            {type.available ? "" : " (not available)"}
+                            {type.available ? "" : " (indisponible)"}
                           </option>
                         ))}
                       </optgroup>
@@ -358,7 +358,7 @@ export function WorkflowEditor({
                       <span className="block text-xs text-fg-subtle">
                         {node.id}
                         {graph.edges.filter((edge) => edge.target === node.id).length > 0 &&
-                          ` · from ${graph.edges
+                          ` · depuis ${graph.edges
                             .filter((edge) => edge.target === node.id)
                             .map((edge) => edge.source)
                             .join(", ")}`}

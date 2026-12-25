@@ -63,7 +63,7 @@ def test_create_without_engine_answers_503_and_stores_nothing(api, headers, db_s
     assert response.status_code == 503, response.text
     assert response.json()["error"] == {
         "code": "generation_engine_unavailable",
-        "message": "No generation engine is configured on this server.",
+        "message": "Aucun moteur de génération n'est configuré sur ce serveur.",
     }
     assert count(db_session, Generation) == 0
     assert count(db_session, Job) == 0

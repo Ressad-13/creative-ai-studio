@@ -72,7 +72,7 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
           <div key={index} className="flex flex-col gap-2 rounded-md border border-line p-2" data-testid="eq-band">
             <div className="flex items-center gap-2">
               <label className="flex flex-1 flex-col gap-1 text-xs text-fg-muted">
-                Band {index + 1} type
+                Type de la bande {index + 1}
                 <Select
                   value={band.type}
                   disabled={disabled}

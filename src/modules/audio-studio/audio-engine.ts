@@ -33,7 +33,7 @@ export function decodeAudio(bytes: ArrayBuffer): Promise<AudioBuffer> {
   const context = audioContext();
   // The callback form also works on older Safari versions, where the promise form is missing.
   return new Promise<AudioBuffer>((resolve, reject) => {
-    const result = context.decodeAudioData(bytes, resolve, (error) => reject(error ?? new Error("decode failed")));
+    const result = context.decodeAudioData(bytes, resolve, (error) => reject(error ?? new Error("Le décodage a échoué.")));
     if (result && typeof result.then === "function") result.then(resolve, reject);
   });
 }

@@ -15,10 +15,10 @@ export interface ChunkRange {
 
 /** The next chunk to send after `received` bytes, or null when every byte was sent. */
 export function nextChunk(received: number, size: number, chunkSize: number): ChunkRange | null {
-  if (!Number.isInteger(size) || size <= 0) throw new RangeError("The file size must be a positive integer.");
-  if (!Number.isInteger(chunkSize) || chunkSize <= 0) throw new RangeError("The chunk size must be a positive integer.");
+  if (!Number.isInteger(size) || size <= 0) throw new RangeError("La taille du fichier doit être un entier positif.");
+  if (!Number.isInteger(chunkSize) || chunkSize <= 0) throw new RangeError("La taille d'un morceau doit être un entier positif.");
   if (!Number.isInteger(received) || received < 0 || received > size) {
-    throw new RangeError("The received size is outside the file.");
+    throw new RangeError("La taille reçue est en dehors du fichier.");
   }
   if (received === size) return null;
   return { start: received, end: Math.min(received + chunkSize, size) };
@@ -35,7 +35,7 @@ export function planChunks(size: number, chunkSize: number, received = 0): Chunk
 
 /** `bytes <start>-<end inclusive>/<total>` for a chunk. */
 export function contentRange({ start, end }: ChunkRange, total: number): string {
-  if (!(end > start) || start < 0 || end > total) throw new RangeError("Invalid chunk range.");
+  if (!(end > start) || start < 0 || end > total) throw new RangeError("Plage de morceau invalide.");
   return `bytes ${start}-${end - 1}/${total}`;
 }
 

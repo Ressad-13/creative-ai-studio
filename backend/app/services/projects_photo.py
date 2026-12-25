@@ -65,9 +65,7 @@ _TARGETS = {
 
 
 def not_a_photo_project() -> ApiError:
-    return ApiError(
-        409, "not_a_photo_project", "The photo state exists only for projects of kind photo."
-    )
+    return ApiError(409, "not_a_photo_project", "L'état photo n'existe que pour les projets photo.")
 
 
 def _neutral_layer(layer_id: uuid.UUID, name: str) -> dict[str, Any]:
@@ -85,23 +83,27 @@ def layer_problem(layers: list[dict[str, Any]], model: Any) -> ApiError | None:
     """Why a layer operation does not apply to ``layers`` (None when it does)."""
     if isinstance(model, PhotoLayerAddParameters):
         if any(layer["id"] == model.layer_id for layer in layers):
-            return parameter_error("layer_exists", "A layer with this id exists.", "layer_id")
+            return parameter_error(
+                "layer_exists", ("Un calque avec cet identifiant existe déjà."), "layer_id"
+            )
         if len(layers) >= MAX_LAYERS:
             return parameter_error(
-                "too_many_layers", f"A photo has at most {MAX_LAYERS} layers.", "layer_id"
+                "too_many_layers", f"Une photo a au maximum {MAX_LAYERS} calques.", "layer_id"
             )
         return None
     layer = next((item for item in layers if item["id"] == model.layer_id), None)
     if layer is None:
-        return parameter_error("layer_not_found", "The layer does not exist.", "layer_id")
+        return parameter_error("layer_not_found", "Le calque n'existe pas.", "layer_id")
     if isinstance(model, PhotoMaskStrokeParameters):
         if layer["mask"]["kind"] != "brush":
             return parameter_error(
-                "mask_not_brush", "Strokes need a layer whose mask kind is brush.", "layer_id"
+                "mask_not_brush",
+                ("Les tracés demandent un calque dont le masque est un pinceau."),
+                "layer_id",
             )
         if len(layer["mask"]["strokes"]) >= MAX_STROKES:
             return parameter_error(
-                "too_many_strokes", f"A mask has at most {MAX_STROKES} strokes.", "points"
+                "too_many_strokes", f"Un masque a au maximum {MAX_STROKES} tracés.", "points"
             )
     return None
 

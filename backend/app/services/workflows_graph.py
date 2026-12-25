@@ -94,63 +94,73 @@ NODE_TYPES: dict[str, NodeType] = {
     for node in (
         NodeType(
             MEDIA_INPUT_NODE,
-            "Image from library",
+            "Image de la bibliothèque",
             "input",
-            "A ready image of your media library (JPEG, PNG, WebP or TIFF). Without a "
-            "chosen image, it uses the image given to the run (for example the imported "
-            "media of an automation).",
+            (
+                "Une image prête de ta bibliothèque (JPEG, PNG, WebP ou TIFF). Sans image choisie, "
+                "elle utilise l'image donnée à l'exécution (par exemple le média importé d'une "
+                "automatisation)."
+            ),
             outputs=(IMAGE_OUT,),
             params=(
                 Param(
                     "media_id",
                     "media",
                     "Image",
-                    help="Leave empty to use the image given to each run.",
+                    help="Laisse vide pour utiliser l'image donnée à chaque exécution.",
                 ),
             ),
         ),
         NodeType(
             "text",
-            "Text",
+            "Texte",
             "input",
-            "A fixed text, for a watermark or a generation prompt.",
-            outputs=(Port("text", "text", "Text"),),
-            params=(Param("text", "text", "Text", required=True, max_length=TEXT_MAX_LENGTH),),
+            "Un texte fixe, pour un filigrane ou une description de génération.",
+            outputs=(Port("text", "text", "Texte"),),
+            params=(Param("text", "text", "Texte", required=True, max_length=TEXT_MAX_LENGTH),),
         ),
         NodeType(
             "resize",
-            "Resize",
+            "Redimensionner",
             "transform",
-            "Resizes the image. With one dimension, or in fit mode, the proportions are kept.",
+            (
+                "Redimensionne l'image. Avec une seule dimension, ou en mode fit, les proportions "
+                "sont gardées."
+            ),
             inputs=(IMAGE_IN,),
             outputs=(IMAGE_OUT,),
             params=(
-                Param("width", "integer", "Width (px)", minimum=1, maximum=MAX_DIMENSION),
-                Param("height", "integer", "Height (px)", minimum=1, maximum=MAX_DIMENSION),
+                Param("width", "integer", "Largeur (px)", minimum=1, maximum=MAX_DIMENSION),
+                Param("height", "integer", "Hauteur (px)", minimum=1, maximum=MAX_DIMENSION),
                 Param(
                     "mode",
                     "enum",
                     "Mode",
                     default="fit",
                     options=("fit", "exact"),
-                    help="fit: within width × height, proportions kept. exact: both sizes.",
+                    help=(
+                        "fit : dans largeur × hauteur, proportions gardées. exact : les deux "
+                        "tailles."
+                    ),
                 ),
             ),
         ),
         NodeType(
             "crop",
-            "Crop",
+            "Recadrer",
             "transform",
-            "Keeps a rectangle of the image, in pixels from its top-left corner.",
+            "Garde un rectangle de l'image, en pixels depuis son coin supérieur gauche.",
             inputs=(IMAGE_IN,),
             outputs=(IMAGE_OUT,),
             params=(
-                Param("left", "integer", "Left (px)", default=0, minimum=0, maximum=MAX_DIMENSION),
-                Param("top", "integer", "Top (px)", default=0, minimum=0, maximum=MAX_DIMENSION),
+                Param(
+                    "left", "integer", ("Gauche (px)"), default=0, minimum=0, maximum=MAX_DIMENSION
+                ),
+                Param("top", "integer", "Haut (px)", default=0, minimum=0, maximum=MAX_DIMENSION),
                 Param(
                     "width",
                     "integer",
-                    "Width (px)",
+                    "Largeur (px)",
                     required=True,
                     minimum=1,
                     maximum=MAX_DIMENSION,
@@ -158,7 +168,7 @@ NODE_TYPES: dict[str, NodeType] = {
                 Param(
                     "height",
                     "integer",
-                    "Height (px)",
+                    "Hauteur (px)",
                     required=True,
                     minimum=1,
                     maximum=MAX_DIMENSION,
@@ -167,9 +177,12 @@ NODE_TYPES: dict[str, NodeType] = {
         ),
         NodeType(
             "rotate",
-            "Rotate",
+            "Rotation",
             "transform",
-            "Rotates the image counter-clockwise. Multiples of 90° are lossless.",
+            (
+                "Tourne l'image dans le sens inverse des aiguilles d'une montre. Les multiples de "
+                "90° sont sans perte."
+            ),
             inputs=(IMAGE_IN,),
             outputs=(IMAGE_OUT,),
             params=(
@@ -177,17 +190,17 @@ NODE_TYPES: dict[str, NodeType] = {
                 Param(
                     "expand",
                     "boolean",
-                    "Enlarge to fit",
+                    "Agrandir pour tout garder",
                     default=True,
-                    help="Other angles: enlarge the canvas so that no corner is cut.",
+                    help="Autres angles : agrandit le canevas pour qu'aucun coin ne soit coupé.",
                 ),
             ),
         ),
         NodeType(
             "convert",
-            "Convert format",
+            "Convertir le format",
             "transform",
-            "Encodes the image as JPEG, PNG or WebP (the format of the next steps and outputs).",
+            "Encode l'image en JPEG, PNG ou WebP (le format des étapes suivantes et des sorties).",
             inputs=(IMAGE_IN,),
             outputs=(IMAGE_OUT,),
             params=(
@@ -202,72 +215,81 @@ NODE_TYPES: dict[str, NodeType] = {
                 Param(
                     "quality",
                     "integer",
-                    "Quality",
+                    "Qualité",
                     default=90,
                     minimum=1,
                     maximum=100,
-                    help="JPEG and WebP only.",
+                    help="JPEG et WebP seulement.",
                 ),
             ),
         ),
         NodeType(
             "adjust",
-            "Brightness, contrast, saturation",
+            "Luminosité, contraste, saturation",
             "adjust",
-            "Simple adjustments; 1 leaves the image unchanged.",
+            "Réglages simples ; 1 laisse l'image inchangée.",
             inputs=(IMAGE_IN,),
             outputs=(IMAGE_OUT,),
             params=(
-                Param("brightness", "number", "Brightness", default=1, minimum=0, maximum=3),
-                Param("contrast", "number", "Contrast", default=1, minimum=0, maximum=3),
+                Param("brightness", "number", "Luminosité", default=1, minimum=0, maximum=3),
+                Param("contrast", "number", "Contraste", default=1, minimum=0, maximum=3),
                 Param("saturation", "number", "Saturation", default=1, minimum=0, maximum=3),
             ),
         ),
         NodeType(
             "watermark",
-            "Text watermark",
+            "Filigrane texte",
             "adjust",
-            "Writes a text on the image. A connected text input replaces the text parameter.",
-            inputs=(IMAGE_IN, Port("text", "text", "Text", required=False)),
+            "Écrit un texte sur l'image. Une entrée de texte reliée remplace le paramètre texte.",
+            inputs=(IMAGE_IN, Port("text", "text", "Texte", required=False)),
             outputs=(IMAGE_OUT,),
             params=(
-                Param("text", "text", "Text", max_length=WATERMARK_MAX_LENGTH),
+                Param("text", "text", "Texte", max_length=WATERMARK_MAX_LENGTH),
                 Param("position", "enum", "Position", default="bottom_right", options=POSITIONS),
-                Param("opacity", "integer", "Opacity (%)", default=60, minimum=0, maximum=100),
+                Param("opacity", "integer", "Opacité (%)", default=60, minimum=0, maximum=100),
                 Param(
                     "size",
                     "integer",
-                    "Text size (% of the image)",
+                    "Taille du texte (% de l'image)",
                     default=5,
                     minimum=1,
                     maximum=50,
                 ),
-                Param("color", "enum", "Color", default="white", options=("white", "black")),
+                Param("color", "enum", "Couleur", default="white", options=("white", "black")),
             ),
         ),
         NodeType(
             AI_NODE,
-            "AI generation",
+            "Génération IA",
             "ai",
-            "Generates an image from a prompt (and an optional reference image) with the "
-            "engine configured on the server. Not available while no engine is configured.",
-            inputs=(Port("prompt", "text", "Prompt"), Port("image", "image", "Reference", False)),
+            (
+                "Génère une image à partir d'une description (et d'une image de référence "
+                "facultative) avec le moteur configuré sur le serveur. Indisponible tant qu'aucun "
+                "moteur n'est configuré."
+            ),
+            inputs=(
+                Port("prompt", "text", ("Description")),
+                Port("image", "image", "Référence", False),
+            ),
             outputs=(IMAGE_OUT,),
             requires_engine=True,
         ),
         NodeType(
             OUTPUT_NODE,
-            "Save to library",
+            "Enregistrer dans la bibliothèque",
             "output",
-            "Saves the image as a new media of your library. The original is never changed.",
+            (
+                "Enregistre l'image comme nouveau média de ta bibliothèque. L'original n'est "
+                "jamais modifié."
+            ),
             inputs=(IMAGE_IN,),
             params=(
                 Param(
                     "filename",
                     "text",
-                    "File name",
+                    "Nom du fichier",
                     max_length=FILENAME_MAX_LENGTH,
-                    help="Without extension; the format gives it.",
+                    help="Sans extension ; le format la donne.",
                 ),
             ),
         ),
@@ -312,31 +334,35 @@ class Validation:
 def _check_param(param: Param, value: Any) -> str | None:
     """Why ``value`` is not acceptable for ``param``, or None."""
     if param.kind == "boolean":
-        return None if isinstance(value, bool) else "must be true or false"
+        return None if isinstance(value, bool) else "doit être vrai ou faux"
     if param.kind in ("integer", "number"):
         if isinstance(value, bool) or not isinstance(value, int | float):
-            return "must be a number"
+            return "doit être un nombre"
         if param.kind == "integer" and not float(value).is_integer():
-            return "must be a whole number"
+            return "doit être un nombre entier"
         if value != value or value in (float("inf"), float("-inf")):  # NaN, infinity
-            return "must be a finite number"
+            return "doit être un nombre fini"
         if param.minimum is not None and value < param.minimum:
-            return f"must be at least {param.minimum:g}"
+            return f"doit valoir au moins {param.minimum:g}"
         if param.maximum is not None and value > param.maximum:
-            return f"must be at most {param.maximum:g}"
+            return f"doit valoir au plus {param.maximum:g}"
         return None
     if param.kind == "enum":
-        return None if value in param.options else "must be one of " + ", ".join(param.options)
+        return (
+            None
+            if value in param.options
+            else ("doit être l'une des valeurs ") + ", ".join(param.options)
+        )
     if param.kind == "media":
         try:
             uuid.UUID(str(value))
         except ValueError:
-            return "must be a media id"
-        return None if isinstance(value, str) else "must be a media id"
+            return "doit être un identifiant de média"
+        return None if isinstance(value, str) else "doit être un identifiant de média"
     if not isinstance(value, str):
-        return "must be a text"
+        return "doit être un texte"
     if param.max_length is not None and len(value) > param.max_length:
-        return f"must be at most {param.max_length} characters"
+        return f"doit faire au plus {param.max_length} caractères"
     return None
 
 
@@ -357,13 +383,13 @@ def _check_node(validation: Validation, node: dict[str, Any], node_type: NodeTyp
     node_id = node["id"]
     params = node.get("params") or {}
     if not isinstance(params, dict):
-        validation.add("invalid_param", "The parameters must be an object.", node_id=node_id)
+        validation.add("invalid_param", "Les paramètres doivent être un objet.", node_id=node_id)
         return
     for name, value in params.items():
         param = node_type.param(name)
         if param is None:
             validation.add(
-                "unknown_param", f"Unknown parameter {name!r}.", node_id=node_id, param=name
+                "unknown_param", f"Paramètre inconnu {name!r}.", node_id=node_id, param=name
             )
             continue
         if _is_blank(value):
@@ -376,7 +402,10 @@ def _check_node(validation: Validation, node: dict[str, Any], node_type: NodeTyp
     for param in node_type.params:
         if param.required and _is_blank(params.get(param.name)) and param.default is None:
             validation.add(
-                "missing_param", f"{param.label} is required.", node_id=node_id, param=param.name
+                "missing_param",
+                (f"{param.label} est obligatoire."),
+                node_id=node_id,
+                param=param.name,
             )
     if (
         node_type.type == "resize"
@@ -384,7 +413,10 @@ def _check_node(validation: Validation, node: dict[str, Any], node_type: NodeTyp
         and _is_blank(params.get("height"))
     ):
         validation.add(
-            "missing_param", "Give a width, a height or both.", node_id=node_id, param="width"
+            "missing_param",
+            ("Indique une largeur, une hauteur ou les deux."),
+            node_id=node_id,
+            param="width",
         )
     if (
         node_type.type == "resize"
@@ -393,7 +425,7 @@ def _check_node(validation: Validation, node: dict[str, Any], node_type: NodeTyp
     ):
         validation.add(
             "missing_param",
-            "Exact mode needs both a width and a height.",
+            "Le mode exact demande une largeur et une hauteur.",
             node_id=node_id,
             param="height" if _is_blank(params.get("height")) else "width",
         )
@@ -445,29 +477,33 @@ def validate_graph(
     nodes = graph.get("nodes") or []
     edges = graph.get("edges") or []
     if len(nodes) > MAX_NODES:
-        validation.add("too_many_nodes", f"A workflow has at most {MAX_NODES} nodes.")
+        validation.add("too_many_nodes", f"Une automatisation a au maximum {MAX_NODES} étapes.")
     if len(edges) > MAX_EDGES:
-        validation.add("too_many_edges", f"A workflow has at most {MAX_EDGES} connections.")
+        validation.add("too_many_edges", f"Une automatisation a au maximum {MAX_EDGES} liens.")
 
     by_id: dict[str, dict[str, Any]] = {}
     for node in nodes:
         node_id = node.get("id")
         if not isinstance(node_id, str) or not NODE_ID.match(node_id):
-            validation.add("invalid_node_id", "A node has an invalid id.")
+            validation.add("invalid_node_id", "Une étape a un identifiant invalide.")
             continue
         if node_id in by_id:
-            validation.add("duplicate_node_id", "Two nodes have the same id.", node_id=node_id)
+            validation.add(
+                "duplicate_node_id", ("Deux étapes ont le même identifiant."), node_id=node_id
+            )
             continue
         by_id[node_id] = node
         node_type = NODE_TYPES.get(node.get("type"))
         if node_type is None:
-            validation.add("unknown_node_type", "Unknown node type.", node_id=node_id)
+            validation.add("unknown_node_type", "Type d'étape inconnu.", node_id=node_id)
             continue
         if node_type.requires_engine and not engine_available:
             validation.add(
                 "node_unavailable",
-                f"{node_type.label} is not available: no generation engine is configured on "
-                "this server.",
+                (
+                    f"{node_type.label} n'est pas disponible : aucun moteur de génération n'est "
+                    "configuré sur ce serveur."
+                ),
                 node_id=node_id,
             )
         _check_node(validation, node, node_type)
@@ -480,23 +516,26 @@ def validate_graph(
     for edge in edges:
         edge_id = edge.get("id")
         if not isinstance(edge_id, str) or not NODE_ID.match(edge_id):
-            validation.add("invalid_edge_id", "A connection has an invalid id.")
+            validation.add("invalid_edge_id", "Un lien a un identifiant invalide.")
             continue
         if edge_id in edge_ids:
             validation.add(
-                "duplicate_edge_id", "Two connections have the same id.", edge_id=edge_id
+                "duplicate_edge_id", "Deux liens ont le même identifiant.", edge_id=edge_id
             )
             continue
         edge_ids.add(edge_id)
         source, target = edge.get("source"), edge.get("target")
         if source not in by_id or target not in by_id:
             validation.add(
-                "unknown_node", "A connection refers to a missing node.", edge_id=edge_id
+                "unknown_node", "Un lien renvoie à une étape qui n'existe pas.", edge_id=edge_id
             )
             continue
         if source == target:
             validation.add(
-                "cycle", "A node cannot be connected to itself.", edge_id=edge_id, node_id=source
+                "cycle",
+                ("Une étape ne peut pas être reliée à elle-même."),
+                edge_id=edge_id,
+                node_id=source,
             )
             continue
         source_type = NODE_TYPES.get(by_id[source].get("type"))
@@ -508,7 +547,7 @@ def validate_graph(
         if out_port is None or in_port is None:
             validation.add(
                 "unknown_port",
-                "A connection uses a port that does not exist.",
+                "Un lien utilise un point de connexion qui n'existe pas.",
                 edge_id=edge_id,
                 node_id=source if out_port is None else target,
             )
@@ -516,7 +555,7 @@ def validate_graph(
         if out_port.type != in_port.type:
             validation.add(
                 "incompatible_ports",
-                f"A {out_port.type} output cannot be connected to a {in_port.type} input.",
+                f"Une sortie {out_port.type} ne peut pas être reliée à une entrée {in_port.type}.",
                 edge_id=edge_id,
                 node_id=target,
             )
@@ -525,7 +564,7 @@ def validate_graph(
         if key in connected:
             validation.add(
                 "input_already_connected",
-                f"The {in_port.label.lower()} input already has a connection.",
+                f"L'entrée {in_port.label.lower()} a déjà un lien.",
                 edge_id=edge_id,
                 node_id=target,
             )
@@ -542,7 +581,7 @@ def validate_graph(
             if port.required and (node_id, port.name) not in connected:
                 validation.add(
                     "missing_input",
-                    f"The {port.label.lower()} input must be connected.",
+                    f"L'entrée {port.label.lower()} doit être reliée.",
                     node_id=node_id,
                 )
         if node_type.type == "watermark":
@@ -552,7 +591,7 @@ def validate_graph(
             ):
                 validation.add(
                     "missing_param",
-                    "Write a text or connect a text input.",
+                    "Écris un texte ou relie une entrée de texte.",
                     node_id=node_id,
                     param="text",
                 )
@@ -560,12 +599,20 @@ def validate_graph(
     cyclic = _find_cycle_nodes(node_ids, successors)
     for node_id in cyclic:
         validation.add(
-            "cycle", "This node is part of a cycle: connections must not loop.", node_id=node_id
+            "cycle",
+            ("Cette étape fait partie d'une boucle : les liens ne doivent pas boucler."),
+            node_id=node_id,
         )
 
     outputs = [n for n, node in by_id.items() if node.get("type") == OUTPUT_NODE]
     if not outputs:
-        validation.add("no_output", "Add a “Save to library” node: nothing would be saved.")
+        validation.add(
+            "no_output",
+            (
+                "Ajoute une étape « Enregistrer dans la bibliothèque » : sinon rien ne serait "
+                "enregistré."
+            ),
+        )
 
     if trigger == "media_import" and not any(
         node.get("type") == MEDIA_INPUT_NODE
@@ -574,8 +621,10 @@ def validate_graph(
     ):
         validation.add(
             "trigger_input_missing",
-            "An automation on import needs an “Image from library” node without a chosen "
-            "image: it receives the imported image.",
+            (
+                "Une automatisation à l'import demande une étape « Image de la bibliothèque » sans "
+                "image choisie : elle reçoit l'image importée."
+            ),
         )
 
     if not cyclic:
@@ -592,7 +641,10 @@ def validate_graph(
             if node_id not in useful and outputs:
                 validation.add(
                     "unused_node",
-                    "This node leads to no “Save to library” node: it will be skipped.",
+                    (
+                        "Cette étape ne mène à aucune étape « Enregistrer dans la bibliothèque » : "
+                        "elle sera ignorée."
+                    ),
                     severity="warning",
                     node_id=node_id,
                 )
@@ -644,7 +696,7 @@ def catalog(engine_available: bool) -> list[dict[str, Any]]:
             "unavailable_reason": (
                 None
                 if engine_available or not node.requires_engine
-                else "No generation engine is configured on this server."
+                else "Aucun moteur de génération n'est configuré sur ce serveur."
             ),
         }
         for node in NODE_TYPES.values()

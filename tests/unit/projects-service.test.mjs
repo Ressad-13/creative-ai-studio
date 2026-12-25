@@ -320,7 +320,7 @@ describe("projects: parsing and formatting", () => {
   });
 
   it("checks names like the API (trimmed, 1 to 200 characters)", () => {
-    assert.equal(validateProjectName("   "), "Enter a project name.");
+    assert.equal(validateProjectName("   "), "Saisis un nom de projet.");
     assert.equal(validateProjectName("a".repeat(200)), null);
     assert.match(validateProjectName("a".repeat(201)), /au maximum 200/);
     assert.equal(validateProjectName("\u{1F600}".repeat(200)), null);

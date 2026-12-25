@@ -108,9 +108,11 @@ def _load_workflow(path: str) -> dict[str, Any]:
     try:
         graph = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
-        raise ValueError(f"The ComfyUI workflow file {path} cannot be read as JSON.") from error
+        raise ValueError(
+            f"Le fichier de workflow ComfyUI {path} ne peut pas être lu comme du JSON."
+        ) from error
     if not isinstance(graph, dict) or not graph:
-        raise ValueError(f"The ComfyUI workflow file {path} is not an API-format workflow.")
+        raise ValueError(f"Le fichier de workflow ComfyUI {path} n'est pas au format API.")
     return graph
 
 
@@ -165,7 +167,7 @@ class ComfyUIProvider(Provider):
         )
         if not isinstance(answer, dict) or not isinstance(answer.get("name"), str):
             raise ProviderError(
-                "provider_invalid_response", "ComfyUI did not accept the input image."
+                "provider_invalid_response", "ComfyUI n'a pas accepté l'image d'entrée."
             )
         subfolder = answer.get("subfolder") or ""
         return f"{subfolder}/{answer['name']}" if subfolder else answer["name"]
@@ -205,7 +207,7 @@ class ComfyUIProvider(Provider):
         template = self.img2img if len(task.inputs) > style else self.txt2img
         if template is None:
             raise ProviderError(
-                "capability_unsupported", "ComfyUI has no workflow for this request."
+                "capability_unsupported", "ComfyUI n'a pas de workflow pour cette demande."
             )
         graph = fill(copy.deepcopy(template), self._values(task))
         answer = request_json(
@@ -216,7 +218,9 @@ class ComfyUIProvider(Provider):
         )
         prompt_id = answer.get("prompt_id") if isinstance(answer, dict) else None
         if not isinstance(prompt_id, str):
-            raise ProviderError("provider_invalid_response", "ComfyUI did not queue the prompt.")
+            raise ProviderError(
+                "provider_invalid_response", ("ComfyUI n'a pas mis la demande en file.")
+            )
         deadline = time.monotonic() + self.timeout
         try:
             while True:
@@ -227,18 +231,18 @@ class ComfyUIProvider(Provider):
                     status = entry.get("status") or {}
                     if isinstance(status, dict) and status.get("status_str") == "error":
                         raise ProviderError(
-                            "provider_failed", "ComfyUI reported an error for this prompt."
+                            "provider_failed", "ComfyUI a signalé une erreur pour cette demande."
                         )
                     image = _first_image(entry.get("outputs"))
                     if image is not None:
                         break
                     if isinstance(status, dict) and status.get("completed"):
                         raise ProviderError(
-                            "provider_invalid_response", "ComfyUI produced no image."
+                            "provider_invalid_response", "ComfyUI n'a produit aucune image."
                         )
                 if time.monotonic() > deadline:
                     raise ProviderError(
-                        "provider_timeout", "ComfyUI did not finish in time.", retryable=True
+                        "provider_timeout", "ComfyUI n'a pas fini à temps.", retryable=True
                     )
                 time.sleep(POLL_INTERVAL_SECONDS)
         except BaseException:
@@ -292,8 +296,8 @@ def build(settings: ProviderSettings) -> ComfyUIProvider | None:
         img2img = img2img or builtin_workflow(img2img=True)
     if txt2img is None and img2img is None:
         raise ValueError(
-            "Set GENERATION_COMFYUI_CHECKPOINT (a checkpoint of that server) or "
-            "GENERATION_COMFYUI_WORKFLOW (an API-format workflow file)."
+            "Définis GENERATION_COMFYUI_CHECKPOINT (un checkpoint de ce serveur) ou "
+            "GENERATION_COMFYUI_WORKFLOW (un fichier de workflow au format API)."
         )
     return ComfyUIProvider(
         url,
@@ -315,9 +319,9 @@ register_provider(
         setup=("GENERATION_COMFYUI_URL", "GENERATION_COMFYUI_CHECKPOINT"),
         build=build,
         note=(
-            "Run ComfyUI locally, then set GENERATION_COMFYUI_URL=http://127.0.0.1:8188 and "
-            "GENERATION_COMFYUI_CHECKPOINT=<a checkpoint file of that server>, or point "
-            "GENERATION_COMFYUI_WORKFLOW to your own API-format workflow."
+            "Lance ComfyUI en local, puis définis GENERATION_COMFYUI_URL=http://127.0.0.1:8188 et "
+            "GENERATION_COMFYUI_CHECKPOINT=<un fichier checkpoint de ce serveur>, ou fais pointer "
+            "GENERATION_COMFYUI_WORKFLOW vers ton propre workflow au format API."
         ),
     )
 )

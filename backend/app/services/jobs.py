@@ -434,7 +434,10 @@ def run_job(
                 job.id,
                 worker_id,
                 status="failed",
-                error={"code": "unknown_job_type", "message": "No handler for this job type."},
+                error={
+                    "code": "unknown_job_type",
+                    "message": "Aucun traitement pour ce type de tâche.",
+                },
             )
             db.commit()
             return "failed"
@@ -460,7 +463,10 @@ def run_job(
                 retryable = exc.retryable
             else:
                 logger.exception("Job %s (%s) failed", job.id, job.type)
-                error = {"code": "internal_error", "message": "The job failed unexpectedly."}
+                error = {
+                    "code": "internal_error",
+                    "message": "La tâche a échoué de façon inattendue.",
+                }
                 retryable = True
             if retryable and job.attempts < job.max_attempts:
                 delay = backoff_seconds(job.attempts)

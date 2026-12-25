@@ -25,9 +25,9 @@ export function describeOperation(operation: Pick<ProjectOperation, "type" | "pa
 }
 
 /** Client-side check matching the API policy (1 to 200 characters, trimmed). */
-export function validateProjectName(value: string, label = "a project name"): string | null {
+export function validateProjectName(value: string, label = "un nom de projet"): string | null {
   const trimmed = value.trim();
-  if (trimmed === "") return `Enter ${label}.`;
+  if (trimmed === "") return `Saisis ${label}.`;
   if ([...trimmed].length > PROJECT_NAME_MAX_LENGTH) return `Utilise au maximum ${PROJECT_NAME_MAX_LENGTH} caractères.`;
   return null;
 }

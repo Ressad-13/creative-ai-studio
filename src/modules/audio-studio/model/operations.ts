@@ -80,15 +80,15 @@ export function isUuid(value: unknown): value is string {
 const isInteger = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value);
 
 function checkInteger(name: string, value: unknown, min: number, max: number): string | null {
-  if (!isInteger(value)) return `${name} must be a whole number of milliseconds.`;
-  if (value < min || value > max) return `${name} must be between ${min} and ${max}.`;
+  if (!isInteger(value)) return `${name} doit être un nombre entier de millisecondes.`;
+  if (value < min || value > max) return `${name} doit être compris entre ${min} et ${max}.`;
   return null;
 }
 
 function checkFields(parameters: AudioParameters, allowed: readonly string[], required: readonly string[]): string[] {
   const problems: string[] = [];
-  for (const key of Object.keys(parameters)) if (!allowed.includes(key)) problems.push(`Unknown parameter: ${key}.`);
-  for (const key of required) if (!Object.hasOwn(parameters, key)) problems.push(`Missing parameter: ${key}.`);
+  for (const key of Object.keys(parameters)) if (!allowed.includes(key)) problems.push(`Paramètre inconnu : ${key}.`);
+  for (const key of required) if (!Object.hasOwn(parameters, key)) problems.push(`Paramètre manquant : ${key}.`);
   return problems;
 }
 
@@ -99,8 +99,8 @@ function checkFields(parameters: AudioParameters, allowed: readonly string[], re
  * on the server. Returns the problems found (empty when valid).
  */
 export function validateAudioOperation(type: string, parameters: unknown): string[] {
-  if (!isAudioOperationType(type)) return [`Unknown audio operation type: ${type}.`];
-  if (typeof parameters !== "object" || parameters === null || Array.isArray(parameters)) return ["Parameters must be an object."];
+  if (!isAudioOperationType(type)) return [`Type d'opération audio inconnu : ${type}.`];
+  if (typeof parameters !== "object" || parameters === null || Array.isArray(parameters)) return ["Les paramètres doivent être un objet."];
   const p = parameters as AudioParameters;
   const problems: string[] = [];
   if (isMixOperationType(type)) return validateMixOperation(type, p);
@@ -110,21 +110,21 @@ export function validateAudioOperation(type: string, parameters: unknown): strin
   switch (type) {
     case "audio.source":
       problems.push(...checkFields(p, ["media_id"], ["media_id"]));
-      if (Object.hasOwn(p, "media_id") && !isUuid(p.media_id)) problems.push("media_id must be a media id.");
+      if (Object.hasOwn(p, "media_id") && !isUuid(p.media_id)) problems.push("media_id doit être un identifiant de média.");
       break;
     case "audio.gain":
       problems.push(...checkFields(p, ["gain_db"], ["gain_db"]));
       if (Object.hasOwn(p, "gain_db")) {
         const value = p.gain_db;
-        if (typeof value !== "number" || !Number.isFinite(value)) problems.push("gain_db must be a number.");
+        if (typeof value !== "number" || !Number.isFinite(value)) problems.push("gain_db doit être un nombre.");
         else if (value < GAIN_DB_RANGE.min || value > GAIN_DB_RANGE.max) {
-          problems.push(`gain_db must be between ${GAIN_DB_RANGE.min} and ${GAIN_DB_RANGE.max}.`);
+          problems.push(`gain_db doit être compris entre ${GAIN_DB_RANGE.min} et ${GAIN_DB_RANGE.max}.`);
         }
       }
       break;
     case "audio.fade":
       problems.push(...checkFields(p, ["fade_in_ms", "fade_out_ms"], []));
-      if (!Object.hasOwn(p, "fade_in_ms") && !Object.hasOwn(p, "fade_out_ms")) problems.push("fade_in_ms or fade_out_ms is required.");
+      if (!Object.hasOwn(p, "fade_in_ms") && !Object.hasOwn(p, "fade_out_ms")) problems.push("fade_in_ms ou fade_out_ms est obligatoire.");
       if (Object.hasOwn(p, "fade_in_ms")) add(checkInteger("fade_in_ms", p.fade_in_ms, 0, MAX_FADE_MS));
       if (Object.hasOwn(p, "fade_out_ms")) add(checkInteger("fade_out_ms", p.fade_out_ms, 0, MAX_FADE_MS));
       break;
@@ -133,23 +133,23 @@ export function validateAudioOperation(type: string, parameters: unknown): strin
       if (Object.hasOwn(p, "in_ms")) add(checkInteger("in_ms", p.in_ms, 0, MAX_TIME_MS));
       if (Object.hasOwn(p, "out_ms") && p.out_ms !== null) add(checkInteger("out_ms", p.out_ms, 1, MAX_TIME_MS));
       if (problems.length === 0 && p.out_ms !== null && (p.out_ms as number) <= (p.in_ms as number)) {
-        problems.push("out_ms must be greater than in_ms.");
+        problems.push("out_ms doit être supérieur à in_ms.");
       }
       break;
     case "audio.region_set":
       problems.push(...checkFields(p, ["region_id", "start_ms", "end_ms", "label"], ["region_id", "start_ms", "end_ms"]));
-      if (Object.hasOwn(p, "region_id") && !isUuid(p.region_id)) problems.push("region_id must be a UUID.");
+      if (Object.hasOwn(p, "region_id") && !isUuid(p.region_id)) problems.push("region_id doit être un UUID.");
       if (Object.hasOwn(p, "start_ms")) add(checkInteger("start_ms", p.start_ms, 0, MAX_TIME_MS));
       if (Object.hasOwn(p, "end_ms")) add(checkInteger("end_ms", p.end_ms, 1, MAX_TIME_MS));
       if (Object.hasOwn(p, "label") && p.label !== null) {
-        if (typeof p.label !== "string") problems.push("label must be text.");
-        else if (p.label.trim().length > MAX_LABEL_LENGTH) problems.push(`label must be at most ${MAX_LABEL_LENGTH} characters.`);
+        if (typeof p.label !== "string") problems.push("label doit être un texte.");
+        else if (p.label.trim().length > MAX_LABEL_LENGTH) problems.push(`label doit faire au plus ${MAX_LABEL_LENGTH} caractères.`);
       }
-      if (problems.length === 0 && (p.end_ms as number) <= (p.start_ms as number)) problems.push("end_ms must be greater than start_ms.");
+      if (problems.length === 0 && (p.end_ms as number) <= (p.start_ms as number)) problems.push("end_ms doit être supérieur à start_ms.");
       break;
     case "audio.region_remove":
       problems.push(...checkFields(p, ["region_id"], ["region_id"]));
-      if (Object.hasOwn(p, "region_id") && !isUuid(p.region_id)) problems.push("region_id must be a UUID.");
+      if (Object.hasOwn(p, "region_id") && !isUuid(p.region_id)) problems.push("region_id doit être un UUID.");
       break;
   }
   return problems;
@@ -259,7 +259,7 @@ export function mergeKey(operation: AudioOperationInput): string {
  * later value wins per field; a fade keeps the field the later one omits).
  */
 export function mergeAudioOperations(earlier: AudioOperationInput, later: AudioOperationInput): AudioOperationInput {
-  if (mergeKey(earlier) !== mergeKey(later)) throw new Error("Only operations with the same key can be merged.");
+  if (mergeKey(earlier) !== mergeKey(later)) throw new Error("Seules les opérations avec la même clé peuvent être fusionnées.");
   if (later.type === "audio.fade") return { type: later.type, parameters: { ...earlier.parameters, ...later.parameters } };
   return later;
 }

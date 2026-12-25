@@ -36,14 +36,14 @@ export function noiseProfile(noise: Float32Array, fftSize = 2048): Float64Array 
     for (let k = 0; k < profile.length; k += 1) profile[k] += Math.hypot(re[k], im[k]);
     frames += 1;
   }
-  if (frames === 0) throw new Error("The noise passage is too short (at least one analysis window is needed).");
+  if (frames === 0) throw new Error("Le passage de bruit est trop court (il faut au moins une fenêtre d'analyse).");
   for (let k = 0; k < profile.length; k += 1) profile[k] /= frames;
   return profile;
 }
 
 export function spectralGate(signal: Float32Array, profile: Float64Array, options: NoiseGateOptions = {}): Float32Array {
   const size = options.fftSize ?? 2048;
-  if (profile.length !== size / 2 + 1) throw new Error("The noise profile does not match the FFT size.");
+  if (profile.length !== size / 2 + 1) throw new Error("Le profil de bruit ne correspond pas à la taille de la FFT.");
   const hop = size / 4;
   const threshold = 10 ** ((options.thresholdDb ?? 6) / 20);
   const floor = 10 ** (-(options.reductionDb ?? 24) / 20);

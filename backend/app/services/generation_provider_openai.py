@@ -37,7 +37,7 @@ from app.services.generation_providers import (
 
 class OpenAICompatibleProvider(Provider):
     name = "openai_compatible"
-    label = "OpenAI-compatible API (owner's key)"
+    label = "API compatible OpenAI (clé du propriétaire)"
     location = "remote"
 
     def __init__(
@@ -76,7 +76,7 @@ class OpenAICompatibleProvider(Provider):
     def generate(self, task: GenerationTask, context: EngineContext) -> GenerationOutput:
         if task.inputs:
             raise ProviderError(
-                "capability_unsupported", "This provider does not take input images."
+                "capability_unsupported", "Ce fournisseur n'accepte pas d'images d'entrée."
             )
         body: dict[str, Any] = {
             "model": self.image_model,
@@ -103,13 +103,13 @@ class OpenAICompatibleProvider(Provider):
         )
         if not isinstance(encoded, str):
             raise ProviderError(
-                "provider_invalid_response", "The provider returned no base64 image."
+                "provider_invalid_response", "Le fournisseur n'a renvoyé aucune image base64."
             )
         try:
             data = base64.b64decode(encoded, validate=True)
         except (binascii.Error, ValueError) as error:
             raise ProviderError(
-                "provider_invalid_response", "The image is not valid base64."
+                "provider_invalid_response", "L'image n'est pas un base64 valide."
             ) from error
         width, height = measure_image(data)
         context.progress(100)
@@ -138,7 +138,9 @@ class OpenAICompatibleProvider(Provider):
             else None
         )
         if not isinstance(message, dict):
-            raise ProviderError("provider_invalid_response", "The provider returned no message.")
+            raise ProviderError(
+                "provider_invalid_response", ("Le fournisseur n'a renvoyé aucun message.")
+            )
         calls = []
         for raw in message.get("tool_calls") or []:
             function = raw.get("function") if isinstance(raw, dict) else None
@@ -167,10 +169,12 @@ def build(settings: ProviderSettings) -> OpenAICompatibleProvider | None:
     chat_model = settings.generation_openai_chat_model.strip()
     if not url or not key:
         raise ValueError(
-            "Set GENERATION_OPENAI_BASE_URL and GENERATION_OPENAI_API_KEY on the server."
+            "Définis GENERATION_OPENAI_BASE_URL et GENERATION_OPENAI_API_KEY sur le serveur."
         )
     if not image_model and not chat_model:
-        raise ValueError("Set GENERATION_OPENAI_IMAGE_MODEL and/or GENERATION_OPENAI_CHAT_MODEL.")
+        raise ValueError(
+            "Définis GENERATION_OPENAI_IMAGE_MODEL et/ou GENERATION_OPENAI_CHAT_MODEL."
+        )
     return OpenAICompatibleProvider(
         check_base_url(url),
         key,
@@ -198,8 +202,9 @@ register_provider(
         ),
         build=build,
         note=(
-            "Off by default. A remote service may bill its owner: enable it only with your own "
-            "key, on the server. Local OpenAI-compatible servers work too."
+            "Désactivé par défaut. Un service distant peut facturer son propriétaire : active-le "
+            "seulement avec ta propre clé, sur le serveur. Les serveurs locaux compatibles OpenAI "
+            "marchent aussi."
         ),
     )
 )

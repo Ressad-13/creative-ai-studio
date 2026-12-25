@@ -26,7 +26,7 @@ def validate_email(value: str) -> str:
     """
     email = normalize_email(value)
     if len(email) > 320 or email.count("@") != 1:
-        raise ValueError("Enter a valid email address.")
+        raise ValueError("Saisis une adresse e-mail valide.")
     local, domain = email.split("@")
     labels = domain.split(".")
     if (
@@ -40,7 +40,7 @@ def validate_email(value: str) -> str:
         or not all(_DOMAIN_LABEL.match(label) for label in labels)
         or labels[-1].isdigit()
     ):
-        raise ValueError("Enter a valid email address.")
+        raise ValueError("Saisis une adresse e-mail valide.")
     return email
 
 

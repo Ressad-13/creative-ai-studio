@@ -166,7 +166,7 @@ function ParamField({
         if (param.kind === "enum") {
           return (
             <Select {...control} value={value === null ? "" : String(value)} onChange={(event) => onChange(event.target.value || null)}>
-              {!param.required || param.default === null ? <option value="">{param.default !== null ? `Default (${String(param.default)})` : "Choisir…"}</option> : null}
+              {!param.required || param.default === null ? <option value="">{param.default !== null ? `Par défaut (${String(param.default)})` : "Choisir…"}</option> : null}
               {param.options.map((option) => (
                 <option key={option} value={option}>
                   {option.replaceAll("_", " ")}

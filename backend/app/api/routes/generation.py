@@ -84,7 +84,7 @@ def _raise(error: generation_service.GenerationError) -> None:
 def _owned(db: Session, generation_id: uuid.UUID, user_id: uuid.UUID) -> GenerationRecord:
     generation = generation_service.get_owned(db, generation_id, user_id)
     if generation is None:
-        raise ApiError(404, "not_found", "Generation not found.")
+        raise ApiError(404, "not_found", "Génération introuvable.")
     return generation
 
 

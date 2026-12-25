@@ -157,22 +157,22 @@ export function paramProblem(param: ParamSpec, value: ParamValue | undefined): s
   if (isBlank(value)) return null;
   switch (param.kind) {
     case "boolean":
-      return typeof value === "boolean" ? null : "must be true or false";
+      return typeof value === "boolean" ? null : "doit être vrai ou faux";
     case "integer":
     case "number": {
-      if (typeof value !== "number" || !Number.isFinite(value)) return "must be a number";
-      if (param.kind === "integer" && !Number.isInteger(value)) return "must be a whole number";
-      if (param.minimum !== null && value < param.minimum) return `must be at least ${param.minimum}`;
-      if (param.maximum !== null && value > param.maximum) return `must be at most ${param.maximum}`;
+      if (typeof value !== "number" || !Number.isFinite(value)) return "doit être un nombre";
+      if (param.kind === "integer" && !Number.isInteger(value)) return "doit être un nombre entier";
+      if (param.minimum !== null && value < param.minimum) return `doit valoir au moins ${param.minimum}`;
+      if (param.maximum !== null && value > param.maximum) return `doit valoir au plus ${param.maximum}`;
       return null;
     }
     case "enum":
-      return param.options.includes(String(value)) ? null : `must be one of ${param.options.join(", ")}`;
+      return param.options.includes(String(value)) ? null : `doit être l'une des valeurs ${param.options.join(", ")}`;
     case "media":
-      return typeof value === "string" && /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(value) ? null : "must be a media id";
+      return typeof value === "string" && /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(value) ? null : "doit être un identifiant de média";
     default:
-      if (typeof value !== "string") return "must be a text";
-      if (param.max_length !== null && value.length > param.max_length) return `must be at most ${param.max_length} characters`;
+      if (typeof value !== "string") return "doit être un texte";
+      if (param.max_length !== null && value.length > param.max_length) return `doit faire au plus ${param.max_length} caractères`;
       return null;
   }
 }
@@ -224,7 +224,7 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
     if (!type.available) issues.push(issue("node_unavailable", `${type.label} n'est pas disponible : ${type.unavailable_reason ?? "non configuré sur ce serveur."}`, { node_id: node.id }));
     for (const [name, value] of Object.entries(node.params)) {
       const param = type.params.find((p) => p.name === name);
-      if (!param) issues.push(issue("unknown_param", `Unknown parameter "${name}".`, { node_id: node.id, param: name }));
+      if (!param) issues.push(issue("unknown_param", `Paramètre inconnu "${name}".`, { node_id: node.id, param: name }));
       else {
         const problem = paramProblem(param, value);
         if (problem) issues.push(issue("invalid_param", `${param.label} ${problem}.`, { node_id: node.id, param: name }));
@@ -232,7 +232,7 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
     }
     for (const param of type.params) {
       if (param.required && param.default === null && isBlank(node.params[param.name])) {
-        issues.push(issue("missing_param", `${param.label} is required.`, { node_id: node.id, param: param.name }));
+        issues.push(issue("missing_param", `${param.label} est obligatoire.`, { node_id: node.id, param: param.name }));
       }
     }
     if (node.type === "resize") {
@@ -249,7 +249,7 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
     const source = byId.get(edge.source);
     const target = byId.get(edge.target);
     if (!source || !target) {
-      issues.push(issue("unknown_node", "A connection refers to a missing node.", { edge_id: edge.id }));
+      issues.push(issue("unknown_node", "Un lien renvoie à une étape qui n'existe pas.", { edge_id: edge.id }));
       continue;
     }
     if (edge.source === edge.target) {
@@ -262,7 +262,7 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
     const out = sourceType.outputs.find((port) => port.name === edge.source_port);
     const input = targetType.inputs.find((port) => port.name === edge.target_port);
     if (!out || !input) {
-      issues.push(issue("unknown_port", "A connection uses a port that does not exist.", { edge_id: edge.id, node_id: out ? edge.target : edge.source }));
+      issues.push(issue("unknown_port", "Un lien utilise un point de connexion qui n'existe pas.", { edge_id: edge.id, node_id: out ? edge.target : edge.source }));
       continue;
     }
     if (out.type !== input.type) {
@@ -298,9 +298,9 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
     for (const node of inCycle) issues.push(issue("cycle", "Cette étape fait partie d'une boucle : les liens ne doivent pas boucler.", { node_id: node.id }));
   }
   const outputs = cleanGraph.nodes.filter((node) => node.type === OUTPUT_NODE);
-  if (outputs.length === 0) issues.push(issue("no_output", "Ajoute une étape « Save to library » : sinon rien ne serait enregistré."));
+  if (outputs.length === 0) issues.push(issue("no_output", "Ajoute une étape « Enregistrer dans la bibliothèque » : sinon rien ne serait enregistré."));
   if (trigger === "media_import" && !cleanGraph.nodes.some((node) => node.type === MEDIA_INPUT_NODE && isBlank(node.params.media_id))) {
-    issues.push(issue("trigger_input_missing", "Une automatisation à l'import demande une étape « Image from library » sans image choisie : elle reçoit l'image importée."));
+    issues.push(issue("trigger_input_missing", "Une automatisation à l'import demande une étape « Image de la bibliothèque » sans image choisie : elle reçoit l'image importée."));
   }
   if (order !== null && outputs.length > 0) {
     const useful = new Set<string>();
@@ -312,7 +312,7 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
       for (const edge of valid) if (edge.target === current) stack.push(edge.source);
     }
     for (const node of cleanGraph.nodes) {
-      if (!useful.has(node.id)) issues.push(issue("unused_node", "Cette étape ne mène à aucune étape « Save to library » : elle sera ignorée.", { node_id: node.id, severity: "warning" }));
+      if (!useful.has(node.id)) issues.push(issue("unused_node", "Cette étape ne mène à aucune étape « Enregistrer dans la bibliothèque » : elle sera ignorée.", { node_id: node.id, severity: "warning" }));
     }
   }
   return issues;

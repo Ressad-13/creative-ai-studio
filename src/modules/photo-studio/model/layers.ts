@@ -43,20 +43,20 @@ const isObject = (value: unknown): value is Parameters => typeof value === "obje
 function unknownKeys(values: Parameters, allowed: readonly string[]): string[] {
   return Object.keys(values)
     .filter((key) => !allowed.includes(key))
-    .map((key) => `Unknown parameter: ${key}.`);
+    .map((key) => `Paramètre inconnu : ${key}.`);
 }
 
 function checkName(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length >= 1 && value.trim().length <= 60 ? null : "name must be 1 to 60 characters.";
+  return typeof value === "string" && value.trim().length >= 1 && value.trim().length <= 60 ? null : "name doit faire de 1 à 60 caractères.";
 }
 
 function checkLayerAdjust(value: unknown): string[] {
-  if (!isObject(value) || Object.keys(value).length === 0) return ["adjust needs at least one slider."];
+  if (!isObject(value) || Object.keys(value).length === 0) return ["adjust demande au moins un réglage."];
   const problems = unknownKeys(value, ADJUST_KEYS);
   for (const key of ADJUST_KEYS) {
     if (!(key in value)) continue;
     const [min, max] = key === "exposure" ? [-5, 5] : [-100, 100];
-    if (!inRange(value[key], min, max)) problems.push(`adjust.${key} must be between ${min} and ${max}.`);
+    if (!inRange(value[key], min, max)) problems.push(`adjust.${key} doit être compris entre ${min} et ${max}.`);
   }
   return problems;
 }
@@ -65,7 +65,7 @@ function checkLayerAdjust(value: unknown): string[] {
 export function validateLayerOperation(type: LayerOperationType, parameters: Parameters): string[] {
   const p = parameters;
   const problems: string[] = [];
-  if (typeof p.layer_id !== "string" || !UUID_PATTERN.test(p.layer_id)) problems.push("layer_id must be a uuid.");
+  if (typeof p.layer_id !== "string" || !UUID_PATTERN.test(p.layer_id)) problems.push("layer_id doit être un UUID.");
   switch (type) {
     case "photo.layer_add": {
       problems.push(...unknownKeys(p, ["layer_id", "name"]));
@@ -75,13 +75,13 @@ export function validateLayerOperation(type: LayerOperationType, parameters: Par
     }
     case "photo.layer_update": {
       problems.push(...unknownKeys(p, ["layer_id", "name", "visible", "opacity", "adjust"]));
-      if (!["name", "visible", "opacity", "adjust"].some((key) => key in p)) problems.push("At least one of name, visible, opacity, adjust is required.");
+      if (!["name", "visible", "opacity", "adjust"].some((key) => key in p)) problems.push("Au moins un champ parmi name, visible, opacity, adjust est obligatoire.");
       if ("name" in p) {
         const name = checkName(p.name);
         if (name) problems.push(name);
       }
-      if ("visible" in p && typeof p.visible !== "boolean") problems.push("visible must be true or false.");
-      if ("opacity" in p && !inRange(p.opacity, 0, 1)) problems.push("opacity must be between 0 and 1.");
+      if ("visible" in p && typeof p.visible !== "boolean") problems.push("visible doit être vrai ou faux.");
+      if ("opacity" in p && !inRange(p.opacity, 0, 1)) problems.push("opacity doit être compris entre 0 et 1.");
       if ("adjust" in p) problems.push(...checkLayerAdjust(p.adjust));
       break;
     }
@@ -90,47 +90,47 @@ export function validateLayerOperation(type: LayerOperationType, parameters: Par
       break;
     case "photo.layer_move":
       problems.push(...unknownKeys(p, ["layer_id", "index"]));
-      if (!Number.isInteger(p.index) || !inRange(p.index, 0, MAX_LAYERS - 1)) problems.push(`index must be a whole number 0..${MAX_LAYERS - 1}.`);
+      if (!Number.isInteger(p.index) || !inRange(p.index, 0, MAX_LAYERS - 1)) problems.push(`index doit être un nombre entier de 0 à ${MAX_LAYERS - 1}.`);
       break;
     case "photo.layer_mask": {
       problems.push(...unknownKeys(p, ["layer_id", "kind", "invert", "linear", "radial"]));
-      if (!["full", "brush", "linear", "radial"].includes(p.kind as string)) problems.push("kind must be full, brush, linear or radial.");
-      if ("invert" in p && typeof p.invert !== "boolean") problems.push("invert must be true or false.");
+      if (!["full", "brush", "linear", "radial"].includes(p.kind as string)) problems.push("kind doit valoir full, brush, linear ou radial.");
+      if ("invert" in p && typeof p.invert !== "boolean") problems.push("invert doit être vrai ou faux.");
       const linear = p.linear ?? null;
       const radial = p.radial ?? null;
-      if ((p.kind === "linear") !== (linear !== null)) problems.push("linear is required for, and only for, kind linear.");
-      if ((p.kind === "radial") !== (radial !== null)) problems.push("radial is required for, and only for, kind radial.");
+      if ((p.kind === "linear") !== (linear !== null)) problems.push("linear est obligatoire pour le type linear, et seulement pour lui.");
+      if ((p.kind === "radial") !== (radial !== null)) problems.push("radial est obligatoire pour le type radial, et seulement pour lui.");
       if (linear !== null) {
-        if (!isObject(linear)) problems.push("linear must be an object.");
+        if (!isObject(linear)) problems.push("linear doit être un objet.");
         else {
           problems.push(...unknownKeys(linear, ["x1", "y1", "x2", "y2"]));
-          if (!["x1", "y1", "x2", "y2"].every((key) => inRange(linear[key], -1, 2))) problems.push("linear coordinates must be between -1 and 2.");
+          if (!["x1", "y1", "x2", "y2"].every((key) => inRange(linear[key], -1, 2))) problems.push("les coordonnées de linear doivent être comprises entre -1 et 2.");
           else if (Math.abs((linear.x1 as number) - (linear.x2 as number)) < 1e-6 && Math.abs((linear.y1 as number) - (linear.y2 as number)) < 1e-6) {
-            problems.push("the gradient's start and end must differ.");
+            problems.push("le début et la fin du dégradé doivent être différents.");
           }
         }
       }
       if (radial !== null) {
-        if (!isObject(radial)) problems.push("radial must be an object.");
+        if (!isObject(radial)) problems.push("radial doit être un objet.");
         else {
           problems.push(...unknownKeys(radial, ["cx", "cy", "rx", "ry", "feather"]));
-          if (!inRange(radial.cx, -1, 2) || !inRange(radial.cy, -1, 2)) problems.push("the centre must be between -1 and 2.");
-          for (const key of ["rx", "ry"]) if (!inRange(radial[key], 1e-9, 2)) problems.push(`radial.${key} must be > 0 and at most 2.`);
-          if ("feather" in radial && !inRange(radial.feather, 0, 100)) problems.push("radial.feather must be between 0 and 100.");
+          if (!inRange(radial.cx, -1, 2) || !inRange(radial.cy, -1, 2)) problems.push("le centre doit être compris entre -1 et 2.");
+          for (const key of ["rx", "ry"]) if (!inRange(radial[key], 1e-9, 2)) problems.push(`radial.${key} doit être > 0 et au plus 2.`);
+          if ("feather" in radial && !inRange(radial.feather, 0, 100)) problems.push("radial.feather doit être compris entre 0 et 100.");
         }
       }
       break;
     }
     case "photo.mask_stroke": {
       problems.push(...unknownKeys(p, ["layer_id", "mode", "size", "hardness", "flow", "points"]));
-      if (p.mode !== "paint" && p.mode !== "erase") problems.push("mode must be paint or erase.");
-      if (!inRange(p.size, 0.001, 0.5)) problems.push("size must be between 0.001 and 0.5.");
-      if ("hardness" in p && !inRange(p.hardness, 0, 1)) problems.push("hardness must be between 0 and 1.");
-      if ("flow" in p && !inRange(p.flow, 0.05, 1)) problems.push("flow must be between 0.05 and 1.");
+      if (p.mode !== "paint" && p.mode !== "erase") problems.push("mode doit valoir paint ou erase.");
+      if (!inRange(p.size, 0.001, 0.5)) problems.push("size doit être compris entre 0.001 et 0.5.");
+      if ("hardness" in p && !inRange(p.hardness, 0, 1)) problems.push("hardness doit être compris entre 0 et 1.");
+      if ("flow" in p && !inRange(p.flow, 0.05, 1)) problems.push("flow doit être compris entre 0.05 et 1.");
       const points = p.points;
-      if (!Array.isArray(points) || points.length < 1 || points.length > MAX_STROKE_POINTS) problems.push(`points must hold 1 to ${MAX_STROKE_POINTS} points.`);
+      if (!Array.isArray(points) || points.length < 1 || points.length > MAX_STROKE_POINTS) problems.push(`points doit contenir de 1 à ${MAX_STROKE_POINTS} points.`);
       else if (!points.every((point) => Array.isArray(point) && point.length === 2 && point.every((v) => inRange(v, 0, 1)))) {
-        problems.push("points must be [x, y] between 0 and 1.");
+        problems.push("points doit contenir des [x, y] compris entre 0 et 1.");
       }
       break;
     }
@@ -226,11 +226,11 @@ export function describeLayerOperation(type: LayerOperationType, parameters: Par
       return `Calque ajouté${which}`;
     case "photo.layer_update": {
       const parts: string[] = [];
-      if ("visible" in parameters) parts.push(parameters.visible ? "shown" : "hidden");
-      if (typeof parameters.opacity === "number") parts.push(`opacity ${Math.round(parameters.opacity * 100)} %`);
-      if (isObject(parameters.adjust)) parts.push("adjusted");
-      if ("name" in parameters) parts.push("renamed");
-      return `Layer${which} ${parts.join(", ")}`;
+      if ("visible" in parameters) parts.push(parameters.visible ? "affiché" : "masqué");
+      if (typeof parameters.opacity === "number") parts.push(`opacité ${Math.round(parameters.opacity * 100)} %`);
+      if (isObject(parameters.adjust)) parts.push("réglé");
+      if ("name" in parameters) parts.push("renommé");
+      return `Calque${which} ${parts.join(", ")}`;
     }
     case "photo.layer_remove":
       return `Calque supprimé${which}`;

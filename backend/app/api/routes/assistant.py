@@ -87,7 +87,7 @@ def get_status(user: CurrentUser, _limit: StatusLimit) -> AssistantStatus:
     return AssistantStatus(
         configured=bool(names),
         providers=names,
-        message="Ready." if names else assistant_service.UNAVAILABLE_MESSAGE,
+        message="Prêt." if names else assistant_service.UNAVAILABLE_MESSAGE,
         agents=[
             AssistantAgent(
                 id=agent.id,  # type: ignore[arg-type]

@@ -46,8 +46,10 @@ def reserved_type() -> ApiError:
     return ApiError(
         422,
         "reserved_operation_type",
-        'Operation types in the "history." namespace are created by undo, redo and '
-        "version restore only.",
+        (
+            "Les types d'opération de l'espace « history. » ne sont créés que par annuler, "
+            "rétablir et la restauration d'une version."
+        ),
     )
 
 
@@ -55,7 +57,7 @@ def sequence_conflict(head_sequence: int) -> ApiError:
     return ApiError(
         409,
         "sequence_conflict",
-        "The project has newer operations; fetch them and retry from the current head.",
+        "Le projet a des opérations plus récentes ; récupère-les et réessaie depuis la dernière.",
         head_sequence=head_sequence,
     )
 
@@ -212,7 +214,7 @@ def undo(
         client_operation_id=client_operation_id,
         author_device=author_device,
         target=lambda history: history.undo_target,
-        nothing=ApiError(409, "nothing_to_undo", "The project has no edit left to undo."),
+        nothing=ApiError(409, "nothing_to_undo", "Le projet n'a plus de modification à annuler."),
     )
 
 
@@ -235,7 +237,10 @@ def redo(
         nothing=ApiError(
             409,
             "nothing_to_redo",
-            "There is nothing to redo (no undo, or a new edit was made after it).",
+            (
+                "Il n'y a rien à rétablir (aucune annulation, ou une nouvelle modification a été "
+                "faite depuis)."
+            ),
         ),
     )
 
@@ -273,7 +278,7 @@ def list_operations(
     if cursor is not None:
         after = decode_cursor(cursor, {"s"})["s"]
         if not isinstance(after, int) or isinstance(after, bool) or not 0 <= after <= MAX_SEQUENCE:
-            raise ApiError(422, "invalid_cursor", "The cursor is invalid.")
+            raise ApiError(422, "invalid_cursor", "Le curseur est invalide.")
         after_sequence = after
     rows = list(
         db.scalars(

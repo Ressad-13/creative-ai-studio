@@ -146,8 +146,8 @@ export function ExportDialog({ open, onClose, api, projectId, projectName, decod
         </p>
         {size.reduced && (
           <Alert tone="warning" title="Réduite pour ce navigateur">
-            The full size exceeds the largest image this browser can render ({Math.round(geometry.width)} × {Math.round(geometry.height)} px), so the export is
-            scaled down.
+            La taille d&apos;origine dépasse la plus grande image que ce navigateur sait calculer ({Math.round(geometry.width)} × {Math.round(geometry.height)} px) : l&apos;export
+            est donc réduit.
           </Alert>
         )}
         <div role="status" aria-live="polite" className="text-sm" data-testid="export-status">
@@ -155,7 +155,7 @@ export function ExportDialog({ open, onClose, api, projectId, projectName, decod
           {status.kind === "uploading" && <span className="text-fg-muted">{uploadLabels[status.snapshot.phase] ?? "Enregistrement…"}</span>}
           {status.kind === "downloaded" && (
             <span className="text-fg">
-              Downloaded {status.filename} ({formatBytes(status.size)}).
+              {status.filename} téléchargée ({formatBytes(status.size)}).
             </span>
           )}
           {status.kind === "saved" && <span className="text-fg">Enregistrée dans ta bibliothèque sous {status.filename}. L&apos;original ne change pas.</span>}

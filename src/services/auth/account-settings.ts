@@ -52,26 +52,26 @@ function parseSession(body: unknown): ActiveSession {
       current: body.current,
     };
   }
-  throw new TypeError("Invalid session");
+  throw new TypeError("Session invalide");
 }
 
 export function parseSessionList(body: unknown): ActiveSession[] {
   if (isRecord(body) && Array.isArray(body.items)) return body.items.map(parseSession);
-  throw new TypeError("Invalid session list");
+  throw new TypeError("Liste de sessions invalide");
 }
 
 export function parseSessionsRevoked(body: unknown): SessionsRevoked {
   if (isRecord(body) && typeof body.revoked === "number" && Number.isInteger(body.revoked) && body.revoked >= 0) {
     return { revoked: body.revoked };
   }
-  throw new TypeError("Invalid revocation response");
+  throw new TypeError("Réponse de déconnexion invalide");
 }
 
 export function parseEmailChangeResponse(body: unknown): EmailChangeResponse {
   if (isRecord(body) && typeof body.new_email === "string" && isTimestamp(body.expires_at)) {
     return { new_email: body.new_email, expires_at: body.expires_at };
   }
-  throw new TypeError("Invalid email change response");
+  throw new TypeError("Réponse de changement d'e-mail invalide");
 }
 
 export const EXPORT_FORMAT = "creative-ai-studio.account-export";
@@ -91,7 +91,7 @@ export function parseAccountExport(body: unknown): AccountExport {
   ) {
     return body as unknown as AccountExport;
   }
-  throw new TypeError("Invalid export");
+  throw new TypeError("Export invalide");
 }
 
 /** File name of a downloaded export, e.g. creative-ai-studio-export-2026-12-08.json. */

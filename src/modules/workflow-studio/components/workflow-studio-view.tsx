@@ -150,7 +150,7 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
         )}
         {aiUnavailable && (
           <Alert tone="info" title="La génération par IA n'est pas disponible sur ce serveur">
-            {aiUnavailable.unavailable_reason} The AI generation node is listed but cannot run; every other node processes your images for real.
+            {aiUnavailable.unavailable_reason} L&apos;étape de génération IA est listée mais ne peut pas s&apos;exécuter ; toutes les autres étapes traitent vraiment tes images.
           </Alert>
         )}
         {loaded.workflows.length === 0 ? (
@@ -169,7 +169,7 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
                   <span className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
                     <span>{workflow.graph.nodes.length} nodes</span>
                     <span aria-hidden="true">·</span>
-                    <span>Changed {formatDateTime(workflow.updated_at)}</span>
+                    <span>Modifiée le {formatDateTime(workflow.updated_at)}</span>
                   </span>
                   <span className="flex flex-wrap gap-1.5">
                     {workflow.trigger === "media_import" && <Pill tone="info">Se lance à l&apos;import</Pill>}

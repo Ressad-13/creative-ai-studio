@@ -34,23 +34,23 @@ import { contrastRatio } from "@/lib/contrast";
 
 const colorTokens = [
   ["canvas", "Canevas"],
-  ["surface-sunken", "Surface sunken"],
+  ["surface-sunken", "Surface creusée"],
   ["surface", "Surface"],
-  ["surface-raised", "Surface raised"],
-  ["surface-hover", "Surface hover"],
-  ["line", "Line"],
-  ["line-strong", "Line strong"],
+  ["surface-raised", "Surface en relief"],
+  ["surface-hover", "Surface au survol"],
+  ["line", "Trait"],
+  ["line-strong", "Trait fort"],
   ["fg", "Texte"],
-  ["fg-muted", "Text muted"],
-  ["fg-subtle", "Text subtle"],
+  ["fg-muted", "Texte atténué"],
+  ["fg-subtle", "Texte discret"],
   ["accent", "Accent"],
-  ["accent-fg", "Accent text"],
-  ["highlight", "Highlight"],
-  ["success", "Success"],
+  ["accent-fg", "Texte d'accent"],
+  ["highlight", "Surlignage"],
+  ["success", "Succès"],
   ["warning", "Attention"],
   ["danger", "Danger"],
   ["info", "Info"],
-  ["focus-ring", "Focus ring"],
+  ["focus-ring", "Anneau de focus"],
 ] as const;
 
 const textOnSurface = ["fg", "fg-muted", "fg-subtle", "accent-fg", "success", "warning", "danger", "info"] as const;
@@ -105,14 +105,14 @@ export function DesignShowcase() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Developer aid"
+        eyebrow="Aide aux développeurs"
         title="Système de design"
-        description="Tokens and shared components of the interface, in the current theme. Values in the demos below are examples, not real data."
+        description="Jetons et composants partagés de l'interface, dans le thème actuel. Les valeurs des démos ci-dessous sont des exemples, pas de vraies données."
         actions={<ThemeSegmented />}
       />
 
-      <Section id="ds-colors" title="Color tokens">
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Color tokens">
+      <Section id="ds-colors" title="Jetons de couleur">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Jetons de couleur">
           {colorTokens.map(([token, label]) => (
             <li key={token} className="flex items-center gap-3 rounded-lg border border-line bg-surface p-3">
               <span
@@ -131,10 +131,10 @@ export function DesignShowcase() {
         </ul>
         <Card>
           <CardHeader>
-            <CardTitle>Text contrast on surface (WCAG AA ≥ 4.5)</CardTitle>
+            <CardTitle>Contraste du texte sur la surface (WCAG AA ≥ 4,5)</CardTitle>
           </CardHeader>
           <CardBody>
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Contrast ratios">
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Rapports de contraste">
               {textOnSurface.map((token) => {
                 const fg = tokens[token];
                 const bg = tokens.surface;
@@ -153,24 +153,24 @@ export function DesignShowcase() {
         </Card>
       </Section>
 
-      <Section id="ds-type" title="Typography">
+      <Section id="ds-type" title="Typographie">
         <Card>
           <CardBody className="flex flex-col gap-4 pt-5">
-            <p className="text-display font-semibold text-fg">Display · Geist 40</p>
-            <p className="text-title font-semibold text-fg">Title · Geist 28</p>
-            <p className="text-heading font-semibold text-fg">Heading · Geist 20</p>
-            <p className="text-base text-fg">Body · Geist 16. The quick brown fox jumps over the lazy dog.</p>
-            <p className="text-sm text-fg-muted">Small · Geist 14. Secondary text and descriptions.</p>
-            <p className="text-2xs font-semibold tracking-eyebrow text-fg-subtle uppercase">Eyebrow · 11 uppercase</p>
+            <p className="text-display font-semibold text-fg">Titre principal · Geist 40</p>
+            <p className="text-title font-semibold text-fg">Titre · Geist 28</p>
+            <p className="text-heading font-semibold text-fg">Intertitre · Geist 20</p>
+            <p className="text-base text-fg">Corps · Geist 16. Portez ce vieux whisky au juge blond qui fume.</p>
+            <p className="text-sm text-fg-muted">Petit · Geist 14. Textes secondaires et descriptions.</p>
+            <p className="text-2xs font-semibold tracking-eyebrow text-fg-subtle uppercase">Surtitre · 11 majuscules</p>
             <p className="font-mono text-sm text-fg">Mono · Geist Mono 14 · 1920 × 1080 · +0.35 EV</p>
             <p className="text-xs text-fg-subtle">
-              Geist and Geist Mono, SIL Open Font License 1.1, self-hosted (public/fonts/geist).
+              Geist et Geist Mono, licence SIL Open Font 1.1, hébergées sur le site (public/fonts/geist).
             </p>
           </CardBody>
         </Card>
       </Section>
 
-      <Section id="ds-scales" title="Radius, elevation and motion">
+      <Section id="ds-scales" title="Arrondis, élévation et mouvement">
         <div className="grid gap-4 sm:grid-cols-3">
           {(["sm", "md", "lg", "xl"] as const).map((radius) => (
             <div
@@ -187,51 +187,51 @@ export function DesignShowcase() {
           ))}
         </div>
         <p className="text-sm text-fg-muted">
-          Durations: <code className="font-mono text-fg">--duration-fast</code> 120 ms,{" "}
+          Durées : <code className="font-mono text-fg">--duration-fast</code> 120 ms,{" "}
           <code className="font-mono text-fg">--duration-base</code> 180 ms,{" "}
-          <code className="font-mono text-fg">--duration-slow</code> 280 ms. Easings:{" "}
+          <code className="font-mono text-fg">--duration-slow</code> 280 ms. Courbes :{" "}
           <code className="font-mono text-fg">ease-standard</code>, <code className="font-mono text-fg">ease-emphasized</code>,{" "}
-          <code className="font-mono text-fg">ease-exit</code>. All motion stops under prefers-reduced-motion.
+          <code className="font-mono text-fg">ease-exit</code>. Tout mouvement s&apos;arrête avec prefers-reduced-motion.
         </p>
       </Section>
 
-      <Section id="ds-buttons" title="Buttons">
-        <Example label="Variants">
-          <Button>Primary</Button>
-          <Button variant="secondary">Secondary</Button>
-          <Button variant="outline">Outline</Button>
-          <Button variant="subtle">Subtle</Button>
-          <Button variant="ghost">Ghost</Button>
+      <Section id="ds-buttons" title="Boutons">
+        <Example label="Variantes">
+          <Button>Principal</Button>
+          <Button variant="secondary">Secondaire</Button>
+          <Button variant="outline">Contour</Button>
+          <Button variant="subtle">Discret</Button>
+          <Button variant="ghost">Fantôme</Button>
           <Button variant="danger">Danger</Button>
-          <Button variant="dangerOutline">Danger outline</Button>
+          <Button variant="dangerOutline">Contour danger</Button>
         </Example>
-        <Example label="Sizes, icons and states">
-          <Button size="lg">Large</Button>
-          <Button>Medium</Button>
-          <Button size="sm">Small</Button>
+        <Example label="Tailles, icônes et états">
+          <Button size="lg">Grand</Button>
+          <Button>Moyen</Button>
+          <Button size="sm">Petit</Button>
           <Button>
             <Icon name="plus" size={18} />
-            With icon
+            Avec icône
           </Button>
           <IconButton label="Annuler" variant="secondary">
             <Icon name="undo" size={18} />
           </IconButton>
-          <IconButton label="More actions" size="iconSm">
+          <IconButton label="Plus d'actions" size="iconSm">
             <Icon name="more" size={18} />
           </IconButton>
           <Button loading>Enregistrement</Button>
-          <Button disabled>Disabled</Button>
+          <Button disabled>Désactivé</Button>
         </Example>
       </Section>
 
-      <Section id="ds-inputs" title="Inputs and controls">
+      <Section id="ds-inputs" title="Champs et commandes">
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardBody className="flex flex-col gap-4 pt-5">
-              <FormField id="ds-name" label="Nom du projet" hint="Example field." required>
-                {(control) => <Input {...control} placeholder="Example: Lisbon series" />}
+              <FormField id="ds-name" label="Nom du projet" hint="Champ d'exemple." required>
+                {(control) => <Input {...control} placeholder="Exemple : série Lisbonne" />}
               </FormField>
-              <FormField id="ds-error" label="E-mail" error="Enter a valid email address.">
+              <FormField id="ds-error" label="E-mail" error="Saisis une adresse e-mail valide.">
                 {(control) => <Input {...control} defaultValue="not-an-email" />}
               </FormField>
               <FormField id="ds-format" label="Format">
@@ -244,27 +244,27 @@ export function DesignShowcase() {
                 )}
               </FormField>
               <FormField id="ds-notes" label="Notes">
-                {(control) => <Textarea {...control} placeholder="Example notes" />}
+                {(control) => <Textarea {...control} placeholder="Notes d'exemple" />}
               </FormField>
             </CardBody>
           </Card>
           <Card>
             <CardBody className="flex flex-col gap-5 pt-5">
               <Slider
-                label="Exposure (example)"
+                label="Exposition (exemple)"
                 min={-100}
                 max={100}
                 value={exposure}
                 onValueChange={setExposure}
                 format={(value) => (value > 0 ? `+${value}` : String(value))}
               />
-              <Switch checked={snap} onCheckedChange={setSnap} label="Snap to grid" description="Example setting." />
+              <Switch checked={snap} onCheckedChange={setSnap} label="Aimanter à la grille" description="Réglage d'exemple." />
               <SegmentedControl
-                label="Tool"
+                label="Outil"
                 value={tool}
                 onValueChange={setTool}
                 options={[
-                  { value: "select", label: "Select" },
+                  { value: "select", label: "Sélection" },
                   { value: "crop", label: "Recadrer" },
                   { value: "adjust", label: "Réglages" },
                 ]}
@@ -275,9 +275,9 @@ export function DesignShowcase() {
                 value={tool}
                 onValueChange={setTool}
                 options={[
-                  { value: "select", label: "Grid view", icon: "grid", iconOnly: true },
-                  { value: "crop", label: "Layers view", icon: "layers", iconOnly: true },
-                  { value: "adjust", label: "Adjustments view", icon: "sliders", iconOnly: true },
+                  { value: "select", label: "Vue grille", icon: "grid", iconOnly: true },
+                  { value: "crop", label: "Vue calques", icon: "layers", iconOnly: true },
+                  { value: "adjust", label: "Vue réglages", icon: "sliders", iconOnly: true },
                 ]}
               />
             </CardBody>
@@ -285,8 +285,8 @@ export function DesignShowcase() {
         </div>
       </Section>
 
-      <Section id="ds-overlays" title="Menus, tooltips, dialogs and sheets">
-        <Example label="Overlays">
+      <Section id="ds-overlays" title="Menus, infobulles, dialogues et panneaux">
+        <Example label="Superpositions">
           <Menu
             align="start"
             trigger={(props) => (
@@ -296,53 +296,53 @@ export function DesignShowcase() {
               </button>
             )}
           >
-            <MenuLabel>Example menu</MenuLabel>
-            <MenuItem icon="copy" onSelect={() => toast.notify({ title: "Duplicate selected (example)" })}>
+            <MenuLabel>Menu d&apos;exemple</MenuLabel>
+            <MenuItem icon="copy" onSelect={() => toast.notify({ title: "Sélection dupliquée (exemple)" })}>
               Dupliquer
             </MenuItem>
-            <MenuItem icon="pencil" onSelect={() => toast.notify({ title: "Rename selected (example)" })}>
+            <MenuItem icon="pencil" onSelect={() => toast.notify({ title: "Sélection renommée (exemple)" })}>
               Renommer
             </MenuItem>
             <MenuItem icon="export" disabled>
               Exporter (indisponible)
             </MenuItem>
             <MenuSeparator />
-            <MenuItem icon="trash" tone="danger" onSelect={() => toast.notify({ title: "Delete selected (example)" })}>
+            <MenuItem icon="trash" tone="danger" onSelect={() => toast.notify({ title: "Sélection supprimée (exemple)" })}>
               Supprimer
             </MenuItem>
           </Menu>
-          <Tooltip content="Tooltips add a hint; never essential information.">
+          <Tooltip content="Les infobulles ajoutent une aide ; jamais d'information essentielle.">
             <Button variant="ghost">
               <Icon name="info" size={18} />
-              Hover or focus me
+              Survole-moi ou sélectionne-moi
             </Button>
           </Tooltip>
           <Button variant="secondary" onClick={() => setDialogOpen(true)}>
-            Open dialog
+            Ouvrir un dialogue
           </Button>
           <Button variant="secondary" onClick={() => setSheetOpen(true)}>
-            Open sheet
+            Ouvrir un panneau
           </Button>
         </Example>
-        <Example label="Notifications (live regions)">
-          <Button variant="secondary" onClick={() => toast.notify({ title: "Saved (example)", tone: "success" })}>
-            Success toast
+        <Example label="Notifications (zones annoncées)">
+          <Button variant="secondary" onClick={() => toast.notify({ title: "Enregistré (exemple)", tone: "success" })}>
+            Notification de succès
           </Button>
-          <Button variant="secondary" onClick={() => toast.notify({ title: "Example information", description: "Polite announcement." })}>
-            Info toast
+          <Button variant="secondary" onClick={() => toast.notify({ title: "Information d'exemple", description: "Annonce discrète." })}>
+            Notification d&apos;information
           </Button>
           <Button
             variant="secondary"
-            onClick={() => toast.notify({ title: "Example error", description: "Assertive announcement; stays until dismissed.", tone: "danger" })}
+            onClick={() => toast.notify({ title: "Erreur d'exemple", description: "Annonce prioritaire ; reste jusqu'à sa fermeture.", tone: "danger" })}
           >
-            Error toast
+            Notification d&apos;erreur
           </Button>
         </Example>
         <Dialog
           open={dialogOpen}
           onClose={() => setDialogOpen(false)}
-          title="Example dialog"
-          description="Native modal dialog: Escape closes it and focus returns to the button."
+          title="Dialogue d'exemple"
+          description="Dialogue modal natif : Échap le ferme et le focus revient au bouton."
         >
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>
@@ -356,53 +356,53 @@ export function DesignShowcase() {
         <Sheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          title="Example sheet"
-          description="Bottom sheet on phones, side panel on larger screens."
+          title="Panneau d'exemple"
+          description="Panneau du bas sur téléphone, panneau latéral sur les grands écrans."
           footer={<Button onClick={() => setSheetOpen(false)}>Terminé</Button>}
         >
-          <Slider label="Example value" value={exposure} min={-100} max={100} onValueChange={setExposure} />
+          <Slider label="Valeur d'exemple" value={exposure} min={-100} max={100} onValueChange={setExposure} />
         </Sheet>
       </Section>
 
-      <Section id="ds-panels" title="Tabs and inspector panels">
+      <Section id="ds-panels" title="Onglets et panneaux d'inspecteur">
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardBody className="pt-3">
               <Tabs value={tab} onValueChange={setTab}>
-                <TabList label="Example inspector tabs">
+                <TabList label="Onglets d'inspecteur d'exemple">
                   <Tab value="adjust">Réglages</Tab>
                   <Tab value="layers">Calques</Tab>
                   <Tab value="history">Historique</Tab>
                 </TabList>
-                <TabPanel value="adjust">Adjustments panel (example).</TabPanel>
-                <TabPanel value="layers">Layers panel (example).</TabPanel>
-                <TabPanel value="history">History panel (example).</TabPanel>
+                <TabPanel value="adjust">Panneau des réglages (exemple).</TabPanel>
+                <TabPanel value="layers">Panneau des calques (exemple).</TabPanel>
+                <TabPanel value="history">Panneau de l&apos;historique (exemple).</TabPanel>
               </Tabs>
             </CardBody>
           </Card>
           <Panel
             title="Panneau"
             actions={
-              <IconButton label="Reset (example)" size="iconSm">
+              <IconButton label="Réinitialiser (exemple)" size="iconSm">
                 <Icon name="restore" size={16} />
               </IconButton>
             }
           >
-            <InspectorSection title="Light" meta="Example">
+            <InspectorSection title="Lumière" meta="Exemple">
               <Slider label="Exposition" value={exposure} min={-100} max={100} onValueChange={setExposure} />
             </InspectorSection>
             <InspectorSection title="Couleur" defaultOpen={false}>
-              <p className="text-sm text-fg-muted">Collapsed by default (example).</p>
+              <p className="text-sm text-fg-muted">Replié par défaut (exemple).</p>
             </InspectorSection>
           </Panel>
         </div>
       </Section>
 
-      <Section id="ds-feedback" title="Status and feedback">
-        <Example label="Badges and pills">
-          <Badge>Neutral</Badge>
+      <Section id="ds-feedback" title="États et retours">
+        <Example label="Badges et pastilles">
+          <Badge>Neutre</Badge>
           <Badge tone="accent">Accent</Badge>
-          <Badge tone="success">Success</Badge>
+          <Badge tone="success">Succès</Badge>
           <Badge tone="warning">Attention</Badge>
           <Badge tone="danger">Danger</Badge>
           <Badge tone="info">Info</Badge>
@@ -413,10 +413,10 @@ export function DesignShowcase() {
           <StatusBadge status="in_progress" />
           <StatusBadge status="not_started" />
         </Example>
-        <Example label="Loading">
-          <Spinner label="Loading example" />
-          <Progress label="Example upload" value={64} showValue className="w-56" />
-          <Progress label="Example processing" className="w-56" />
+        <Example label="Chargement">
+          <Spinner label="Chargement d'exemple" />
+          <Progress label="Envoi d'exemple" value={64} showValue className="w-56" />
+          <Progress label="Traitement d'exemple" className="w-56" />
           <div className="flex w-56 flex-col gap-2">
             <Skeleton className="h-3 w-3/4" />
             <Skeleton className="h-3 w-1/2" />
@@ -424,16 +424,16 @@ export function DesignShowcase() {
         </Example>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="flex flex-col gap-3">
-            <Alert tone="info" title="Information">Example message.</Alert>
-            <Alert tone="success" title="Success">Example message.</Alert>
-            <Alert tone="warning" title="Attention">Example message.</Alert>
+            <Alert tone="info" title="Information">Message d&apos;exemple.</Alert>
+            <Alert tone="success" title="Succès">Message d&apos;exemple.</Alert>
+            <Alert tone="warning" title="Attention">Message d&apos;exemple.</Alert>
           </div>
-          <EmptyState icon="library" title="Empty state" description="Says what is missing and the next real step." />
+          <EmptyState icon="library" title="État vide" description="Dit ce qui manque et la prochaine vraie étape." />
         </div>
       </Section>
 
-      <Section id="ds-icons" title="Icons">
-        <ul aria-label="Icons" className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+      <Section id="ds-icons" title="Icônes">
+        <ul aria-label="Icônes" className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
           {iconNames.map((name) => (
             <li key={name} className="flex flex-col items-center gap-2 rounded-md border border-line bg-surface px-2 py-3">
               <Icon name={name} className="text-fg" />

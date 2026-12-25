@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="sidebar-collapsed:sr-only">Système de design</span>
           </Link>
           <p className="px-3 pt-1 font-mono text-2xs text-fg-subtle sidebar-collapsed:hidden">
-            v{appConfig.version} · roadmap phase {appConfig.roadmapPhase}
+            v{appConfig.version} · étape {appConfig.roadmapPhase} de la feuille de route
           </p>
         </div>
       </aside>

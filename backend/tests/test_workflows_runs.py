@@ -109,8 +109,8 @@ def test_a_chain_of_real_operations_saves_a_new_media(
     assert (by_id["rot"]["width"], by_id["rot"]["height"]) == (24, 32)
     assert by_id["c"]["format"] == "jpeg"
     assert len(run["output_media_ids"]) == 1
-    assert any("Saved" in log["message"] for log in run["logs"])
-    assert run["logs"][-1]["message"].startswith("Run succeeded")
+    assert any("enregistrée dans la bibliothèque" in log["message"] for log in run["logs"])
+    assert run["logs"][-1]["message"].startswith("Exécution réussie")
 
     media, image, data = stored_image(db_session, storage, run["output_media_ids"][0])
     assert media.content_type == "image/jpeg"
@@ -240,7 +240,7 @@ def test_resume_restarts_from_the_failed_node_without_redoing_the_others(
     failed = get_run(api, headers, run["id"])
     assert failed["error"] == {
         "code": "internal_error",
-        "message": "The node failed unexpectedly.",
+        "message": "L'étape a échoué de façon inattendue.",
         "node_id": "rot",
     }
     statuses = {n["node_id"]: n["status"] for n in failed["nodes"]}
@@ -271,7 +271,7 @@ def test_resume_restarts_from_the_failed_node_without_redoing_the_others(
     # The first output was not saved twice.
     assert len(done["output_media_ids"]) == 2
     assert media_count(db_session) == count_after_failure + 1
-    assert "Run resumed (attempt 2)." in [log["message"] for log in done["logs"]]
+    assert "Exécution reprise (tentative 2)." in [log["message"] for log in done["logs"]]
 
     again = api.post(f"{URL}/runs/{run['id']}/resume", headers=headers)
     assert (again.status_code, again.json()["error"]["code"]) == (409, "run_not_resumable")
@@ -346,7 +346,7 @@ def test_cancel_during_a_run_stops_before_the_next_node(
     assert statuses["out"] == "pending"
     assert statuses["r"] in ("succeeded", "cancelled")
     assert media_count(db_session) == count
-    assert "Run cancelled." in [log["message"] for log in run["logs"]]
+    assert "Exécution annulée." in [log["message"] for log in run["logs"]]
 
 
 def test_an_input_media_deleted_before_the_run_fails_its_node(
@@ -361,7 +361,7 @@ def test_an_input_media_deleted_before_the_run_fails_its_node(
     run = get_run(api, headers, run["id"])
     assert run["error"] == {
         "code": "media_not_found",
-        "message": "The image is no longer in your library.",
+        "message": "L'image n'est plus dans ta bibliothèque.",
         "node_id": "in",
     }
 
@@ -429,7 +429,7 @@ def test_an_import_automation_runs_on_each_imported_image(
 
     assert run_workflow_jobs(database, settings) == ["succeeded"]
     run = get_run(api, headers, run["id"])
-    assert run["logs"][0]["message"] == "Run queued (on import of an image)."
+    assert run["logs"][0]["message"] == "Exécution en attente (à l'import d'une image)."
     _, image, _ = stored_image(db_session, storage, run["output_media_ids"][0])
     assert image.size == (16, 12)
 

@@ -30,7 +30,7 @@ def list_presets(db: Session, owner_id: uuid.UUID) -> list[GenerationPreset]:
 def get_owned(db: Session, preset_id: uuid.UUID, owner_id: uuid.UUID) -> GenerationPreset:
     preset = db.get(GenerationPreset, preset_id)
     if preset is None or preset.owner_id != owner_id:
-        raise GenerationError(404, "not_found", "Preset not found.")
+        raise GenerationError(404, "not_found", "Préréglage introuvable.")
     return preset
 
 
@@ -40,7 +40,7 @@ def _commit(db: Session) -> None:
     except IntegrityError:
         db.rollback()
         raise GenerationError(
-            409, "preset_name_taken", "You already have a preset with this name."
+            409, "preset_name_taken", "Tu as déjà un préréglage avec ce nom."
         ) from None
 
 
@@ -60,7 +60,9 @@ def create_preset(
     )
     if (count or 0) >= MAX_PRESETS_PER_USER:
         raise GenerationError(
-            409, "preset_limit_reached", f"At most {MAX_PRESETS_PER_USER} presets per user."
+            409,
+            "preset_limit_reached",
+            (f"Au maximum {MAX_PRESETS_PER_USER} préréglages par utilisateur."),
         )
     preset = GenerationPreset(
         owner_id=owner_id, name=name, kind=kind, prompt=prompt, parameters=parameters
@@ -87,7 +89,7 @@ def update_preset(
             preset.parameters = validated_parameters(preset.kind, parameters)
         except ValidationError as error:
             raise GenerationError(
-                422, "invalid_parameters", "The parameters are not valid for this kind."
+                422, "invalid_parameters", "Les paramètres ne sont pas valides pour ce type."
             ) from error
     _commit(db)
     return preset

@@ -22,11 +22,11 @@ type Provider = Record<string, unknown>;
 function provider(name: string, overrides: Provider = {}): Provider {
   return {
     name,
-    label: { a1111: "AUTOMATIC1111 / SD WebUI (local)", comfyui: "ComfyUI (local)", ollama: "Ollama (local LLM)", openai_compatible: "OpenAI-compatible API (owner's key)" }[name],
+    label: { a1111: "AUTOMATIC1111 / SD WebUI (local)", comfyui: "ComfyUI (local)", ollama: "Ollama (LLM local)", openai_compatible: "API compatible OpenAI (clé du propriétaire)" }[name],
     location: name === "openai_compatible" ? "remote" : "local",
     capabilities: name === "ollama" ? ["text"] : ["image_to_image", "text_to_image"],
     status: "not_configured",
-    message: "Not configured on this server.",
+    message: "Non configuré sur ce serveur.",
     quality: null,
     cost: null,
     setup: [`GENERATION_${name.toUpperCase()}_URL`],
@@ -93,7 +93,7 @@ test("with models: provider panel, variations as a batch, preferred model", asyn
   });
   await page.goto(route);
   const panel = page.getByTestId("providers-panel");
-  await expect(panel).toContainText("2 available");
+  await expect(panel).toContainText("2 disponible(s)");
   await panel.locator("summary").click();
   await expect(panel.getByTestId("provider-row")).toHaveCount(2);
   await expect(panel).toContainText("Gratuit (tourne sur ton serveur)");
@@ -101,7 +101,7 @@ test("with models: provider panel, variations as a batch, preferred model", asyn
   await page.getByLabel("Description", { exact: true }).fill("A lighthouse at dusk");
   await page.getByLabel("Variantes").selectOption("3");
   await page.getByLabel("Modèle").selectOption("comfyui");
-  await page.getByRole("button", { name: "Generate 3" }).click();
+  await page.getByRole("button", { name: "Générer 3" }).click();
   await expect(page.getByText("3 variantes demandées.")).toBeVisible();
   expect(calls).toEqual([{ method: "POST", path: "/batch", body: { request: { kind: "image", prompt: "A lighthouse at dusk", parameters: {}, provider: "comfyui" }, count: 3 } }]);
   expect(generation.posts()).toEqual([]);

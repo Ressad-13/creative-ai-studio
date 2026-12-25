@@ -188,7 +188,7 @@ function RecentProjectLink({ project, mediaApi }: { project: Project; mediaApi: 
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-medium text-fg">{project.name}</span>
         <span className="truncate text-xs text-fg-muted">
-          {kindLabels[project.kind]} · Updated {formatDateTime(project.updated_at)}
+          {kindLabels[project.kind]} · modifié le {formatDateTime(project.updated_at)}
         </span>
       </span>
       <Icon name="arrowRight" size={16} className="shrink-0 text-fg-subtle" />

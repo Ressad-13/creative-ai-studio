@@ -122,7 +122,7 @@ OutMs = Annotated[
 
 def _check_points(in_ms: int, out_ms: int | None) -> None:
     if out_ms is not None and out_ms <= in_ms:
-        raise ValueError("out_ms must be greater than in_ms")
+        raise ValueError("out_ms doit être supérieur à in_ms")
 
 
 class VideoClipAddParameters(OperationParameters):
@@ -174,7 +174,7 @@ class VideoClipMoveParameters(OperationParameters):
     @model_validator(mode="after")
     def _something_to_move(self):
         if not {"track", "start_ms"} & self.model_fields_set:
-            raise ValueError("track or start_ms is required")
+            raise ValueError("track ou start_ms est obligatoire")
         return self
 
 
@@ -191,7 +191,7 @@ class VideoClipSplitParameters(OperationParameters):
     @model_validator(mode="after")
     def _distinct(self):
         if self.new_clip_id == self.clip_id:
-            raise ValueError("new_clip_id must differ from clip_id")
+            raise ValueError("new_clip_id doit être différent de clip_id")
         return self
 
 
@@ -216,7 +216,7 @@ class VideoClipVolumeParameters(OperationParameters):
     @model_validator(mode="after")
     def _something_to_set(self):
         if not {"gain_db", "muted"} & self.model_fields_set:
-            raise ValueError("gain_db or muted is required")
+            raise ValueError("gain_db ou muted est obligatoire")
         return self
 
 
@@ -242,7 +242,7 @@ class VideoTrackSetParameters(OperationParameters):
     @model_validator(mode="after")
     def _something_to_set(self):
         if not {"gain_db", "muted", "hidden"} & self.model_fields_set:
-            raise ValueError("gain_db, muted or hidden is required")
+            raise ValueError("gain_db, muted ou hidden est obligatoire")
         return self
 
 
@@ -262,7 +262,7 @@ class VideoClipTransitionParameters(OperationParameters):
     @model_validator(mode="after")
     def _duration(self):
         if self.kind != "none" and self.duration_ms < 1:
-            raise ValueError("duration_ms must be at least 1 for a transition")
+            raise ValueError("duration_ms doit valoir au moins 1 pour une transition")
         return self
 
 
@@ -290,7 +290,7 @@ class VideoClipEffectsParameters(OperationParameters):
     @model_validator(mode="after")
     def _something_to_set(self):
         if not set(GRADE_FIELDS) & self.model_fields_set:
-            raise ValueError("brightness, contrast, saturation or temperature is required")
+            raise ValueError("brightness, contrast, saturation ou temperature est obligatoire")
         return self
 
 
@@ -309,7 +309,7 @@ class VideoClipLookParameters(OperationParameters):
     @model_validator(mode="after")
     def _something_to_set(self):
         if not {"lut", "intensity"} & self.model_fields_set:
-            raise ValueError("lut or intensity is required")
+            raise ValueError("lut ou intensity est obligatoire")
         return self
 
 
@@ -342,9 +342,11 @@ class VideoClipKeyframesParameters(OperationParameters):
         previous = -1
         for keyframe in self.keyframes:
             if keyframe.at_ms <= previous:
-                raise ValueError("keyframes must have strictly increasing at_ms")
+                raise ValueError("les images clés doivent avoir des at_ms strictement croissants")
             if not low <= keyframe.value <= high:
-                raise ValueError(f"{self.property} values must lie within {low}..{high}")
+                raise ValueError(
+                    f"les valeurs de {self.property} doivent être comprises entre {low} et {high}"
+                )
             previous = keyframe.at_ms
         return self
 
@@ -384,7 +386,7 @@ TEXT_DEFAULTS: dict[str, dict[str, object]] = {
 
 def _check_text(value: str | None) -> None:
     if value is not None and not value.strip():
-        raise ValueError("text must not be blank")
+        raise ValueError("le texte ne doit pas être vide")
 
 
 class _TextStyle(OperationParameters):
@@ -429,7 +431,7 @@ class VideoTextUpdateParameters(_TextStyle):
     @model_validator(mode="after")
     def _something_to_set(self):
         if not self.model_fields_set - {"text_id"}:
-            raise ValueError("at least one field to set is required")
+            raise ValueError("au moins un champ à modifier est obligatoire")
         _check_text(self.text)
         return self
 
@@ -464,9 +466,9 @@ class VideoSubtitlesImportParameters(OperationParameters):
     def _distinct(self):
         ids = [item.text_id for item in self.items]
         if len(set(ids)) != len(ids):
-            raise ValueError("text ids must be distinct")
+            raise ValueError("les identifiants de texte doivent être différents")
         if not ids and not self.replace:
-            raise ValueError("items must not be empty unless replace is true")
+            raise ValueError("items ne doit pas être vide, sauf si replace vaut true")
         return self
 
 

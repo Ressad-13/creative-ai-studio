@@ -77,7 +77,7 @@ test.describe("projects list", () => {
     const name = dialog.getByLabel("Nom");
     await expect(name).toBeFocused();
     await dialog.getByRole("button", { name: "Créer le projet" }).click();
-    await expect(name).toHaveAccessibleDescription(/Enter a project name/);
+    await expect(name).toHaveAccessibleDescription(/Saisis un nom de projet/);
     expect(api.callsTo("POST", "/api/v1/projects")).toHaveLength(0);
 
     await name.fill("  Holiday ");
@@ -246,7 +246,7 @@ test.describe("project detail", () => {
     await undo.click();
     await expect(history.getByText("L'historique a changé")).toBeVisible();
     await expect(operations.getByRole("listitem")).toHaveCount(3);
-    await expect(history.getByText("Current state: #3.")).toBeVisible();
+    await expect(history.getByText("État actuel : n° 3.")).toBeVisible();
 
     await undo.click();
     await expect(history.getByText("Annulé")).toBeVisible();
@@ -255,7 +255,7 @@ test.describe("project detail", () => {
 
     await redo.click();
     await expect(history.getByText("Rétabli", { exact: true })).toBeVisible();
-    await expect(history.getByText("Current state: #5.")).toBeVisible();
+    await expect(history.getByText("État actuel : n° 5.")).toBeVisible();
     await redo.click();
     await expect(history.getByText("Il n'y a rien à rétablir.")).toBeVisible();
     await expect(redo).toBeDisabled();
@@ -309,7 +309,7 @@ test.describe("project detail", () => {
 
     await versions.getByRole("button", { name: "Restaurer la version Draft" }).click();
     await expect(versions.getByText("Version restaurée")).toBeVisible();
-    await expect(page.getByText("Current state: #3.")).toBeVisible();
+    await expect(page.getByText("État actuel : n° 3.")).toBeVisible();
     expect(api.callsTo("POST", `${projectPath}/versions/v-1/restore`)[0].body).toMatchObject({ base_sequence: 2 });
 
     await versions.getByRole("button", { name: "Supprimer la version Draft" }).click();

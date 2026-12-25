@@ -38,7 +38,8 @@ from app.services.generation_engines import GenerationEngineError
 # Messages of the conversation sent back to the model with each new message.
 HISTORY_MESSAGES = 20
 UNAVAILABLE_MESSAGE = (
-    "The assistant is not configured on this server: no text (LLM) provider is enabled."
+    "L'assistant n'est pas configuré sur ce serveur : aucun fournisseur de texte (LLM) n'est "
+    "activé."
 )
 
 
@@ -74,7 +75,7 @@ def check_quota(db: Session, owner_id: uuid.UUID) -> None:
         raise AssistantError(
             429,
             "assistant_quota_exceeded",
-            f"Your assistant quota is {limit} messages per 24 hours on this server.",
+            f"Ton quota d'assistant est de {limit} messages par 24 heures sur ce serveur.",
             limit=limit,
         )
 
@@ -87,7 +88,7 @@ def get_owned(
 ) -> AssistantConversation:
     conversation = db.get(AssistantConversation, conversation_id)
     if conversation is None or conversation.owner_id != owner_id:
-        raise AssistantError(404, "not_found", "Conversation not found.")
+        raise AssistantError(404, "not_found", "Conversation introuvable.")
     return conversation
 
 
@@ -119,7 +120,7 @@ def create_conversation(
 ) -> AssistantConversation:
     require_llm()
     if agent not in AGENTS:
-        raise AssistantError(422, "unknown_agent", "This agent does not exist.")
+        raise AssistantError(422, "unknown_agent", "Cet agent n'existe pas.")
     conversation = AssistantConversation(
         owner_id=owner_id,
         agent=agent,
@@ -148,7 +149,7 @@ def _actions_of(reply: providers.ChatReply, allowed: tuple[str, ...]) -> list[di
             "error": None,
         }
         if call.name not in allowed or call.name not in TOOLS:
-            action.update(status="invalid", error="This agent cannot use this tool.")
+            action.update(status="invalid", error="Cet agent ne peut pas utiliser cet outil.")
         else:
             try:
                 arguments = validate_arguments(call.name, call.arguments)
@@ -156,7 +157,7 @@ def _actions_of(reply: providers.ChatReply, allowed: tuple[str, ...]) -> list[di
             except ValidationError:
                 action.update(
                     status="invalid",
-                    error="The assistant proposed this action with invalid values.",
+                    error="L'assistant a proposé cette action avec des valeurs invalides.",
                 )
         actions.append(action)
     return actions
@@ -183,7 +184,7 @@ def send_message(
     text = reply.content.strip()
     if not text and not actions:
         raise AssistantError(
-            502, "assistant_provider_failed", "The model returned an empty answer."
+            502, "assistant_provider_failed", "Le modèle a renvoyé une réponse vide."
         )
     user_message = AssistantMessage(
         conversation_id=conversation.id,
@@ -220,7 +221,7 @@ def _find_action(
         for index, action in enumerate(message.actions or []):
             if action.get("id") == str(action_id):
                 return message, index
-    raise AssistantError(404, "not_found", "Action not found.")
+    raise AssistantError(404, "not_found", "Action introuvable.")
 
 
 def _execute(
@@ -264,7 +265,7 @@ def _execute(
         return {"preset_id": str(preset.id), "href": "/image-generation"}
     if tool == "open_studio":
         return {"href": f"/{args['studio']}", "label": STUDIOS[args["studio"]]}
-    raise AssistantError(422, "unknown_tool", "This action cannot be executed.")
+    raise AssistantError(422, "unknown_tool", "Cette action ne peut pas être exécutée.")
 
 
 def decide_action(
@@ -281,7 +282,7 @@ def decide_action(
     actions = [dict(a) for a in message.actions]
     action = actions[index]
     if action.get("status") != "proposed":
-        raise AssistantError(409, "action_already_decided", "This action was already decided.")
+        raise AssistantError(409, "action_already_decided", "Cette action a déjà été tranchée.")
     if not confirm:
         action["status"] = "rejected"
     else:

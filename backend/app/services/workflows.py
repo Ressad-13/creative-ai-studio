@@ -77,7 +77,7 @@ def _check_project(db: Session, owner_id: uuid.UUID, project_id: uuid.UUID | Non
         return
     project = db.get(Project, project_id)
     if project is None or project.owner_id != owner_id or project.deleted_at is not None:
-        raise WorkflowError(404, "project_not_found", "The project does not exist.")
+        raise WorkflowError(404, "project_not_found", "Le projet n'existe pas.")
 
 
 def _check_automations(
@@ -94,7 +94,7 @@ def _check_automations(
         raise WorkflowError(
             409,
             "too_many_automations",
-            f"At most {MAX_AUTOMATIONS_PER_USER} workflows can run on import.",
+            f"Au maximum {MAX_AUTOMATIONS_PER_USER} automatisations peuvent se lancer à l'import.",
         )
 
 
@@ -111,7 +111,9 @@ def create_workflow(
     count = db.scalar(select(func.count()).where(Workflow.owner_id == owner_id)) or 0
     if count >= MAX_WORKFLOWS_PER_USER:
         raise WorkflowError(
-            409, "too_many_workflows", f"You can keep at most {MAX_WORKFLOWS_PER_USER} workflows."
+            409,
+            "too_many_workflows",
+            (f"Tu peux garder au maximum {MAX_WORKFLOWS_PER_USER} automatisations."),
         )
     _check_project(db, owner_id, project_id)
     _check_automations(db, owner_id, trigger)
@@ -158,7 +160,7 @@ def update_workflow(
         raise WorkflowError(
             409,
             "version_conflict",
-            "The workflow was changed elsewhere. Reload it before saving.",
+            "L'automatisation a été modifiée ailleurs. Recharge-la avant d'enregistrer.",
             current_version=workflow.version,
         )
     if "project_id" in changes:
@@ -175,7 +177,9 @@ def update_workflow(
     if not updated:
         db.rollback()
         raise WorkflowError(
-            409, "version_conflict", "The workflow was changed elsewhere. Reload it before saving."
+            409,
+            "version_conflict",
+            ("L'automatisation a été modifiée ailleurs. Recharge-la avant d'enregistrer."),
         )
     db.commit()
     db.refresh(workflow)
@@ -200,17 +204,17 @@ def _check_input_media(db: Session, owner_id: uuid.UUID, media_id: uuid.UUID) ->
     media = db.scalar(select(Media).where(Media.id == media_id, Media.owner_id == owner_id))
     if media is None:
         raise WorkflowError(
-            404, "media_not_found", "An image does not exist.", media_id=str(media_id)
+            404, "media_not_found", "Une image n'existe pas.", media_id=str(media_id)
         )
     if media.status != "ready":
         raise WorkflowError(
-            409, "media_not_ready", "An image is not ready yet.", media_id=str(media_id)
+            409, "media_not_ready", "Une image n'est pas encore prête.", media_id=str(media_id)
         )
     if media.content_type not in INPUT_FORMATS:
         raise WorkflowError(
             422,
             "unsupported_input",
-            "Only JPEG, PNG, WebP and TIFF images can be processed on the server.",
+            "Seules les images JPEG, PNG, WebP et TIFF peuvent être traitées sur le serveur.",
             media_id=str(media_id),
         )
 
@@ -262,7 +266,9 @@ def build_run(
     add_log(
         db,
         run_id,
-        "Run queued (on import of an image)." if trigger == "media_import" else "Run queued.",
+        ("Exécution en attente (à l'import d'une image).")
+        if trigger == "media_import"
+        else ("Exécution en attente."),
     )
     return run
 
@@ -280,7 +286,7 @@ def start_run(
         raise WorkflowError(
             422,
             "workflow_invalid",
-            "The workflow has errors: fix them before running it.",
+            "L'automatisation a des erreurs : corrige-les avant de la lancer.",
             issues=[issue.as_dict() for issue in validation.issues if issue.severity == "error"],
         )
     active = db.scalar(
@@ -293,7 +299,10 @@ def start_run(
         raise WorkflowError(
             409,
             "too_many_active_runs",
-            f"At most {MAX_ACTIVE_RUNS_PER_USER} runs can wait or run at once.",
+            (
+                f"Au maximum {MAX_ACTIVE_RUNS_PER_USER} exécutions peuvent attendre ou tourner en "
+                "même temps."
+            ),
         )
     needs_input = False
     for node in workflow.graph.get("nodes") or []:
@@ -308,7 +317,7 @@ def start_run(
         raise WorkflowError(
             422,
             "run_input_required",
-            "Choose the image to process: an “Image from library” node has no image of its own.",
+            "Choisis l'image à traiter : une étape « Image de la bibliothèque » n'a pas d'image.",
         )
     if input_media_id is not None:
         _check_input_media(db, workflow.owner_id, input_media_id)
@@ -383,7 +392,9 @@ def cancel_run(db: Session, run: WorkflowRun) -> WorkflowRun:
     if run.status not in ACTIVE_RUN_STATUSES or not _cancel_job(db, run):
         db.rollback()
         raise WorkflowError(
-            409, "run_not_cancellable", "Only a queued or running run can be cancelled."
+            409,
+            "run_not_cancellable",
+            ("Seule une exécution en attente ou en cours peut être annulée."),
         )
     db.commit()
     db.refresh(run)
@@ -394,7 +405,7 @@ def resume_run(db: Session, settings: Settings, run: WorkflowRun) -> WorkflowRun
     """Queue a failed or cancelled run again, from the nodes that did not succeed; commits."""
     if run.status not in ("failed", "cancelled"):
         raise WorkflowError(
-            409, "run_not_resumable", "Only a failed or cancelled run can be resumed."
+            409, "run_not_resumable", "Seule une exécution échouée ou annulée peut être reprise."
         )
     validation = validate_graph(
         run.graph, engine_available=engine_available(settings), trigger=run.trigger
@@ -403,7 +414,7 @@ def resume_run(db: Session, settings: Settings, run: WorkflowRun) -> WorkflowRun
         raise WorkflowError(
             422,
             "workflow_invalid",
-            "The graph of this run is no longer valid on this server.",
+            "Le graphe de cette exécution n'est plus valide sur ce serveur.",
             issues=[issue.as_dict() for issue in validation.issues if issue.severity == "error"],
         )
     locked = db.scalar(
@@ -415,7 +426,7 @@ def resume_run(db: Session, settings: Settings, run: WorkflowRun) -> WorkflowRun
     if locked is None or locked.status not in ("failed", "cancelled"):
         db.rollback()
         raise WorkflowError(
-            409, "run_not_resumable", "Only a failed or cancelled run can be resumed."
+            409, "run_not_resumable", "Seule une exécution échouée ou annulée peut être reprise."
         )
     job = job_service.enqueue(
         db,
@@ -439,7 +450,7 @@ def resume_run(db: Session, settings: Settings, run: WorkflowRun) -> WorkflowRun
     locked.finished_at = None
     locked.attempt = locked.attempt + 1
     locked.job_id = job.id
-    add_log(db, run.id, f"Run resumed (attempt {locked.attempt}).")
+    add_log(db, run.id, f"Exécution reprise (tentative {locked.attempt}).")
     db.commit()
     db.refresh(locked)
     return locked
@@ -449,7 +460,9 @@ def delete_run(db: Session, storage: Storage, run: WorkflowRun) -> None:
     """Delete a finished run and its intermediate files (saved outputs stay); commits."""
     if run.status in ACTIVE_RUN_STATUSES:
         raise WorkflowError(
-            409, "run_active", "Cancel the run before deleting it, or wait until it ends."
+            409,
+            "run_active",
+            ("Annule l'exécution avant de la supprimer, ou attends qu'elle se termine."),
         )
     owner_id, run_id = run.owner_id, run.id
     db.delete(run)

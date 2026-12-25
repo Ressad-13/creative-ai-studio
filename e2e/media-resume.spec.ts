@@ -32,9 +32,9 @@ test("lists an unfinished upload, refuses other files and resumes the right one 
   const api = await mockMediaApi(page, { items: [pending(), mediaItem(2)], chunkSize: 1024 });
   await page.goto("/media-library");
 
-  await expect(page.getByRole("heading", { name: "Unfinished uploads (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Envois inachevés (1)" })).toBeVisible();
   const row = unfinished(page).getByRole("listitem", { name: "sunset.png" });
-  await expect(row.getByText(/1\.0 KB of 2\.9 KB received \(34%\)/)).toBeVisible();
+  await expect(row.getByText(/1\.0 KB sur 2\.9 KB reçus \(34 %\)/)).toBeVisible();
   await expect(row.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "34");
   const listCall = api.callsTo("GET", /^\/api\/v1\/media$/).find((call) => call.search.includes("status=pending_upload"));
   expect(listCall).toBeTruthy();
@@ -86,7 +86,7 @@ test("discarding asks first, deletes with If-Match and keeps the focus in place"
   await discard.click();
   await page.getByRole("button", { name: "Abandonner l'envoi", exact: true }).click();
   await expect(unfinished(page).getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "Unfinished uploads (1)" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Envois inachevés (1)" })).toBeFocused();
   const deletion = api.callsTo("DELETE", /\/media\//);
   expect(deletion).toHaveLength(1);
   expect(deletion[0].headers["if-match"]).toBe("4");

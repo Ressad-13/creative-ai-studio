@@ -18,7 +18,7 @@ const cors = {
 const CONV = "dddddddd-0000-4000-8000-000000000001";
 const agents = [
   { id: "director", name: "Assistant créatif", description: "Plans a creative project end to end.", tools: [] },
-  { id: "photo", name: "Photo agent", description: "Retouching advice.", tools: [] },
+  { id: "photo", name: "Agent photo", description: "Conseils de retouche.", tools: [] },
 ];
 
 async function mockAssistant(page: Page, { configured }: { configured: boolean }) {
@@ -47,7 +47,7 @@ async function mockAssistant(page: Page, { configured }: { configured: boolean }
       return json(r, 200, {
         configured,
         providers: configured ? ["ollama"] : [],
-        message: configured ? "Ready." : "The assistant is not configured on this server: no text (LLM) provider is enabled.",
+        message: configured ? "Prêt." : "L'assistant n'est pas configuré sur ce serveur : aucun fournisseur de texte (LLM) n'est activé.",
         agents,
         setup: ["ASSISTANT_OLLAMA_URL", "ASSISTANT_OLLAMA_MODEL"],
       });
@@ -55,7 +55,7 @@ async function mockAssistant(page: Page, { configured }: { configured: boolean }
     if (path === "/conversations" && request.method() === "GET") return json(r, 200, { items: conversations });
     if (path === "/conversations" && request.method() === "POST") {
       if (!configured) return json(r, 503, { error: { code: "assistant_unavailable", message: "x" } });
-      const conversation = { id: CONV, title: "Creative Director", agent: body.agent, created_at: "2026-12-07T10:00:00Z", updated_at: "2026-12-07T10:00:00Z" };
+      const conversation = { id: CONV, title: "Directeur artistique", agent: body.agent, created_at: "2026-12-07T10:00:00Z", updated_at: "2026-12-07T10:00:00Z" };
       conversations.unshift(conversation);
       return json(r, 201, conversation);
     }
@@ -89,7 +89,7 @@ test("not configured: says so, explains the local setup and offers no chat", asy
 test("configured: a conversation whose proposed action runs only when confirmed", async ({ page }) => {
   const calls = await mockAssistant(page, { configured: true });
   await page.goto(route);
-  await page.getByLabel(/Photo agent/).check();
+  await page.getByLabel(/Agent photo/).check();
   await page.getByRole("button", { name: "Début" }).click();
   await page.getByLabel("Message", { exact: true }).fill("Plan a moody portrait series");
   await page.getByRole("button", { name: "Envoyer" }).click();

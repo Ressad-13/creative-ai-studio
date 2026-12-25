@@ -110,7 +110,7 @@ def _raise(error: MediaError) -> None:
 
 
 def _not_found() -> ApiError:
-    return ApiError(404, "not_found", "Media not found.")
+    return ApiError(404, "not_found", "Média introuvable.")
 
 
 def _owned(
@@ -126,7 +126,7 @@ def _check_signature(
     request: Request, resource: str, media_id: uuid.UUID, expires: str, signature: str
 ) -> None:
     if not media_service.verify_signature(_secret(request), resource, media_id, expires, signature):
-        raise ApiError(403, "invalid_signature", "The signed URL is invalid or has expired.")
+        raise ApiError(403, "invalid_signature", "Le lien signé est invalide ou a expiré.")
 
 
 def _upload_target(request: Request, settings: Settings, media: MediaRecord) -> UploadTarget:
@@ -372,17 +372,23 @@ def _parse_content_range(header: str, size: int) -> tuple[int, int]:
 
     match = re.fullmatch(r"\s*bytes\s+(\d+)-(\d+)/(\d+|\*)\s*", header)
     if not match:
-        raise ApiError(400, "invalid_content_range", "Content-Range must be bytes start-end/total.")
+        raise ApiError(
+            400,
+            "invalid_content_range",
+            ("Content-Range doit être de la forme bytes début-fin/total."),
+        )
     start, end = int(match.group(1)), int(match.group(2))
     total = match.group(3)
     if end < start:
-        raise ApiError(400, "invalid_content_range", "Content-Range end is before its start.")
+        raise ApiError(400, "invalid_content_range", "La fin de Content-Range est avant son début.")
     if total != "*" and int(total) != size:
         if int(total) > size:
-            raise ApiError(413, "file_too_large", "The upload exceeds the declared size.")
-        raise ApiError(400, "invalid_content_range", "Content-Range total differs from size_bytes.")
+            raise ApiError(413, "file_too_large", "L'envoi dépasse la taille annoncée.")
+        raise ApiError(
+            400, "invalid_content_range", ("Le total de Content-Range diffère de size_bytes.")
+        )
     if end >= size:
-        raise ApiError(413, "file_too_large", "The upload exceeds the declared size.")
+        raise ApiError(413, "file_too_large", "L'envoi dépasse la taille annoncée.")
     return start, end + 1
 
 
@@ -395,7 +401,7 @@ def _chunk_too_large(chunk_bytes: int, received_bytes: int) -> ApiError:
     return ApiError(
         413,
         "chunk_too_large",
-        "The request body is larger than the upload chunk size.",
+        "Le corps de la requête dépasse la taille d'un morceau d'envoi.",
         chunk_size=chunk_bytes,
         received_bytes=received_bytes,
     )
@@ -483,7 +489,7 @@ async def upload_content(
     if media is None:
         raise _not_found()
     if media.status != "pending_upload":
-        raise ApiError(409, "upload_closed", "This media is not waiting for an upload.")
+        raise ApiError(409, "upload_closed", "Ce média n'attend pas d'envoi.")
     storage = _storage(settings)
     # The stored size is the truth (a previous request may have been interrupted).
     media.received_bytes = await run_in_threadpool(media_service.stored_size, storage, media)
@@ -496,11 +502,11 @@ async def upload_content(
         raise ApiError(
             409,
             "offset_mismatch",
-            "The chunk does not start at the received size.",
+            "Le morceau ne commence pas à la taille déjà reçue.",
             received_bytes=media.received_bytes,
         )
     if content_length is not None and start + content_length > media.size_bytes:
-        raise ApiError(413, "file_too_large", "The upload exceeds the declared size.")
+        raise ApiError(413, "file_too_large", "L'envoi dépasse la taille annoncée.")
     chunk_bytes = settings.media_upload_chunk_bytes
     if (content_length is not None and content_length > chunk_bytes) or (
         content_range and limit - start > chunk_bytes
@@ -532,13 +538,13 @@ async def upload_content(
             raise ApiError(
                 413,
                 "file_too_large",
-                "The upload exceeds the declared size.",
+                "L'envoi dépasse la taille annoncée.",
                 received_bytes=media.received_bytes,
             ) from None
         raise ApiError(
             400,
             "invalid_content_range",
-            "The body is longer than its Content-Range.",
+            "Le corps est plus long que son Content-Range.",
             received_bytes=media.received_bytes,
         ) from None
     except OffsetMismatchError as mismatch:
@@ -546,7 +552,7 @@ async def upload_content(
         raise ApiError(
             409,
             "offset_mismatch",
-            "The chunk does not start at the received size.",
+            "Le morceau ne commence pas à la taille déjà reçue.",
             received_bytes=mismatch.actual,
         ) from None
     save(position)
@@ -621,7 +627,7 @@ def complete_upload(
 
 def _require_content(media: MediaRecord) -> None:
     if media.status not in ("processing", "ready"):
-        raise ApiError(409, "media_not_ready", "The file is not available yet.")
+        raise ApiError(409, "media_not_ready", "Le fichier n'est pas encore disponible.")
 
 
 @router.get(
@@ -660,7 +666,7 @@ def thumbnail_link(
 ) -> SignedLink:
     media = _owned(db, media_id, user.id)
     if not media.thumbnail_available:
-        raise ApiError(404, "thumbnail_not_ready", "The thumbnail is not available.")
+        raise ApiError(404, "thumbnail_not_ready", "La miniature n'est pas disponible.")
     return _link(request, settings, "thumbnail", media)
 
 
@@ -755,10 +761,10 @@ def thumbnail_file(
     _check_signature(request, "thumbnail", media_id, expires, signature)
     media = db.get(MediaRecord, media_id)
     if media is None or media.thumbnail_key is None:
-        raise ApiError(404, "thumbnail_not_ready", "The thumbnail is not available.")
+        raise ApiError(404, "thumbnail_not_ready", "La miniature n'est pas disponible.")
     storage = _storage(settings)
     if not storage.exists(media.thumbnail_key):
-        raise ApiError(404, "thumbnail_not_ready", "The thumbnail is not available.")
+        raise ApiError(404, "thumbnail_not_ready", "La miniature n'est pas disponible.")
     return _serve(
         storage,
         media.thumbnail_key,

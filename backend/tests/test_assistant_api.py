@@ -54,7 +54,7 @@ def test_not_configured_by_default(api, headers, db_session) -> None:
     status = api.get(f"{URL}/status", headers=headers).json()
     assert status["configured"] is False
     assert status["providers"] == []
-    assert "not configured" in status["message"]
+    assert "pas configuré" in status["message"]
     assert {a["id"] for a in status["agents"]} == {
         "director",
         "photo",
@@ -148,7 +148,7 @@ def test_start_generation_action_fails_honestly_without_engine(api, headers) -> 
             headers=headers,
         ).json()
     assert result["actions"][0]["status"] == "failed"
-    assert "No generation engine" in result["actions"][0]["error"]
+    assert "Aucun moteur de génération" in result["actions"][0]["error"]
 
 
 def test_start_generation_action_runs_with_a_provider(api, headers) -> None:

@@ -24,7 +24,7 @@ class RequestModel(BaseModel):
     @classmethod
     def _refuse_nul_characters(cls, data: Any) -> Any:
         if _contains_nul(data):
-            raise ValueError("Text must not contain the NUL character.")
+            raise ValueError("Le texte ne doit pas contenir le caractère NUL.")
         return data
 
 

@@ -72,7 +72,7 @@ export function ColorScopes({ source, watch }: { source: () => CanvasImageSource
       }
       context.globalCompositeOperation = "source-over";
       const clip = clipping(h);
-      setSummary(`Clipped shadows ${(clip.shadows * 100).toFixed(1)} %, clipped highlights ${(clip.highlights * 100).toFixed(1)} %`);
+      setSummary(`Ombres bouchées ${(clip.shadows * 100).toFixed(1)} %, hautes lumières brûlées ${(clip.highlights * 100).toFixed(1)} %`);
     } else if (kind === "waveform") {
       const levels = HEIGHT;
       const counts = waveform(pixels, WIDTH, levels);
@@ -127,7 +127,7 @@ export function ColorScopes({ source, watch }: { source: () => CanvasImageSource
           Actualiser
         </button>
       </div>
-      <div role="radiogroup" aria-label="Scope" className="grid grid-cols-3 gap-1">
+      <div role="radiogroup" aria-label="Type de scope" className="grid grid-cols-3 gap-1">
         {KINDS.map((entry) => (
           <button
             key={entry.id}
@@ -141,7 +141,7 @@ export function ColorScopes({ source, watch }: { source: () => CanvasImageSource
           </button>
         ))}
       </div>
-      <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className="h-auto w-full rounded-md border border-line" role="img" aria-label={`${kind} of the picture`} data-testid="scope-canvas" />
+      <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className="h-auto w-full rounded-md border border-line" role="img" aria-label={`${KINDS.find((entry) => entry.id === kind)?.label ?? kind} de l'image`} data-testid="scope-canvas" />
       <p className="text-xs text-fg-muted" data-testid="scope-summary" aria-live="polite">
         {unavailable ? "Les scopes ne peuvent pas lire cette image." : summary}
       </p>

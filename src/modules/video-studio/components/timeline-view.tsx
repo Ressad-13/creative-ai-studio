@@ -299,7 +299,7 @@ export function TimelineView(props: TimelineViewProps) {
                 {timeline.texts.map((text) => {
                   const preview = textDrag?.textId === text.textId && textDrag.moved ? textDrag.startMs : text.startMs;
                   const selected = text.textId === selectedTextId;
-                  const label = `${text.kind === "subtitle" ? "Sous-titre" : "Titre"} “${text.text.slice(0, 40)}”, from ${formatTimecode(text.startMs)}, ${describeDuration(text.durationMs)}`;
+                  const label = `${text.kind === "subtitle" ? "Sous-titre" : "Titre"} “${text.text.slice(0, 40)}”, à partir de ${formatTimecode(text.startMs)}, ${describeDuration(text.durationMs)}`;
                   return (
                     <button
                       key={text.textId}
@@ -374,7 +374,7 @@ export function TimelineView(props: TimelineViewProps) {
             >
               <button
                 type="button"
-                aria-label={`${trackName(track)} settings${timeline.tracks[track]?.muted ? ", muted" : ""}${timeline.tracks[track]?.hidden ? ", hidden" : ""}`}
+                aria-label={`Réglages de ${trackName(track)}${timeline.tracks[track]?.muted ? ", son coupé" : ""}${timeline.tracks[track]?.hidden ? ", masquée" : ""}`}
                 aria-pressed={selectedTrack === track}
                 data-testid="track-label"
                 className={cn(
@@ -386,7 +386,7 @@ export function TimelineView(props: TimelineViewProps) {
               >
                 {trackLabel(track)}
                 {(timeline.tracks[track]?.muted || timeline.tracks[track]?.hidden) && (
-                  <span className="text-[0.625rem] text-warning">{timeline.tracks[track]?.hidden ? "hidden" : "muted"}</span>
+                  <span className="text-[0.625rem] text-warning">{timeline.tracks[track]?.hidden ? "masquée" : "son coupé"}</span>
                 )}
               </button>
               <div className="relative flex-1" onClick={(event) => event.target === event.currentTarget && onSelect(null)}>

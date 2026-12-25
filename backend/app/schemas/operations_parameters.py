@@ -32,5 +32,5 @@ class NonEmptyParameters(OperationParameters):
     @model_validator(mode="after")
     def _at_least_one(self):
         if not self.model_fields_set:
-            raise ValueError("at least one parameter is required")
+            raise ValueError("au moins un paramètre est obligatoire")
         return self

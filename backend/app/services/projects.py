@@ -34,16 +34,18 @@ TRASH_PURGE_BATCH_SIZE = 500
 
 
 def project_not_found() -> ApiError:
-    return ApiError(404, "not_found", "Project not found.")
+    return ApiError(404, "not_found", "Projet introuvable.")
 
 
 def version_not_found() -> ApiError:
-    return ApiError(404, "not_found", "Version not found.")
+    return ApiError(404, "not_found", "Version introuvable.")
 
 
 def project_in_trash() -> ApiError:
     return ApiError(
-        409, "project_in_trash", "The project is in the trash; restore it before changing it."
+        409,
+        "project_in_trash",
+        ("Le projet est dans la corbeille ; restaure-le avant de le modifier."),
     )
 
 
@@ -58,7 +60,7 @@ def check_version(project: Project, expected: int | None) -> None:
         raise ApiError(
             409,
             "version_conflict",
-            "The project was changed by another client; reload it and try again.",
+            "Le projet a été modifié ailleurs ; recharge-le et réessaie.",
             current_version=project.version,
         )
 
@@ -78,7 +80,7 @@ def decode_cursor(cursor: str, keys: set[str]) -> dict[str, Any]:
     except (ValueError, binascii.Error, UnicodeDecodeError):
         values = None
     if not isinstance(values, dict) or set(values) != keys:
-        raise ApiError(422, "invalid_cursor", "The cursor is invalid.")
+        raise ApiError(422, "invalid_cursor", "Le curseur est invalide.")
     return values
 
 
@@ -92,9 +94,9 @@ def _decode_time_id_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         moment = datetime.fromisoformat(values["t"])
         item_id = uuid.UUID(values["id"])
     except (TypeError, ValueError) as error:
-        raise ApiError(422, "invalid_cursor", "The cursor is invalid.") from error
+        raise ApiError(422, "invalid_cursor", "Le curseur est invalide.") from error
     if moment.tzinfo is None:
-        raise ApiError(422, "invalid_cursor", "The cursor is invalid.")
+        raise ApiError(422, "invalid_cursor", "Le curseur est invalide.")
     return moment, item_id
 
 
@@ -180,7 +182,7 @@ def move_to_trash(db: Session, project: Project) -> None:
 
 def restore_from_trash(db: Session, project: Project) -> Project:
     if project.deleted_at is None:
-        raise ApiError(409, "project_not_in_trash", "The project is not in the trash.")
+        raise ApiError(409, "project_not_in_trash", "Le projet n'est pas dans la corbeille.")
     project.deleted_at = None
     _touch(project)
     db.flush()
@@ -193,7 +195,10 @@ def delete_permanently(db: Session, project: Project) -> None:
         raise ApiError(
             409,
             "project_not_in_trash",
-            "Only a project in the trash can be deleted permanently; move it to the trash first.",
+            (
+                "Seul un projet dans la corbeille peut être supprimé définitivement ; mets-le "
+                "d'abord à la corbeille."
+            ),
         )
     db.execute(delete(ProjectOperation).where(ProjectOperation.project_id == project.id))
     db.execute(delete(ProjectVersion).where(ProjectVersion.project_id == project.id))

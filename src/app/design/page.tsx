@@ -3,7 +3,7 @@ import { DesignShowcase } from "./design-showcase";
 
 export const metadata: Metadata = {
   title: "Système de design",
-  description: "Tokens and components of the Creative AI Studio interface.",
+  description: "Jetons et composants de l'interface de Creative AI Studio.",
 };
 
 /** Review aid: every token and shared component in both themes. Demo values are labelled as examples. */

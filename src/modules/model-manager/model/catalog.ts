@@ -38,7 +38,7 @@ export const MODEL_CATALOG: readonly ModelEntry[] = [
     dtype: "q8",
     downloadBytes: 6_633_000,
     license: { name: "Apache-2.0", url: "https://huggingface.co/Xenova/modnet" },
-    origin: "MODNet by Ke et al. (ZHKKKe/MODNet), converted to ONNX by Xenova",
+    origin: "MODNet par Ke et al. (ZHKKKe/MODNet), converti en ONNX par Xenova",
   },
   {
     id: "subtitles",
@@ -49,7 +49,7 @@ export const MODEL_CATALOG: readonly ModelEntry[] = [
     dtype: "q8",
     downloadBytes: 44_500_000,
     license: { name: "Apache-2.0 (Whisper: MIT)", url: "https://huggingface.co/Xenova/whisper-tiny" },
-    origin: "Whisper by OpenAI (MIT), converted to ONNX by Xenova",
+    origin: "Whisper par OpenAI (MIT), converti en ONNX par Xenova",
   },
   {
     id: "upscale",
@@ -60,7 +60,7 @@ export const MODEL_CATALOG: readonly ModelEntry[] = [
     dtype: "q8",
     downloadBytes: 21_473_000,
     license: { name: "Apache-2.0", url: "https://huggingface.co/Xenova/swin2SR-classical-sr-x2-64" },
-    origin: "Swin2SR by Conde et al. (mv-lab/swin2sr), converted to ONNX by Xenova",
+    origin: "Swin2SR par Conde et al. (mv-lab/swin2sr), converti en ONNX par Xenova",
   },
 ];
 

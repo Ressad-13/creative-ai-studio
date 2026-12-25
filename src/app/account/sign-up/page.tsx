@@ -13,7 +13,7 @@ export default function SignUpPage() {
       description="Un seul compte pour tes projets et tes médias, sur tous tes appareils."
       footer={
         <>
-          Already have an account?{" "}
+          Tu as déjà un compte ?{" "}
           <Link href={accountRoutes.signIn} className={textLinkClasses}>
             Se connecter
           </Link>

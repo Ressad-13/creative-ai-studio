@@ -81,7 +81,7 @@ export async function mockGenerationApi(page: Page, { kinds = [] as ("image" | "
       return json(route, 200, { items: list, next_cursor: null });
     }
     if (path === "/api/v1/generations" && method === "POST") {
-      if (!kinds.includes(body.kind)) return error(route, 503, "generation_engine_unavailable", "No generation engine is configured on this server.");
+      if (!kinds.includes(body.kind)) return error(route, 503, "generation_engine_unavailable", "Aucun moteur de génération n'est configuré sur ce serveur.");
       created += 1;
       const now = new Date().toISOString();
       const item = generationItem(900 + created, {

@@ -38,7 +38,7 @@ const endpoint = () => `${appConfig.apiBaseUrl}/__device/ai`;
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${endpoint()}${path}`, { ...init, headers: { "Content-Type": "application/json" } });
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.error?.message ?? `The device engine answered HTTP ${response.status}.`);
+  if (!response.ok) throw new Error(body?.error?.message ?? `Le moteur de l'appareil a répondu HTTP ${response.status}.`);
   return body as T;
 }
 
@@ -136,7 +136,7 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
       setChatModel("");
       setImageModel("");
       setKey("");
-      setNotice("The key was removed from this device.");
+      setNotice("La clé a été retirée de cet appareil.");
       onChange?.();
     } catch (reason) {
       setError((reason as Error).message);
@@ -162,7 +162,7 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
       </div>
       {saved?.configured && (
         <p className="text-sm text-fg" data-testid="device-ai-current">
-          In use: {saved.base_url}
+          Utilisé : {saved.base_url}
           {saved.chat_model && ` · assistant: ${saved.chat_model}`}
           {saved.image_model && ` · images: ${saved.image_model}`}
         </p>
@@ -191,7 +191,7 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
             {keepsKey ? "Laisse vide pour garder la clé enregistrée. " : ""}
             {chosen.keys && (
               <a className="inline-flex min-h-11 items-center underline" href={chosen.keys} target="_blank" rel="noreferrer">
-                Get a key for {chosen.label}
+                Obtenir une clé {chosen.label}
               </a>
             )}
           </>

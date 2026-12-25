@@ -80,7 +80,7 @@ def make_thumbnail(source: io.BufferedIOBase | Any) -> tuple[bytes, int, int]:
             with Image.open(source) as image:
                 if image.width * image.height > MAX_IMAGE_PIXELS:
                     raise JobFailure(
-                        "image_too_large", "The image has too many pixels.", retryable=False
+                        "image_too_large", "L'image a trop de pixels.", retryable=False
                     )
                 width, height = image.size
                 if image.getexif().get(EXIF_ORIENTATION, 1) in ROTATED_ORIENTATIONS:
@@ -103,11 +103,11 @@ def make_thumbnail(source: io.BufferedIOBase | Any) -> tuple[bytes, int, int]:
     except JobFailure:
         raise
     except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
-        raise JobFailure(
-            "image_too_large", "The image has too many pixels.", retryable=False
-        ) from exc
+        raise JobFailure("image_too_large", "L'image a trop de pixels.", retryable=False) from exc
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
-        raise JobFailure("invalid_image", "The image cannot be decoded.", retryable=False) from exc
+        raise JobFailure(
+            "invalid_image", ("L'image ne peut pas être décodée."), retryable=False
+        ) from exc
     return output.getvalue(), width, height
 
 
@@ -194,10 +194,10 @@ def _lock_for_update(ctx: JobContext, media_id: uuid.UUID) -> Media:
         raise JobCancelled()
     media = _media(ctx.db, media_id, for_update=True)
     if media is None or media.owner_id != ctx.owner_id:
-        raise JobFailure("media_not_found", "The media no longer exists.", retryable=False)
+        raise JobFailure("media_not_found", "Le média n'existe plus.", retryable=False)
     if media.status != "processing":
         raise JobFailure(
-            "media_not_processing", "The media is no longer being processed.", retryable=False
+            "media_not_processing", "Le média n'est plus en traitement.", retryable=False
         )
     return media
 
@@ -240,7 +240,7 @@ def generate_thumbnail(ctx: JobContext) -> dict[str, Any]:
         raise JobFailure("invalid_payload", "The job has no media id.", retryable=False) from exc
     media = _media(ctx.db, media_id)
     if media is None or media.owner_id != ctx.owner_id:
-        raise JobFailure("media_not_found", "The media no longer exists.", retryable=False)
+        raise JobFailure("media_not_found", "Le média n'existe plus.", retryable=False)
 
     verify_checksum(ctx, media)
     if media.content_type not in PILLOW_IMAGE_TYPES:
@@ -262,7 +262,9 @@ def generate_thumbnail(ctx: JobContext) -> dict[str, Any]:
         with ctx.storage.open(media.storage_key) as source:
             data, width, height = make_thumbnail(source)
     except ObjectNotFoundError as exc:
-        raise JobFailure("file_missing", "The stored file is missing.", retryable=False) from exc
+        raise JobFailure(
+            "file_missing", ("Le fichier enregistré est introuvable."), retryable=False
+        ) from exc
     ctx.progress(80)
     key = thumbnail_storage_key(media.owner_id, media.id)
     ctx.storage.put(key, data)

@@ -289,7 +289,7 @@ function ImageTool({ kind, ready }: { kind: "background" | "upscale"; ready: boo
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4" data-testid={`tool-${kind}`}>
       <h3 className="text-base font-semibold text-fg">{kind === "background" ? "Enlever un fond" : "Agrandir une image ×2"}</h3>
-      {kind === "upscale" && <p className="text-xs text-fg-muted">Images larger than {UPSCALE_MAX_INPUT_EDGE} px are reduced first, so the result fits in a phone’s memory.</p>}
+      {kind === "upscale" && <p className="text-xs text-fg-muted">Les images de plus de {UPSCALE_MAX_INPUT_EDGE} px sont d&apos;abord réduites, pour que le résultat tienne dans la mémoire d&apos;un téléphone.</p>}
       {!ready ? <NeedsModel model={model} /> : <SourcePicker accept="image/*" kind="image" label="Choisir une photo" onPick={run} disabled={state.phase === "working"} />}
       {state.phase === "working" && <Progress label={`${model.name} travaille`} />}
       {state.phase === "working" && <p className="text-xs text-fg-muted">Traitement sur cet appareil…</p>}
@@ -303,7 +303,7 @@ function ImageTool({ kind, ready }: { kind: "background" | "upscale"; ready: boo
           {/* eslint-disable-next-line @next/next/no-img-element -- a local blob preview */}
           <img src={state.url} alt="Résultat" className="max-h-72 w-full rounded-md bg-[repeating-conic-gradient(#8884_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] object-contain" data-testid="tool-result" />
           <p className="text-xs text-fg-muted" data-testid="tool-result-size">
-            {state.result.width} × {state.result.height} px, PNG{state.result.reduced ? " (input reduced first)" : ""}
+            {state.result.width} × {state.result.height} px, PNG{state.result.reduced ? " (image d'entrée réduite d'abord)" : ""}
           </p>
           <div className="flex flex-wrap gap-2">
             <a href={state.url} download={state.filename} className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-medium text-accent-fg">

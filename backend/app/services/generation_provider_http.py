@@ -45,14 +45,16 @@ def check_base_url(url: str) -> str:
     """The URL without trailing slash; only http and https are accepted."""
     parsed = urllib.parse.urlparse(url.strip())
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise ValueError("Provider URLs must be http:// or https:// URLs.")
+        raise ValueError("Les adresses des fournisseurs doivent commencer par http:// ou https://.")
     return url.strip().rstrip("/")
 
 
 def _read(response: Any) -> bytes:
     data = response.read(MAX_RESPONSE_BYTES + 1)
     if len(data) > MAX_RESPONSE_BYTES:
-        raise ProviderError("provider_response_too_large", "The provider answer is too large.")
+        raise ProviderError(
+            "provider_response_too_large", ("La réponse du fournisseur est trop volumineuse.")
+        )
     return data
 
 
@@ -89,18 +91,18 @@ def request(
                 detail = str(inner)[:300]
         except (ValueError, OSError):
             detail = ""
-        message = f"The provider answered HTTP {status}." + (f" {detail}" if detail else "")
+        message = f"Le fournisseur a répondu HTTP {status}." + (f" {detail}" if detail else "")
         raise ProviderError(
             "provider_http_error", message, retryable=retryable, status=status
         ) from error
     except TimeoutError as error:
         raise ProviderError(
-            "provider_timeout", "The provider did not answer in time.", retryable=True
+            "provider_timeout", "Le fournisseur n'a pas répondu à temps.", retryable=True
         ) from error
     except (urllib.error.URLError, ConnectionError, OSError) as error:
         raise ProviderError(
             "provider_unreachable",
-            "The provider could not be reached.",
+            "Le fournisseur est injoignable.",
             retryable=True,
             unreachable=True,
         ) from error
@@ -112,7 +114,8 @@ def request_json(method: str, url: str, **kwargs: Any) -> Any:
         return json.loads(raw)
     except ValueError as error:
         raise ProviderError(
-            "provider_invalid_response", "The provider sent an answer that is not JSON."
+            "provider_invalid_response",
+            ("Le fournisseur a envoyé une réponse qui n'est pas du JSON."),
         ) from error
 
 

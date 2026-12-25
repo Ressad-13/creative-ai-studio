@@ -31,7 +31,7 @@ CancelLimit = Annotated[
 def _owned(db: DbSession, job_id: uuid.UUID, user_id: uuid.UUID):
     job = job_service.get_owned_job(db, job_id, user_id)
     if job is None:
-        raise ApiError(404, "not_found", "Job not found.")
+        raise ApiError(404, "not_found", "Tâche introuvable.")
     return job
 
 
@@ -61,7 +61,7 @@ def cancel_job(job_id: uuid.UUID, db: DbSession, user: CurrentUser, _limit: Canc
         job_service.cancel(db, job)
     except job_service.JobNotCancellable:
         raise ApiError(
-            409, "job_not_cancellable", "Only a queued or running job can be cancelled."
+            409, "job_not_cancellable", "Seule une tâche en attente ou en cours peut être annulée."
         ) from None
     db.commit()
     db.refresh(job)

@@ -102,7 +102,10 @@ def test_failures_are_retried_with_backoff_then_succeed(database, settings, user
         assert job_service.run_job(database, settings, job, "w1", jobs=registry) == "queued"
         queued = load(database, job_id)
         assert queued.status == "queued"
-        assert queued.error == {"code": "internal_error", "message": "The job failed unexpectedly."}
+        assert queued.error == {
+            "code": "internal_error",
+            "message": "La tâche a échoué de façon inattendue.",
+        }
         delay = job_service.backoff_seconds(attempt)
         assert queued.run_after >= utcnow() + timedelta(seconds=delay - 2)
         # Not due before the backoff delay.

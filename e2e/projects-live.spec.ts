@@ -77,7 +77,7 @@ test("projects can be created, edited, versioned and trashed through the real AP
   const operations = history.getByRole("list", { name: "Opérations, les plus récentes d'abord" });
   await expect(operations.getByRole("listitem")).toHaveCount(2);
   await expect(operations.getByRole("listitem").first()).toContainText("E2E API client");
-  await expect(history.getByText("Current state: #2.")).toBeVisible();
+  await expect(history.getByText("État actuel : n° 2.")).toBeVisible();
 
   // Undo and redo from the UI.
   await expect(history.getByRole("button", { name: "Rétablir" })).toBeDisabled();
@@ -87,7 +87,7 @@ test("projects can be created, edited, versioned and trashed through the real AP
   await history.getByRole("button", { name: "Rétablir" }).click();
   await expect(history.getByText("Rétabli", { exact: true })).toBeVisible();
   await expect(operations.getByRole("listitem").first()).toContainText("History: back to state #2");
-  await expect(history.getByText("Current state: #4.")).toBeVisible();
+  await expect(history.getByText("État actuel : n° 4.")).toBeVisible();
   await history.getByRole("button", { name: "Rétablir" }).click();
   await expect(history.getByText("Il n'y a rien à rétablir.")).toBeVisible();
   await expect(history.getByRole("button", { name: "Rétablir" })).toBeDisabled();
@@ -99,12 +99,12 @@ test("projects can be created, edited, versioned and trashed through the real AP
   await expect(versions.getByText('"Before the big edit" points to state #4.')).toBeVisible();
   await appendOperation(request, token, projectId, { ev: 2 });
   // The page is behind (head 4 vs 5): the restore gets sequence_conflict and reloads.
-  await versions.getByRole("button", { name: "Restore version Before the big edit" }).click();
+  await versions.getByRole("button", { name: "Restaurer la version Before the big edit" }).click();
   await expect(versions.getByText("L'historique a changé")).toBeVisible();
-  await expect(history.getByText("Current state: #5.")).toBeVisible();
-  await versions.getByRole("button", { name: "Restore version Before the big edit" }).click();
+  await expect(history.getByText("État actuel : n° 5.")).toBeVisible();
+  await versions.getByRole("button", { name: "Restaurer la version Before the big edit" }).click();
   await expect(versions.getByText("Version restaurée")).toBeVisible();
-  await expect(history.getByText("Current state: #6.")).toBeVisible();
+  await expect(history.getByText("État actuel : n° 6.")).toBeVisible();
   await expect(operations.getByRole("listitem").first()).toContainText("History: back to state #4");
 
   // Move to the trash from the detail page, restore from the trash view.
@@ -114,7 +114,7 @@ test("projects can be created, edited, versioned and trashed through the real AP
   await page.getByRole("link", { name: "Tous les projets" }).click();
   await expect(page.getByText("Aucun projet pour l'instant")).toBeVisible();
   await page.getByRole("button", { name: "Corbeille" }).click();
-  await page.getByRole("button", { name: "Restore Live project renamed" }).click();
+  await page.getByRole("button", { name: "Restaurer Live project renamed" }).click();
   await expect(page.getByText("« Live project renamed » a été restauré dans tes projets.")).toBeVisible();
   await page.getByRole("button", { name: "Projets", exact: true }).click();
   await expect(page.getByRole("link", { name: /Live project renamed/ })).toBeVisible();

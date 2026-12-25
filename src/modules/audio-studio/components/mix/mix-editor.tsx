@@ -345,7 +345,7 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
                           className="min-h-11 min-w-0 flex-1 truncate rounded-md px-2 text-left text-sm font-medium text-fg hover:bg-surface-raised aria-pressed:bg-surface-raised aria-pressed:text-accent"
                         >
                           {name}
-                          {!audible.has(track.id) && <span className="ml-2 text-xs font-normal text-fg-subtle">(not heard)</span>}
+                          {!audible.has(track.id) && <span className="ml-2 text-xs font-normal text-fg-subtle">(inaudible)</span>}
                         </button>
                         <Button
                           variant={track.muted ? "primary" : "ghost"}
@@ -414,8 +414,8 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
           </div>
         )}
         <p className="text-xs text-fg-subtle">
-          Drag a clip, or focus it and use the arrow keys (Shift for 1 s steps), to move it; Delete removes it. The mix is processed in this browser (Web
-          Audio); the original files are never changed.
+          Fais glisser un clip, ou sélectionne-le et utilise les flèches (Maj pour des pas de 1 s), pour le déplacer ; Suppr le retire. Le mix est calculé dans ce navigateur (Web
+          Audio) ; les fichiers d&apos;origine ne changent jamais.
         </p>
 
         <section aria-labelledby="mix-add-title" className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">

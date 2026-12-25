@@ -68,7 +68,7 @@ EXTENSIONS = {
     "video/webm": "webm",
 }
 
-ENGINE_UNAVAILABLE_MESSAGE = "No generation engine is configured on this server."
+ENGINE_UNAVAILABLE_MESSAGE = "Aucun moteur de génération n'est configuré sur ce serveur."
 
 
 class GenerationError(Exception):
@@ -97,7 +97,7 @@ def require_engine(
         raise GenerationError(
             503,
             "generation_engine_unavailable",
-            f"The generation engine of this server cannot produce {kind} output.",
+            f"Le moteur de génération de ce serveur ne peut pas produire de sortie {kind}.",
             kind=kind,
         )
     # The provider router can say more precisely (image-to-image, style, provider).
@@ -115,7 +115,7 @@ def require_engine(
         raise GenerationError(
             503,
             "generation_engine_unavailable",
-            f"The provider {request.provider} is not configured on this server.",
+            f"Le fournisseur {request.provider} n'est pas configuré sur ce serveur.",
             kind=kind,
         )
     return engine
@@ -131,7 +131,7 @@ def check_quota(db: Session, owner_id: uuid.UUID, count: int) -> None:
         raise GenerationError(
             429,
             "generation_quota_exceeded",
-            f"Your generation quota is {limit} requests per 24 hours on this server.",
+            f"Ton quota de génération est de {limit} demandes par 24 heures sur ce serveur.",
             limit=limit,
             used=used,
         )
@@ -169,7 +169,7 @@ def _check_project(db: Session, owner_id: uuid.UUID, project_id: uuid.UUID | Non
     project = db.get(Project, project_id)
     # Another user's project is reported as missing (API_CONTRACTS.md).
     if project is None or project.owner_id != owner_id or project.deleted_at is not None:
-        raise GenerationError(404, "project_not_found", "The project does not exist.")
+        raise GenerationError(404, "project_not_found", "Le projet n'existe pas.")
 
 
 def _check_inputs(db: Session, owner_id: uuid.UUID, kind: str, ids: list[uuid.UUID]) -> None:
@@ -183,17 +183,17 @@ def _check_inputs(db: Session, owner_id: uuid.UUID, kind: str, ids: list[uuid.UU
         media = found.get(media_id)
         if media is None:
             raise GenerationError(
-                404, "media_not_found", "An input media does not exist.", media_id=str(media_id)
+                404, "media_not_found", "Un média d'entrée n'existe pas.", media_id=str(media_id)
             )
         if media.status != "ready":
             raise GenerationError(
-                409, "media_not_ready", "An input media is not ready.", media_id=str(media_id)
+                409, "media_not_ready", "Un média d'entrée n'est pas prêt.", media_id=str(media_id)
             )
         if not media.content_type.startswith(INPUT_TYPES[kind]):
             raise GenerationError(
                 422,
                 "input_media_unsupported",
-                f"This input media type cannot be used for {kind} generation.",
+                f"Ce type de média d'entrée ne peut pas servir à une génération {kind}.",
                 media_id=str(media_id),
             )
 
@@ -218,7 +218,7 @@ def _replay(
         raise GenerationError(
             409,
             "idempotency_key_reused",
-            "This Idempotency-Key was used for a different request.",
+            "Cette Idempotency-Key a servi pour une autre demande.",
         )
     return existing
 
@@ -364,7 +364,7 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
             raise ValueError("naive")
         return moment, uuid.UUID(ident)
     except (ValueError, binascii.Error, UnicodeDecodeError) as exc:
-        raise GenerationError(422, "invalid_cursor", "The cursor is invalid.") from exc
+        raise GenerationError(422, "invalid_cursor", "Le curseur est invalide.") from exc
 
 
 def list_generations(
@@ -418,7 +418,7 @@ def cancel_generation(db: Session, generation: Generation) -> None:
         raise GenerationError(
             409,
             "generation_not_cancellable",
-            "Only a queued or running generation can be cancelled.",
+            "Seule une génération en attente ou en cours peut être annulée.",
         ) from None
     db.commit()
 
@@ -433,7 +433,7 @@ def _inputs(ctx: JobContext, generation: Generation) -> list[InputMedia]:
         if media is None or media.status != "ready":
             raise JobFailure(
                 "input_media_unavailable",
-                "An input media was deleted or is no longer ready.",
+                "Un média d'entrée a été supprimé ou n'est plus prêt.",
                 retryable=False,
             )
         key = media.storage_key
@@ -455,19 +455,21 @@ def _check_output(output: object, kind: str, settings: Settings) -> GenerationOu
         return JobFailure("invalid_engine_output", message, retryable=False)
 
     if not isinstance(output, GenerationOutput) or not isinstance(output.data, bytes):
-        raise invalid("The engine returned no file.")
+        raise invalid("Le moteur n'a renvoyé aucun fichier.")
     content_type = media_service.normalize_content_type(output.content_type)
     if content_type not in OUTPUT_TYPES[kind]:
-        raise invalid(f"The engine returned a file type not allowed for {kind} output.")
+        raise invalid(
+            f"Le moteur a renvoyé un type de fichier non autorisé pour une sortie {kind}."
+        )
     if not output.data:
-        raise invalid("The engine returned an empty file.")
+        raise invalid("Le moteur a renvoyé un fichier vide.")
     header = output.data[: media_service.SNIFF_BYTES]
     if content_type not in media_service.sniff_content_types(header):
-        raise invalid("The engine output does not match its declared type.")
+        raise invalid("Le résultat du moteur ne correspond pas à son type annoncé.")
     if len(output.data) > settings.media_max_upload_bytes:
         raise JobFailure(
             "output_too_large",
-            "The engine output is larger than the maximum media size.",
+            "Le résultat du moteur dépasse la taille maximale d'un média.",
             retryable=False,
         )
     return output
@@ -521,7 +523,7 @@ def run_generation(ctx: JobContext) -> dict[str, Any]:
         generation_id = None
     generation = ctx.db.get(Generation, generation_id) if generation_id else None
     if generation is None or generation.owner_id != ctx.owner_id:
-        raise JobFailure("generation_missing", "The generation does not exist.", retryable=False)
+        raise JobFailure("generation_missing", "La génération n'existe pas.", retryable=False)
     engine = get_engine(ctx.settings)
     if engine is None or generation.kind not in engine_kinds(engine):
         raise JobFailure(

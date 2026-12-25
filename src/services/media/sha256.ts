@@ -37,7 +37,7 @@ export class Sha256 {
   private finished = false;
 
   update(data: Uint8Array): this {
-    if (this.finished) throw new Error("The digest was already computed.");
+    if (this.finished) throw new Error("L'empreinte a déjà été calculée.");
     let offset = 0;
     this.totalBytes += data.length;
     if (this.blockLength > 0) {
@@ -61,7 +61,7 @@ export class Sha256 {
   }
 
   digest(): Uint8Array {
-    if (this.finished) throw new Error("The digest was already computed.");
+    if (this.finished) throw new Error("L'empreinte a déjà été calculée.");
     this.finished = true;
     const bitsHigh = Math.floor(this.totalBytes / 0x20000000);
     const bitsLow = (this.totalBytes * 8) >>> 0;

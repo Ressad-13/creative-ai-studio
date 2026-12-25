@@ -242,7 +242,7 @@ def test_engine_removed_after_acceptance_fails_the_job(api, headers, engine, dat
     result = api.get(f"{URL}/{created['id']}", headers=headers).json()
     assert result["error"] == {
         "code": "generation_engine_unavailable",
-        "message": "No generation engine is configured on this server.",
+        "message": "Aucun moteur de génération n'est configuré sur ce serveur.",
     }
     assert engine.tasks == []
 

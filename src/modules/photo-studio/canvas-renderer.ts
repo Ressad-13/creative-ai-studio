@@ -76,7 +76,7 @@ export async function decodeImage(blob: Blob): Promise<DecodedImage> {
     const image = new Image();
     image.src = url;
     await image.decode();
-    if (!image.naturalWidth || !image.naturalHeight) throw new Error("empty image");
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error("Image vide.");
     return { image, width: image.naturalWidth, height: image.naturalHeight, release: () => URL.revokeObjectURL(url) };
   } catch (error) {
     URL.revokeObjectURL(url);

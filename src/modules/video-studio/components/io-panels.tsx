@@ -70,8 +70,8 @@ export function SubtitlesPanel({
     setResult({
       tone: skipped ? "warning" : "success",
       title: `${parsed.cues.length} sous-titre${parsed.cues.length === 1 ? "" : "s"} importé${parsed.cues.length === 1 ? "" : "s"} depuis ${parsed.format === "vtt" ? "WebVTT" : "SRT"}`,
-      text: `${skipped ? `${skipped} block${skipped === 1 ? " was" : "s were"} skipped (line ${parsed.warnings[0].line}: ${parsed.warnings[0].message}). ` : ""}${
-        batches.length > 1 ? `Sent in ${batches.length} steps (undo removes one step at a time).` : "Annuler les retire en une fois."
+      text: `${skipped ? `${skipped} bloc${skipped === 1 ? " a été ignoré" : "s ont été ignorés"} (ligne ${parsed.warnings[0].line} : ${parsed.warnings[0].message}). ` : ""}${
+        batches.length > 1 ? `Envoyé en ${batches.length} étapes (annuler en retire une à la fois).` : "Annuler les retire en une fois."
       }`,
     });
   };
@@ -79,7 +79,7 @@ export function SubtitlesPanel({
   return (
     <div className="flex flex-col gap-3" data-testid="subtitles-panel">
       <p className="text-sm text-fg-muted">
-        {cues.length} subtitle{cues.length === 1 ? "" : "s"} on the timeline.
+        {cues.length} sous-titre{cues.length === 1 ? "" : "s"} sur la timeline.
       </p>
       <label className={buttonClasses({ variant: "secondary" }, "cursor-pointer self-start focus-within:outline-2 focus-within:outline-[var(--focus-ring)]")}>
         <Icon name="upload" size={18} />
@@ -225,7 +225,7 @@ export function ExportPanel({
       )}
       {problems > 0 && (
         <Alert tone="warning" title="Certains clips ne peuvent pas être lus ici">
-          {problems} media file{problems === 1 ? "" : "s"} cannot be decoded by this browser and will be exported as black and silence.
+          {problems} fichier{problems === 1 ? "" : "s"} ne peu{problems === 1 ? "t" : "vent"} pas être décodé{problems === 1 ? "" : "s"} par ce navigateur et ser{problems === 1 ? "a" : "ont"} exporté{problems === 1 ? "" : "s"} en noir et en silence.
         </Alert>
       )}
       <div className="flex flex-col gap-1.5">
@@ -288,7 +288,7 @@ export function ExportPanel({
                 ? "Enregistrée dans ta bibliothèque comme nouvelle vidéo (les originaux ne changent pas)."
                 : upload.phase === "failed"
                   ? `Non enregistré : ${upload.error?.message ?? describeMediaError(null).message}`
-                  : `Saving… ${upload.size ? Math.round((upload.sentBytes / upload.size) * 100) : 0} %`}
+                  : `Enregistrement… ${upload.size ? Math.round((upload.sentBytes / upload.size) * 100) : 0} %`}
             </p>
           )}
         </div>

@@ -36,7 +36,9 @@ def get_dependency_health(request: Request) -> DependencyHealth:
 def get_database(request: Request) -> Database:
     database: Database | None = request.app.state.database
     if database is None:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The database is not configured.")
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, ("La base de données n'est pas configurée.")
+        )
     return database
 
 
@@ -66,10 +68,10 @@ def current_session(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> AuthSession:
     if credentials is None or credentials.scheme.lower() != "bearer":
-        raise _unauthorized("Authentication required.")
+        raise _unauthorized("Connexion requise.")
     session = authenticate(db, credentials.credentials)
     if session is None:
-        raise _unauthorized("Invalid or expired access token.")
+        raise _unauthorized("Jeton d'accès invalide ou expiré.")
     return session
 
 
@@ -95,7 +97,7 @@ def rate_limit(name: str, *, limit: int, window_seconds: int, per: Literal["ip",
         if not result.allowed:
             raise HTTPException(
                 status.HTTP_429_TOO_MANY_REQUESTS,
-                "Too many requests. Try again later.",
+                "Trop de demandes. Réessaie plus tard.",
                 headers={"Retry-After": str(result.retry_after_seconds)},
             )
 

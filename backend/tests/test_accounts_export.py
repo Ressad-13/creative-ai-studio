@@ -69,7 +69,7 @@ def test_export_contains_own_data_only(accounts, sign_up, sign_in) -> None:
     assert export["account"]["id"] == account["id"]
     assert export["account"]["email"] == "ada@example.com"
     assert export["account"]["display_name"] == "Ada"
-    assert [s["device_label"] for s in export["sessions"]] == ["Creative AI Studio app on iPhone"]
+    assert [s["device_label"] for s in export["sessions"]] == ["App Creative AI Studio sur iPhone"]
     assert export["sessions"][0]["current"] is True
     assert [p["id"] for p in export["projects"]] == [project_id]
     assert export["projects"][0]["versions"][0]["name"] == "v1"

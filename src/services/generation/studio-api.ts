@@ -39,7 +39,7 @@ const isStringArray = (value: unknown): value is string[] => Array.isArray(value
 const nullableNumber = (value: unknown): value is number | null | undefined => value === null || value === undefined || (typeof value === "number" && Number.isFinite(value));
 
 function invalid(what: string): never {
-  throw new TypeError(`Invalid ${what}`);
+  throw new TypeError(`Réponse invalide : ${what}`);
 }
 
 export function parseProvider(body: unknown): GenerationProvider {

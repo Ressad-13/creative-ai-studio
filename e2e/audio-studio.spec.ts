@@ -141,7 +141,7 @@ test("creates a region from a selection, renames, resizes and removes it", async
   await page.mouse.move(box.x + box.width * 0.5, y, { steps: 4 });
   await page.mouse.up();
   await page.getByRole("tab", { name: "Régions" }).click();
-  await expect(page.getByText(/^Selection 0:00\.\d\d – 0:01\.\d\d\.$/)).toBeVisible();
+  await expect(page.getByText(/^Sélection 0:00\.\d\d – 0:01\.\d\d\.$/)).toBeVisible();
   await page.getByRole("button", { name: "Ajouter une région depuis la sélection" }).click();
   await expect.poll(() => appendsOf(audio, "audio.region_set").length).toBe(1);
   const created = appendsOf(audio, "audio.region_set")[0].parameters as Record<string, number | string>;

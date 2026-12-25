@@ -31,7 +31,7 @@ interface Group {
 
 const adjustGroup = (title: string, keys: AdjustKey[]): Group => ({
   title,
-  resetLabel: `Reset ${title.toLowerCase()}`,
+  resetLabel: `Réinitialiser ${title.toLowerCase()}`,
   keys,
   spec: (key) => ADJUST_PARAMETERS[key as AdjustKey],
   get: (state, key) => state.adjust[key as AdjustKey],
@@ -40,7 +40,7 @@ const adjustGroup = (title: string, keys: AdjustKey[]): Group => ({
 });
 
 const groups: Group[] = [
-  adjustGroup("Light", ["exposure", "contrast", "highlights", "shadows", "whites", "blacks"]),
+  adjustGroup("Lumière", ["exposure", "contrast", "highlights", "shadows", "whites", "blacks"]),
   adjustGroup("Couleur", ["temperature", "tint", "vibrance", "saturation"]),
   {
     title: "Détail",

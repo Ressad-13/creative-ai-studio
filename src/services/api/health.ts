@@ -29,7 +29,7 @@ export function parseHealthResponse(body: unknown): HealthResponse {
   ) {
     return body as unknown as HealthResponse;
   }
-  throw new TypeError("Invalid /health response");
+  throw new TypeError("Réponse /health invalide");
 }
 
 export function fetchHealth(signal?: AbortSignal) {

@@ -87,10 +87,10 @@ def verification_email(to: str, token: str, base_url: str) -> EmailMessage:
     return EmailMessage(
         to=to,
         kind=KIND_EMAIL_VERIFICATION,
-        subject="Confirm your email address",
+        subject="Confirme ton adresse e-mail",
         body=(
-            "Confirm your Creative AI Studio email address by opening this link "
-            f"(valid 24 hours):\n{link}\n\nIf you did not create an account, ignore this email."
+            "Confirme ton adresse e-mail Creative AI Studio en ouvrant ce lien "
+            f"(valable 24 heures) :\n{link}\n\nSi tu n'as pas créé de compte, ignore cet e-mail."
         ),
         token=token,
     )
@@ -101,11 +101,11 @@ def password_reset_email(to: str, token: str, base_url: str) -> EmailMessage:
     return EmailMessage(
         to=to,
         kind=KIND_PASSWORD_RESET,
-        subject="Reset your password",
+        subject="Change ton mot de passe",
         body=(
-            "Reset your Creative AI Studio password by opening this link "
-            f"(valid 1 hour, single use):\n{link}\n\n"
-            "If you did not ask for a reset, ignore this email: your password is unchanged."
+            "Change ton mot de passe Creative AI Studio en ouvrant ce lien "
+            f"(valable 1 heure, une seule fois) :\n{link}\n\n"
+            "Si tu n'as rien demandé, ignore cet e-mail : ton mot de passe ne change pas."
         ),
         token=token,
     )
@@ -116,11 +116,11 @@ def email_change_email(to: str, token: str, base_url: str) -> EmailMessage:
     return EmailMessage(
         to=to,
         kind=KIND_EMAIL_CHANGE,
-        subject="Confirm your new email address",
+        subject="Confirme ta nouvelle adresse e-mail",
         body=(
-            "Confirm that this address becomes the email of your Creative AI Studio account "
-            f"by opening this link (valid 24 hours, single use):\n{link}\n\n"
-            "If you did not ask for this change, ignore this email: nothing changes."
+            "Confirme que cette adresse devient l'e-mail de ton compte Creative AI Studio "
+            f"en ouvrant ce lien (valable 24 heures, une seule fois) :\n{link}\n\n"
+            "Si tu n'as pas demandé ce changement, ignore cet e-mail : rien ne change."
         ),
         token=token,
     )
@@ -131,11 +131,11 @@ def email_change_unavailable_email(to: str) -> EmailMessage:
     return EmailMessage(
         to=to,
         kind=KIND_EMAIL_CHANGE_UNAVAILABLE,
-        subject="Email change request",
+        subject="Demande de changement d'adresse e-mail",
         body=(
-            "Someone asked to use this address for a Creative AI Studio account, but an "
-            "account already uses it, so nothing was changed. If this was you, sign in "
-            "with this address instead. Otherwise, ignore this email."
+            "Quelqu'un a demandé à utiliser cette adresse pour un compte Creative AI Studio, mais "
+            "un compte l'utilise déjà : rien n'a été changé. Si c'était toi, connecte-toi plutôt "
+            "avec cette adresse. Sinon, ignore cet e-mail."
         ),
         token="",
     )
@@ -146,11 +146,11 @@ def email_changed_notice(to: str, new_email: str) -> EmailMessage:
     return EmailMessage(
         to=to,
         kind=KIND_EMAIL_CHANGED_NOTICE,
-        subject="Your email address was changed",
+        subject="Ton adresse e-mail a été changée",
         body=(
-            "The email address of your Creative AI Studio account was changed to "
-            f"{new_email}. If you did not make this change, reset your password from the "
-            "new address or contact support."
+            "L'adresse e-mail de ton compte Creative AI Studio a été changée pour "
+            f"{new_email}. Si tu n'as pas fait ce changement, change ton mot de passe depuis "
+            "la nouvelle adresse ou contacte l'assistance."
         ),
         token="",
     )

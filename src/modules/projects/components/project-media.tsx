@@ -84,14 +84,14 @@ function ProjectMediaCard({ api, projectId, readOnly }: { api: MediaApi; project
         <CardBody className="flex flex-col gap-3">
           {state.status === "loading" ? (
             <div role="status" aria-live="polite" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              <span className="sr-only">Loading the project&apos;s files…</span>
+              <span className="sr-only">Chargement des fichiers du projet…</span>
               {Array.from({ length: 4 }, (_, index) => (
                 <Skeleton key={index} className="aspect-square" />
               ))}
             </div>
           ) : state.status === "error" ? (
             <div className="flex flex-col items-start gap-2">
-              <p className="text-sm text-danger">The project&apos;s files could not be loaded. {state.message}</p>
+              <p className="text-sm text-danger">Les fichiers du projet n&apos;ont pas pu être chargés. {state.message}</p>
               <Button
                 ref={retryRef}
                 variant="secondary"
@@ -138,7 +138,7 @@ function ProjectMediaCard({ api, projectId, readOnly }: { api: MediaApi; project
               </ul>
               {state.more ? (
                 <p className="text-xs text-fg-subtle">
-                  The {PROJECT_MEDIA_COUNT} most recent files are shown.{" "}
+                  Les {PROJECT_MEDIA_COUNT} fichiers les plus récents sont affichés.{" "}
                   <Link href={href} className="font-medium text-accent underline-offset-4 hover:underline">
                     Voir tous les fichiers de ce projet
                   </Link>

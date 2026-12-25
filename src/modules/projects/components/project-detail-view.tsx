@@ -130,9 +130,9 @@ function ProjectDetail({ projectId, service }: { projectId: string; service: Pro
         <h1 className="text-2xl font-semibold tracking-tight break-words text-fg sm:text-[28px]">{project.name}</h1>
         <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
           {project.deleted_at && <Pill tone="warning">Dans la corbeille</Pill>}
-          <span>Updated {formatDateTime(project.updated_at)}</span>
+          <span>Modifié le {formatDateTime(project.updated_at)}</span>
           <span aria-hidden>·</span>
-          <span>Created {formatDateTime(project.created_at)}</span>
+          <span>Créé le {formatDateTime(project.created_at)}</span>
         </p>
       </header>
       {project.deleted_at && <TrashBanner project={project} service={service} onRestored={setProject} />}

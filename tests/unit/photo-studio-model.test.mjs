@@ -70,26 +70,26 @@ describe("operation registry: validation (same rules as the backend)", () => {
   });
 
   it("refuses unknown types, unknown fields, empty subsets and out-of-range values", () => {
-    assert.match(ops.validatePhotoOperation("photo.blur", {})[0], /Unknown photo operation type/);
-    assert.match(ops.validatePhotoOperation("photo.adjust", { sharpness: 3 }).join(" "), /Unknown parameter: sharpness/);
-    assert.match(ops.validatePhotoOperation("photo.adjust", {}).join(" "), /At least one parameter/);
-    assert.match(ops.validatePhotoOperation("photo.adjust", { exposure: 5.01 }).join(" "), /between -5 and 5/);
-    assert.match(ops.validatePhotoOperation("photo.adjust", { contrast: -101 }).join(" "), /between -100 and 100/);
-    assert.match(ops.validatePhotoOperation("photo.adjust", { contrast: "10" }).join(" "), /must be a number/);
-    assert.match(ops.validatePhotoOperation("photo.adjust", { contrast: Number.NaN }).join(" "), /must be a number/);
-    assert.match(ops.validatePhotoOperation("photo.rotate", { quarter_turns: 1.5 }).join(" "), /whole number/);
-    assert.match(ops.validatePhotoOperation("photo.rotate", { quarter_turns: 4 }).join(" "), /between 0 and 3/);
-    assert.match(ops.validatePhotoOperation("photo.rotate", { angle: 46 }).join(" "), /between -45 and 45/);
-    assert.match(ops.validatePhotoOperation("photo.flip", { horizontal: 1 }).join(" "), /true or false/);
-    assert.match(ops.validatePhotoOperation("photo.source", { media_id: "nope" }).join(" "), /media id/);
-    assert.match(ops.validatePhotoOperation("photo.source", {}).join(" "), /Missing parameter: media_id/);
-    assert.match(ops.validatePhotoOperation("photo.adjust", null).join(" "), /must be an object/);
+    assert.match(ops.validatePhotoOperation("photo.blur", {})[0], /Type d'opération photo inconnu/);
+    assert.match(ops.validatePhotoOperation("photo.adjust", { sharpness: 3 }).join(" "), /Paramètre inconnu : sharpness/);
+    assert.match(ops.validatePhotoOperation("photo.adjust", {}).join(" "), /Au moins un paramètre/);
+    assert.match(ops.validatePhotoOperation("photo.adjust", { exposure: 5.01 }).join(" "), /entre -5 et 5/);
+    assert.match(ops.validatePhotoOperation("photo.adjust", { contrast: -101 }).join(" "), /entre -100 et 100/);
+    assert.match(ops.validatePhotoOperation("photo.adjust", { contrast: "10" }).join(" "), /doit être un nombre/);
+    assert.match(ops.validatePhotoOperation("photo.adjust", { contrast: Number.NaN }).join(" "), /doit être un nombre/);
+    assert.match(ops.validatePhotoOperation("photo.rotate", { quarter_turns: 1.5 }).join(" "), /nombre entier/);
+    assert.match(ops.validatePhotoOperation("photo.rotate", { quarter_turns: 4 }).join(" "), /entre 0 et 3/);
+    assert.match(ops.validatePhotoOperation("photo.rotate", { angle: 46 }).join(" "), /entre -45 et 45/);
+    assert.match(ops.validatePhotoOperation("photo.flip", { horizontal: 1 }).join(" "), /vrai ou faux/);
+    assert.match(ops.validatePhotoOperation("photo.source", { media_id: "nope" }).join(" "), /identifiant de média/);
+    assert.match(ops.validatePhotoOperation("photo.source", {}).join(" "), /Paramètre manquant : media_id/);
+    assert.match(ops.validatePhotoOperation("photo.adjust", null).join(" "), /doivent être un objet/);
   });
 
   it("checks the crop rectangle like the backend", () => {
-    assert.match(ops.validatePhotoOperation("photo.crop", { x: 0.5, y: 0, width: 0.6, height: 1 }).join(" "), /inside the image/);
-    assert.match(ops.validatePhotoOperation("photo.crop", { x: 0, y: 0, width: 0, height: 1 }).join(" "), /width must be between/);
-    assert.match(ops.validatePhotoOperation("photo.crop", { x: 0, y: 0, width: 1 }).join(" "), /Missing parameter: height/);
+    assert.match(ops.validatePhotoOperation("photo.crop", { x: 0.5, y: 0, width: 0.6, height: 1 }).join(" "), /rester dans l'image/);
+    assert.match(ops.validatePhotoOperation("photo.crop", { x: 0, y: 0, width: 0, height: 1 }).join(" "), /width doit être compris entre/);
+    assert.match(ops.validatePhotoOperation("photo.crop", { x: 0, y: 0, width: 1 }).join(" "), /Paramètre manquant : height/);
     assert.match(ops.validatePhotoOperation("photo.crop", { x: 0, y: 0, width: 1, height: 1, aspect_ratio: "0:3" }).join(" "), /4:3/);
     assert.match(ops.validatePhotoOperation("photo.crop", { x: 0, y: 0, width: 1, height: 1, aspect_ratio: "1000:1" }).join(" "), /4:3/);
     // The backend tolerance for float rounding (1e-9).

@@ -274,7 +274,7 @@ function ProjectItem({ project }: { project: Project }) {
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-sm font-medium text-fg">{project.name}</span>
         <span className="text-xs text-fg-subtle">
-          {kindLabels[project.kind]} · Updated {formatDateTime(project.updated_at)}
+          {kindLabels[project.kind]} · modifié le {formatDateTime(project.updated_at)}
         </span>
       </span>
       <Icon name="arrowRight" size={18} className="shrink-0 text-fg-subtle" />
@@ -302,7 +302,7 @@ function TrashItem({
         </span>
         <span className="text-xs text-fg-subtle">
           {kindLabels[project.kind]}
-          {project.deleted_at ? ` · Moved to the trash ${formatDateTime(project.deleted_at)}` : ""}
+          {project.deleted_at ? ` · Mis à la corbeille le ${formatDateTime(project.deleted_at)}` : ""}
         </span>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -278,7 +278,7 @@ function GenerationForm({
         <h2 id={titleId} className="text-base font-semibold text-fg">
           Nouvelle image
         </h2>
-        {engineName && <p className="mt-1 text-sm text-fg-muted">Engine on this server: {engineName}</p>}
+        {engineName && <p className="mt-1 text-sm text-fg-muted">Moteur de ce serveur : {engineName}</p>}
       </div>
       <PresetsBar
         studio={studio}
@@ -366,7 +366,7 @@ function GenerationForm({
             <FormField id="generation-provider" label="Modèle" hint="Les autres restent en secours">
               {(field) => (
                 <select {...field} value={provider} onChange={(event) => setProvider(event.target.value)} className={inputClasses}>
-                  <option value="auto">Automatic (server order)</option>
+                  <option value="auto">Automatique (ordre du serveur)</option>
                   {usable.map((item) => (
                     <option key={item.name} value={item.name}>
                       {item.label}
@@ -446,7 +446,7 @@ function GenerationForm({
         </div>
         <Button type="submit" className="self-start" aria-disabled={pending || undefined}>
           <Icon name="sparkles" size={18} />
-          {pending ? "Envoi…" : count > 1 ? `Generate ${count}` : "Générer"}
+          {pending ? "Envoi…" : count > 1 ? `Générer ${count}` : "Générer"}
         </Button>
       </form>
     </section>
@@ -620,7 +620,7 @@ function GenerationHistory({
                 {generation.status === "running" && generation.progress > 0 && (
                   <div className="flex items-center gap-2 text-xs text-fg-muted">
                     <progress max={100} value={generation.progress} className="h-2 flex-1 accent-[var(--accent)]" aria-label="Progression indiquée par le moteur" />
-                    <span className="tabular-nums">{generation.progress}% (reported by the engine)</span>
+                    <span className="tabular-nums">{generation.progress} % (indiqué par le moteur)</span>
                   </div>
                 )}
                 {generation.status === "failed" && generation.error && (

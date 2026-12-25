@@ -155,7 +155,7 @@ function Assistant({ service }: { service: AssistantService }) {
               <Icon name="plus" size={18} />
               {starting ? "Démarrage…" : "Début"}
             </Button>
-            <p className="text-xs text-fg-muted">Model on this server: {status.providers.join(", ")}</p>
+            <p className="text-xs text-fg-muted">Modèle de ce serveur : {status.providers.join(", ")}</p>
           </section>
         ) : (
           <NotConfigured status={status} onRecheck={recheck} />
@@ -218,7 +218,7 @@ function NotConfigured({ status, onRecheck }: { status: AssistantStatus; onReche
   return (
     <section className="flex flex-col items-start gap-3" data-testid="assistant-unavailable">
       <Alert tone="info" title="Assistant non configuré">
-        {status.message} No answer is simulated. To use it, run a free local model with Ollama and set these variables on the backend:
+        {status.message} Aucune réponse n&apos;est simulée. Pour l&apos;utiliser, lance un modèle local gratuit avec Ollama et définis ces variables sur le serveur :
       </Alert>
       <pre className="w-full overflow-x-auto rounded-md bg-surface-sunken p-3 text-xs text-fg">
         {["ollama pull llama3.1", ...status.setup.map((name) => `${name}=${name.endsWith("URL") ? "http://127.0.0.1:11434" : "llama3.1"}`)].join("\n")}

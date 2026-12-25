@@ -80,13 +80,13 @@ export function checkSettings(kind: ExportKind, settings: unknown): string | nul
   const int = (value: unknown, min: number, max: number) => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
   if (kind === "image") {
     if (!IMAGE_FORMATS.some((format) => format.value === s.format)) return "Choisis JPEG, PNG ou WebP.";
-    if (!(s.maxEdge === 0 || int(s.maxEdge, 16, MAX_IMAGE_EDGE))) return `The longest edge must be 16 to ${MAX_IMAGE_EDGE} px (or full size).`;
+    if (!(s.maxEdge === 0 || int(s.maxEdge, 16, MAX_IMAGE_EDGE))) return `Le plus grand côté doit faire de 16 à ${MAX_IMAGE_EDGE} px (ou la taille d'origine).`;
     if (typeof s.quality !== "number" || s.quality < QUALITY_RANGE.min || s.quality > QUALITY_RANGE.max) return "La qualité doit aller de 50 à 100 %.";
     return null;
   }
   if (kind === "video") {
     if (!int(s.width, VIDEO_EDGE_RANGE.min, VIDEO_EDGE_RANGE.max) || !int(s.height, VIDEO_EDGE_RANGE.min, VIDEO_EDGE_RANGE.max)) {
-      return `Width and height must be ${VIDEO_EDGE_RANGE.min} to ${VIDEO_EDGE_RANGE.max} px.`;
+      return `La largeur et la hauteur doivent faire de ${VIDEO_EDGE_RANGE.min} à ${VIDEO_EDGE_RANGE.max} px.`;
     }
     if ((s.width as number) % 2 !== 0 || (s.height as number) % 2 !== 0) return "La largeur et la hauteur doivent être des nombres pairs (les encodeurs vidéo l'exigent).";
     if (!(VIDEO_FPS as readonly unknown[]).includes(s.fps)) return "Les images par seconde doivent être 24, 25, 30 ou 60.";
@@ -166,7 +166,7 @@ export function fitImage(width: number, height: number, maxEdge: number): { widt
 export function describeSettings(preset: ExportPreset): string {
   if (preset.kind === "image") {
     const format = IMAGE_FORMATS.find((entry) => entry.value === preset.settings.format)?.label ?? "Image";
-    const size = preset.settings.maxEdge ? `longest edge ${preset.settings.maxEdge} px` : "full size";
+    const size = preset.settings.maxEdge ? `plus grand côté ${preset.settings.maxEdge} px` : "taille d'origine";
     return preset.settings.format === "image/png" ? `${format}, ${size}` : `${format} ${Math.round(preset.settings.quality * 100)} %, ${size}`;
   }
   if (preset.kind === "video") {

@@ -59,11 +59,11 @@ def account_response(user: User) -> AccountResponse:
 
 
 def invalid_credentials() -> ApiError:
-    return ApiError(401, "invalid_credentials", "Incorrect email or password.")
+    return ApiError(401, "invalid_credentials", "E-mail ou mot de passe incorrect.")
 
 
 def invalid_token() -> ApiError:
-    return ApiError(400, "invalid_token", "This link is invalid or has expired.")
+    return ApiError(400, "invalid_token", "Ce lien est invalide ou a expiré.")
 
 
 # --- Passwords ----------------------------------------------------------------
@@ -94,7 +94,7 @@ def check_password_of_signed_in_user(
         raise ApiError(
             429,
             "too_many_attempts",
-            "Too many attempts. Try again later.",
+            "Trop de tentatives. Réessaie plus tard.",
             headers={"Retry-After": str(result.retry_after_seconds)},
         )
     if not hasher.verify(password, password_hash_of(db, user.id)):
@@ -220,7 +220,7 @@ def parse_if_match(value: str | None) -> int | None:
         text = text[2:]
     text = text.strip('"')
     if not text.isdigit():
-        raise ApiError(422, "validation_error", "If-Match must be a version number.")
+        raise ApiError(422, "validation_error", "If-Match doit être un numéro de version.")
     return int(text)
 
 
@@ -229,7 +229,7 @@ def update_profile(user: User, *, display_name: str | None, if_match: int | None
         raise ApiError(
             409,
             "version_conflict",
-            "The account was changed elsewhere. Reload it and try again.",
+            "Le compte a été modifié ailleurs. Recharge-le et réessaie.",
             current_version=user.version,
         )
     if display_name is not None:
@@ -251,7 +251,7 @@ def change_password(
 
 
 def email_taken() -> ApiError:
-    return ApiError(409, "email_taken", "An account already exists with this email address.")
+    return ApiError(409, "email_taken", "Un compte existe déjà avec cette adresse e-mail.")
 
 
 def request_email_change(
@@ -265,7 +265,7 @@ def request_email_change(
     """
     if new_email == user.email:
         raise ApiError(
-            422, "email_unchanged", "The new email address is the same as the current one."
+            422, "email_unchanged", "La nouvelle adresse e-mail est identique à l'adresse actuelle."
         )
     expires_at = utcnow() + EMAIL_CHANGE_TTL
     if db.scalar(select(User.id).where(User.email == new_email)) is not None:

@@ -59,7 +59,7 @@ class Picture:
 
 def _check_pixels(width: int, height: int) -> None:
     if width * height > MAX_IMAGE_PIXELS:
-        raise ImageOperationError("image_too_large", "The image would have too many pixels.")
+        raise ImageOperationError("image_too_large", "L'image aurait trop de pixels.")
 
 
 def decode(source: BinaryIO | bytes, fmt: str, quality: int = DEFAULT_QUALITY) -> Picture:
@@ -76,9 +76,9 @@ def decode(source: BinaryIO | bytes, fmt: str, quality: int = DEFAULT_QUALITY) -
     except ImageOperationError:
         raise
     except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
-        raise ImageOperationError("image_too_large", "The image has too many pixels.") from exc
+        raise ImageOperationError("image_too_large", "L'image a trop de pixels.") from exc
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
-        raise ImageOperationError("invalid_image", "The image cannot be decoded.") from exc
+        raise ImageOperationError("invalid_image", "L'image ne peut pas être décodée.") from exc
     if image.mode not in ("RGB", "RGBA", "L", "LA"):
         has_alpha = image.mode in ("P", "PA") and "transparency" in image.info or "A" in image.mode
         image = image.convert("RGBA" if has_alpha else "RGB")
@@ -119,7 +119,7 @@ def resize(picture: Picture, width: int | None, height: int | None, mode: str) -
     elif height:
         target = (max(1, round(source_w * height / source_h)), int(height))
     else:
-        raise ImageOperationError("invalid_params", "Give a width or a height.")
+        raise ImageOperationError("invalid_params", "Indique une largeur ou une hauteur.")
     _check_pixels(*target)
     resized = picture.image.resize(target, Image.Resampling.LANCZOS)
     return Picture(resized, picture.format, picture.quality)
@@ -130,7 +130,7 @@ def crop(picture: Picture, left: int, top: int, width: int, height: int) -> Pict
     if left + width > picture.width or top + height > picture.height:
         raise ImageOperationError(
             "crop_out_of_bounds",
-            f"The crop rectangle goes beyond the image ({picture.width} × {picture.height} px).",
+            f"Le rectangle de recadrage dépasse l'image ({picture.width} × {picture.height} px).",
         )
     cropped = picture.image.crop((left, top, left + width, top + height))
     return Picture(cropped, picture.format, picture.quality)
@@ -162,7 +162,7 @@ def rotate(picture: Picture, angle: float, expand: bool) -> Picture:
 
 def convert(picture: Picture, fmt: str, quality: int | None) -> Picture:
     if fmt not in FORMATS:
-        raise ImageOperationError("invalid_params", "Unknown output format.")
+        raise ImageOperationError("invalid_params", "Format de sortie inconnu.")
     quality = int(quality or DEFAULT_QUALITY)
     image = _flatten(picture.image) if fmt == "jpeg" else picture.image.copy()
     # Encode and decode once, so the next steps see exactly what the format keeps.
@@ -193,7 +193,7 @@ def watermark(
 ) -> Picture:
     text = text.strip()
     if not text:
-        raise ImageOperationError("invalid_params", "The watermark text is empty.")
+        raise ImageOperationError("invalid_params", "Le texte du filigrane est vide.")
     base = picture.image.convert("RGBA")
     font_size = max(8, round(min(base.width, base.height) * int(size) / 100))
     font = ImageFont.load_default(size=font_size)

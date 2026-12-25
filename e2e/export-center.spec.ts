@@ -55,7 +55,7 @@ test("a photo project with its edits is exported as JPEG at the preset size and 
   await expect(page.getByRole("heading", { level: 1, name: "Exporter" })).toBeVisible();
   await page.getByLabel("Été à Porto").check();
   await page.getByLabel("Préréglage", { exact: true }).selectOption({ label: "Miniature, 512 px JPEG" });
-  await expect(page.getByTestId("preset-summary")).toHaveText("JPEG 80 %, longest edge 512 px");
+  await expect(page.getByTestId("preset-summary")).toHaveText("JPEG 80 %, plus grand côté 512 px");
   await page.getByRole("button", { name: "Exporter 1 élément" }).click();
   const job = page.getByTestId("export-job").first();
   await expect(job).toHaveAttribute("data-status", /done|failed/);
@@ -106,10 +106,10 @@ test("my own preset is validated, kept on the device and used", async ({ page })
   await form.getByLabel("Nom").fill("Tiny");
   await form.getByLabel("Plus grand côté (px, 0 = taille d'origine)").fill("5");
   await form.getByRole("button", { name: "Enregistrer le préréglage" }).click();
-  await expect(form.getByRole("alert")).toContainText("longest edge");
+  await expect(form.getByRole("alert")).toContainText("plus grand côté");
   await form.getByLabel("Plus grand côté (px, 0 = taille d'origine)").fill("100");
   await form.getByRole("button", { name: "Enregistrer le préréglage" }).click();
-  await expect(page.getByTestId("preset-summary")).toHaveText("JPEG 85 %, longest edge 100 px");
+  await expect(page.getByTestId("preset-summary")).toHaveText("JPEG 85 %, plus grand côté 100 px");
   await page.reload();
   await page.getByLabel("Source", { exact: true }).selectOption("image-file");
   await page.getByLabel("Préréglage", { exact: true }).selectOption({ label: "Tiny (yours)" });

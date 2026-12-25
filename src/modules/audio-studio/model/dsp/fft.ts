@@ -7,7 +7,7 @@ const tables = new Map<number, { cos: Float64Array; sin: Float64Array; reverse: 
 function tableFor(size: number) {
   const cached = tables.get(size);
   if (cached) return cached;
-  if (size < 2 || (size & (size - 1)) !== 0) throw new Error("The FFT size must be a power of two.");
+  if (size < 2 || (size & (size - 1)) !== 0) throw new Error("La taille de la FFT doit être une puissance de deux.");
   const cos = new Float64Array(size / 2);
   const sin = new Float64Array(size / 2);
   for (let i = 0; i < size / 2; i += 1) {

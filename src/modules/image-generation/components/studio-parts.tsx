@@ -67,7 +67,7 @@ export function ReferencePicker({
   return (
     <fieldset className="flex flex-col gap-2" data-testid={testId}>
       <legend className="mb-1 text-sm font-medium text-fg">
-        {label} <span className="font-normal text-fg-muted">(up to {max}, from your media library)</span>
+        {label} <span className="font-normal text-fg-muted">(jusqu&apos;à {max}, depuis ta bibliothèque)</span>
       </legend>
       {state.status === "loading" && <Skeleton className="h-20" />}
       {state.status === "error" && <p className="text-sm text-fg-muted">Tes images n&apos;ont pas pu être chargées.</p>}
@@ -154,7 +154,7 @@ export function PresetsBar({
     <details className="rounded-md border border-line px-3 py-1 [&[open]]:pb-3" data-testid="presets">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-fg">
         <Icon name="bookmark" size={16} />
-        Presets {presets ? `(${presets.length})` : ""}
+        Préréglages {presets ? `(${presets.length})` : ""}
       </summary>
       <div className="flex flex-col gap-3 pt-2">
         {presets && presets.length > 0 && (

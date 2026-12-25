@@ -282,7 +282,7 @@ function MaskEditor({
       </div>
       {mask.kind === "brush" && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-fg-muted">Paint on the photo to choose where the layer applies; Erase removes it.</p>
+          <p className="text-sm text-fg-muted">Peins sur la photo pour choisir où le calque s&apos;applique ; Gommer le retire.</p>
           <SegmentedControl
             label="Pinceau"
             value={ui.brushMode}

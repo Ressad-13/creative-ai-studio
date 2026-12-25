@@ -118,7 +118,7 @@ function AudioProjects({ service }: { service: ProjectsService }) {
                         <span className="block truncate text-sm font-medium text-fg">{project.name}</span>
                         <span className="block text-xs text-fg-muted">
                           {project.kind === "mixed" ? "Mixte · " : ""}
-                          {project.deleted_at ? "Dans la corbeille · " : ""}Updated {formatDateTime(project.updated_at)}
+                          {project.deleted_at ? "Dans la corbeille · " : ""}Modifié le {formatDateTime(project.updated_at)}
                         </span>
                       </span>
                       <Icon name="arrowRight" size={18} className="shrink-0 text-fg-subtle" />
@@ -202,7 +202,7 @@ function CreateAudioProject({ service }: { service: ProjectsService }) {
           {(
             [
               ["audio", "Audio", "Un enregistrement à monter."],
-              ["mixed", "Mixte", "A project that may also hold photo or video work later."],
+              ["mixed", "Mixte", "Un projet qui pourra aussi contenir de la photo ou de la vidéo plus tard."],
             ] as const
           ).map(([value, label, hint]) => (
             <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-surface-hover">

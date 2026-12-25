@@ -34,7 +34,7 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 function invalid(what: string): never {
-  throw new TypeError(`Invalid ${what}`);
+  throw new TypeError(`Réponse invalide : ${what}`);
 }
 
 export function parseProject(body: unknown): Project {

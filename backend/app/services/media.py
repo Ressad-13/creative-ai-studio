@@ -252,19 +252,21 @@ def create_media(
 ) -> Media:
     content_type = normalize_content_type(content_type)
     if content_type not in ALLOWED_CONTENT_TYPES:
-        raise MediaError(415, "unsupported_media_type", "This file type is not supported.")
+        raise MediaError(
+            415, "unsupported_media_type", ("Ce type de fichier n'est pas pris en charge.")
+        )
     if size_bytes > max_upload_bytes:
         raise MediaError(
             413,
             "file_too_large",
-            "The file is larger than the maximum upload size.",
+            "Le fichier dépasse la taille maximale d'envoi.",
             max_bytes=max_upload_bytes,
         )
     if project_id is not None:
         project = db.get(Project, project_id)
         # Another user's project is reported as missing (API_CONTRACTS.md).
         if project is None or project.owner_id != owner_id or project.deleted_at is not None:
-            raise MediaError(404, "project_not_found", "The project does not exist.")
+            raise MediaError(404, "project_not_found", "Le projet n'existe pas.")
     media_id = uuid.uuid4()
     media = Media(
         id=media_id,
@@ -310,7 +312,9 @@ def parse_if_match(value: str | None) -> int | None:
         text = text[2:]
     text = text.strip('"')
     if not text.isdigit():
-        raise MediaError(422, "invalid_if_match", "If-Match must be a media version number.")
+        raise MediaError(
+            422, "invalid_if_match", ("If-Match doit être un numéro de version du média.")
+        )
     return int(text)
 
 
@@ -318,7 +322,7 @@ def check_version(media: Media, expected: int | None) -> None:
     """Optimistic concurrency: ``expected`` comes from If-Match (None: no check)."""
     if expected is not None and expected != media.version:
         raise MediaError(
-            409, "version_conflict", "The media has changed.", current_version=media.version
+            409, "version_conflict", "Le média a changé.", current_version=media.version
         )
 
 
@@ -395,7 +399,7 @@ def encode_cursor(media: Media, sort: str = DEFAULT_SORT, key: object = None) ->
 
 
 def _invalid_cursor(exc: Exception | None = None) -> MediaError:
-    error = MediaError(422, "invalid_cursor", "The cursor is invalid.")
+    error = MediaError(422, "invalid_cursor", "Le curseur est invalide.")
     error.__cause__ = exc
     return error
 
@@ -429,7 +433,7 @@ def decode_cursor(cursor: str, sort: str = DEFAULT_SORT) -> tuple[object, uuid.U
             raise MediaError(
                 422,
                 "cursor_sort_mismatch",
-                "The cursor belongs to another sort order; restart from the first page.",
+                "Le curseur appartient à un autre ordre de tri ; reprends à la première page.",
                 cursor_sort=issued,
                 sort=sort,
             )
@@ -474,7 +478,7 @@ def list_media(
     taken literally); ``kind`` keeps images, videos or audio (from content_type).
     """
     if sort not in SORT_KEYS:
-        raise MediaError(422, "invalid_sort", "This sort order is not supported.")
+        raise MediaError(422, "invalid_sort", "Cet ordre de tri n'est pas pris en charge.")
     column, descending = SORT_KEYS[sort]
     query = select(Media).where(Media.owner_id == owner_id)
     if project_id is not None:
@@ -525,19 +529,19 @@ def complete_upload(db: Session, storage: Storage, media: Media) -> uuid.UUID:
     Returns the job id.
     """
     if media.status != "pending_upload":
-        raise MediaError(409, "upload_closed", "This media is not waiting for an upload.")
+        raise MediaError(409, "upload_closed", "Ce média n'attend pas d'envoi.")
     media.received_bytes = stored_size(storage, media)
     if media.received_bytes != media.size_bytes:
         db.commit()
         raise MediaError(
             409,
             "upload_incomplete",
-            "The upload is not complete.",
+            "L'envoi n'est pas terminé.",
             received_bytes=media.received_bytes,
             size_bytes=media.size_bytes,
         )
     if media.content_type not in sniff_content_types(read_header(storage, media.storage_key)):
-        message = "The file content does not match its declared type."
+        message = "Le contenu du fichier ne correspond pas à son type annoncé."
         storage.delete(media.storage_key)
         media.status = "failed"
         media.received_bytes = 0
@@ -586,7 +590,9 @@ def verify_checksum(ctx: JobContext, media: Media) -> None:
                 done = (VERIFIED_PROGRESS - 1) * hashed // max(1, media.size_bytes)
                 ctx.progress(min(VERIFIED_PROGRESS - 1, done))
     except ObjectNotFoundError as exc:
-        raise JobFailure("file_missing", "The stored file is missing.", retryable=False) from exc
+        raise JobFailure(
+            "file_missing", ("Le fichier enregistré est introuvable."), retryable=False
+        ) from exc
     if hashed != media.size_bytes or not hmac.compare_digest(
         digest.hexdigest(), media.checksum_sha256
     ):
@@ -594,7 +600,7 @@ def verify_checksum(ctx: JobContext, media: Media) -> None:
         ctx.storage.delete(media.storage_key)
         raise JobFailure(
             "checksum_mismatch",
-            "The file does not match its SHA-256 checksum.",
+            "Le fichier ne correspond pas à sa somme SHA-256.",
             retryable=False,
         )
     ctx.progress(VERIFIED_PROGRESS)
@@ -670,16 +676,18 @@ def report_metadata(db: Session, media: Media, values: dict[str, int | None]) ->
     """
     provided = {name: value for name, value in values.items() if value is not None}
     if media.status not in METADATA_STATUSES:
-        raise MediaError(409, "media_not_ready", "The file is not available yet.")
+        raise MediaError(409, "media_not_ready", "Le fichier n'est pas encore disponible.")
     if not provided:
-        raise MediaError(422, "invalid_metadata", "Send at least one metadata field.")
+        raise MediaError(422, "invalid_metadata", "Envoie au moins un champ de métadonnées.")
     if ("width" in provided) != ("height" in provided):
-        raise MediaError(422, "invalid_metadata", "Width and height must be sent together.")
+        raise MediaError(
+            422, "invalid_metadata", ("La largeur et la hauteur doivent être envoyées ensemble.")
+        )
     if "width" in provided and provided["width"] * provided["height"] > MAX_IMAGE_PIXELS:
         raise MediaError(
             422,
             "invalid_metadata",
-            "The picture has too many pixels.",
+            "L'image a trop de pixels.",
             max_pixels=MAX_IMAGE_PIXELS,
         )
     not_applicable = sorted(set(provided) - applicable_metadata(media.content_type))
@@ -687,7 +695,7 @@ def report_metadata(db: Session, media: Media, values: dict[str, int | None]) ->
         raise MediaError(
             422,
             "metadata_not_applicable",
-            "This metadata does not apply to this type of file.",
+            "Cette métadonnée ne s'applique pas à ce type de fichier.",
             fields=not_applicable,
         )
     wav_measured = media.id in server_measured_wav(db, media.owner_id, [media])
@@ -696,7 +704,7 @@ def report_metadata(db: Session, media: Media, values: dict[str, int | None]) ->
         raise MediaError(
             409,
             "metadata_measured_by_server",
-            "The server measures this metadata itself.",
+            "Le serveur mesure lui-même cette métadonnée.",
             fields=measured,
         )
     changed = False
@@ -727,7 +735,7 @@ def delete_media(
     locked = get_owned_media(db, media.id, media.owner_id, for_update=True)
     if locked is None:
         db.rollback()
-        raise MediaError(404, "not_found", "Media not found.")
+        raise MediaError(404, "not_found", "Média introuvable.")
     try:
         check_version(locked, expected_version)
     except MediaError:
@@ -873,11 +881,15 @@ def parse_range(header: str | None, size: int) -> tuple[int, int] | None:
         start = int(first)
         end = min(int(last), size - 1) if last else size - 1
         if start >= size or (last and int(last) < start):
-            raise MediaError(416, "range_not_satisfiable", "The requested range is not available.")
+            raise MediaError(
+                416, "range_not_satisfiable", ("La plage demandée n'est pas disponible.")
+            )
     else:
         suffix = int(last)
         if suffix == 0 or size == 0:
-            raise MediaError(416, "range_not_satisfiable", "The requested range is not available.")
+            raise MediaError(
+                416, "range_not_satisfiable", ("La plage demandée n'est pas disponible.")
+            )
         start, end = max(0, size - suffix), size - 1
     return start, end
 

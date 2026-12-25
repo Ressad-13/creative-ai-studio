@@ -17,17 +17,17 @@ import type {
 type Json = Record<string, unknown>;
 
 function record(value: unknown, what: string): Json {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new TypeError(`${what}: not an object`);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new TypeError(`${what} : pas un objet`);
   return value as Json;
 }
 
 function str(body: Json, key: string): string {
-  if (typeof body[key] !== "string") throw new TypeError(`${key}: not a string`);
+  if (typeof body[key] !== "string") throw new TypeError(`${key} : pas un texte`);
   return body[key] as string;
 }
 
 function int(body: Json, key: string): number {
-  if (typeof body[key] !== "number" || !Number.isInteger(body[key])) throw new TypeError(`${key}: not an integer`);
+  if (typeof body[key] !== "number" || !Number.isInteger(body[key])) throw new TypeError(`${key} : pas un entier`);
   return body[key] as number;
 }
 
@@ -116,7 +116,7 @@ export function parseMedia(value: unknown): Media {
   const body = record(value, "media");
   const status = str(body, "status");
   if (!mediaStatuses.has(status)) throw new TypeError("status: unknown value");
-  if (typeof body.thumbnail_available !== "boolean") throw new TypeError("thumbnail_available: not a boolean");
+  if (typeof body.thumbnail_available !== "boolean") throw new TypeError("thumbnail_available : pas un booléen");
   return {
     id: str(body, "id"),
     project_id: nullableStr(body, "project_id"),
@@ -154,7 +154,7 @@ export function parseMediaCreated(value: unknown): MediaCreated {
 
 export function parseMediaList(value: unknown): MediaList {
   const body = record(value, "list");
-  if (!Array.isArray(body.items)) throw new TypeError("items: not an array");
+  if (!Array.isArray(body.items)) throw new TypeError("items : pas une liste");
   return { items: body.items.map(parseMedia), next_cursor: nullableStr(body, "next_cursor") };
 }
 

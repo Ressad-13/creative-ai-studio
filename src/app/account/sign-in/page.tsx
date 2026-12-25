@@ -13,7 +13,7 @@ export default function SignInPage() {
       description="Content de te revoir. Connecte-toi pour retrouver tes projets et tes médias."
       footer={
         <>
-          New here?{" "}
+          Nouveau ici ?{" "}
           <Link href={accountRoutes.signUp} className={textLinkClasses}>
             Créer un compte
           </Link>

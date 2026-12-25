@@ -188,7 +188,7 @@ function UploadRow({
           {snapshot.error.message}
         </p>
       ) : snapshot.phase === "retrying" && snapshot.error ? (
-        <p className="text-xs text-warning">{snapshot.error.message} Retrying automatically.</p>
+        <p className="text-xs text-warning">{snapshot.error.message} Nouvel essai automatique.</p>
       ) : snapshot.phase === "done" ? (
         <p className="text-xs text-fg-muted">{statusText(snapshot)}.</p>
       ) : null}

@@ -60,7 +60,7 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (creating) return;
-    const error = validateProjectName(name, "a version name");
+    const error = validateProjectName(name, "un nom de version");
     setNameError(error);
     if (error) {
       nameRef.current?.focus();

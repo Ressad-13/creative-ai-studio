@@ -45,9 +45,9 @@ class _SizeParameters(BaseModel):
         width = getattr(self, "width", None)
         height = getattr(self, "height", None)
         if (width is None) != (height is None):
-            raise ValueError("width and height must be given together.")
+            raise ValueError("width et height doivent être donnés ensemble.")
         if width is not None and self.aspect_ratio is not None:
-            raise ValueError("Give either width and height or aspect_ratio, not both.")
+            raise ValueError("Donne soit width et height, soit aspect_ratio, pas les deux.")
         return self
 
 
@@ -131,9 +131,9 @@ class _GenerationCreate(RequestModel):
     def _distinct_inputs(self) -> "_GenerationCreate":
         everything = [*self.input_media_ids, *self.style_reference_ids]
         if len(set(everything)) != len(everything):
-            raise ValueError("input_media_ids and style_reference_ids must be distinct.")
+            raise ValueError("input_media_ids et style_reference_ids doivent être différents.")
         if len(everything) > MAX_INPUT_MEDIA:
-            raise ValueError(f"At most {MAX_INPUT_MEDIA} input and style images in total.")
+            raise ValueError(f"Au maximum {MAX_INPUT_MEDIA} images d'entrée et de style au total.")
         return self
 
 

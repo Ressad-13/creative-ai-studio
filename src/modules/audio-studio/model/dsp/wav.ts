@@ -8,7 +8,7 @@ export type WavBitDepth = 16 | 24;
 
 export function encodeWav(channels: readonly Float32Array[], sampleRate: number, bitDepth: WavBitDepth = 16): ArrayBuffer {
   const channelCount = channels.length;
-  if (channelCount === 0) throw new Error("At least one channel is needed.");
+  if (channelCount === 0) throw new Error("Il faut au moins un canal.");
   const frames = Math.min(...channels.map((channel) => channel.length));
   const bytesPerSample = bitDepth / 8;
   const blockAlign = channelCount * bytesPerSample;
@@ -53,7 +53,7 @@ export function encodeWav(channels: readonly Float32Array[], sampleRate: number,
 export function decodeWav(buffer: ArrayBuffer): { sampleRate: number; channels: Float32Array[]; bitDepth: number } {
   const view = new DataView(buffer);
   const tag = (offset: number) => String.fromCharCode(...new Uint8Array(buffer, offset, 4));
-  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") throw new Error("Not a WAV file.");
+  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") throw new Error("Ce n'est pas un fichier WAV.");
   let offset = 12;
   let format: { channels: number; sampleRate: number; bitDepth: number } | null = null;
   while (offset + 8 <= buffer.byteLength) {
@@ -61,7 +61,7 @@ export function decodeWav(buffer: ArrayBuffer): { sampleRate: number; channels: 
     const size = view.getUint32(offset + 4, true);
     const body = offset + 8;
     if (id === "fmt ") {
-      if (view.getUint16(body, true) !== 1) throw new Error("Only PCM WAV is supported.");
+      if (view.getUint16(body, true) !== 1) throw new Error("Seul le WAV PCM est pris en charge.");
       format = { channels: view.getUint16(body + 2, true), sampleRate: view.getUint32(body + 4, true), bitDepth: view.getUint16(body + 14, true) };
     } else if (id === "data" && format) {
       const bytes = format.bitDepth / 8;
@@ -84,5 +84,5 @@ export function decodeWav(buffer: ArrayBuffer): { sampleRate: number; channels: 
     }
     offset = body + size + (size % 2);
   }
-  throw new Error("No PCM data in the WAV file.");
+  throw new Error("Aucune donnée PCM dans le fichier WAV.");
 }

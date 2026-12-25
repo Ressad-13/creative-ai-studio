@@ -22,7 +22,7 @@ from app.schemas.auth import SessionResponse
 # Checked in order; the first match wins (Edge and Opera also say "Chrome",
 # Chrome also says "Safari", iPadOS desktop Safari says "Macintosh").
 _BROWSERS = (
-    ("CreativeStudio", "Creative AI Studio app"),
+    ("CreativeStudio", "App Creative AI Studio"),
     ("Edg/", "Edge"),
     ("EdgiOS", "Edge"),
     ("OPR/", "Opera"),
@@ -48,15 +48,15 @@ _PRINTABLE = re.compile(r"[^\x20-\x7e]")
 def device_label(user_agent: str | None) -> str:
     """A short readable label such as 'Safari on iPhone'; 'Unknown device' otherwise."""
     if not user_agent:
-        return "Unknown device"
+        return "Appareil inconnu"
     browser = next((name for marker, name in _BROWSERS if marker in user_agent), None)
     system = next((name for marker, name in _SYSTEMS if marker in user_agent), None)
     if browser and system:
-        return f"{browser} on {system}"
+        return f"{browser} sur {system}"
     if browser or system:
         return browser or system  # type: ignore[return-value]
     # Unknown client: the beginning of the User-Agent, printable characters only.
-    return _PRINTABLE.sub("", user_agent.split(" ")[0])[:60] or "Unknown device"
+    return _PRINTABLE.sub("", user_agent.split(" ")[0])[:60] or "Appareil inconnu"
 
 
 def is_live(session: AuthSession) -> bool:
@@ -92,7 +92,7 @@ def list_sessions(db: Session, user: User, current: AuthSession) -> list[Session
 
 
 def session_not_found() -> ApiError:
-    return ApiError(404, "session_not_found", "This session does not exist or has ended.")
+    return ApiError(404, "session_not_found", "Cette session n'existe pas ou est terminée.")
 
 
 def revoke_owned_session(db: Session, user: User, session_id: uuid.UUID) -> AuthSession:

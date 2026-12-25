@@ -131,7 +131,7 @@ function PhotoProjects({ service, tool }: { service: ProjectsService; tool?: str
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium text-fg">{project.name}</span>
                         <span className="block text-xs text-fg-muted">
-                          {project.deleted_at ? "Dans la corbeille · " : ""}Updated {formatDateTime(project.updated_at)}
+                          {project.deleted_at ? "Dans la corbeille · " : ""}Modifié le {formatDateTime(project.updated_at)}
                         </span>
                       </span>
                       <Icon name="arrowRight" size={18} className="shrink-0 text-fg-subtle" />

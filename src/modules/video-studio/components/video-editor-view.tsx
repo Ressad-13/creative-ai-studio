@@ -727,8 +727,8 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                     />
                   ) : (
                     <p className="text-sm text-fg-muted">
-                      Select a clip on the timeline to move, trim, split, change its volume, transitions, colour or animation; a text to edit it; a track label
-                      (V1, A1…) for the track&apos;s volume, mute and visibility.
+                      Sélectionne un clip sur la timeline pour le déplacer, le couper, le scinder, changer son volume, ses transitions, sa couleur ou son animation ; un texte pour le modifier ;
+                      un nom de piste (V1, A1…) pour le volume, la coupure du son et la visibilité de la piste.
                     </p>
                   )}
                 </section>
@@ -876,7 +876,7 @@ function ClipInspector({
           className="h-11 w-full accent-[var(--accent)]"
           onChange={(event) => onVolume({ gainDb: Number(event.currentTarget.value) })}
         />
-        {clip.gainDb > 0 && <p className="text-xs text-fg-subtle">Boosts above 0 dB are saved; the browser preview plays them at the original level.</p>}
+        {clip.gainDb > 0 && <p className="text-xs text-fg-subtle">Les gains au-dessus de 0 dB sont enregistrés ; l&apos;aperçu du navigateur les joue au niveau d&apos;origine.</p>}
         <Button variant="secondary" aria-pressed={clip.muted} disabled={disabled} className="aria-pressed:border-accent aria-pressed:text-accent" onClick={() => onVolume({ muted: !clip.muted })}>
           <VideoIcon name={clip.muted ? "mute" : "volume"} size={18} />
           {clip.muted ? "Son coupé" : "Couper le son"}

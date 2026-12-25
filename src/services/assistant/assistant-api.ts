@@ -41,7 +41,7 @@ const isRecord = (value: unknown): value is UnknownRecord => typeof value === "o
 const isAgent = (value: unknown): value is AgentId => (AGENT_IDS as readonly unknown[]).includes(value);
 
 function invalid(what: string): never {
-  throw new TypeError(`Invalid ${what}`);
+  throw new TypeError(`Réponse invalide : ${what}`);
 }
 
 export function parseStatus(body: unknown): AssistantStatus {

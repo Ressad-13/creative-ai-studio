@@ -51,7 +51,7 @@ async function renderImage(blob: Blob, state: ReturnType<typeof emptyEditState>,
     const geometry = computeRenderGeometry(state, decoded.width, decoded.height);
     const limit = exportSize(geometry.width, geometry.height);
     const wanted = fitImage(limit.width, limit.height, settings.maxEdge);
-    context.report(0.6, `Rendering ${wanted.width} × ${wanted.height}`);
+    context.report(0.6, `Rendu ${wanted.width} × ${wanted.height}`);
     return await renderExportBlob(decoded, state, { format: settings.format, quality: settings.quality, maxEdge: Math.max(wanted.width, wanted.height) });
   } finally {
     decoded.release();
@@ -135,7 +135,7 @@ export async function runVideoProject(service: ProjectsService, api: MediaApi, p
         onProgress: (progress) =>
           context.report(
             progress.totalMs ? progress.doneMs / progress.totalMs : null,
-            progress.phase === "preparing" ? "Préparation" : progress.phase === "finishing" ? "Finalisation du fichier" : `Recording ${formatTime(progress.doneMs)} / ${formatTime(progress.totalMs)}`,
+            progress.phase === "preparing" ? "Préparation" : progress.phase === "finishing" ? "Finalisation du fichier" : `Enregistrement ${formatTime(progress.doneMs)} / ${formatTime(progress.totalMs)}`,
           ),
       });
       return { blob: result.blob, filename: outputFilename(project.name, presetName, result.extension) };
@@ -189,6 +189,6 @@ export async function saveToLibrary(api: MediaApi, result: JobResult, projectId:
     unsubscribe();
   }
   const snapshot = upload.getSnapshot();
-  if (snapshot.phase !== "done") throw new Error(snapshot.error?.message ?? "upload failed");
+  if (snapshot.phase !== "done") throw new Error(snapshot.error?.message ?? "L'envoi a échoué.");
   return snapshot.media?.id;
 }

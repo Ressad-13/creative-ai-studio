@@ -130,7 +130,7 @@ def not_a_video_project() -> ApiError:
     return ApiError(
         409,
         "not_a_video_project",
-        "The video state exists only for projects of kind video or mixed.",
+        "L'état vidéo n'existe que pour les projets vidéo ou mixtes.",
     )
 
 
@@ -358,12 +358,12 @@ def video_state(db: Session, project: Project) -> VideoState:
 
 
 def _clip_not_found(field: str = "clip_id") -> ApiError:
-    return parameter_error("clip_not_found", "The clip is not on the timeline.", field)
+    return parameter_error("clip_not_found", "Le clip n'est pas sur la timeline.", field)
 
 
 def _clip_exists(field: str) -> ApiError:
     return parameter_error(
-        "clip_already_exists", "A clip with this id is already on the timeline.", field
+        "clip_already_exists", "Un clip avec cet identifiant est déjà sur la timeline.", field
     )
 
 
@@ -371,7 +371,7 @@ def _too_many_clips() -> ApiError:
     return ApiError(
         422,
         "too_many_clips",
-        f"A timeline holds at most {MAX_CLIPS} clips.",
+        f"Une timeline contient au maximum {MAX_CLIPS} clips.",
         max_clips=MAX_CLIPS,
     )
 
@@ -380,7 +380,7 @@ def _too_many_texts() -> ApiError:
     return ApiError(
         422,
         "too_many_texts",
-        f"A timeline holds at most {MAX_TEXTS} text layers.",
+        f"Une timeline contient au maximum {MAX_TEXTS} textes.",
         max_texts=MAX_TEXTS,
     )
 
@@ -394,7 +394,7 @@ def _media_content_type(db: Session, project: Project, media_id: uuid.UUID) -> s
 def _audio_on_video_track() -> ApiError:
     return parameter_error(
         "audio_on_video_track",
-        "An audio media goes on an audio track (8..15) only.",
+        "Un média audio va uniquement sur une piste audio (8 à 15).",
         "track",
     )
 
@@ -412,7 +412,7 @@ def _check_clip_media(db: Session, project: Project, model: VideoClipAddParamete
             if audio_media
             else VIDEO_CONTENT_TYPE_PREFIX,
             wrong_type_code="media_not_a_video",
-            wrong_type_message="The media is neither a video nor an audio file.",
+            wrong_type_message="Le média n'est ni une vidéo ni un fichier audio.",
         )
     return check_media(
         db,
@@ -420,9 +420,11 @@ def _check_clip_media(db: Session, project: Project, model: VideoClipAddParamete
         model.media_id,
         content_type_prefix=VIDEO_CONTENT_TYPE_PREFIX,
         wrong_type_code="media_not_a_video",
-        wrong_type_message="The media is not a video (an audio file goes on an audio track, 8..15)."
+        wrong_type_message=(
+            "Le média n'est pas une vidéo (un fichier audio va sur une piste audio, 8 à 15)."
+        )
         if audio_media
-        else "The media is not a video.",
+        else "Le média n'est pas une vidéo.",
     )
 
 
@@ -466,7 +468,10 @@ def check_video_operation(db: Session, project: Project, type: str, model: BaseM
         if not _inside(clip, model.at_ms):
             raise parameter_error(
                 "time_outside_clip",
-                "at_ms must lie strictly between the clip's in and out points.",
+                (
+                    "at_ms doit être strictement entre le point d'entrée et le point de sortie du "
+                    "clip."
+                ),
                 "at_ms",
             )
         check_within_media("at_ms", model.at_ms, duration)
@@ -476,7 +481,7 @@ def _check_text_operation(texts: Texts, type: str, model: BaseModel) -> None:
     if isinstance(model, VideoTextAddParameters):
         if model.text_id in texts:
             raise parameter_error(
-                "text_already_exists", "A text layer with this id already exists.", "text_id"
+                "text_already_exists", "Un texte avec cet identifiant existe déjà.", "text_id"
             )
         if len(texts) >= MAX_TEXTS:
             raise _too_many_texts()
@@ -489,10 +494,10 @@ def _check_text_operation(texts: Texts, type: str, model: BaseModel) -> None:
         )
         if any(item.text_id in kept for item in model.items):
             raise parameter_error(
-                "text_already_exists", "A text layer with this id already exists.", "items"
+                "text_already_exists", "Un texte avec cet identifiant existe déjà.", "items"
             )
         if len(kept) + len(model.items) > MAX_TEXTS:
             raise _too_many_texts()
         return
     if getattr(model, "text_id", None) not in texts:
-        raise parameter_error("text_not_found", "The text layer does not exist.", "text_id")
+        raise parameter_error("text_not_found", "Le texte n'existe pas.", "text_id")

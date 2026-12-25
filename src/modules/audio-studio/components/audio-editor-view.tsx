@@ -364,7 +364,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
       <div className="flex shrink-0 flex-col gap-2 px-3 pb-2 lg:px-4">
         {readOnly && (
           <Alert tone="warning" title="Ce projet est dans la corbeille">
-            Restore it from{" "}
+            Restaure-le depuis{" "}
             <Link href={projectRoutes.list} className="underline">
               Projets
             </Link>{" "}
@@ -569,7 +569,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
                 <HistoryList items={snapshot.recent} head={snapshot.headSequence} />
                 {audioReady && (
                   <p className="mt-3 text-xs text-fg-subtle">
-                    Preview only: gain, fades and trim are applied while playing in this browser; the original file is never changed. Use Multitrack to mix and export a WAV file.
+                    Aperçu seulement : le gain, les fondus et la coupe sont appliqués pendant la lecture dans ce navigateur ; le fichier d&apos;origine ne change jamais. Utilise Multipiste pour mixer et exporter un fichier WAV.
                   </p>
                 )}
               </section>

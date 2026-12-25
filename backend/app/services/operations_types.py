@@ -123,7 +123,7 @@ def _invalid_parameters(type: str, error: ValidationError) -> ApiError:
     return ApiError(
         422,
         "invalid_operation_parameters",
-        f"The parameters are invalid for the operation type {type}.",
+        f"Les paramètres ne sont pas valides pour le type d'opération {type}.",
         details=details,
     )
 
@@ -152,12 +152,12 @@ def check_media(
     ready. Another user's media is reported exactly like a missing one."""
     media = db.scalar(select(Media).where(Media.id == media_id, Media.owner_id == project.owner_id))
     if media is None:
-        raise parameter_error("media_not_found", "The media does not exist.", "media_id")
+        raise parameter_error("media_not_found", "Le média n'existe pas.", "media_id")
     if not media.content_type.lower().startswith(content_type_prefix):
         raise parameter_error(wrong_type_code, wrong_type_message, "media_id")
     if media.status != MEDIA_READY:
         raise parameter_error(
-            "media_not_ready", "The media is not ready (upload or processing).", "media_id"
+            "media_not_ready", "Le média n'est pas prêt (envoi ou traitement en cours).", "media_id"
         )
     return media
 
@@ -170,7 +170,7 @@ def check_source_media(db: Session, project: Project, media_id: uuid.UUID) -> Me
         media_id,
         content_type_prefix=IMAGE_CONTENT_TYPE_PREFIX,
         wrong_type_code="media_not_an_image",
-        wrong_type_message="The media is not an image.",
+        wrong_type_message="Le média n'est pas une image.",
     )
 
 
@@ -194,7 +194,7 @@ def check_within_media(field: str, value: int | None, duration_ms: int | None) -
     if value >= duration_ms:
         raise parameter_error(
             "time_outside_media",
-            f"{field} must be less than the media duration ({duration_ms} ms).",
+            f"{field} doit être inférieur à la durée du média ({duration_ms} ms).",
             field,
             media_duration_ms=duration_ms,
         )
@@ -207,7 +207,7 @@ def check_end_within_media(field: str, value: int | None, duration_ms: int | Non
     if value > duration_ms:
         raise parameter_error(
             "time_outside_media",
-            f"{field} must not exceed the media duration ({duration_ms} ms).",
+            f"{field} ne doit pas dépasser la durée du média ({duration_ms} ms).",
             field,
             media_duration_ms=duration_ms,
         )
@@ -225,7 +225,7 @@ def validate_parameters(
         raise ApiError(
             422,
             "unknown_operation_type",
-            f"Unknown {studio} operation type {type}.",
+            f"Type d'opération {studio} inconnu : {type}.",
             known_types=sorted(namespace.types),
         )
     try:

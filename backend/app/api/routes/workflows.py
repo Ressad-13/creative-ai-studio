@@ -62,14 +62,14 @@ def _raise(error: workflow_service.WorkflowError) -> None:
 def _owned(db: Session, workflow_id: uuid.UUID, user_id: uuid.UUID) -> WorkflowRecord:
     workflow = workflow_service.get_owned(db, workflow_id, user_id)
     if workflow is None:
-        raise ApiError(404, "not_found", "Workflow not found.")
+        raise ApiError(404, "not_found", "Automatisation introuvable.")
     return workflow
 
 
 def _owned_run(db: Session, run_id: uuid.UUID, user_id: uuid.UUID) -> WorkflowRun:
     run = workflow_service.get_owned_run(db, run_id, user_id)
     if run is None:
-        raise ApiError(404, "not_found", "Run not found.")
+        raise ApiError(404, "not_found", "Exécution introuvable.")
     return run
 
 

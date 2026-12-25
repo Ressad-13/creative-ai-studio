@@ -28,7 +28,7 @@ function isTimestamp(value: unknown): value is string {
 }
 
 function invalid(what: string): never {
-  throw new TypeError(`Invalid ${what}`);
+  throw new TypeError(`Réponse invalide : ${what}`);
 }
 
 const isKind = (value: unknown): value is GenerationKind => (GENERATION_KINDS as readonly unknown[]).includes(value);

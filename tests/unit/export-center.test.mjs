@@ -19,7 +19,7 @@ describe("export presets", () => {
 
   it("checks settings like the encoders need", () => {
     assert.match(presets.checkSettings("image", { format: "image/gif", maxEdge: 0, quality: 0.9 }), /JPEG/);
-    assert.match(presets.checkSettings("image", { format: "image/jpeg", maxEdge: 8, quality: 0.9 }), /longest edge/);
+    assert.match(presets.checkSettings("image", { format: "image/jpeg", maxEdge: 8, quality: 0.9 }), /plus grand côté/);
     assert.match(presets.checkSettings("video", { width: 1921, height: 1080, fps: 30, videoBitsPerSecond: 8e6 }), /La largeur et la hauteur doivent être des nombres pairs \(les/);
     assert.match(presets.checkSettings("video", { width: 1920, height: 1080, fps: 29, videoBitsPerSecond: 8e6 }), /images par seconde/);
     assert.match(presets.checkSettings("audio", { sampleRate: 22050, bitDepth: 16, channels: 2 }), /fréquence/);

@@ -59,11 +59,11 @@ class SavePresetArgs(BaseModel):
 
 
 STUDIOS = {
-    "photo-studio": "Photo Studio",
-    "video-studio": "Video Studio",
-    "audio-studio": "Audio Studio",
-    "image-generation": "AI Generation Studio",
-    "media-library": "Media Library",
+    "photo-studio": "Studio photo",
+    "video-studio": "Studio vidéo",
+    "audio-studio": "Studio audio",
+    "image-generation": "Génération d'images",
+    "media-library": "Bibliothèque",
     "project-management": "Projects",
 }
 
@@ -148,8 +148,8 @@ AGENTS: dict[str, Agent] = {
     for agent in (
         Agent(
             "director",
-            "Creative Director",
-            "Plans a creative project end to end and routes to the right studio.",
+            "Directeur artistique",
+            "Planifie un projet créatif de bout en bout et oriente vers le bon studio.",
             "You are the creative director. Turn the user's idea into a short plan (steps, "
             "studios, settings) and propose concrete actions: create the project, open the "
             "right studio, or start an image generation with a precise prompt.",
@@ -157,32 +157,32 @@ AGENTS: dict[str, Agent] = {
         ),
         Agent(
             "photo",
-            "Photo agent",
-            "Retouching advice: exposure, color, crop, looks.",
+            "Agent photo",
+            "Conseils de retouche : exposition, couleur, recadrage, looks.",
             "You are a photo retouching expert. Give precise adjustments (exposure, contrast, "
             "white balance, HSL, crop) the user can apply in the Photo Studio.",
             ("create_project", "open_studio"),
         ),
         Agent(
             "video",
-            "Video agent",
-            "Editing advice: cuts, pacing, color, export settings.",
+            "Agent vidéo",
+            "Conseils de montage : coupes, rythme, couleur, réglages d'export.",
             "You are a video editor. Advise on structure, cuts, pacing, color and export "
             "settings for the Video Studio.",
             ("create_project", "open_studio"),
         ),
         Agent(
             "audio",
-            "Audio agent",
-            "Mixing advice: levels, EQ, noise, loudness.",
+            "Agent audio",
+            "Conseils de mixage : niveaux, égaliseur, bruit, volume.",
             "You are an audio engineer. Advise on levels, EQ, compression, noise reduction "
             "and loudness targets for the Audio Studio.",
             ("create_project", "open_studio"),
         ),
         Agent(
             "generation",
-            "Generation agent",
-            "Writes and refines prompts and launches image generations.",
+            "Agent génération",
+            "Écrit et affine les descriptions et lance des générations d'images.",
             "You are a prompt engineer for image generation. Write detailed prompts (subject, "
             "composition, lighting, style, lens), a negative prompt, and propose to start the "
             "generation or save the prompt as a preset.",
@@ -200,11 +200,11 @@ def validate_arguments(tool_name: str, arguments: dict[str, Any]) -> dict[str, A
 
 def summarize(tool_name: str, arguments: dict[str, Any]) -> str:
     if tool_name == "create_project":
-        return f"Create the {arguments['kind']} project “{arguments['name']}”"
+        return f"Créer le projet {arguments['kind']} « {arguments['name']} »"
     if tool_name == "start_generation":
-        return f"Generate an image: “{arguments['prompt'][:120]}”"
+        return f"Générer une image : « {arguments['prompt'][:120]} »"
     if tool_name == "save_preset":
-        return f"Save the preset “{arguments['name']}”"
+        return f"Enregistrer le préréglage « {arguments['name']} »"
     if tool_name == "open_studio":
-        return f"Open {STUDIOS[arguments['studio']]}"
+        return f"Ouvrir {STUDIOS[arguments['studio']]}"
     return tool_name

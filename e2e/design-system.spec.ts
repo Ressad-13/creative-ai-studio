@@ -198,25 +198,25 @@ test("the desktop sidebar collapses to icons and remembers it", async ({ page, i
 
 test("design showcase: segmented control, tabs and toasts are accessible", async ({ page }) => {
   await page.goto("/design");
-  const tool = page.getByRole("radiogroup", { name: "Tool" });
+  const tool = page.getByRole("radiogroup", { name: "Outil" });
   await tool.getByRole("radio", { name: "Recadrer" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(tool.getByRole("radio", { name: "Réglages" })).toBeFocused();
   await expect(tool.getByRole("radio", { name: "Réglages" })).toHaveAttribute("aria-checked", "true");
 
-  const tabs = page.getByRole("tablist", { name: "Example inspector tabs" });
+  const tabs = page.getByRole("tablist", { name: "Onglets d'inspecteur d'exemple" });
   await tabs.getByRole("tab", { name: "Réglages" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(tabs.getByRole("tab", { name: "Calques" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "Calques" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Error toast" }).click();
-  const errors = page.getByRole("alert", { name: "Error notifications" });
-  await expect(errors).toContainText("Example error");
-  await errors.getByRole("button", { name: /^Dismiss/ }).click();
-  await expect(errors).not.toContainText("Example error");
-  await page.getByRole("button", { name: "Success toast" }).click();
-  await expect(page.getByRole("status", { name: "Notifications" })).toContainText("Saved (example)");
+  await page.getByRole("button", { name: "Notification d'erreur" }).click();
+  const errors = page.getByRole("alert", { name: "Notifications d'erreur" });
+  await expect(errors).toContainText("Erreur d'exemple");
+  await errors.getByRole("button", { name: /^Fermer/ }).click();
+  await expect(errors).not.toContainText("Erreur d'exemple");
+  await page.getByRole("button", { name: "Notification de succès" }).click();
+  await expect(page.getByRole("status", { name: "Notifications" })).toContainText("Enregistré (exemple)");
 });
 
 test("design showcase controls are 44 px touch targets on phones", async ({ page, isMobile }) => {

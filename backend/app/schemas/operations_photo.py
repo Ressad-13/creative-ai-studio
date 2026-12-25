@@ -132,7 +132,7 @@ def _check_curve(points: list[tuple[int, int]] | None) -> list[tuple[int, int]] 
         return points
     xs = [x for x, _ in points]
     if any(b <= a for a, b in zip(xs, xs[1:], strict=False)):
-        raise ValueError("curve points must have strictly increasing x")
+        raise ValueError("les points de la courbe doivent avoir des x strictement croissants")
     return points
 
 
@@ -173,7 +173,7 @@ class PhotoCropParameters(_Parameters):
     def _inside(self):
         # A small tolerance for float rounding on the client.
         if self.x + self.width > 1.0 + 1e-9 or self.y + self.height > 1.0 + 1e-9:
-            raise ValueError("the crop rectangle must lie inside the image (x + width <= 1)")
+            raise ValueError("le rectangle de recadrage doit rester dans l'image (x + width <= 1)")
         return self
 
 
@@ -220,7 +220,7 @@ class PhotoLevelsParameters(_Parameters):
     @model_validator(mode="after")
     def _ordered(self):
         if self.white <= self.black:
-            raise ValueError("white must be greater than black")
+            raise ValueError("le blanc doit être supérieur au noir")
         return self
 
 
@@ -302,9 +302,9 @@ class LutTable(OperationParameters):
         try:
             raw = base64.b64decode(self.data, validate=True)
         except (binascii.Error, ValueError) as error:
-            raise ValueError("data must be base64") from error
+            raise ValueError("data doit être en base64") from error
         if len(raw) != self.size**3 * 3:
-            raise ValueError("data must hold size**3 RGB triples")
+            raise ValueError("data doit contenir size**3 triplets RVB")
         return self
 
 
@@ -351,7 +351,7 @@ class LinearMask(OperationParameters):
     @model_validator(mode="after")
     def _distinct(self):
         if abs(self.x1 - self.x2) < 1e-6 and abs(self.y1 - self.y2) < 1e-6:
-            raise ValueError("the gradient's start and end must differ")
+            raise ValueError("le début et la fin du dégradé doivent être différents")
         return self
 
 
@@ -388,7 +388,9 @@ class PhotoLayerUpdateParameters(_Parameters):
     @model_validator(mode="after")
     def _something(self):
         if not self.model_fields_set - {"layer_id"}:
-            raise ValueError("at least one of name, visible, opacity, adjust is required")
+            raise ValueError(
+                "au moins un champ parmi name, visible, opacity, adjust est obligatoire"
+            )
         return self
 
 
@@ -420,9 +422,9 @@ class PhotoLayerMaskParameters(_Parameters):
     @model_validator(mode="after")
     def _matching(self):
         if (self.kind == "linear") != (self.linear is not None):
-            raise ValueError("linear is required for, and only for, kind linear")
+            raise ValueError("linear est obligatoire pour le type linear, et seulement pour lui")
         if (self.kind == "radial") != (self.radial is not None):
-            raise ValueError("radial is required for, and only for, kind radial")
+            raise ValueError("radial est obligatoire pour le type radial, et seulement pour lui")
         return self
 
 

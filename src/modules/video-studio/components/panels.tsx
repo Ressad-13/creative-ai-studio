@@ -100,7 +100,7 @@ export function ClipFxPanel({
                 >
                   <option value="none">Aucun</option>
                   <option value="fade">{picture ? "Fondu depuis / vers le noir" : "Fondu"}</option>
-                  {picture && <option value="crossfade">Crossfade (dissolve)</option>}
+                  {picture && <option value="crossfade">Fondu enchaîné</option>}
                 </Select>
               </Field>
               <Field id={`transition-${edge}-ms-${clip.clipId}`} label="Secondes">
@@ -155,7 +155,7 @@ export function ClipFxPanel({
 
       {picture && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-semibold text-fg">Animation (keyframes)</legend>
+          <legend className="mb-1 text-sm font-semibold text-fg">Animation (images clés)</legend>
           <p className="text-xs text-fg-subtle">
             Règle une valeur à la tête de lecture pour y ajouter une image clé ; les valeurs sont interpolées entre les images clés.
             {!playheadInside && " Place la tête de lecture dans le clip pour ajouter des images clés."}
@@ -271,7 +271,7 @@ function KeyframeRow({
   return (
     <div className="flex flex-col gap-1 rounded-md border border-line p-2" data-testid={`keyframes-${property}`}>
       <Slider
-        label={`${PROPERTY_LABELS[property]}${keyframes.length ? ` · ${keyframes.length} keyframe${keyframes.length === 1 ? "" : "s"}` : ""}`}
+        label={`${PROPERTY_LABELS[property]}${keyframes.length ? ` · ${keyframes.length} image${keyframes.length === 1 ? "" : "s"} clé${keyframes.length === 1 ? "" : "s"}` : ""}`}
         min={range.min}
         max={range.max}
         step={range.step}

@@ -28,7 +28,7 @@ def test_unhandled_exception_is_generic_and_keeps_cors_headers() -> None:
 
     assert response.status_code == 500
     assert response.json() == {
-        "error": {"code": "internal_error", "message": "An unexpected error occurred."}
+        "error": {"code": "internal_error", "message": "Une erreur inattendue est survenue."}
     }
     assert "internal secret detail" not in response.text
     assert response.headers["access-control-allow-origin"] == FRONTEND_ORIGIN

@@ -231,7 +231,7 @@ def test_chunk_at_a_wrong_offset_is_409(api, headers):
     assert response.status_code == 409
     assert response.json()["error"] == {
         "code": "offset_mismatch",
-        "message": "The chunk does not start at the received size.",
+        "message": "Le morceau ne commence pas à la taille déjà reçue.",
         "received_bytes": 0,
     }
 
@@ -325,7 +325,7 @@ def test_checksum_mismatch_is_detected_by_the_job_which_fails_the_media(
     assert run_once(api.app.state.database, settings) == (uuid.UUID(job_id), "failed")
     error = {
         "code": "checksum_mismatch",
-        "message": "The file does not match its SHA-256 checksum.",
+        "message": "Le fichier ne correspond pas à sa somme SHA-256.",
     }
     job = api.get(f"/api/v1/jobs/{job_id}", headers=headers).json()
     assert job["status"] == "failed" and job["error"] == error and job["attempts"] == 1

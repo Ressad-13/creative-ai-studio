@@ -89,7 +89,9 @@ async function networkFirstPage(target) {
 function prerenderedTarget(url) {
   if (!STATIC || !url.pathname.startsWith(SCOPE)) return null;
   const match = DYNAMIC.exec(url.pathname.slice(SCOPE.length));
-  if (!match || match[2] === "_") return null;
+  // Not an id: the placeholder itself, or a Next.js route file of the list page
+  // (/<studio>/index.txt, /<studio>/__next.<segment>.txt). Ids never contain a dot.
+  if (!match || match[2] === "_" || match[2].includes(".")) return null;
   const target = new URL(url);
   target.pathname = `${SCOPE}${match[1]}/_${match[3] ?? "/"}`;
   return target.href;

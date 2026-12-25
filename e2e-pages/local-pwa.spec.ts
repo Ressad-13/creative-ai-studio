@@ -61,6 +61,24 @@ test("sign up, upload a photo, edit it and find everything again after a reload"
   await expect(page.getByText("gradient.png").first()).toBeVisible({ timeout: 60_000 });
 });
 
+test("the home tiles open the studio lists, not the shared project page", async ({ page }) => {
+  // Regression: the worker took the list page's route files (/<studio>/__next.*.txt) for a
+  // project id and served the editor with the placeholder id "_" (422 from the API).
+  const refused: string[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/__api/") && response.status() === 422) refused.push(response.url());
+  });
+  await openApp(page);
+  for (const [tile, heading] of [["Photo", "Studio photo"], ["Vidéo", "Studio vidéo"], ["Audio", "Studio audio"]]) {
+    await page.goto(`${BASE}/`);
+    await page.getByRole("link", { name: tile, exact: true }).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible({ timeout: 60_000 });
+    expect(new URL(page.url()).pathname).not.toMatch(/\/_\/?$/);
+    await expect(page.getByText("Le projet n'a pas pu être chargé")).toHaveCount(0);
+  }
+  expect(refused).toEqual([]);
+});
+
 test("once loaded, the app and its engine start without a connection", async ({ page, context }) => {
   await openApp(page);
   // Second launch fills the caches of the engine files fetched by the worker.

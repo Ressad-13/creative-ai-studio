@@ -119,12 +119,25 @@ jobs:
           python -m venv /tmp/audit
           /tmp/audit/bin/pip install --require-hashes --no-deps -r requirements-audit.lock
 
+      # Ignored on purpose, while no fixed release exists (owner's decision, 2026-12-25):
+      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940), Pillow ImageMath integer divide by -1. The
+      # backend never uses ImageMath; the next step fails if it ever does. Remove the
+      # ignore as soon as Pillow publishes a fixed version, and upgrade.
+      - name: The ignored Pillow advisory stays out of reach (no ImageMath in the backend)
+        working-directory: backend
+        run: |
+          if grep -rn "ImageMath" app; then
+            echo "::error::ImageMath is used: the ignored advisory GHSA-rr9w-vmjp-9cg9 now applies."
+            exit 1
+          fi
+
       - name: pip-audit on every Python lock file
         working-directory: backend
         run: |
           for lock in requirements.lock requirements-dev.lock requirements-audit.lock; do
             echo "::group::${lock}"
-            /tmp/audit/bin/pip-audit --strict --disable-pip --require-hashes -r "${lock}"
+            /tmp/audit/bin/pip-audit --strict --disable-pip --require-hashes \
+              --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r "${lock}"
             echo "::endgroup::"
           done
 

@@ -24,7 +24,7 @@ export const navigation: NavSection[] = sectionOrder.map((group) => ({
   label: moduleGroupLabels[group],
   items:
     group === "workspace"
-      ? [{ href: "/", label: "Dashboard", icon: "dashboard" }]
+      ? [{ href: "/", label: "Accueil", icon: "dashboard" }]
       : modules
           .filter((module) => module.group === group)
           .map((module) => ({

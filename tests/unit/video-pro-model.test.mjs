@@ -86,7 +86,7 @@ describe("video pro: text layers and subtitles import", () => {
 
   it("imports subtitles in one step, refuses reused ids and replaces only subtitles", () => {
     const item = (textId, startMs) => ({ textId, startMs, durationMs: 1000, text: `at ${startMs}` });
-    const base = replay(ops.textAdd({ textId: T1, startMs: 0, durationMs: 100, text: "Title" }), ops.subtitlesImport([item(A, 0), item(B, 2000)])).state;
+    const base = replay(ops.textAdd({ textId: T1, startMs: 0, durationMs: 100, text: "Titre" }), ops.subtitlesImport([item(A, 0), item(B, 2000)])).state;
     assert.equal(base.texts.filter((text) => text.kind === "subtitle").length, 2);
     assert.equal(t.applyVideoOperation(base, ops.subtitlesImport([item(A, 5000)])).applied, false);
     assert.equal(t.applyVideoOperation(base, ops.subtitlesImport([item(C, 0), item(C, 1)])).applied, false);
@@ -208,7 +208,7 @@ describe("video pro: frame composition", () => {
     add(C, { track: 8, startMs: 1000, outMs: 2000 }),
     ops.clipTransition(A, "in", "crossfade", 1000),
     ops.clipKeyframes(A, "scale", [{ atMs: 0, value: 1, easing: "linear" }, { atMs: 2000, value: 2, easing: "linear" }]),
-    ops.textAdd({ textId: T1, startMs: 0, durationMs: 1000, text: "Title" }),
+    ops.textAdd({ textId: T1, startMs: 0, durationMs: 1000, text: "Titre" }),
     ops.textAdd({ textId: T2, kind: "subtitle", startMs: 0, durationMs: 1000, text: "Sub" }),
     ops.trackSet(1, { gainDb: -6 }),
   );
@@ -250,7 +250,7 @@ describe("video pro: SRT and WebVTT", () => {
       { startMs: 4000, endMs: 5000, text: "Top & more" },
     ]);
     assert.equal(result.warnings.length, 2);
-    assert.match(result.warnings[0].message, /ends before/);
+    assert.match(result.warnings[0].message, /finit avant/);
   });
 
   it("parses WebVTT: header, NOTE and STYLE blocks, identifiers, settings, short timestamps, voice tags", () => {
@@ -332,9 +332,9 @@ describe("video pro: rendering helpers and operations", () => {
   });
 
   it("describes the new operations for the history", () => {
-    assert.equal(ops.describeVideoOperation(ops.trackSet(9, { muted: true })), "Audio track 2: muted");
-    assert.equal(ops.describeVideoOperation(ops.clipTransition(A, "in", "crossfade", 1500)), "Crossfade in (1.5 s)");
-    assert.equal(ops.describeVideoOperation(ops.subtitlesImport([{ textId: A, startMs: 0, durationMs: 1, text: "a" }], true)), "1 subtitle imported (replacing)");
-    assert.equal(ops.describeVideoOperation(ops.clipKeyframes(A, "opacity", [])), "opacity keyframes cleared");
+    assert.equal(ops.describeVideoOperation(ops.trackSet(9, { muted: true })), "Piste audio 2 : son coupé");
+    assert.equal(ops.describeVideoOperation(ops.clipTransition(A, "in", "crossfade", 1500)), "Fondu enchaîné d'entrée (1.5 s)");
+    assert.equal(ops.describeVideoOperation(ops.subtitlesImport([{ textId: A, startMs: 0, durationMs: 1, text: "a" }], true)), "1 sous-titre importé (en remplacement)");
+    assert.equal(ops.describeVideoOperation(ops.clipKeyframes(A, "opacity", [])), "Images clés opacity effacées");
   });
 });

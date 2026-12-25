@@ -152,7 +152,7 @@ describe("mask rasterization", () => {
 
 describe("layer rendering", () => {
   it("applies the layer's settings through its mask and opacity", () => {
-    let edit = apply(state.emptyEditState(), "photo.layer_add", { layer_id: A, name: "Left" });
+    let edit = apply(state.emptyEditState(), "photo.layer_add", { layer_id: A, name: "Gauche" });
     edit = apply(edit, "photo.layer_update", { layer_id: A, adjust: { exposure: 1 } });
     edit = apply(edit, "photo.layer_mask", { layer_id: A, kind: "radial", radial: { cx: 0.25, cy: 0.5, rx: 0.2, ry: 0.4, feather: 0 } });
     const buf = grey(40, 20);

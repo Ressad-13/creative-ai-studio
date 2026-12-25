@@ -42,12 +42,12 @@ function MixerPanel({ state, disabled, preview, commit }: PhotoToolProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Color mixer</h3>
+        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Mélangeur de couleurs</h3>
         <Button variant="ghost" size="sm" className="h-11" disabled={disabled || isNeutralHsl(state.hsl)} onClick={() => commit({ ...state, hsl: neutralHsl() })}>
-          Reset mixer
+          Réinitialiser le mélangeur
         </Button>
       </div>
-      <div role="radiogroup" aria-label="Color range" className="grid grid-cols-4 gap-1" onKeyDown={onKeyDown}>
+      <div role="radiogroup" aria-label="Plage de couleur" className="grid grid-cols-4 gap-1" onKeyDown={onKeyDown}>
         {HSL_RANGES.map((name, index) => (
           <button
             key={name}
@@ -66,7 +66,7 @@ function MixerPanel({ state, disabled, preview, commit }: PhotoToolProps) {
           >
             <span aria-hidden className="h-4 w-4 rounded-full ring-1 ring-line-strong" style={{ background: SWATCHES[name] }} />
             {HSL_RANGE_LABELS[name]}
-            {edited(name) && <span aria-label="edited" className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-accent" />}
+            {edited(name) && <span aria-label="modifié" className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-accent" />}
           </button>
         ))}
       </div>
@@ -91,4 +91,4 @@ function MixerPanel({ state, disabled, preview, commit }: PhotoToolProps) {
   );
 }
 
-export const mixerTool: PhotoTool = { id: "mixer", label: "Mixer", icon: "mixer", viewer: "result", Panel: MixerPanel };
+export const mixerTool: PhotoTool = { id: "mixer", label: "Mélangeur", icon: "mixer", viewer: "result", Panel: MixerPanel };

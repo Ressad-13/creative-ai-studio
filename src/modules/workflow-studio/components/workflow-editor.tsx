@@ -35,14 +35,14 @@ import { NodeStatusPill } from "./run-status";
 type View = "canvas" | "list";
 
 const categoryLabels: Record<NodeCategory, string> = {
-  input: "Inputs",
-  transform: "Transform",
-  adjust: "Adjust",
+  input: "Entrées",
+  transform: "Transformer",
+  adjust: "Réglages",
   ai: "AI",
-  output: "Output",
+  output: "Sortie",
 };
 
-/** A new workflow starts with a library image connected to "Save to library". */
+/** A new workflow starts with a library image connected to "Enregistrer dans la bibliothèque". */
 function starterGraph(catalog: Catalog): WorkflowGraph {
   const input = catalog.get("media_input");
   const output = catalog.get("output");
@@ -75,7 +75,7 @@ export function WorkflowEditor({
 }) {
   const ids = useId();
   const [saved, setSaved] = useState<Workflow | null>(initial);
-  const [name, setName] = useState(initial?.name ?? "New workflow");
+  const [name, setName] = useState(initial?.name ?? "Nouvelle automatisation");
   const [trigger, setTrigger] = useState<WorkflowTrigger>(initial?.trigger ?? "manual");
   const [graph, setGraph] = useState<WorkflowGraph>(() => {
     if (!initial) return starterGraph(catalog);
@@ -96,7 +96,7 @@ export function WorkflowEditor({
     return !dirty && saved ? saved.validation.issues : local;
   }, [graph, catalog, trigger, dirty, saved]);
   const errors = issues.filter((item) => item.severity === "error");
-  const nameError = name.trim() === "" ? "Give the workflow a name." : name.length > 200 ? "At most 200 characters." : null;
+  const nameError = name.trim() === "" ? "Donne un nom à l'automatisation." : name.length > 200 ? "200 caractères au maximum." : null;
 
   const edit = useCallback((next: WorkflowGraph) => {
     setGraph(next);
@@ -110,21 +110,21 @@ export function WorkflowEditor({
     const result = addNode(graph, type, position);
     edit(result.graph);
     setSelected(result.node.id);
-    setMessage({ tone: "info", text: `${type.label} added (${result.node.id}).` });
+    setMessage({ tone: "info", text: `${type.label} ajoutée (${result.node.id}).` });
   }
 
   function link(source: string, sourcePort: string, target: string, targetPort: string) {
     const result = connect(graph, catalog, source, sourcePort, target, targetPort);
     if (result.ok) {
       edit(result.graph);
-      setMessage({ tone: "info", text: `Connected ${source} to ${target}.` });
+      setMessage({ tone: "info", text: `${source} relié à ${target}.` });
     } else setMessage({ tone: "danger", text: result.reason });
   }
 
   function remove(nodeId: string) {
     edit(removeNode(graph, nodeId));
     if (selected === nodeId) setSelected(null);
-    setMessage({ tone: "info", text: `Node ${nodeId} removed.` });
+    setMessage({ tone: "info", text: `Étape ${nodeId} retirée.` });
   }
 
   /** Saves if needed; resolves to the saved workflow, or null. */
@@ -141,7 +141,7 @@ export function WorkflowEditor({
       setSaved(result);
       setGraph(result.graph);
       setDirty(false);
-      setMessage({ tone: "success", text: result.validation.valid ? "Saved." : "Saved as a draft: fix the problems to run it." });
+      setMessage({ tone: "success", text: result.validation.valid ? "Saved." : "Enregistrée comme brouillon : corrige les problèmes pour la lancer." });
       return result;
     } catch (error) {
       setMessage({ tone: "danger", text: describeWorkflowError(error).message });
@@ -182,17 +182,17 @@ export function WorkflowEditor({
       onRemove={() => remove(selectedNode.id)}
     />
   ) : (
-    <p className="text-sm text-fg-muted">Select a node to change its settings and connections.</p>
+    <p className="text-sm text-fg-muted">Sélectionne une étape pour changer ses réglages et ses liens.</p>
   );
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Button variant="ghost" onClick={() => (!dirty || window.confirm("Leave without saving your changes?") ? onClose() : undefined)}>
+        <Button variant="ghost" onClick={() => (!dirty || window.confirm("Quitter sans enregistrer tes modifications ?") ? onClose() : undefined)}>
           <Icon name="arrowLeft" size={18} />
-          All workflows
+          Toutes les automatisations
         </Button>
-        <FormField id={`${ids}-name`} label="Name" error={nameError} required className="min-w-48 flex-1">
+        <FormField id={`${ids}-name`} label="Nom" error={nameError} required className="min-w-48 flex-1">
           {(control) => (
             <Input
               {...control}
@@ -205,7 +205,7 @@ export function WorkflowEditor({
             />
           )}
         </FormField>
-        <FormField id={`${ids}-trigger`} label="Runs" required className="min-w-48">
+        <FormField id={`${ids}-trigger`} label="Exécutions" required className="min-w-48">
           {(control) => (
             <Select
               {...control}
@@ -215,14 +215,14 @@ export function WorkflowEditor({
                 setDirty(true);
               }}
             >
-              <option value="manual">When I run it</option>
-              <option value="media_import">Automatically on each imported image</option>
+              <option value="manual">Quand je la lance</option>
+              <option value="media_import">Automatiquement à chaque image importée</option>
             </Select>
           )}
         </FormField>
         <Button onClick={() => save()} loading={saving} disabled={!dirty && saved !== null}>
           <Icon name="check" size={18} />
-          {dirty || !saved ? "Save" : "Saved"}
+          {dirty || !saved ? "Enregistrer" : "Enregistré"}
         </Button>
       </div>
       {message && (
@@ -231,30 +231,30 @@ export function WorkflowEditor({
         </p>
       )}
       {trigger === "media_import" && (
-        <Alert tone="info" title="Automation on import">
-          Each JPEG, PNG, WebP or TIFF image you import into your library runs this workflow once it is ready. Images saved by workflows never trigger it again.
+        <Alert tone="info" title="Automatisation à l'import">
+          Chaque image JPEG, PNG, WebP ou TIFF importée dans ta bibliothèque lance cette automatisation une fois prête. Les images enregistrées par les automatisations ne la relancent jamais.
         </Alert>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
-          label="Editor view"
+          label="Vue de l'éditeur"
           value={view}
           onValueChange={setView}
           options={[
-            { value: "canvas", label: "Canvas", icon: "grid" },
-            { value: "list", label: "List", icon: "menu" },
+            { value: "canvas", label: "Canevas", icon: "grid" },
+            { value: "list", label: "Liste", icon: "menu" },
           ]}
         />
         {view === "canvas" && (
           <Button variant="ghost" size="sm" onClick={() => edit(layoutByDepth(graph))}>
-            Tidy layout
+            Ranger la disposition
           </Button>
         )}
       </div>
 
       <div className={cn("grid gap-4", view === "canvas" ? "lg:grid-cols-[12rem_minmax(0,1fr)] 2xl:grid-cols-[12rem_minmax(0,1fr)_20rem]" : "lg:grid-cols-[minmax(0,1fr)_22rem]")}>
-        <nav aria-label="Node palette" className={cn("flex flex-col gap-3", view === "list" && "lg:col-start-2 lg:row-start-1 lg:self-start")}>
+        <nav aria-label="Étapes disponibles" className={cn("flex flex-col gap-3", view === "list" && "lg:col-start-2 lg:row-start-1 lg:self-start")}>
           {view === "canvas" ? (
             byCategory.map(({ category, items }) =>
               items.length === 0 ? null : (
@@ -271,12 +271,12 @@ export function WorkflowEditor({
                       }}
                       onClick={() => add(type)}
                       title={type.available ? type.description : (type.unavailable_reason ?? "")}
-                      aria-label={`Add ${type.label}${type.available ? "" : " (not available on this server)"}`}
+                      aria-label={`Ajouter ${type.label}${type.available ? "" : " (indisponible sur ce serveur)"}`}
                       className="flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface-raised px-3 text-left text-sm hover:border-line-strong hover:bg-surface-hover"
                     >
                       <Icon name="plus" size={16} />
                       <span className="flex-1">{type.label}</span>
-                      {!type.available && <span className="text-2xs text-fg-subtle">unavailable</span>}
+                      {!type.available && <span className="text-2xs text-fg-subtle">indisponible</span>}
                     </button>
                   ))}
                 </div>
@@ -284,10 +284,10 @@ export function WorkflowEditor({
             )
           ) : (
             <div className="flex items-end gap-2">
-              <FormField id={`${ids}-add`} label="Add a step" className="flex-1">
+              <FormField id={`${ids}-add`} label="Ajouter une étape" className="flex-1">
                 {(control) => (
                   <Select {...control} value={addType} onChange={(event) => setAddType(event.target.value)}>
-                    <option value="">Choose a node…</option>
+                    <option value="">Choisir une étape…</option>
                     {byCategory.map(({ category, items }) => (
                       <optgroup key={category} label={categoryLabels[category]}>
                         {items.map((type) => (
@@ -310,7 +310,7 @@ export function WorkflowEditor({
                   setAddType("");
                 }}
               >
-                Add
+                Ajouter
               </Button>
             </div>
           )}
@@ -333,13 +333,13 @@ export function WorkflowEditor({
                 if (spec) add(spec, position);
               }}
             />
-            <aside aria-label="Inspector" className="flex flex-col gap-3 lg:col-start-2 2xl:col-start-3">
+            <aside aria-label="Panneau" className="flex flex-col gap-3 lg:col-start-2 2xl:col-start-3">
               {inspector}
             </aside>
           </>
         ) : (
-          <ol aria-label="Workflow steps" className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1">
-            {listed.length === 0 && <li className="text-sm text-fg-muted">No steps yet: add one.</li>}
+          <ol aria-label="Étapes de l'automatisation" className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1">
+            {listed.length === 0 && <li className="text-sm text-fg-muted">Aucune étape pour l&apos;instant : ajoutes-en une.</li>}
             {listed.map((node) => {
               const spec = catalog.get(node.type);
               const nodeErrors = issues.filter((item) => item.node_id === node.id && item.severity === "error").length;
@@ -377,22 +377,22 @@ export function WorkflowEditor({
 
       <section aria-labelledby={`${ids}-issues`} className="flex flex-col gap-2">
         <h2 id={`${ids}-issues`} className="text-lg font-semibold">
-          Validation
+          Vérification
         </h2>
         {issues.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-success" data-testid="workflow-valid">
             <Icon name="check" size={18} />
-            The workflow is valid.
+            L&apos;automatisation est valide.
           </p>
         ) : (
-          <ul aria-label="Problems" className="flex flex-col gap-1" data-testid="workflow-issues">
+          <ul aria-label="Problèmes" className="flex flex-col gap-1" data-testid="workflow-issues">
             {issues.map((item, index) => (
               <li key={`${item.code}-${item.node_id}-${item.edge_id}-${item.param}-${index}`} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className={item.severity === "error" ? "font-semibold text-danger" : "font-semibold text-warning"}>{item.severity === "error" ? "Error" : "Warning"}</span>
+                <span className={item.severity === "error" ? "font-semibold text-danger" : "font-semibold text-warning"}>{item.severity === "error" ? "Erreur" : "Attention"}</span>
                 <span>{item.message}</span>
                 {item.node_id && graph.nodes.some((node) => node.id === item.node_id) && (
                   <Button variant="ghost" size="sm" onClick={() => setSelected(item.node_id)}>
-                    Show {item.node_id}
+                    Voir {item.node_id}
                   </Button>
                 )}
               </li>

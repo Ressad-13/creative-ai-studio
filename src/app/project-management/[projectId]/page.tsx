@@ -5,7 +5,7 @@ import { RouteIdGate } from "@/components/feedback/route-id-gate";
 import { PLACEHOLDER_ID } from "@/lib/route-placeholder";
 import { ProjectDetailView } from "@/modules/projects/components/project-detail-view";
 
-export const metadata: Metadata = { title: "Project" };
+export const metadata: Metadata = { title: "Projet" };
 
 /** One prerendered page serves every project on the static build (src/lib/route-id.ts). */
 export function generateStaticParams() {

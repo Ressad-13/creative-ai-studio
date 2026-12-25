@@ -20,9 +20,9 @@ describe("export presets", () => {
   it("checks settings like the encoders need", () => {
     assert.match(presets.checkSettings("image", { format: "image/gif", maxEdge: 0, quality: 0.9 }), /JPEG/);
     assert.match(presets.checkSettings("image", { format: "image/jpeg", maxEdge: 8, quality: 0.9 }), /longest edge/);
-    assert.match(presets.checkSettings("video", { width: 1921, height: 1080, fps: 30, videoBitsPerSecond: 8e6 }), /even/);
-    assert.match(presets.checkSettings("video", { width: 1920, height: 1080, fps: 29, videoBitsPerSecond: 8e6 }), /Frame rate/);
-    assert.match(presets.checkSettings("audio", { sampleRate: 22050, bitDepth: 16, channels: 2 }), /Sample rate/);
+    assert.match(presets.checkSettings("video", { width: 1921, height: 1080, fps: 30, videoBitsPerSecond: 8e6 }), /La largeur et la hauteur doivent être des nombres pairs \(les/);
+    assert.match(presets.checkSettings("video", { width: 1920, height: 1080, fps: 29, videoBitsPerSecond: 8e6 }), /images par seconde/);
+    assert.match(presets.checkSettings("audio", { sampleRate: 22050, bitDepth: 16, channels: 2 }), /fréquence/);
     assert.equal(presets.checkSettings("audio", { sampleRate: 44100, bitDepth: 24, channels: 1 }), null);
   });
 
@@ -42,7 +42,7 @@ describe("export presets", () => {
     assert.deepEqual(presets.fitImage(4000, 3000, 2048), { width: 2048, height: 1536 });
     assert.deepEqual(presets.fitImage(800, 600, 2048), { width: 800, height: 600 });
     assert.deepEqual(presets.fitImage(800, 600, 0), { width: 800, height: 600 });
-    assert.equal(presets.describeSettings(presets.BUILT_IN_PRESETS.find((p) => p.id === "audio-wav-mono")), "WAV 48 kHz, 16-bit, mono");
+    assert.equal(presets.describeSettings(presets.BUILT_IN_PRESETS.find((p) => p.id === "audio-wav-mono")), "WAV 48 kHz, 16 bits, mono");
   });
 });
 
@@ -78,8 +78,8 @@ describe("export queue", () => {
 
   it("cancels a queued job and a running one; a failure is reported", async () => {
     const queue = new ExportQueue();
-    const running = queue.add("Running", "p", ({ signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new CancelledError()))));
-    const waiting = queue.add("Waiting", "p", async () => ({ blob: blob(), filename: "w" }));
+    const running = queue.add("En cours", "p", ({ signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new CancelledError()))));
+    const waiting = queue.add("En attente", "p", async () => ({ blob: blob(), filename: "w" }));
     const failing = queue.add("Failing", "p", async () => {
       throw new Error("Decoder said no.");
     });
@@ -109,8 +109,8 @@ describe("export queue", () => {
     for (let i = 0; i < 6; i++) await tick();
     const byId = Object.fromEntries(queue.getSnapshot().map((job) => [job.id, job]));
     assert.equal(byId[saved].result.savedMediaId, "media-1");
-    assert.match(byId[saved].detail, /saved to the library/);
+    assert.match(byId[saved].detail, /enregistré dans la bibliothèque/);
     assert.equal(byId[kept].status, "done");
-    assert.match(byId[kept].detail, /not saved to the library: offline/);
+    assert.match(byId[kept].detail, /pas enregistré dans la bibliothèque : offline/);
   });
 });

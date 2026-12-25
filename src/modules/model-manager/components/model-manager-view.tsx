@@ -29,14 +29,14 @@ export function ModelManagerView() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="System"
-        title="AI Model Manager"
-        description="Free, open-source AI models that run on this device. Download a model once; it then works offline, and your photos and sounds never leave the device."
+        eyebrow="Système"
+        title="Outils sur l'appareil"
+        description="Des modèles d'IA libres et gratuits qui tournent sur cet appareil. Télécharge un modèle une fois ; il marche ensuite hors ligne, et tes photos et sons ne quittent jamais l'appareil."
       />
       <DeviceCard />
       <section aria-labelledby="models-title" className="flex flex-col gap-3">
         <h2 id="models-title" className="text-lg font-semibold text-fg">
-          Models
+          Modèles
         </h2>
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           {MODEL_CATALOG.map((model) => (
@@ -46,7 +46,7 @@ export function ModelManagerView() {
       </section>
       <section aria-labelledby="tools-title" className="flex flex-col gap-3">
         <h2 id="tools-title" className="text-lg font-semibold text-fg">
-          Tools
+          Outils
         </h2>
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           <ImageTool kind="background" ready={installed.background?.installed ?? false} />
@@ -67,21 +67,21 @@ function DeviceCard() {
   return (
     <section aria-labelledby="device-title" className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4" data-testid="device-card">
       <h2 id="device-title" className="text-base font-semibold text-fg">
-        This device
+        Cet appareil
       </h2>
       {!device || !verdict ? (
-        <p className="text-sm text-fg-muted">Checking…</p>
+        <p className="text-sm text-fg-muted">Vérification…</p>
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
             <dt className="text-fg-muted">WebGPU</dt>
-            <dd className="text-fg" data-testid="device-webgpu">{device.webgpu ? "Available" : "Not available"}</dd>
+            <dd className="text-fg" data-testid="device-webgpu">{device.webgpu ? "Disponible" : "Indisponible"}</dd>
             <dt className="text-fg-muted">WebAssembly SIMD</dt>
-            <dd className="text-fg">{device.wasmSimd ? "Available" : "Not available"}</dd>
-            <dt className="text-fg-muted">Processor cores</dt>
-            <dd className="text-fg">{device.cores ?? "Not reported"}</dd>
-            <dt className="text-fg-muted">Free storage for this app</dt>
-            <dd className="text-fg">{device.storageFree !== null ? formatBytes(device.storageFree) : "Not reported"}</dd>
+            <dd className="text-fg">{device.wasmSimd ? "Disponible" : "Indisponible"}</dd>
+            <dt className="text-fg-muted">Cœurs du processeur</dt>
+            <dd className="text-fg">{device.cores ?? "Non indiqué"}</dd>
+            <dt className="text-fg-muted">Stockage libre pour cette app</dt>
+            <dd className="text-fg">{device.storageFree !== null ? formatBytes(device.storageFree) : "Non indiqué"}</dd>
           </dl>
           <p className={verdict.ok ? "text-sm text-fg-muted" : "text-sm text-danger"} data-testid="device-verdict">
             {verdict.message}
@@ -100,7 +100,7 @@ function ModelCard({ model, info, onChange }: { model: ModelEntry; info: Install
       await loadModel(model, (progress) => setState({ phase: "downloading", fraction: progress.fraction, loaded: progress.loadedBytes }));
       setState({ phase: "idle" });
     } catch (error) {
-      setState({ phase: "error", message: `The download failed: ${error instanceof Error ? error.message : "unknown error"}. Check the connection and try again.` });
+      setState({ phase: "error", message: `Le téléchargement a échoué : ${error instanceof Error ? error.message : "erreur inconnue"}. Vérifie la connexion et réessaie.` });
     }
     await onChange();
   };
@@ -121,15 +121,15 @@ function ModelCard({ model, info, onChange }: { model: ModelEntry; info: Install
         </dd>
         <dt className="text-fg-muted">Source</dt>
         <dd className="text-fg">{model.origin}</dd>
-        <dt className="text-fg-muted">Download</dt>
+        <dt className="text-fg-muted">Télécharger</dt>
         <dd className="text-fg">about {formatBytes(model.downloadBytes)}, free</dd>
-        <dt className="text-fg-muted">Status</dt>
+        <dt className="text-fg-muted">État</dt>
         <dd className="text-fg" data-testid="model-status">
-          {info === undefined ? "Checking…" : info.installed ? `Installed (${formatBytes(info.bytes)} on this device)` : "Not installed"}
+          {info === undefined ? "Vérification…" : info.installed ? `Installé (${formatBytes(info.bytes)} sur cet appareil)` : "Non installé"}
         </dd>
       </dl>
       {state.phase === "downloading" && (
-        <Progress label={`Download of ${model.name}`} value={state.fraction === null ? undefined : Math.round(state.fraction * 100)} showValue={state.fraction !== null} />
+        <Progress label={`Téléchargement de ${model.name}`} value={state.fraction === null ? undefined : Math.round(state.fraction * 100)} showValue={state.fraction !== null} />
       )}
       {state.phase === "error" && (
         <p role="alert" className="text-sm text-danger">
@@ -139,12 +139,12 @@ function ModelCard({ model, info, onChange }: { model: ModelEntry; info: Install
       <div className="mt-auto flex flex-wrap gap-2">
         {!info?.installed && (
           <Button size="sm" className="h-11" disabled={state.phase === "downloading" || info === undefined} onClick={download}>
-            {state.phase === "downloading" ? "Downloading…" : "Download"}
+            {state.phase === "downloading" ? "Téléchargement…" : "Télécharger"}
           </Button>
         )}
         {info?.installed && (
           <Button variant="ghost" size="sm" className="h-11" onClick={remove}>
-            Delete from this device
+            Supprimer de cet appareil
           </Button>
         )}
       </div>
@@ -174,7 +174,7 @@ function SourcePicker({ accept, kind, label, onPick, disabled }: { accept: strin
       const lists = await Promise.all(kinds.map((entry) => api.list({ kind: entry, status: "ready", limit: 50 })));
       setItems(lists.flatMap((list) => list.items).filter((media) => media.status === "ready"));
     } catch {
-      setError("The library could not be loaded.");
+      setError("La bibliothèque n'a pas pu être chargée.");
     }
   };
   const pickMedia = async (mediaId: string) => {
@@ -188,7 +188,7 @@ function SourcePicker({ accept, kind, label, onPick, disabled }: { accept: strin
       if (!response.ok) throw new Error();
       onPick(await response.blob(), media.filename, media.project_id ?? null);
     } catch {
-      setError("The file could not be downloaded.");
+      setError("Le fichier n'a pas pu être téléchargé.");
     } finally {
       setLoading(false);
     }
@@ -216,17 +216,17 @@ function SourcePicker({ accept, kind, label, onPick, disabled }: { accept: strin
       />
       {api && items === null && (
         <Button variant="ghost" size="sm" className="h-11" disabled={disabled} onClick={openLibrary}>
-          Or pick from the library
+          Ou choisis dans la bibliothèque
         </Button>
       )}
       {api && items !== null && (
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-library`} className="text-sm font-medium text-fg">
-            From the library
+            Depuis la bibliothèque
           </label>
           <Select id={`${id}-library`} defaultValue="" disabled={disabled || loading} onChange={(event) => void pickMedia(event.currentTarget.value)}>
             <option value="" disabled>
-              {items.length ? "Choose a file" : "Nothing of this kind yet"}
+              {items.length ? "Choisir un fichier" : "Rien de ce type pour l'instant"}
             </option>
             {items.map((media) => (
               <option key={media.id} value={media.id}>
@@ -254,11 +254,11 @@ function useSaveToLibrary() {
   const [status, setStatus] = useState<string | null>(null);
   const save = async (blob: Blob, filename: string, projectId: string | null) => {
     if (!api) return;
-    setStatus("Saving to the library…");
+    setStatus("Enregistrement dans la bibliothèque…");
     const upload = createMediaUpload(new File([blob], filename, { type: blob.type }), { api, transport: defaultChunkTransport(), projectId });
     await upload.start();
     const snapshot = upload.getSnapshot();
-    setStatus(snapshot.phase === "done" ? "Saved to your media library." : `Not saved: ${snapshot.error?.message ?? "upload failed"}.`);
+    setStatus(snapshot.phase === "done" ? "Enregistré dans ta bibliothèque." : `Non enregistré : ${snapshot.error?.message ?? "l'envoi a échoué"}.`);
   };
   return { canSave: api !== null, status, save, reset: () => setStatus(null) };
 }
@@ -266,7 +266,7 @@ function useSaveToLibrary() {
 // --- Tools ---------------------------------------------------------------------
 
 function NeedsModel({ model }: { model: ModelEntry }) {
-  return <p className="text-sm text-fg-muted">Download “{model.name}” above to use this tool.</p>;
+  return <p className="text-sm text-fg-muted">Télécharge « {model.name} » ci-dessus pour utiliser cet outil.</p>;
 }
 
 function ImageTool({ kind, ready }: { kind: "background" | "upscale"; ready: boolean }) {
@@ -282,17 +282,17 @@ function ImageTool({ kind, ready }: { kind: "background" | "upscale"; ready: boo
       const result = kind === "background" ? await removeBackground(blob) : await upscale(blob);
       setState({ phase: "done", result, url: URL.createObjectURL(result.blob), filename: `${baseName(name)}-${kind === "background" ? "cutout" : "x2"}.png`, projectId });
     } catch (error) {
-      setState({ phase: "error", message: error instanceof Error ? error.message : "The model could not process this image." });
+      setState({ phase: "error", message: error instanceof Error ? error.message : "Le modèle n'a pas pu traiter cette image." });
     }
   };
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4" data-testid={`tool-${kind}`}>
-      <h3 className="text-base font-semibold text-fg">{kind === "background" ? "Remove a background" : "Upscale an image ×2"}</h3>
+      <h3 className="text-base font-semibold text-fg">{kind === "background" ? "Enlever un fond" : "Agrandir une image ×2"}</h3>
       {kind === "upscale" && <p className="text-xs text-fg-muted">Images larger than {UPSCALE_MAX_INPUT_EDGE} px are reduced first, so the result fits in a phone’s memory.</p>}
-      {!ready ? <NeedsModel model={model} /> : <SourcePicker accept="image/*" kind="image" label="Choose a photo" onPick={run} disabled={state.phase === "working"} />}
-      {state.phase === "working" && <Progress label={`${model.name} is working`} />}
-      {state.phase === "working" && <p className="text-xs text-fg-muted">Working on this device…</p>}
+      {!ready ? <NeedsModel model={model} /> : <SourcePicker accept="image/*" kind="image" label="Choisir une photo" onPick={run} disabled={state.phase === "working"} />}
+      {state.phase === "working" && <Progress label={`${model.name} travaille`} />}
+      {state.phase === "working" && <p className="text-xs text-fg-muted">Traitement sur cet appareil…</p>}
       {state.phase === "error" && (
         <p role="alert" className="text-sm text-danger">
           {state.message}
@@ -301,17 +301,17 @@ function ImageTool({ kind, ready }: { kind: "background" | "upscale"; ready: boo
       {state.phase === "done" && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- a local blob preview */}
-          <img src={state.url} alt="Result" className="max-h-72 w-full rounded-md bg-[repeating-conic-gradient(#8884_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] object-contain" data-testid="tool-result" />
+          <img src={state.url} alt="Résultat" className="max-h-72 w-full rounded-md bg-[repeating-conic-gradient(#8884_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] object-contain" data-testid="tool-result" />
           <p className="text-xs text-fg-muted" data-testid="tool-result-size">
             {state.result.width} × {state.result.height} px, PNG{state.result.reduced ? " (input reduced first)" : ""}
           </p>
           <div className="flex flex-wrap gap-2">
             <a href={state.url} download={state.filename} className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-medium text-accent-fg">
-              Download
+              Télécharger
             </a>
             {library.canSave && (
               <Button variant="secondary" size="sm" className="h-11" onClick={() => void library.save(state.result.blob, state.filename, state.projectId)}>
-                Save to the library
+                Enregistrer dans la bibliothèque
               </Button>
             )}
           </div>
@@ -336,25 +336,25 @@ function SubtitleTool({ ready }: { ready: boolean }) {
   useEffect(() => () => void (files && (URL.revokeObjectURL(files.srt), URL.revokeObjectURL(files.vtt))), [files]);
 
   const run = async (blob: Blob, name: string) => {
-    setState({ phase: "working", detail: "Starting" });
+    setState({ phase: "working", detail: "Démarrage" });
     try {
       const cues = await transcribe(blob, language, (detail) => setState({ phase: "working", detail }));
       setState({ phase: "done", cues, name: baseName(name) });
     } catch (error) {
-      setState({ phase: "error", message: error instanceof Error ? error.message : "The speech could not be recognised." });
+      setState({ phase: "error", message: error instanceof Error ? error.message : "La voix n'a pas pu être reconnue." });
     }
   };
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4" data-testid="tool-subtitles">
-      <h3 className="text-base font-semibold text-fg">Automatic subtitles</h3>
+      <h3 className="text-base font-semibold text-fg">Sous-titres automatiques</h3>
       {!ready ? (
         <NeedsModel model={model} />
       ) : (
         <>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`${id}-language`} className="text-sm font-medium text-fg">
-              Language spoken
+              Langue parlée
             </label>
             <Select id={`${id}-language`} value={language} onChange={(event) => setLanguage(event.currentTarget.value)}>
               {SUBTITLE_LANGUAGES.map((entry) => (
@@ -364,12 +364,12 @@ function SubtitleTool({ ready }: { ready: boolean }) {
               ))}
             </Select>
           </div>
-          <SourcePicker accept="audio/*,video/*" kind="audio" label="Choose a video or sound" onPick={(blob, name) => void run(blob, name)} disabled={state.phase === "working"} />
+          <SourcePicker accept="audio/*,video/*" kind="audio" label="Choisir une vidéo ou un son" onPick={(blob, name) => void run(blob, name)} disabled={state.phase === "working"} />
         </>
       )}
       {state.phase === "working" && (
         <>
-          <Progress label="Speech recognition is working" />
+          <Progress label="La reconnaissance vocale travaille" />
           <p className="text-xs text-fg-muted">{state.detail}</p>
         </>
       )}
@@ -381,7 +381,7 @@ function SubtitleTool({ ready }: { ready: boolean }) {
       {state.phase === "done" && files && (
         <>
           {state.cues.length === 0 ? (
-            <p className="text-sm text-fg-muted" data-testid="subtitle-empty">No speech was recognised in this file.</p>
+            <p className="text-sm text-fg-muted" data-testid="subtitle-empty">Aucune voix n&apos;a été reconnue dans ce fichier.</p>
           ) : (
             <ol className="max-h-60 overflow-y-auto rounded-md border border-line p-2 text-sm" data-testid="subtitle-cues">
               {state.cues.map((cue, index) => (
@@ -394,13 +394,13 @@ function SubtitleTool({ ready }: { ready: boolean }) {
           )}
           <div className="flex flex-wrap gap-2">
             <a href={files.srt} download={`${state.name}.srt`} className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-medium text-accent-fg">
-              Download SRT
+              Télécharger le SRT
             </a>
             <a href={files.vtt} download={`${state.name}.vtt`} className="inline-flex min-h-11 items-center rounded-md border border-line-strong px-4 text-sm font-medium text-fg">
-              Download WebVTT
+              Télécharger le WebVTT
             </a>
           </div>
-          <p className="text-xs text-fg-muted">Import the SRT in the Video Studio (Subtitles) to place them on a video. Check the text: automatic recognition makes mistakes.</p>
+          <p className="text-xs text-fg-muted">Importe le SRT dans le studio vidéo (Sous-titres) pour les placer sur une vidéo. Relis le texte : la reconnaissance automatique fait des erreurs.</p>
         </>
       )}
     </section>

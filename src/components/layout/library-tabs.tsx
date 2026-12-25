@@ -2,14 +2,14 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 
 const TABS = [
-  { id: "projects", href: "/project-management", label: "Projects" },
-  { id: "files", href: "/media-library", label: "Files" },
+  { id: "projects", href: "/project-management", label: "Projets" },
+  { id: "files", href: "/media-library", label: "Fichiers" },
 ] as const;
 
 /** The Library tab of the app: projects and files side by side, one tap apart. */
 export function LibraryTabs({ current }: { current: (typeof TABS)[number]["id"] }) {
   return (
-    <nav aria-label="Library" className="-mb-2 flex gap-6 border-b border-line">
+    <nav aria-label="Bibliothèque" className="-mb-2 flex gap-6 border-b border-line">
       {TABS.map((tab) => (
         <Link
           key={tab.id}

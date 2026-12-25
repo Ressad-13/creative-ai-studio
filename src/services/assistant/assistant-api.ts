@@ -163,23 +163,23 @@ export interface AssistantErrorView {
 /** User-facing message for an assistant API failure (raw server errors are never shown). */
 export function describeAssistantError(error: unknown): AssistantErrorView {
   const view = (message: string, extra: Partial<AssistantErrorView> = {}): AssistantErrorView => ({ message, unavailable: false, sessionEnded: false, ...extra });
-  if (!isApiError(error)) return view("Something went wrong in the app. Reload the page and try again.");
-  if (error.kind === "network") return view("We could not reach the server. Check your connection and try again.", { code: "network_error" });
-  if (error.kind === "timeout") return view("The server took too long to respond. Try again.", { code: "timeout" });
-  if (error.kind === "invalid_response") return view("The server sent an unexpected response. Try again later.");
-  if (isTokenRejection(error)) return view("Your session has ended. Sign in again.", { code: "unauthorized", sessionEnded: true });
+  if (!isApiError(error)) return view("Un problème est survenu dans l'app. Recharge la page et réessaie.");
+  if (error.kind === "network") return view("Impossible de joindre le serveur. Vérifie ta connexion et réessaie.", { code: "network_error" });
+  if (error.kind === "timeout") return view("Le serveur a mis trop de temps à répondre. Réessaie.", { code: "timeout" });
+  if (error.kind === "invalid_response") return view("Le serveur a envoyé une réponse inattendue. Réessaie plus tard.");
+  if (isTokenRejection(error)) return view("Ta session est terminée. Reconnecte-toi.", { code: "unauthorized", sessionEnded: true });
   switch (error.code) {
     case "assistant_unavailable":
-      return view("The assistant is not configured on this server. Nothing was sent.", { code: error.code, unavailable: true });
+      return view("L'assistant n'est pas configuré sur ce serveur. Rien n'a été envoyé.", { code: error.code, unavailable: true });
     case "assistant_provider_failed":
-      return view("The language model of this server did not answer. Your message was not saved; try again.", { code: error.code });
+      return view("Le modèle de langage de ce serveur n'a pas répondu. Ton message n'a pas été enregistré ; réessaie.", { code: error.code });
     case "assistant_quota_exceeded":
-      return view("You have reached your assistant quota on this server for the last 24 hours.", { code: error.code });
+      return view("Tu as atteint ton quota d'assistant sur ce serveur pour les dernières 24 heures.", { code: error.code });
     case "action_already_decided":
-      return view("This action was already decided.", { code: error.code });
+      return view("Cette action a déjà été décidée.", { code: error.code });
   }
-  if (error.status === 404) return view("This conversation no longer exists.", { code: error.code ?? "not_found" });
-  if (error.status === 429) return view(`Too many requests. ${waitAdvice(error)}`, { code: error.code ?? "too_many_requests" });
-  if (error.status === 422) return view("The message was not accepted. Check its length and try again.", { code: error.code });
-  return view("The request could not be completed. Try again.", { code: error.code });
+  if (error.status === 404) return view("Cette conversation n'existe plus.", { code: error.code ?? "not_found" });
+  if (error.status === 429) return view(`Trop de demandes. ${waitAdvice(error)}`, { code: error.code ?? "too_many_requests" });
+  if (error.status === 422) return view("Le message n'a pas été accepté. Vérifie sa longueur et réessaie.", { code: error.code });
+  return view("La demande n'a pas pu aboutir. Réessaie.", { code: error.code });
 }

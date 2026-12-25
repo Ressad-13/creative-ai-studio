@@ -16,7 +16,7 @@ const noopSubscribe = () => () => undefined;
 const loadingSnapshot = () => LOADING_SNAPSHOT;
 
 function missingManager(): never {
-  throw new Error("The session is not available yet.");
+  throw new Error("La session n'est pas encore disponible.");
 }
 
 export interface UseSession extends SessionSnapshot {

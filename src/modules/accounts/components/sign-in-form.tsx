@@ -30,7 +30,7 @@ export function SignInForm() {
     const valid = form.validate(
       collectErrors([
         ["email", validateEmail(email)],
-        ["password", validateRequired(password, "Enter your password.")],
+        ["password", validateRequired(password, "Saisis ton mot de passe.")],
       ]),
     );
     if (!valid) return;
@@ -47,20 +47,20 @@ export function SignInForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} aria-label="Sign in" className="flex flex-col gap-5">
+    <form noValidate onSubmit={handleSubmit} aria-label="Se connecter" className="flex flex-col gap-5">
       {session.status === "signed_in" && session.account && !form.pending && !redirecting && (
-        <Alert tone="info" title={`You are signed in as ${session.account.email}.`}>
+        <Alert tone="info" title={`Tu es connecté en tant que ${session.account.email}.`}>
           <Link href={accountRoutes.settings} className={textLinkClasses}>
-            Go to your account
+            Aller à ton compte
           </Link>
         </Alert>
       )}
       {form.formError && (
-        <Alert id={form.alertId} tone="danger" title="Sign-in failed">
+        <Alert id={form.alertId} tone="danger" title="La connexion a échoué">
           {form.formError}
         </Alert>
       )}
-      <FormField id={form.fieldId("email")} label="Email" error={form.fieldErrors.email} required>
+      <FormField id={form.fieldId("email")} label="E-mail" error={form.fieldErrors.email} required>
         {(control) => (
           <Input
             {...control}
@@ -78,7 +78,7 @@ export function SignInForm() {
           />
         )}
       </FormField>
-      <FormField id={form.fieldId("password")} label="Password" error={form.fieldErrors.password} required>
+      <FormField id={form.fieldId("password")} label="Mot de passe" error={form.fieldErrors.password} required>
         {(control) => (
           <PasswordInput
             {...control}
@@ -94,11 +94,11 @@ export function SignInForm() {
       </FormField>
       <div className="-mt-2 flex justify-end">
         <Link href={accountRoutes.resetPassword} className={textLinkClasses}>
-          Forgot your password?
+          Mot de passe oublié ?
         </Link>
       </div>
       <Button type="submit" aria-disabled={form.pending || undefined}>
-        {form.pending ? "Signing in…" : "Sign in"}
+        {form.pending ? "Connexion…" : "Se connecter"}
       </Button>
     </form>
   );

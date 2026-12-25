@@ -50,12 +50,12 @@ export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }
         <Icon name="upload" size={22} />
       </span>
       <p className="min-w-0 flex-1 text-sm text-fg sm:flex-none">
-        <span className="hidden sm:inline">Drop files here, or </span>
-        <span className="sm:hidden">Add photos, videos or audio files.</span>
+        <span className="hidden sm:inline">Dépose des fichiers ici, ou </span>
+        <span className="sm:hidden">Ajoute des photos, vidéos ou sons.</span>
       </p>
       <label className={buttonClasses({ variant: "primary" }, "cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]")}>
         <Icon name="file" size={18} />
-        Choose files
+        Choisir des fichiers
         <input
           type="file"
           multiple
@@ -68,8 +68,7 @@ export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }
         />
       </label>
       <p className="hidden max-w-md text-xs text-fg-subtle sm:block">
-        JPEG, PNG, WebP, HEIC, TIFF, MP4, MOV, WebM, MP3, AAC, M4A, WAV, FLAC or OGG. Large files are sent in parts and
-        resume after a lost connection.
+        JPEG, PNG, WebP, HEIC, TIFF, MP4, MOV, WebM, MP3, AAC, M4A, WAV, FLAC ou OGG. Les gros fichiers sont envoyés en plusieurs parties et reprennent après une coupure.
       </p>
     </div>
   );

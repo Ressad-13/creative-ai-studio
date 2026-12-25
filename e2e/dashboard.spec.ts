@@ -5,7 +5,7 @@ import { projectRoutes } from "../src/modules/projects/routes";
 import { photoRoutes } from "../src/modules/photo-studio/routes";
 
 /**
- * Home screen (DSH: the project to resume and the recent ones) and the project page's "Media" section,
+ * Home screen (DSH: the project to resume and the recent ones) and the project page's "Média" section,
  * with the projects and media APIs mocked at the browser level: projects by
  * mockAccountsApi handlers, media by mockMediaApi (which lets the projects
  * requests fall through to the first mock).
@@ -42,7 +42,7 @@ test.describe("dashboard recent projects", () => {
     await mockAccountsApi(page, {});
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: /Retouche, monte et mixe/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Se connecter" })).toHaveAttribute("href", "/account/sign-in");
+    await expect(page.getByRole("main").getByRole("link", { name: "Se connecter" })).toHaveAttribute("href", "/account/sign-in");
     await expect(page.getByRole("link", { name: "Créer un compte" })).toHaveAttribute("href", "/account/sign-up");
     await expect(page.getByTestId("home-new").getByRole("link")).toHaveText(["Photo", "Vidéo", "Audio"]);
     await expect(resume(page)).toHaveCount(0);
@@ -126,7 +126,7 @@ test.describe("dashboard recent projects", () => {
     });
     await page.goto("/");
     const alert = page.getByRole("alert").filter({ hasText: "Tes projets n'ont pas pu être chargés." });
-    await expect(alert).toContainText("The server ran into a problem");
+    await expect(alert).toContainText("Le serveur a rencontré un problème. Réessaie dans un instant.");
     await expect(alert).not.toContainText("Traceback");
     await alert.getByRole("button", { name: "Réessayer" }).click();
     await expect(resume(page)).toContainText("Back");
@@ -144,10 +144,10 @@ test.describe("dashboard recent projects", () => {
     await page.goto("/");
     const alert = page.getByRole("alert").filter({ hasText: "Tes projets n'ont pas pu être chargés." });
     // Two 429 in a row: one automatic retry, then the message with the delay.
-    await expect(alert).toContainText("Too many requests. Wait 1 s and try again.");
+    await expect(alert).toContainText("Trop de demandes. Attends 1 s et réessaie.");
     expect(projects.callsTo("GET", "/api/v1/projects")).toHaveLength(2);
     await page.getByRole("button", { name: "Réessayer" }).click();
-    await expect(alert).toContainText("Wait 90 s and try again.");
+    await expect(alert).toContainText("Attends 90 s et réessaie.");
     await expect(page.getByRole("button", { name: "Réessayer" })).toBeFocused();
     await page.getByRole("button", { name: "Réessayer" }).click();
     await expect(resume(page)).toContainText("Later");
@@ -167,20 +167,20 @@ test.describe("project media section", () => {
       mediaItem(3, { project_id: P2, filename: "elsewhere.png" }),
     ]);
     await page.goto(projectRoutes.detail(P1));
-    const section = page.getByRole("region", { name: "Media" });
-    const list = section.getByRole("list", { name: "Project files" });
+    const section = page.getByRole("region", { name: "Média" });
+    const list = section.getByRole("list", { name: "Fichiers du projet" });
     await expect(list.getByRole("listitem")).toHaveCount(2);
     await expect(list.getByRole("listitem").filter({ hasText: "a.png" }).locator("img")).toHaveAttribute("src", /^blob:/);
-    await expect(list.getByRole("listitem").filter({ hasText: "clip.mp4" })).toContainText("Processing");
+    await expect(list.getByRole("listitem").filter({ hasText: "clip.mp4" })).toContainText("En traitement");
     expect(new URLSearchParams(mediaApi.callsTo("GET", /^\/api\/v1\/media$/)[0].search).get("project_id")).toBe(P1);
 
-    const add = section.getByRole("link", { name: "Add files" });
+    const add = section.getByRole("link", { name: "Ajouter des fichiers" });
     await expect(add).toHaveAttribute("href", `/media-library?project_id=${P1}`);
     expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await add.click();
     await expect(page).toHaveURL(`/media-library?project_id=${P1}`);
-    await expect(page.getByText("Filtered by project")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Files" }).getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByText("Filtré par projet")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Fichiers" }).getByRole("listitem")).toHaveCount(2);
   });
 
   test("an empty project offers to add files; an error can be retried", async ({ page }) => {
@@ -196,11 +196,11 @@ test.describe("project media section", () => {
     });
     void projects;
     await page.goto(projectRoutes.detail(P1));
-    const section = page.getByRole("region", { name: "Media" });
+    const section = page.getByRole("region", { name: "Média" });
     await expect(section).toContainText("The project's files could not be loaded.");
-    await section.getByRole("button", { name: "Try again" }).click();
-    await expect(section.getByText("No files in this project yet.")).toBeVisible();
-    await expect(section.getByRole("link", { name: "Add files in the media library" })).toHaveAttribute(
+    await section.getByRole("button", { name: "Réessayer" }).click();
+    await expect(section.getByText("Aucun fichier dans ce projet pour l'instant.")).toBeVisible();
+    await expect(section.getByRole("link", { name: "Ajouter des fichiers dans la bibliothèque" })).toHaveAttribute(
       "href",
       `/media-library?project_id=${P1}`,
     );
@@ -212,10 +212,10 @@ test.describe("project media section", () => {
       [`PATCH /api/v1/projects/${P1}`]: { status: 413, body: { error: { code: "request_too_large", message: "raw body limit" } } },
     });
     await page.goto(projectRoutes.detail(P1));
-    const form = page.getByRole("form", { name: "Rename project" });
-    await form.getByLabel("Project name").fill("Holiday 2");
-    await form.getByRole("button", { name: "Save name" }).click();
-    await expect(page.getByText(/too large for the server\. Use a shorter name/)).toBeVisible();
+    const form = page.getByRole("form", { name: "Renommer le projet" });
+    await form.getByLabel("Nom du projet").fill("Holiday 2");
+    await form.getByRole("button", { name: "Enregistrer le nom" }).click();
+    await expect(page.getByText(/Cette demande est trop grosse pour le serveur\. Utilise un nom plus cou/)).toBeVisible();
     await expect(page.getByText("raw body limit")).toHaveCount(0);
   });
 });
@@ -230,7 +230,7 @@ test("on a phone: four tabs and a (+) button that opens the Créer sheet", async
     expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
   // No navigation drawer on phones any more.
-  await expect(page.getByRole("button", { name: "Open navigation" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ouvrir la navigation" })).toHaveCount(0);
 
   await tabs.getByRole("button", { name: "Créer" }).click();
   const sheet = page.getByRole("dialog", { name: "Créer" });

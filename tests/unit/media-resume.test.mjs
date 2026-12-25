@@ -164,9 +164,9 @@ describe("checkResumeFile", () => {
   });
 
   it("explains every refusal clearly (no raw server text)", () => {
-    assert.match(resumeMismatchMessage({ ok: false, reason: "name", expected: "a.png", actual: "b.png" }), /not the same file.*"b\.png".*"a\.png"/);
-    assert.match(resumeMismatchMessage({ ok: false, reason: "size", expected: 10, actual: 11 }), /11 bytes.*10 bytes/);
-    assert.match(resumeMismatchMessage({ ok: false, reason: "checksum" }), /different content/);
+    assert.match(resumeMismatchMessage({ ok: false, reason: "name", expected: "a.png", actual: "b.png" }), /pas le même fichier.*« b\.png ».*« a\.png »/);
+    assert.match(resumeMismatchMessage({ ok: false, reason: "size", expected: 10, actual: 11 }), /11 octets.*10 octets/);
+    assert.match(resumeMismatchMessage({ ok: false, reason: "checksum" }), /Ce fichier a le même nom et la même taille mais un contenu d/);
   });
 });
 

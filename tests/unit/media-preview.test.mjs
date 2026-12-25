@@ -66,11 +66,11 @@ describe("media preview", () => {
 
   it("explains a missing preview and says the original is kept", () => {
     const message = (status, reason) => previewUnavailableMessage({ preview: { status, reason } });
-    assert.match(message("unavailable", "heic"), /HEIC.*original is kept/);
-    assert.equal(message("unavailable", "raw"), "Preview unavailable for RAW photos. The original is kept.");
-    assert.match(message("unavailable", "video"), /videos.*original is kept/);
-    assert.match(message("unavailable", "audio"), /audio.*original is kept/);
-    assert.match(message("unavailable", "unsupported_format"), /this format.*original is kept/);
+    assert.match(message("unavailable", "heic"), /Pas d'aperçu pour les photos HEIC\. L'original est conservé\./);
+    assert.equal(message("unavailable", "raw"), "Pas d'aperçu pour les photos RAW. L'original est conservé.");
+    assert.match(message("unavailable", "video"), /Pas d'aperçu pour les vidéos\. L'original est conservé\./);
+    assert.match(message("unavailable", "audio"), /Pas d'aperçu pour les sons\. L'original est conservé\./);
+    assert.match(message("unavailable", "unsupported_format"), /Pas d'aperçu pour ce format\. L'original est conservé\./);
     assert.equal(message("available", null), null);
     assert.equal(message("pending", null), null);
     assert.equal(message("failed", "processing_failed"), null);

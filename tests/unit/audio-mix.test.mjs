@@ -138,6 +138,6 @@ describe("audio mix model", () => {
     };
     assert.equal(mix.mixFromBackend(backend).clips[0].mediaId, M1);
     assert.equal(mix.isEmptyMix(mix.mixFromBackend({})), true);
-    assert.match(ops.describeAudioOperation({ type: "audio.track_effects", parameters: { eq: [{}], compressor: {}, reverb: null } }), /EQ 1 band, compressor/);
+    assert.match(ops.describeAudioOperation({ type: "audio.track_effects", parameters: { eq: [{}], compressor: {}, reverb: null } }), /égaliseur 1 bande, compresseur/);
   });
 });

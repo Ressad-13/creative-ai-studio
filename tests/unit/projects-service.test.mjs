@@ -281,11 +281,11 @@ describe("projects: error mapping", () => {
   const http = (status, code, details) => new ApiError("http", "raw server text", { status, code, details });
 
   it("explains conflicts and trash states", () => {
-    assert.match(describeProjectError(http(409, "version_conflict"), "rename").message, /changed in another tab/);
-    assert.match(describeProjectError(http(409, "sequence_conflict"), "undo").message, /history changed/);
-    assert.match(describeProjectError(http(409, "project_in_trash"), "rename").message, /in the trash/);
-    assert.match(describeProjectError(http(409, "project_not_in_trash"), "delete").message, /Only a project in the trash/);
-    assert.equal(describeProjectError(http(409, "nothing_to_undo"), "undo").message, "There is nothing to undo.");
+    assert.match(describeProjectError(http(409, "version_conflict"), "rename").message, /modifié dans un autre onglet/);
+    assert.match(describeProjectError(http(409, "sequence_conflict"), "undo").message, /historique a changé/);
+    assert.match(describeProjectError(http(409, "project_in_trash"), "rename").message, /dans la corbeille/);
+    assert.match(describeProjectError(http(409, "project_not_in_trash"), "delete").message, /Seul un projet dans la corbeille peut être supprimé définiti/);
+    assert.equal(describeProjectError(http(409, "nothing_to_undo"), "undo").message, "Il n'y a rien à annuler.");
   });
 
   it("flags not found and ended sessions", () => {
@@ -322,12 +322,12 @@ describe("projects: parsing and formatting", () => {
   it("checks names like the API (trimmed, 1 to 200 characters)", () => {
     assert.equal(validateProjectName("   "), "Enter a project name.");
     assert.equal(validateProjectName("a".repeat(200)), null);
-    assert.match(validateProjectName("a".repeat(201)), /at most 200/);
+    assert.match(validateProjectName("a".repeat(201)), /au maximum 200/);
     assert.equal(validateProjectName("\u{1F600}".repeat(200)), null);
   });
 
   it("describes history reverts and devices", () => {
-    assert.equal(describeOperation({ type: "history.revert", parameters: { to_sequence: 2 } }), "History: back to state #2");
+    assert.equal(describeOperation({ type: "history.revert", parameters: { to_sequence: 2 } }), "Historique : retour à l'état n° 2");
     assert.equal(describeOperation({ type: "photo.crop", parameters: {} }), "photo.crop");
     assert.equal(describeWebDevice("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"), "Web · iOS");
     assert.equal(describeWebDevice(undefined), "Web");

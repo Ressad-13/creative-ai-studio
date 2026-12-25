@@ -38,11 +38,11 @@ export function MediaSummary() {
       ) : (
         <EmptyState
           icon="library"
-          title="Sign in to see your files"
-          description="Your uploads are private to your account."
+          title="Connecte-toi pour voir tes fichiers"
+          description="Tes fichiers sont privés, liés à ton compte."
           actions={
             <ButtonLink href={accountRoutes.signIn} variant="secondary" size="md">
-              Sign in
+              Se connecter
             </ButtonLink>
           }
         />
@@ -66,7 +66,7 @@ function MediaCard({ action, children }: { action?: React.ReactNode; children: R
 function Loading() {
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-2">
-      <span className="sr-only">Loading your files…</span>
+      <span className="sr-only">Chargement de tes fichiers…</span>
       <Skeleton className="h-11" />
       <Skeleton className="h-11" />
       <Skeleton className="h-11" />
@@ -102,7 +102,7 @@ function SignedInMedia({ manager }: { manager: SessionManager }) {
       href="/media-library"
       className="-my-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent-fg underline-offset-4 hover:underline"
     >
-      Open library
+      Ouvrir la bibliothèque
       <Icon name="arrowRight" size={16} />
     </Link>
   );
@@ -112,28 +112,28 @@ function SignedInMedia({ manager }: { manager: SessionManager }) {
       {state.status === "loading" ? (
         <Loading />
       ) : state.status === "error" ? (
-        <Alert tone="danger" title="Your files could not be loaded.">
+        <Alert tone="danger" title="Tes fichiers n'ont pas pu être chargés.">
           <Button className="mt-2" variant="secondary" onClick={retry}>
             <Icon name="retry" size={16} />
-            Try again
+            Réessayer
           </Button>
         </Alert>
       ) : state.items.length === 0 ? (
         <EmptyState
           icon="upload"
-          title="No files yet"
-          description="Upload photos, videos or audio to use them in your projects."
+          title="Aucun fichier pour l'instant"
+          description="Importe des photos, vidéos ou sons pour les utiliser dans tes projets."
           actions={
             <ButtonLink href="/media-library" variant="secondary">
               <Icon name="upload" size={18} />
-              Upload files
+              Importer des fichiers
             </ButtonLink>
           }
         />
       ) : (
         <>
-          <p className="mb-2 text-xs text-fg-subtle">Latest uploads</p>
-          <ul aria-label="Latest files" className="-mx-1 flex flex-col">
+          <p className="mb-2 text-xs text-fg-subtle">Derniers imports</p>
+          <ul aria-label="Derniers fichiers" className="-mx-1 flex flex-col">
             {state.items.map((media) => (
               <li key={media.id} className="flex min-h-12 items-center gap-3 rounded-md px-1 py-1.5">
                 <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-raised text-fg-subtle">

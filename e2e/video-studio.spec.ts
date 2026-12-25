@@ -49,13 +49,13 @@ async function setup(page: Page, options: Parameters<typeof mockVideoApi>[1] = {
 }
 
 const clips = (page: Page) => page.getByTestId("timeline-clip");
-const saved = (page: Page) => expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+const saved = (page: Page) => expect(page.getByTestId("save-status")).toHaveText("Tout est enregistré");
 
 /** Opens the editor of `project` and adds red.webm (its length is read from the metadata). */
 async function openWithClip(page: Page, options: Parameters<typeof setup>[1] = {}) {
   const apis = await setup(page, options);
   await page.goto(videoRoutes.editor(project.id));
-  await page.getByRole("button", { name: "Add red.webm" }).click();
+  await page.getByRole("button", { name: "Ajouter red.webm" }).click();
   await expect(clips(page)).toHaveCount(1);
   await expect(page.getByTestId("clip-length")).toContainText("0:02.0");
   await saved(page);
@@ -73,16 +73,16 @@ test.describe("with media playback allowed", () => {
     expect(add.parameters).not.toHaveProperty("out_ms");
     // Only ready media were listed; the photo was filtered out.
     expect(library.callsTo("GET", /^\/api\/v1\/media$/)[0].search).toContain("status=ready");
-    await page.getByRole("button", { name: "Add clip" }).click();
+    await page.getByRole("button", { name: "Ajouter un clip" }).click();
     await expect(page.getByRole("button", { name: "Add tram.png" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Add blue.webm" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ajouter blue.webm" })).toBeVisible();
     // The second clip goes right after the first one (its end is known from the metadata).
-    await page.getByRole("button", { name: "Add blue.webm" }).click();
+    await page.getByRole("button", { name: "Ajouter blue.webm" }).click();
     await expect(clips(page)).toHaveCount(2);
     await saved(page);
     expect(video.appends(project.id)[1]).toMatchObject({ type: "video.clip_add", base_sequence: 1, parameters: { start_ms: 2000, track: 0 } });
     await expect(page.getByTestId("timecode")).toContainText("/ 0:05.0");
-    await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Clip added at 0:02.0 on track 1");
+    await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Clip ajouté à 0:02.0 sur la piste 1");
   });
 
   test("moves the selected clip with the keyboard (merged into one absolute move) and across tracks", async ({ page }) => {
@@ -143,7 +143,7 @@ test.describe("with media playback allowed", () => {
     await page.keyboard.press("Shift+ArrowRight");
     for (let i = 0; i < 5; i += 1) await page.keyboard.press("ArrowRight");
     await expect(page.getByTestId("timecode")).toContainText("0:01.5");
-    await page.getByRole("button", { name: "Trim end" }).click();
+    await page.getByRole("button", { name: "Couper la fin", exact: true }).click();
     await saved(page);
     await expect.poll(() => video.stateOf(project.id).clips[0]).toMatchObject({ in_ms: 1000, out_ms: 1500 });
   });
@@ -170,12 +170,12 @@ test.describe("with media playback allowed", () => {
     expect(video.stateOf(project.id).clips).toHaveLength(1);
 
     await page.keyboard.press("ControlOrMeta+z");
-    await expect(page.getByText("Undone", { exact: true })).toBeVisible();
+    await expect(page.getByText("Annulé", { exact: true })).toBeVisible();
     await expect(clips(page)).toHaveCount(2);
     expect(video.requests.find((call) => call.path.endsWith("/operations/undo"))?.body).toMatchObject({ base_sequence: 3 });
-    await expect(page.getByRole("button", { name: "Redo" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Rétablir" })).toBeEnabled();
     await page.keyboard.press("Shift+ControlOrMeta+z");
-    await expect(page.getByText("Redone")).toBeVisible();
+    await expect(page.getByText("Rétabli", { exact: true })).toBeVisible();
     await expect(clips(page)).toHaveCount(1);
   });
 
@@ -183,8 +183,8 @@ test.describe("with media playback allowed", () => {
     const { video } = await openWithClip(page);
     await page.getByLabel("Volume").fill("-6");
     await expect(page.getByTestId("clip-gain")).toHaveText("-6.0 dB");
-    await page.getByRole("button", { name: "Mute", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Muted", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Couper le son", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Son coupé", exact: true })).toHaveAttribute("aria-pressed", "true");
     await saved(page);
     await expect.poll(() => video.stateOf(project.id).clips[0]).toMatchObject({ gain_db: -6, muted: true });
     const volumes = video.appends(project.id).filter((body) => body.type === "video.clip_volume");
@@ -195,18 +195,18 @@ test.describe("with media playback allowed", () => {
 
   test("plays the timeline: the preview loads the clip through its signed URL and the playhead runs to the end", async ({ page }) => {
     await openWithClip(page);
-    await page.getByRole("button", { name: "Add clip" }).click();
-    await page.getByRole("button", { name: "Add blue.webm" }).click();
+    await page.getByRole("button", { name: "Ajouter un clip" }).click();
+    await page.getByRole("button", { name: "Ajouter blue.webm" }).click();
     await expect(clips(page)).toHaveCount(2);
     await saved(page);
     // Paused at 0: the preview shows the first clip, loaded through its signed URL.
     const sources = () => page.getByTestId("preview-media").locator("video").evaluateAll((videos: HTMLVideoElement[]) => videos.map((video) => video.currentSrc).join(" "));
     await expect.poll(sources).toContain(`/api/v1/media/${media[0].id}/file`);
-    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await page.getByRole("button", { name: "Lecture", exact: true }).click();
     await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
     // Into the second clip: the source switches to blue.webm.
     await expect.poll(sources, { timeout: 10_000 }).toContain(`/api/v1/media/${media[1].id}/file`);
-    await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Lecture", exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("timecode")).toContainText("0:05.0 / 0:05.0");
     await expect(page.getByTestId("preview-gap")).toBeVisible();
   });
@@ -214,12 +214,12 @@ test.describe("with media playback allowed", () => {
   test("a clip the browser cannot decode shows a clear message; the original is kept", async ({ page }) => {
     await setup(page);
     await page.goto(videoRoutes.editor(project.id));
-    await page.getByRole("button", { name: "Add broken.mp4" }).click();
+    await page.getByRole("button", { name: "Ajouter broken.mp4" }).click();
     await expect(clips(page)).toHaveCount(1);
-    await expect(page.getByTestId("clip-problem")).toContainText("This browser cannot play this clip");
-    await expect(page.getByTestId("clip-problem")).toContainText("original file is kept unchanged");
-    await expect(page.getByTestId("clip-length")).toContainText("Unknown");
-    await expect(clips(page).first()).toHaveAccessibleName(/length unknown, cannot be played in this browser/);
+    await expect(page.getByTestId("clip-problem")).toContainText("Ce navigateur ne peut pas lire ce clip");
+    await expect(page.getByTestId("clip-problem")).toContainText("fichier d'origine reste intact");
+    await expect(page.getByTestId("clip-length")).toContainText("Inconnue");
+    await expect(clips(page).first()).toHaveAccessibleName(/durée inconnue, illisible dans ce navigateur/);
   });
 
   test("rebases an edit after a sequence_conflict from another device", async ({ page }) => {
@@ -236,8 +236,8 @@ test.describe("with media playback allowed", () => {
     const { video } = apis;
     await clips(page).first().focus();
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByText("This timeline changed in another tab or on another device")).toBeVisible();
-    await expect(page.getByText("your edit was applied on top of it")).toBeVisible();
+    await expect(page.getByText("Cette timeline a changé dans un autre onglet ou sur un autre appareil")).toBeVisible();
+    await expect(page.getByText("ta modification a été appliquée par-dessus")).toBeVisible();
     await saved(page);
     expect(video.stateOf(project.id).clips[0]).toMatchObject({ track: 1, muted: true });
   });
@@ -252,31 +252,31 @@ test("sends a signed-out visitor to sign-in with a return path", async ({ page }
 test("lists video and mixed projects only and creates a video project", async ({ page }) => {
   const { video } = await setup(page);
   await page.goto(videoRoutes.list);
-  await expect(page.getByRole("heading", { level: 1, name: "Video Studio" })).toBeVisible();
-  const list = page.getByRole("list", { name: "Video projects" });
+  await expect(page.getByRole("heading", { level: 1, name: "Studio vidéo" })).toBeVisible();
+  const list = page.getByRole("list", { name: "Projets vidéo" });
   await expect(list.getByRole("link", { name: /Lisbon trip/ })).toBeVisible();
-  await expect(list.getByRole("link", { name: /Mixed reel/ })).toContainText("Mixed");
+  await expect(list.getByRole("link", { name: /Mixed reel/ })).toContainText("Mixte");
   await expect(list.getByText("Stills")).toHaveCount(0);
-  await page.getByLabel("Name").fill("Porto");
-  await page.getByRole("button", { name: "Create and open" }).click();
+  await page.getByLabel("Nom").fill("Porto");
+  await page.getByRole("button", { name: "Créer et ouvrir" }).click();
   await expect(page).toHaveURL(/\/video-studio\/0b5c3a52-/);
   await expect(page.getByRole("heading", { level: 1, name: "Porto" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Add a clip" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ajouter un clip" })).toBeVisible();
   expect(video.requests.find((call) => call.method === "POST" && call.path === "/api/v1/projects")?.body).toEqual({ name: "Porto", kind: "video" });
 });
 
 test("explains that a photo project is not edited here", async ({ page }) => {
   await setup(page);
   await page.goto(videoRoutes.editor(photoProject(3).id));
-  await expect(page.getByText("Not a video project")).toBeVisible();
+  await expect(page.getByText("Ce n'est pas un projet vidéo")).toBeVisible();
 });
 
 test("the app's security policy lets the preview load clips from the API", async ({ page }) => {
   const { video } = await setup(page);
   await page.goto(videoRoutes.editor(project.id));
-  await page.getByRole("button", { name: "Add red.webm" }).click();
+  await page.getByRole("button", { name: "Ajouter red.webm" }).click();
   await expect(page.getByTestId("clip-length")).toContainText("0:02.0");
-  await expect(page.getByText("Video playback is blocked by the app's security settings")).toHaveCount(0);
+  await expect(page.getByText("La lecture vidéo est bloquée par les réglages de sécurité de l'app")).toHaveCount(0);
   await saved(page);
   expect(video.stateOf(project.id).clips).toHaveLength(1);
 });
@@ -284,14 +284,14 @@ test("the app's security policy lets the preview load clips from the API", async
 test("touch targets of the editor are at least 44 px", async ({ page }) => {
   await setup(page);
   await page.goto(videoRoutes.editor(project.id));
-  await page.getByRole("button", { name: "Add red.webm" }).click();
+  await page.getByRole("button", { name: "Ajouter red.webm" }).click();
   await clips(page).first().click();
   for (const locator of [
-    page.getByRole("button", { name: "Play", exact: true }),
-    page.getByRole("button", { name: "Zoom in" }),
-    page.getByRole("button", { name: "Split", exact: true }),
+    page.getByRole("button", { name: "Lecture", exact: true }),
+    page.getByRole("button", { name: "Zoomer", exact: true }),
+    page.getByRole("button", { name: "Couper", exact: true }),
     page.getByTestId("trim-start"),
-    page.getByRole("button", { name: "Move to the track below" }),
+    page.getByRole("button", { name: "Descendre d'une piste" }),
     clips(page).first(),
   ]) {
     const box = (await locator.boundingBox())!;

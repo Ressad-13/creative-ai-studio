@@ -27,7 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         href="#main-content"
         className="fixed top-3 left-3 z-50 -translate-y-20 rounded-md bg-accent px-4 py-3 text-sm font-medium text-accent-contrast focus:translate-y-0"
       >
-        Skip to content
+        Aller au contenu
       </a>
 
       <aside className="sticky top-0 hidden h-dvh w-sidebar shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-(--duration-base) ease-standard lg:flex sidebar-collapsed:w-sidebar-collapsed">
@@ -42,11 +42,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex flex-col gap-1 border-t border-line px-3 py-3 sidebar-collapsed:items-center sidebar-collapsed:px-2">
           <Link
             href="/design"
-            title="Design system"
+            title="Système de design"
             className="flex min-h-10 items-center gap-3 rounded-md px-3 text-sm text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg sidebar-collapsed:justify-center sidebar-collapsed:px-0 sidebar-collapsed:w-10"
           >
             <Icon name="swatch" size={18} className="shrink-0" />
-            <span className="sidebar-collapsed:sr-only">Design system</span>
+            <span className="sidebar-collapsed:sr-only">Système de design</span>
           </Link>
           <p className="px-3 pt-1 font-mono text-2xs text-fg-subtle sidebar-collapsed:hidden">
             v{appConfig.version} · roadmap phase {appConfig.roadmapPhase}

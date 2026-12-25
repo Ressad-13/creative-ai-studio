@@ -3,10 +3,10 @@ import type { UploadPhase } from "@/services/media/upload";
 import type { MediaStatus } from "@/types/media";
 
 export const mediaStatusLabels: Record<MediaStatus, string> = {
-  pending_upload: "Uploading",
-  processing: "Processing",
-  ready: "Ready",
-  failed: "Failed",
+  pending_upload: "Envoi",
+  processing: "En traitement",
+  ready: "Prêt",
+  failed: "Échec",
 };
 
 export const mediaStatusTones: Record<MediaStatus, PillTone> = {
@@ -17,25 +17,25 @@ export const mediaStatusTones: Record<MediaStatus, PillTone> = {
 };
 
 export const uploadPhaseLabels: Record<UploadPhase, string> = {
-  queued: "Waiting",
-  hashing: "Preparing (checksum)",
-  creating: "Starting",
-  uploading: "Uploading",
-  paused: "Paused",
-  retrying: "Connection lost, retrying",
-  completing: "Verifying",
-  processing: "Making thumbnail",
-  done: "Done",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  queued: "En attente",
+  hashing: "Préparation (somme de contrôle)",
+  creating: "Démarrage",
+  uploading: "Envoi",
+  paused: "En pause",
+  retrying: "Connexion perdue, nouvel essai",
+  completing: "Vérification",
+  processing: "Création de la miniature",
+  done: "Terminé",
+  failed: "Échec",
+  cancelled: "Annulé",
 };
 
 export type StatusFilter = "all" | MediaStatus;
 
 export const statusFilters: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "ready", label: "Ready" },
-  { value: "processing", label: "Processing" },
-  { value: "pending_upload", label: "Incomplete" },
-  { value: "failed", label: "Failed" },
+  { value: "all", label: "Tout" },
+  { value: "ready", label: "Prêt" },
+  { value: "processing", label: "En traitement" },
+  { value: "pending_upload", label: "Incomplet" },
+  { value: "failed", label: "Échec" },
 ];

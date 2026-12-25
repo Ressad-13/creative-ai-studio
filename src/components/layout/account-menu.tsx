@@ -16,7 +16,7 @@ function initials(name: string): string {
 
 /**
  * Account entry of the top bar. Signed out (or while the session loads): the
- * "Sign in" link. Signed in: a menu with the account settings and sign out.
+ * "Se connecter" link. Signed in: a menu with the account settings and sign out.
  */
 export function AccountMenu({ className }: { className?: string }) {
   const { status, account, manager } = useSession();
@@ -26,7 +26,7 @@ export function AccountMenu({ className }: { className?: string }) {
 
   return (
     <Menu
-      label="Account"
+      label="Compte"
       trigger={(props) => (
         <button
           type="button"
@@ -46,22 +46,22 @@ export function AccountMenu({ className }: { className?: string }) {
       )}
     >
       <div role="presentation" className="flex flex-col px-2.5 pt-2 pb-2">
-        <span className="truncate font-medium text-fg">{account.display_name || "Signed in"}</span>
+        <span className="truncate font-medium text-fg">{account.display_name || "Connecté"}</span>
         <span className="truncate text-xs text-fg-muted">{account.email}</span>
       </div>
       <MenuSeparator />
       <MenuItem icon="settings" href={accountRoutes.settings}>
-        Account settings
+        Réglages du compte
       </MenuItem>
       <MenuSeparator />
       <MenuItem
         icon="signOut"
         onSelect={() => {
           // signOut always clears the local session (and revokes it on the server when reachable).
-          void manager?.signOut().then(() => toast.notify({ title: "Signed out", tone: "success" }));
+          void manager?.signOut().then(() => toast.notify({ title: "Déconnecté", tone: "success" }));
         }}
       >
-        Sign out
+        Se déconnecter
       </MenuItem>
     </Menu>
   );

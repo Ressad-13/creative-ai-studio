@@ -39,16 +39,16 @@ export function AccountView() {
   return (
     <div className="mx-auto flex w-full max-w-2xl animate-fade-in flex-col gap-8 px-5 pt-5 pb-10 sm:px-6 sm:py-10">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-[40px] leading-none tracking-tight text-fg">Your account</h1>
+        <h1 className="font-display text-[40px] leading-none tracking-tight text-fg">Ton compte</h1>
       </header>
 
       {deleted && session.status !== "signed_in" ? (
-        <Alert tone="success" title="Your account has been deleted.">
-          Your account and its data have been removed. You have been signed out.
+        <Alert tone="success" title="Ton compte a été supprimé.">
+          Ton compte et ses données ont été supprimés. Tu as été déconnecté.
         </Alert>
       ) : session.status === "loading" || !session.manager ? (
         <div role="status" aria-live="polite" className="flex flex-col gap-4">
-          <span className="sr-only">Checking your session…</span>
+          <span className="sr-only">Vérification de ta session…</span>
           <Skeleton className="h-40" />
           <Skeleton className="h-56" />
         </div>
@@ -67,11 +67,11 @@ function SignedOut({ restoreError, manager }: { restoreError: unknown; manager: 
     <Card>
       <CardBody className="flex flex-col gap-4 pt-5">
         {restoreError ? (
-          <Alert tone="warning" title="We could not check your session.">
+          <Alert tone="warning" title="Impossible de vérifier ta session.">
             {describeAccountError(restoreError, "sign_in").message}
           </Alert>
         ) : (
-          <p className="text-sm text-fg-muted">You are signed out. Sign in to manage your account.</p>
+          <p className="text-sm text-fg-muted">Tu es déconnecté. Connecte-toi pour gérer ton compte.</p>
         )}
         <div className="flex flex-wrap gap-2">
           {restoreError ? (
@@ -83,17 +83,17 @@ function SignedOut({ restoreError, manager }: { restoreError: unknown; manager: 
                 setRetrying(false);
               }}
             >
-              {retrying ? "Checking…" : "Try again"}
+              {retrying ? "Vérification…" : "Réessayer"}
             </Button>
           ) : null}
           <ButtonLink
             href={signInWithReturn(accountRoutes.settings)}
             variant={restoreError ? "secondary" : "primary"}
           >
-            Sign in
+            Se connecter
           </ButtonLink>
           <ButtonLink href={accountRoutes.signUp} variant="secondary">
-            Create an account
+            Créer un compte
           </ButtonLink>
         </div>
       </CardBody>
@@ -153,22 +153,22 @@ function ProfileCard({ manager, account }: { manager: SessionManager; account: A
   }
 
   return (
-    <Section id="profile-title" title="Profile">
-      <form noValidate onSubmit={handleSubmit} aria-label="Profile" className="flex flex-col gap-4">
+    <Section id="profile-title" title="Profil">
+      <form noValidate onSubmit={handleSubmit} aria-label="Profil" className="flex flex-col gap-4">
         {form.formError && (
           <Alert
             id={form.alertId}
             tone={form.errorCode === "version_conflict" ? "warning" : "danger"}
-            title="Your profile was not saved"
+            title="Ton profil n'a pas été enregistré"
           >
             {form.formError}
           </Alert>
         )}
-        {saved && !form.formError && <Alert tone="success" title="Profile saved." />}
+        {saved && !form.formError && <Alert tone="success" title="Profil enregistré." />}
         <FormField
           id={form.fieldId("display_name")}
-          label="Display name"
-          hint="Leave empty to use your email address."
+          label="Nom affiché"
+          hint="Laisse vide pour utiliser ton adresse e-mail."
           error={form.fieldErrors.display_name}
         >
           {(control) => (
@@ -187,7 +187,7 @@ function ProfileCard({ manager, account }: { manager: SessionManager; account: A
           )}
         </FormField>
         <Button type="submit" className="self-start" aria-disabled={form.pending || undefined}>
-          {form.pending ? "Saving…" : "Save profile"}
+          {form.pending ? "Enregistrement…" : "Enregistrer le profil"}
         </Button>
       </form>
     </Section>
@@ -214,7 +214,7 @@ function PasswordCard({ manager }: { manager: SessionManager }) {
     setChanged(false);
     const valid = form.validate(
       collectErrors([
-        ["current_password", validateRequired(current, "Enter your current password.")],
+        ["current_password", validateRequired(current, "Saisis ton mot de passe actuel.")],
         ["new_password", validateNewPassword(next)],
         ["confirm_password", validatePasswordConfirmation(next, confirmation)],
       ]),
@@ -228,21 +228,21 @@ function PasswordCard({ manager }: { manager: SessionManager }) {
   }
 
   return (
-    <Section id="password-title" title="Password">
-      <form noValidate onSubmit={handleSubmit} aria-label="Change password" className="flex flex-col gap-4">
+    <Section id="password-title" title="Mot de passe">
+      <form noValidate onSubmit={handleSubmit} aria-label="Changer le mot de passe" className="flex flex-col gap-4">
         {form.formError && (
-          <Alert id={form.alertId} tone="danger" title="The password was not changed">
+          <Alert id={form.alertId} tone="danger" title="Le mot de passe n'a pas été changé">
             {form.formError}
           </Alert>
         )}
         {changed && (
-          <Alert tone="success" title="Your password has been changed.">
+          <Alert tone="success" title="Ton mot de passe a été changé.">
             Your other sessions have been signed out; this one stays signed in.
           </Alert>
         )}
         <FormField
           id={form.fieldId("current_password")}
-          label="Current password"
+          label="Mot de passe actuel"
           error={form.fieldErrors.current_password}
           required
         >
@@ -261,7 +261,7 @@ function PasswordCard({ manager }: { manager: SessionManager }) {
         </FormField>
         <FormField
           id={form.fieldId("new_password")}
-          label="New password"
+          label="Nouveau mot de passe"
           hint={passwordPolicyHint}
           error={form.fieldErrors.new_password}
           required
@@ -281,7 +281,7 @@ function PasswordCard({ manager }: { manager: SessionManager }) {
         </FormField>
         <FormField
           id={form.fieldId("confirm_password")}
-          label="Confirm new password"
+          label="Confirme le nouveau mot de passe"
           error={form.fieldErrors.confirm_password}
           required
         >
@@ -299,7 +299,7 @@ function PasswordCard({ manager }: { manager: SessionManager }) {
           )}
         </FormField>
         <Button type="submit" className="self-start" aria-disabled={form.pending || undefined}>
-          {form.pending ? "Changing…" : "Change password"}
+          {form.pending ? "Modification…" : "Changer le mot de passe"}
         </Button>
       </form>
     </Section>
@@ -331,7 +331,7 @@ function DeleteAccountCard({ manager, onDeleted }: { manager: SessionManager; on
     event.preventDefault();
     const valid = form.validate(
       collectErrors([
-        ["password", validateRequired(password, "Enter your password to confirm.")],
+        ["password", validateRequired(password, "Saisis ton mot de passe pour confirmer.")],
         ["confirmation", validateDeleteConfirmation(phrase)],
       ]),
     );
@@ -344,10 +344,9 @@ function DeleteAccountCard({ manager, onDeleted }: { manager: SessionManager; on
   }
 
   return (
-    <Section id="delete-title" title="Danger zone">
+    <Section id="delete-title" title="Zone sensible">
       <p className="text-sm text-fg-muted">
-        Deleting your account permanently removes it with its projects, media, generations and sessions. This
-        cannot be undone. Download your data first if you want to keep a copy.
+        Supprimer ton compte l&apos;efface définitivement, avec ses projets, médias, générations et sessions. C&apos;est irréversible. Télécharge d&apos;abord tes données si tu veux en garder une copie.
       </p>
       {!confirming ? (
         <Button
@@ -359,24 +358,24 @@ function DeleteAccountCard({ manager, onDeleted }: { manager: SessionManager; on
             form.focus(form.fieldId("password"));
           }}
         >
-          Delete my account…
+          Supprimer mon compte…
         </Button>
       ) : (
         <form
           noValidate
           onSubmit={handleSubmit}
-          aria-label="Confirm account deletion"
+          aria-label="Confirmer la suppression du compte"
           className="flex flex-col gap-4 rounded-md border border-danger/35 bg-danger/5 p-4"
         >
-          <Alert tone="warning" title="Are you sure?">
-            Enter your password and type {DELETE_CONFIRMATION_PHRASE}. Your account will be deleted immediately.
+          <Alert tone="warning" title="Tu es sûr ?">
+            Saisis ton mot de passe et tape {DELETE_CONFIRMATION_PHRASE}. Ton compte sera supprimé immédiatement.
           </Alert>
           {form.formError && (
-            <Alert id={form.alertId} tone="danger" title="The account was not deleted">
+            <Alert id={form.alertId} tone="danger" title="Le compte n'a pas été supprimé">
               {form.formError}
             </Alert>
           )}
-          <FormField id={form.fieldId("password")} label="Password" error={form.fieldErrors.password} required>
+          <FormField id={form.fieldId("password")} label="Mot de passe" error={form.fieldErrors.password} required>
             {(control) => (
               <PasswordInput
                 {...control}
@@ -392,7 +391,7 @@ function DeleteAccountCard({ manager, onDeleted }: { manager: SessionManager; on
           </FormField>
           <FormField
             id={form.fieldId("confirmation")}
-            label={`Type ${DELETE_CONFIRMATION_PHRASE} to confirm`}
+            label={`Tape ${DELETE_CONFIRMATION_PHRASE} pour confirmer`}
             error={form.fieldErrors.confirmation}
             required
           >
@@ -414,14 +413,14 @@ function DeleteAccountCard({ manager, onDeleted }: { manager: SessionManager; on
           </FormField>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button variant="secondary" onClick={cancel}>
-              Cancel
+              Annuler
             </Button>
             <Button
               type="submit"
               variant="danger"
               aria-disabled={form.pending || undefined}
             >
-              {form.pending ? "Deleting…" : "Permanently delete my account"}
+              {form.pending ? "Suppression…" : "Supprimer définitivement mon compte"}
             </Button>
           </div>
         </form>

@@ -10,9 +10,9 @@ import { formatGain } from "../edit-panels";
 
 const BAND_LABELS: Record<EqBandType, string> = {
   highpass: "High-pass",
-  lowshelf: "Low shelf",
-  peaking: "Peak",
-  highshelf: "High shelf",
+  lowshelf: "Plateau grave",
+  peaking: "Cloche",
+  highshelf: "Plateau aigu",
   lowpass: "Low-pass",
 };
 
@@ -57,17 +57,17 @@ interface EffectsPanelProps {
 export function EffectsPanel({ trackName, effects, disabled, preview, commit }: EffectsPanelProps) {
   const setBand = (index: number, band: EqBand) => effects.eq.map((item, i) => (i === index ? band : item));
   return (
-    <section aria-label={`Effects of ${trackName}`} className="flex flex-col gap-4 border-t border-line pt-4">
+    <section aria-label={`Effets de ${trackName}`} className="flex flex-col gap-4 border-t border-line pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Effects</h3>
+        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Effets</h3>
         <Button variant="ghost" size="sm" className="h-11" disabled={disabled} onClick={() => commit(VOICE_PRESET)}>
-          Voice preset
+          Préréglage voix
         </Button>
       </div>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-medium text-fg">Parametric EQ</legend>
-        {effects.eq.length === 0 && <p className="text-xs text-fg-subtle">No band: the EQ is off.</p>}
+        <legend className="mb-1 text-sm font-medium text-fg">Égaliseur paramétrique</legend>
+        {effects.eq.length === 0 && <p className="text-xs text-fg-subtle">Aucune bande : l&apos;égaliseur est coupé.</p>}
         {effects.eq.map((band, index) => (
           <div key={index} className="flex flex-col gap-2 rounded-md border border-line p-2" data-testid="eq-band">
             <div className="flex items-center gap-2">
@@ -97,7 +97,7 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
                 variant="ghost"
                 size="iconSm"
                 className="mt-4 size-11"
-                aria-label={`Remove band ${index + 1}`}
+                aria-label={`Retirer la bande ${index + 1}`}
                 disabled={disabled}
                 onClick={() =>
                   commit({
@@ -110,7 +110,7 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
               </Button>
             </div>
             <Slider
-              label={`Band ${index + 1} frequency`}
+              label={`Fréquence de la bande ${index + 1}`}
               value={toLog(band.frequencyHz)}
               min={0}
               max={1000}
@@ -127,7 +127,7 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
             />
             {(band.type === "peaking" || band.type === "lowshelf" || band.type === "highshelf") && (
               <Slider
-                label={`Band ${index + 1} gain`}
+                label={`Gain de la bande ${index + 1}`}
                 value={band.gainDb}
                 min={-24}
                 max={24}
@@ -145,7 +145,7 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
             )}
             {band.type !== "lowshelf" && band.type !== "highshelf" && (
               <Slider
-                label={`Band ${index + 1} Q`}
+                label={`Q de la bande ${index + 1}`}
                 value={band.q}
                 min={0.1}
                 max={18}
@@ -176,14 +176,14 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
           }
         >
           <Icon name="plus" size={16} />
-          Add EQ band
+          Ajouter une bande
         </Button>
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="sr-only">Compressor</legend>
+        <legend className="sr-only">Compresseur</legend>
         <Switch
-          label="Compressor"
+          label="Compresseur"
           checked={effects.compressor !== null}
           disabled={disabled}
           onCheckedChange={(on) => commit({ ...effects, compressor: on ? DEFAULT_COMPRESSOR : null })}
@@ -199,10 +199,10 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="sr-only">Reverb</legend>
+        <legend className="sr-only">Réverbération</legend>
         <Switch
-          label="Reverb"
-          description="Convolution with a generated impulse response (a generic room)."
+          label="Réverbération"
+          description="Convolution avec une réponse impulsionnelle générée (une pièce générique)."
           checked={effects.reverb !== null}
           disabled={disabled}
           onCheckedChange={(on) => commit({ ...effects, reverb: on ? DEFAULT_REVERB : null })}
@@ -210,7 +210,7 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
         {effects.reverb && (
           <>
             <Slider
-              label="Reverb mix"
+              label="Dosage de la réverbération"
               value={effects.reverb.mix}
               min={0}
               max={1}
@@ -226,7 +226,7 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
               onCommit={() => commit()}
             />
             <Slider
-              label="Reverb decay"
+              label="Durée de la réverbération"
               value={effects.reverb.decayS}
               min={0.1}
               max={8}
@@ -242,7 +242,7 @@ export function EffectsPanel({ trackName, effects, disabled, preview, commit }: 
               onCommit={() => commit()}
             />
             <Slider
-              label="Pre-delay"
+              label="Pré-délai"
               value={effects.reverb.preDelayMs}
               min={0}
               max={250}
@@ -291,11 +291,11 @@ function CompressorControls({
   );
   return (
     <>
-      {slider("thresholdDb", "Threshold", -60, 0, 0.5, (v) => `${v.toFixed(1)} dB`)}
+      {slider("thresholdDb", "Seuil", -60, 0, 0.5, (v) => `${v.toFixed(1)} dB`)}
       {slider("ratio", "Ratio", 1, 20, 0.1, (v) => `${v.toFixed(1)}:1`)}
-      {slider("attackMs", "Attack", 0, 200, 0.5, (v) => `${v.toFixed(1)} ms`)}
-      {slider("releaseMs", "Release", 10, 1000, 1, (v) => `${Math.round(v)} ms`)}
-      {slider("kneeDb", "Knee", 0, 40, 0.5, (v) => `${v.toFixed(1)} dB`)}
+      {slider("attackMs", "Attaque", 0, 200, 0.5, (v) => `${v.toFixed(1)} ms`)}
+      {slider("releaseMs", "Relâchement", 10, 1000, 1, (v) => `${Math.round(v)} ms`)}
+      {slider("kneeDb", "Coude", 0, 40, 0.5, (v) => `${v.toFixed(1)} dB`)}
       {slider("makeupDb", "Make-up gain", 0, 24, 0.5, formatGain)}
     </>
   );

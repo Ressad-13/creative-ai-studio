@@ -30,36 +30,36 @@ export function VerifyEmailView() {
 
   const accountLink = (
     <Link href={session.status === "signed_in" ? accountRoutes.settings : accountRoutes.signIn} className={textLinkClasses}>
-      {session.status === "signed_in" ? "Go to your account" : "Sign in"}
+      {session.status === "signed_in" ? "Aller à ton compte" : "Se connecter"}
     </Link>
   );
 
   return (
-    <AuthLayout title="Verify your email address">
+    <AuthLayout title="Vérifie ton adresse e-mail">
       {!token ? (
         <div className="flex flex-col gap-4">
-          <Alert tone="warning" title="This page needs the link from your email.">
-            Open the verification link we sent you. You can request a new one from your account page.
+          <Alert tone="warning" title="Cette page a besoin du lien reçu par e-mail.">
+            Ouvre le lien de vérification que nous t&apos;avons envoyé. Tu peux en demander un nouveau depuis la page de ton compte.
           </Alert>
           {accountLink}
         </div>
       ) : verified ? (
         <div className="flex flex-col gap-4">
-          <Alert tone="success" title="Your email address is verified.">
-            Thank you. Your account is now fully set up.
+          <Alert tone="success" title="Ton adresse e-mail est vérifiée.">
+            Merci. Ton compte est maintenant entièrement configuré.
           </Alert>
           {accountLink}
         </div>
       ) : (
         <div className="flex flex-col gap-5">
           {form.formError && (
-            <Alert id={form.alertId} tone="danger" title="Verification failed">
+            <Alert id={form.alertId} tone="danger" title="La vérification a échoué">
               {form.formError}
             </Alert>
           )}
-          <p className="text-sm text-fg-muted">Confirm that this email address belongs to you.</p>
+          <p className="text-sm text-fg-muted">Confirme que cette adresse e-mail t&apos;appartient.</p>
           <Button onClick={verify} aria-disabled={form.pending || undefined}>
-            {form.pending ? "Verifying…" : "Verify my email address"}
+            {form.pending ? "Vérification…" : "Vérifier mon adresse e-mail"}
           </Button>
           {form.errorCode === "invalid_token" && accountLink}
         </div>

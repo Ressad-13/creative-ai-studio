@@ -35,7 +35,7 @@ export function ProjectDetailView() {
         className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm text-fg-muted hover:text-fg"
       >
         <Icon name="arrowLeft" size={16} />
-        All projects
+        Tous les projets
       </Link>
       <SessionGate returnPath={projectRoutes.detail(projectId)}>
         {(service) => <ProjectDetail key={projectId} projectId={projectId} service={service} />}
@@ -84,7 +84,7 @@ function ProjectDetail({ projectId, service }: { projectId: string; service: Pro
   if (state.status === "loading") {
     return (
       <div role="status" aria-live="polite" className="flex flex-col gap-4">
-        <span className="sr-only">Loading the project…</span>
+        <span className="sr-only">Chargement du projet…</span>
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="h-40" />
         <Skeleton className="h-56" />
@@ -94,10 +94,10 @@ function ProjectDetail({ projectId, service }: { projectId: string; service: Pro
   if (state.status === "not_found") {
     return (
       <div className="flex flex-col items-start gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">Project not found</h1>
-        <p className="text-sm text-fg-muted">This project does not exist, was deleted permanently, or belongs to another account.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">Projet introuvable</h1>
+        <p className="text-sm text-fg-muted">Ce projet n&apos;existe pas, a été supprimé définitivement ou appartient à un autre compte.</p>
         <ButtonLink href={projectRoutes.list} variant="secondary">
-          Back to your projects
+          Retour à tes projets
         </ButtonLink>
       </div>
     );
@@ -105,8 +105,8 @@ function ProjectDetail({ projectId, service }: { projectId: string; service: Pro
   if (state.status === "error") {
     return (
       <div className="flex flex-col items-start gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">Project</h1>
-        <Alert tone="danger" title="The project could not be loaded">
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">Projet</h1>
+        <Alert tone="danger" title="Le projet n'a pas pu être chargé">
           {state.message}
         </Alert>
         <Button
@@ -116,7 +116,7 @@ function ProjectDetail({ projectId, service }: { projectId: string; service: Pro
             setAttempt((value) => value + 1);
           }}
         >
-          Try again
+          Réessayer
         </Button>
       </div>
     );
@@ -129,7 +129,7 @@ function ProjectDetail({ projectId, service }: { projectId: string; service: Pro
         <p className="text-xs font-medium tracking-[0.08em] text-accent uppercase">{kindLabels[project.kind]} project</p>
         <h1 className="text-2xl font-semibold tracking-tight break-words text-fg sm:text-[28px]">{project.name}</h1>
         <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-          {project.deleted_at && <Pill tone="warning">In trash</Pill>}
+          {project.deleted_at && <Pill tone="warning">Dans la corbeille</Pill>}
           <span>Updated {formatDateTime(project.updated_at)}</span>
           <span aria-hidden>·</span>
           <span>Created {formatDateTime(project.created_at)}</span>
@@ -160,12 +160,12 @@ function TrashBanner({ project, service, onRestored }: { project: Project; servi
 
   return (
     <div className="flex flex-col gap-3">
-      <Alert ref={ref} tone="warning" title="This project is in the trash">
-        It is read-only until you restore it.
-        {project.deleted_at ? ` Moved to the trash ${formatDateTime(project.deleted_at)}.` : ""}
+      <Alert ref={ref} tone="warning" title="Ce projet est dans la corbeille">
+        Il est en lecture seule jusqu&apos;à ce que tu le restaures.
+        {project.deleted_at ? ` Mis à la corbeille le ${formatDateTime(project.deleted_at)}.` : ""}
       </Alert>
       {error && (
-        <Alert tone="danger" title="The project was not restored">
+        <Alert tone="danger" title="Le projet n'a pas été restauré">
           {error}
         </Alert>
       )}
@@ -186,7 +186,7 @@ function TrashBanner({ project, service, onRestored }: { project: Project; servi
         }}
       >
         <Icon name="restore" size={18} />
-        {pending ? "Restoring…" : "Restore project"}
+        {pending ? "Restauration…" : "Restaurer le projet"}
       </Button>
     </div>
   );
@@ -237,18 +237,18 @@ function RenameCard({
     try {
       const updated = await service.renameProject(project.id, draft, project.version);
       onSaved(updated);
-      setNotice({ tone: "success", title: "Name saved." });
+      setNotice({ tone: "success", title: "Nom enregistré." });
     } catch (cause) {
       const described = describeProjectError(cause, "rename");
       if (described.code === "version_conflict") {
         // Load the latest version so the user can review it and save again.
         await reloadProject();
-        setNotice({ tone: "warning", title: "The project was not renamed", text: described.message });
+        setNotice({ tone: "warning", title: "Le projet n'a pas été renommé", text: described.message });
       } else if (described.fieldErrors.name) {
         setNameError(described.fieldErrors.name);
         inputRef.current?.focus();
       } else {
-        setNotice({ tone: "danger", title: "The project was not renamed", text: described.message });
+        setNotice({ tone: "danger", title: "Le projet n'a pas été renommé", text: described.message });
       }
     } finally {
       setPending(false);
@@ -260,13 +260,13 @@ function RenameCard({
       <Card>
         <CardHeader>
           <CardTitle id="rename-title" className="text-base">
-            Name
+            Nom
           </CardTitle>
         </CardHeader>
         <CardBody>
-          <form noValidate aria-label="Rename project" onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <form noValidate aria-label="Renommer le projet" onSubmit={handleSubmit} className="flex flex-col gap-3">
             <Notice notice={notice} ref={noticeRef} />
-            <FormField id="project-name" label="Project name" required error={nameError}>
+            <FormField id="project-name" label="Nom du projet" required error={nameError}>
               {(control) => (
                 <Input
                   {...control}
@@ -284,7 +284,7 @@ function RenameCard({
             </FormField>
             <Button type="submit" variant="secondary" className="self-start" aria-disabled={pending || undefined}>
               <Icon name="pencil" size={18} />
-              {pending ? "Saving…" : "Save name"}
+              {pending ? "Enregistrement…" : "Enregistrer le nom"}
             </Button>
           </form>
         </CardBody>
@@ -313,18 +313,18 @@ function ActionsCard({
       const copy = await service.duplicateProject(project.id);
       setNotice({
         tone: "success",
-        title: "Project duplicated",
+        title: "Projet dupliqué",
         text: (
           <>
-            The copy &quot;{copy.name}&quot; has the same history and versions.{" "}
+            La copie « {copy.name} » a le même historique et les mêmes versions.{" "}
             <Link href={projectRoutes.detail(copy.id)} className="font-medium text-accent underline underline-offset-2">
-              Open the copy
+              Ouvrir la copie
             </Link>
           </>
         ),
       });
     } catch (error) {
-      setNotice({ tone: "danger", title: "The project was not duplicated", text: describeProjectError(error, "duplicate").message });
+      setNotice({ tone: "danger", title: "Le projet n'a pas été dupliqué", text: describeProjectError(error, "duplicate").message });
     } finally {
       setPending(null);
     }
@@ -338,7 +338,7 @@ function ActionsCard({
       await service.trashProject(project.id);
       await reloadProject();
     } catch (error) {
-      setNotice({ tone: "danger", title: "The project was not moved to the trash", text: describeProjectError(error, "trash").message });
+      setNotice({ tone: "danger", title: "Le projet n'a pas été mis à la corbeille", text: describeProjectError(error, "trash").message });
       setPending(null);
     }
   }
@@ -356,18 +356,18 @@ function ActionsCard({
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" aria-disabled={pending === "duplicate" || undefined} onClick={() => void duplicate()}>
               <Icon name="copy" size={18} />
-              {pending === "duplicate" ? "Duplicating…" : "Duplicate"}
+              {pending === "duplicate" ? "Duplication…" : "Dupliquer"}
             </Button>
             <ConfirmAction
               label={
                 <>
                   <Icon name="trash" size={18} />
-                  Move to trash
+                  Mettre à la corbeille
                 </>
               }
-              question="Move this project to the trash? You can restore it later."
-              confirmLabel="Move to trash"
-              pendingLabel="Moving…"
+              question="Mettre ce projet à la corbeille ? Tu pourras le restaurer plus tard."
+              confirmLabel="Mettre à la corbeille"
+              pendingLabel="Déplacement…"
               pending={pending === "trash"}
               onConfirm={() => void trash()}
             />

@@ -2,20 +2,20 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import type { NodeStatus, RunStatus } from "@/services/workflows/types";
 
 export const runStatusLabels: Record<RunStatus, string> = {
-  queued: "Queued",
-  running: "Running",
-  succeeded: "Succeeded",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  queued: "En file d'attente",
+  running: "En cours",
+  succeeded: "Réussie",
+  failed: "Échec",
+  cancelled: "Annulé",
 };
 
 export const nodeStatusLabels: Record<NodeStatus, string> = {
-  pending: "Waiting",
-  running: "Running",
-  succeeded: "Done",
-  failed: "Failed",
-  skipped: "Skipped",
-  cancelled: "Cancelled",
+  pending: "En attente",
+  running: "En cours",
+  succeeded: "Terminé",
+  failed: "Échec",
+  skipped: "Ignorée",
+  cancelled: "Annulé",
 };
 
 const tones: Record<RunStatus | NodeStatus, PillTone> = {

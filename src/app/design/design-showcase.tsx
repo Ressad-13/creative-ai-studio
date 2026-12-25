@@ -33,21 +33,21 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { contrastRatio } from "@/lib/contrast";
 
 const colorTokens = [
-  ["canvas", "Canvas"],
+  ["canvas", "Canevas"],
   ["surface-sunken", "Surface sunken"],
   ["surface", "Surface"],
   ["surface-raised", "Surface raised"],
   ["surface-hover", "Surface hover"],
   ["line", "Line"],
   ["line-strong", "Line strong"],
-  ["fg", "Text"],
+  ["fg", "Texte"],
   ["fg-muted", "Text muted"],
   ["fg-subtle", "Text subtle"],
   ["accent", "Accent"],
   ["accent-fg", "Accent text"],
   ["highlight", "Highlight"],
   ["success", "Success"],
-  ["warning", "Warning"],
+  ["warning", "Attention"],
   ["danger", "Danger"],
   ["info", "Info"],
   ["focus-ring", "Focus ring"],
@@ -106,7 +106,7 @@ export function DesignShowcase() {
     <PageContainer>
       <PageHeader
         eyebrow="Developer aid"
-        title="Design system"
+        title="Système de design"
         description="Tokens and shared components of the interface, in the current theme. Values in the demos below are examples, not real data."
         actions={<ThemeSegmented />}
       />
@@ -213,13 +213,13 @@ export function DesignShowcase() {
             <Icon name="plus" size={18} />
             With icon
           </Button>
-          <IconButton label="Undo" variant="secondary">
+          <IconButton label="Annuler" variant="secondary">
             <Icon name="undo" size={18} />
           </IconButton>
           <IconButton label="More actions" size="iconSm">
             <Icon name="more" size={18} />
           </IconButton>
-          <Button loading>Saving</Button>
+          <Button loading>Enregistrement</Button>
           <Button disabled>Disabled</Button>
         </Example>
       </Section>
@@ -228,10 +228,10 @@ export function DesignShowcase() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardBody className="flex flex-col gap-4 pt-5">
-              <FormField id="ds-name" label="Project name" hint="Example field." required>
+              <FormField id="ds-name" label="Nom du projet" hint="Example field." required>
                 {(control) => <Input {...control} placeholder="Example: Lisbon series" />}
               </FormField>
-              <FormField id="ds-error" label="Email" error="Enter a valid email address.">
+              <FormField id="ds-error" label="E-mail" error="Enter a valid email address.">
                 {(control) => <Input {...control} defaultValue="not-an-email" />}
               </FormField>
               <FormField id="ds-format" label="Format">
@@ -265,12 +265,12 @@ export function DesignShowcase() {
                 onValueChange={setTool}
                 options={[
                   { value: "select", label: "Select" },
-                  { value: "crop", label: "Crop" },
-                  { value: "adjust", label: "Adjust" },
+                  { value: "crop", label: "Recadrer" },
+                  { value: "adjust", label: "Réglages" },
                 ]}
               />
               <SegmentedControl
-                label="Alignment"
+                label="Alignement"
                 size="sm"
                 value={tool}
                 onValueChange={setTool}
@@ -298,17 +298,17 @@ export function DesignShowcase() {
           >
             <MenuLabel>Example menu</MenuLabel>
             <MenuItem icon="copy" onSelect={() => toast.notify({ title: "Duplicate selected (example)" })}>
-              Duplicate
+              Dupliquer
             </MenuItem>
             <MenuItem icon="pencil" onSelect={() => toast.notify({ title: "Rename selected (example)" })}>
-              Rename
+              Renommer
             </MenuItem>
             <MenuItem icon="export" disabled>
-              Export (not available)
+              Exporter (indisponible)
             </MenuItem>
             <MenuSeparator />
             <MenuItem icon="trash" tone="danger" onSelect={() => toast.notify({ title: "Delete selected (example)" })}>
-              Delete
+              Supprimer
             </MenuItem>
           </Menu>
           <Tooltip content="Tooltips add a hint; never essential information.">
@@ -346,10 +346,10 @@ export function DesignShowcase() {
         >
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>
-              Cancel
+              Annuler
             </Button>
             <Button data-autofocus onClick={() => setDialogOpen(false)}>
-              Confirm
+              Confirmer
             </Button>
           </div>
         </Dialog>
@@ -358,7 +358,7 @@ export function DesignShowcase() {
           onClose={() => setSheetOpen(false)}
           title="Example sheet"
           description="Bottom sheet on phones, side panel on larger screens."
-          footer={<Button onClick={() => setSheetOpen(false)}>Done</Button>}
+          footer={<Button onClick={() => setSheetOpen(false)}>Terminé</Button>}
         >
           <Slider label="Example value" value={exposure} min={-100} max={100} onValueChange={setExposure} />
         </Sheet>
@@ -370,9 +370,9 @@ export function DesignShowcase() {
             <CardBody className="pt-3">
               <Tabs value={tab} onValueChange={setTab}>
                 <TabList label="Example inspector tabs">
-                  <Tab value="adjust">Adjust</Tab>
-                  <Tab value="layers">Layers</Tab>
-                  <Tab value="history">History</Tab>
+                  <Tab value="adjust">Réglages</Tab>
+                  <Tab value="layers">Calques</Tab>
+                  <Tab value="history">Historique</Tab>
                 </TabList>
                 <TabPanel value="adjust">Adjustments panel (example).</TabPanel>
                 <TabPanel value="layers">Layers panel (example).</TabPanel>
@@ -381,7 +381,7 @@ export function DesignShowcase() {
             </CardBody>
           </Card>
           <Panel
-            title="Inspector"
+            title="Panneau"
             actions={
               <IconButton label="Reset (example)" size="iconSm">
                 <Icon name="restore" size={16} />
@@ -389,9 +389,9 @@ export function DesignShowcase() {
             }
           >
             <InspectorSection title="Light" meta="Example">
-              <Slider label="Exposure" value={exposure} min={-100} max={100} onValueChange={setExposure} />
+              <Slider label="Exposition" value={exposure} min={-100} max={100} onValueChange={setExposure} />
             </InspectorSection>
-            <InspectorSection title="Color" defaultOpen={false}>
+            <InspectorSection title="Couleur" defaultOpen={false}>
               <p className="text-sm text-fg-muted">Collapsed by default (example).</p>
             </InspectorSection>
           </Panel>
@@ -403,12 +403,12 @@ export function DesignShowcase() {
           <Badge>Neutral</Badge>
           <Badge tone="accent">Accent</Badge>
           <Badge tone="success">Success</Badge>
-          <Badge tone="warning">Warning</Badge>
+          <Badge tone="warning">Attention</Badge>
           <Badge tone="danger">Danger</Badge>
           <Badge tone="info">Info</Badge>
-          <Pill tone="success">Connected</Pill>
+          <Pill tone="success">Connecté</Pill>
           <Pill tone="info" pulse>
-            Checking
+            Vérification
           </Pill>
           <StatusBadge status="in_progress" />
           <StatusBadge status="not_started" />
@@ -426,7 +426,7 @@ export function DesignShowcase() {
           <div className="flex flex-col gap-3">
             <Alert tone="info" title="Information">Example message.</Alert>
             <Alert tone="success" title="Success">Example message.</Alert>
-            <Alert tone="warning" title="Warning">Example message.</Alert>
+            <Alert tone="warning" title="Attention">Example message.</Alert>
           </div>
           <EmptyState icon="library" title="Empty state" description="Says what is missing and the next real step." />
         </div>

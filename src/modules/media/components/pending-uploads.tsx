@@ -38,11 +38,11 @@ export function PendingUploads({ api, items, status, complete, error, onReload, 
 
   if (status === "error") {
     return (
-      <Alert tone="warning" title="Unfinished uploads could not be checked.">
+      <Alert tone="warning" title="Les envois inachevés n'ont pas pu être vérifiés.">
         <p>{describeMediaError(error).message}</p>
         <Button className="mt-3" variant="secondary" onClick={onReload}>
           <Icon name="retry" size={16} />
-          Check again
+          Vérifier à nouveau
         </Button>
       </Alert>
     );
@@ -56,12 +56,12 @@ export function PendingUploads({ api, items, status, complete, error, onReload, 
           Unfinished uploads ({items.length})
         </h3>
         <p className="text-xs text-fg-muted">
-          These uploads stopped before the end, for example when the page was reloaded or closed. The server kept the part it
-          received: pick the same file again to continue from there, or discard the upload.
-          {complete ? "" : " Only your most recent files were checked."}
+          Ces envois se sont arrêtés avant la fin, par exemple quand la page a été rechargée ou fermée. Le serveur a gardé la partie
+          reçue : choisis à nouveau le même fichier pour continuer, ou abandonne l&apos;envoi.
+          {complete ? "" : " Seuls tes fichiers les plus récents ont été vérifiés."}
         </p>
       </div>
-      <ul aria-label="Unfinished uploads" className="flex flex-col gap-2">
+      <ul aria-label="Envois inachevés" className="flex flex-col gap-2">
         {items.map((media) => (
           <PendingRow
             key={media.id}
@@ -144,7 +144,7 @@ function PendingRow({
       onResume(media, file, result.checksum);
     } catch (cause) {
       if (current.signal.aborted || isAbortError(cause)) return;
-      setState({ kind: "error", message: "The file could not be read. Pick it again." });
+      setState({ kind: "error", message: "Le fichier n'a pas pu être lu. Choisis-le à nouveau." });
     }
   }
 
@@ -178,17 +178,17 @@ function PendingRow({
           </p>
         </div>
         {state.kind === "confirm_discard" || state.kind === "discarding" ? (
-          <div role="group" aria-label={`Discard ${media.filename}?`} className="flex flex-wrap items-center gap-2">
-            <p className="w-full text-xs text-fg sm:w-auto">Discard this upload and the part already received?</p>
+          <div role="group" aria-label={`Abandonner ${media.filename} ?`} className="flex flex-wrap items-center gap-2">
+            <p className="w-full text-xs text-fg sm:w-auto">Abandonner cet envoi et la partie déjà reçue ?</p>
             <Button
               variant="danger"
               aria-disabled={state.kind === "discarding" || undefined}
               onClick={() => state.kind !== "discarding" && void discard()}
             >
-              {state.kind === "discarding" ? "Discarding…" : "Discard upload"}
+              {state.kind === "discarding" ? "Abandon…" : "Abandonner l'envoi"}
             </Button>
             <Button ref={keepRef} variant="secondary" onClick={() => state.kind !== "discarding" && setState({ kind: "idle" })}>
-              Keep
+              Garder
             </Button>
           </div>
         ) : (
@@ -202,12 +202,12 @@ function PendingRow({
               )}
             >
               <Icon name="play" size={18} />
-              Resume
+              Reprendre
               <input
                 type="file"
                 accept={accept}
                 className="sr-only"
-                aria-label={`Resume upload of ${media.filename}: pick the same file`}
+                aria-label={`Reprendre l'envoi de ${media.filename} : choisis le même fichier`}
                 disabled={busy}
                 onChange={(event) => {
                   const file = event.currentTarget.files?.[0];
@@ -219,12 +219,12 @@ function PendingRow({
             <Button
               ref={discardRef}
               variant="ghost"
-              aria-label={`Discard upload of ${media.filename}`}
+              aria-label={`Abandonner l'envoi de ${media.filename}`}
               disabled={busy}
               onClick={() => setState({ kind: "confirm_discard" })}
             >
               <Icon name="trash" size={18} />
-              Discard
+              Abandonner
             </Button>
           </div>
         )}
@@ -235,14 +235,14 @@ function PendingRow({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={received}
-        aria-valuetext={`${received}% received before the upload stopped`}
+        aria-valuetext={`${received} % reçus avant l'arrêt de l'envoi`}
         className="h-1.5 overflow-hidden rounded-full bg-surface-raised"
       >
         <div className="h-full rounded-full bg-warning" style={{ width: `${received}%` }} />
       </div>
       {state.kind === "checking" ? (
         <p role="status" className="text-xs text-fg-muted">
-          Checking that this is the same file… {percent(state.checked, media.size_bytes)}%
+          Vérification qu&apos;il s&apos;agit du même fichier… {percent(state.checked, media.size_bytes)} %
         </p>
       ) : state.kind === "mismatch" || state.kind === "error" ? (
         <p ref={messageRef} tabIndex={-1} role="alert" className="text-xs text-danger outline-none">

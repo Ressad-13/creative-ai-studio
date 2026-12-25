@@ -20,7 +20,7 @@ import type { PhotoTool, PhotoToolOverlayProps, PhotoToolProps } from "./types";
 
 /** Aspect ratio presets (W:H of the photo as seen, after rotation). */
 export const CROP_PRESETS: { label: string; value: string | null }[] = [
-  { label: "Free", value: null },
+  { label: "Libre", value: null },
   { label: "1:1", value: "1:1" },
   { label: "4:5", value: "4:5" },
   { label: "3:2", value: "3:2" },
@@ -69,7 +69,7 @@ function CropPanel({ state, source, disabled, commit }: PhotoToolProps) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-fg-muted">Drag the frame or its corners on the photo. Arrow keys move the focused frame; Shift + arrows resize it.</p>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Aspect ratio</legend>
+        <legend className="mb-2 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Format</legend>
         <div className="grid grid-cols-3 gap-2">
           {CROP_PRESETS.map((preset) => (
             <Button
@@ -95,17 +95,17 @@ function CropPanel({ state, source, disabled, commit }: PhotoToolProps) {
         onClick={() => commit({ ...state, crop: { x: 0, y: 0, width: 1, height: 1, aspect_ratio: null } })}
       >
         <PhotoIcon name="reset" />
-        Reset crop
+        Réinitialiser le recadrage
       </Button>
     </div>
   );
 }
 
 const handles: { id: Exclude<CropHandle, "move">; label: string; className: string }[] = [
-  { id: "nw", label: "Top-left corner", className: "-top-5 -left-5 cursor-nwse-resize" },
-  { id: "ne", label: "Top-right corner", className: "-top-5 -right-5 cursor-nesw-resize" },
-  { id: "sw", label: "Bottom-left corner", className: "-bottom-5 -left-5 cursor-nesw-resize" },
-  { id: "se", label: "Bottom-right corner", className: "-right-5 -bottom-5 cursor-nwse-resize" },
+  { id: "nw", label: "Coin supérieur gauche", className: "-top-5 -left-5 cursor-nwse-resize" },
+  { id: "ne", label: "Coin supérieur droit", className: "-top-5 -right-5 cursor-nesw-resize" },
+  { id: "sw", label: "Coin inférieur gauche", className: "-bottom-5 -left-5 cursor-nesw-resize" },
+  { id: "se", label: "Coin inférieur droit", className: "-right-5 -bottom-5 cursor-nwse-resize" },
 ];
 
 function CropOverlay({ state, source, frame, disabled, preview, commit, cancelPreview }: PhotoToolOverlayProps) {
@@ -158,7 +158,7 @@ function CropOverlay({ state, source, frame, disabled, preview, commit, cancelPr
       <div
         role="group"
         tabIndex={disabled ? -1 : 0}
-        aria-label={`Crop frame, ${Math.round(rect.width * 100)}% by ${Math.round(rect.height * 100)}% of the photo. Arrow keys move it, Shift + arrow keys resize it.`}
+        aria-label={`Cadre de recadrage, ${Math.round(rect.width * 100)} % sur ${Math.round(rect.height * 100)} % de la photo. Les flèches le déplacent, Maj + flèches le redimensionnent.`}
         data-testid="crop-frame"
         className={cn(
           "pointer-events-auto absolute cursor-move touch-none border-2 border-white/90 outline-none",
@@ -198,4 +198,4 @@ function CropOverlay({ state, source, frame, disabled, preview, commit, cancelPr
   );
 }
 
-export const cropTool: PhotoTool = { id: "crop", label: "Crop", icon: "crop", viewer: "crop", Panel: CropPanel, Overlay: CropOverlay };
+export const cropTool: PhotoTool = { id: "crop", label: "Recadrer", icon: "crop", viewer: "crop", Panel: CropPanel, Overlay: CropOverlay };

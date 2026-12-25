@@ -75,7 +75,7 @@ export function MicRecorder({ disabled, saveFile, onSaved }: MicRecorderProps) {
       onSaved(media, Math.floor((buffer.length * 1000) / buffer.sampleRate));
       setPhase({ kind: "idle" });
     } catch (error) {
-      setPhase({ kind: "error", message: error instanceof Error && error.message ? error.message : "The take could not be decoded or saved." });
+      setPhase({ kind: "error", message: error instanceof Error && error.message ? error.message : "La prise n'a pas pu être décodée ou enregistrée." });
     }
   };
 
@@ -102,13 +102,13 @@ export function MicRecorder({ disabled, saveFile, onSaved }: MicRecorderProps) {
       const denied = error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError");
       setPhase({
         kind: "error",
-        message: denied ? "The microphone is not allowed for this page. Allow it in the browser settings and try again." : "No microphone could be opened.",
+        message: denied ? "Le micro n'est pas autorisé pour cette page. Autorise-le dans les réglages du navigateur et réessaie." : "Aucun micro n'a pu être ouvert.",
       });
     }
   };
 
   if (!recorderSupported()) {
-    return <p className="text-xs text-fg-subtle">Recording from the microphone is not available in this browser.</p>;
+    return <p className="text-xs text-fg-subtle">L&apos;enregistrement au micro n&apos;est pas disponible dans ce navigateur.</p>;
   }
   const recording = phase.kind === "recording";
   return (
@@ -122,17 +122,17 @@ export function MicRecorder({ disabled, saveFile, onSaved }: MicRecorderProps) {
           onClick={() => (recording ? recorder.current?.stop() : void start())}
         >
           <AudioIcon name={recording ? "stop" : "mic"} size={18} />
-          {recording ? "Stop recording" : phase.kind === "saving" ? "Saving the take…" : "Record from the microphone"}
+          {recording ? "Arrêter l'enregistrement" : phase.kind === "saving" ? "Enregistrement de la prise…" : "Enregistrer au micro"}
         </Button>
         {recording && (
           <span role="status" className="font-mono text-sm text-fg tabular-nums" data-testid="take-elapsed">
-            <span className="sr-only">Recording </span>
+            <span className="sr-only">Enregistrement </span>
             {formatTime(elapsed, 1)}
           </span>
         )}
       </div>
       {phase.kind === "error" && (
-        <Alert tone="warning" title="Recording">
+        <Alert tone="warning" title="Enregistrement">
           {phase.message}
         </Alert>
       )}

@@ -4,17 +4,17 @@ import { describePhotoOperation } from "../model/operations";
 export function describeHistoryEntry(operation: Pick<ProjectOperation, "type" | "parameters">): string {
   if (operation.type === HISTORY_REVERT_TYPE) {
     const target = operation.parameters.to_sequence;
-    if (typeof operation.parameters.version_id === "string") return `Version restored (state #${String(target)})`;
-    return typeof target === "number" ? `Undo/redo: back to state #${target}` : "Undo/redo";
+    if (typeof operation.parameters.version_id === "string") return `Version restaurée (état n° ${String(target)})`;
+    return typeof target === "number" ? `Annuler/rétablir : retour à l'état n° ${target}` : "Undo/redo";
   }
   return describePhotoOperation(operation);
 }
 
 /** Short list of the latest operations, newest first (the head is marked). */
 export function HistoryList({ items, head }: { items: readonly ProjectOperation[]; head: number }) {
-  if (items.length === 0) return <p className="text-sm text-fg-muted">No edits yet.</p>;
+  if (items.length === 0) return <p className="text-sm text-fg-muted">Aucune retouche pour l&apos;instant.</p>;
   return (
-    <ol aria-label="Recent edits" className="flex flex-col gap-1">
+    <ol aria-label="Dernières retouches" className="flex flex-col gap-1">
       {items.map((operation) => (
         <li
           key={operation.id}

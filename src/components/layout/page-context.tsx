@@ -24,7 +24,7 @@ export function PageContext() {
       );
     }
   }
-  if (pathname.startsWith("/account")) return <p className="text-sm font-medium text-fg">Account</p>;
-  if (pathname === "/design") return <p className="text-sm font-medium text-fg">Design system</p>;
+  if (pathname.startsWith("/account")) return <p className="text-sm font-medium text-fg">Compte</p>;
+  if (pathname === "/design") return <p className="text-sm font-medium text-fg">Système de design</p>;
   return null;
 }

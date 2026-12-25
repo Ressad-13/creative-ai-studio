@@ -615,7 +615,7 @@ export function trackLabel(track: number): string {
 
 /** Spoken name of a track ("video track 1", "audio track 2"). */
 export function trackName(track: number): string {
-  return isAudioTrack(track) ? `audio track ${track - FIRST_AUDIO_TRACK + 1}` : `video track ${track + 1}`;
+  return isAudioTrack(track) ? `piste audio ${track - FIRST_AUDIO_TRACK + 1}` : `piste vidéo ${track + 1}`;
 }
 
 /** Kind of a clip's media: from the server, else from the library's content type, else video. */

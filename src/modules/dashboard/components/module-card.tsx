@@ -44,7 +44,7 @@ export function ModuleCard({ module, featured = false }: { module: ModuleDefinit
         <p className="mt-1 text-sm leading-relaxed text-fg-muted">{module.summary}</p>
       </div>
       <div className="relative flex items-center justify-between text-xs text-fg-subtle">
-        <span>{notStarted ? `Not available yet · roadmap phase ${module.roadmapPhase}` : "Open"}</span>
+        <span>{notStarted ? `Pas encore disponible · étape ${module.roadmapPhase}` : "Ouvrir"}</span>
         <Icon
           name="arrowRight"
           size={16}

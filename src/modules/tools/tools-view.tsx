@@ -98,7 +98,7 @@ export function ToolsView() {
           <p className="font-mono text-2xs text-fg-subtle">
             v{appConfig.version} · phase {appConfig.roadmapPhase} ·{" "}
             <Link href="/design" className="underline underline-offset-2">
-              Design system
+              Système de design
             </Link>
           </p>
         </div>

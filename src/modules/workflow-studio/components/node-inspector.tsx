@@ -45,32 +45,32 @@ export function NodeInspector({
 
   if (!spec) {
     return (
-      <Alert tone="danger" title="Unknown node type">
-        This server does not know the node type “{node.type}”. Remove the node.
+      <Alert tone="danger" title="Type d'étape inconnu">
+        Ce serveur ne connaît pas le type d&apos;étape « {node.type} ». Retire cette étape.
       </Alert>
     );
   }
 
   return (
-    <section aria-label={`Settings of ${spec.label} (${node.id})`} className="flex flex-col gap-4">
+    <section aria-label={`Réglages de ${spec.label} (${node.id})`} className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="font-semibold">{spec.label}</h3>
           <p className="text-xs text-fg-subtle">{node.id}</p>
         </div>
-        <Button variant="dangerOutline" size="sm" onClick={onRemove} aria-label={`Remove ${spec.label} (${node.id})`}>
+        <Button variant="dangerOutline" size="sm" onClick={onRemove} aria-label={`Retirer ${spec.label} (${node.id})`}>
           <Icon name="trash" size={16} />
-          Remove
+          Retirer
         </Button>
       </div>
       <p className="text-sm text-fg-muted">{spec.description}</p>
       {!spec.available && (
-        <Alert tone="info" title="Not available on this server">
+        <Alert tone="info" title="Indisponible sur ce serveur">
           {spec.unavailable_reason}
         </Alert>
       )}
       {general.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm" aria-label="Problems of this node">
+        <ul className="flex flex-col gap-1 text-sm" aria-label="Problèmes de cette étape">
           {general.map((item, index) => (
             <li key={index} className={item.severity === "error" ? "text-danger" : "text-warning"}>
               {item.message}
@@ -81,7 +81,7 @@ export function NodeInspector({
 
       {spec.inputs.length > 0 && (
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-sm font-semibold">Inputs</legend>
+          <legend className="mb-1 text-sm font-semibold">Entrées</legend>
           {spec.inputs.map((port) => {
             const current = incoming(graph, node.id, port.name);
             const options = candidateSources(graph, catalog, node.id, port.name);
@@ -97,7 +97,7 @@ export function NodeInspector({
                       onConnectInput(port.name, source ? { node: source, port: sourcePort } : null);
                     }}
                   >
-                    <option value="">Not connected</option>
+                    <option value="">Non connecté</option>
                     {options.map(({ node: source, port: out }) => (
                       <option key={`${source.id}|${out.name}`} value={`${source.id}|${out.name}`}>
                         {(catalog.get(source.type)?.label ?? source.type) + ` (${source.id})`}
@@ -113,7 +113,7 @@ export function NodeInspector({
 
       {spec.params.length > 0 && (
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-sm font-semibold">Settings</legend>
+          <legend className="mb-1 text-sm font-semibold">Réglages</legend>
           {spec.params.map((param) => (
             <ParamField
               key={param.name}
@@ -152,7 +152,7 @@ function ParamField({
   const defaultHint = param.default !== null && param.default !== "" && param.kind !== "boolean" ? `Default: ${String(param.default)}.` : "";
   const range =
     (param.kind === "integer" || param.kind === "number") && (param.minimum !== null || param.maximum !== null)
-      ? `From ${param.minimum ?? "…"} to ${param.maximum ?? "…"}.`
+      ? `De ${param.minimum ?? "…"} à ${param.maximum ?? "…"}.`
       : "";
   const hint = [param.help, range, defaultHint].filter(Boolean).join(" ") || undefined;
 
@@ -166,7 +166,7 @@ function ParamField({
         if (param.kind === "enum") {
           return (
             <Select {...control} value={value === null ? "" : String(value)} onChange={(event) => onChange(event.target.value || null)}>
-              {!param.required || param.default === null ? <option value="">{param.default !== null ? `Default (${String(param.default)})` : "Choose…"}</option> : null}
+              {!param.required || param.default === null ? <option value="">{param.default !== null ? `Default (${String(param.default)})` : "Choisir…"}</option> : null}
               {param.options.map((option) => (
                 <option key={option} value={option}>
                   {option.replaceAll("_", " ")}
@@ -176,7 +176,7 @@ function ParamField({
           );
         }
         if (param.kind === "media") {
-          return <MediaPicker images={images} value={typeof value === "string" ? value : null} onChange={onChange} emptyLabel="The image given to each run" control={control} />;
+          return <MediaPicker images={images} value={typeof value === "string" ? value : null} onChange={onChange} emptyLabel="L'image donnée à chaque exécution" control={control} />;
         }
         if (param.kind === "integer" || param.kind === "number") {
           return (

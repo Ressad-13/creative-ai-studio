@@ -81,7 +81,7 @@ export function NavList({ activePath, onNavigate, collapsible = false }: NavList
                           hideWhenCollapsed,
                         )}
                       >
-                        <span className="sr-only">Status: </span>Soon
+                        <span className="sr-only">Status: </span>Bientôt
                       </span>
                     )}
                     {inProgress && (

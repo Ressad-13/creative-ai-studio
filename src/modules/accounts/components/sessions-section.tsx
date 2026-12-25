@@ -47,10 +47,10 @@ export function SessionsSection({ manager }: { manager: SessionManager }) {
     }
     try {
       await manager.revokeSession(session);
-      setFeedback({ tone: "success", title: `${session.device_label} was signed out.` });
+      setFeedback({ tone: "success", title: `${session.device_label} a été déconnecté.` });
     } catch (error) {
       const described = describeAccountError(error, "sessions");
-      setFeedback({ tone: "danger", title: "The session was not signed out", message: described.message });
+      setFeedback({ tone: "danger", title: "La session n'a pas été déconnectée", message: described.message });
       if (!(isApiError(error) && error.code === "session_not_found")) return;
     } finally {
       setBusy(null);
@@ -69,7 +69,7 @@ export function SessionsSection({ manager }: { manager: SessionManager }) {
     } catch (error) {
       setFeedback({
         tone: "danger",
-        title: "The other sessions were not signed out",
+        title: "Les autres sessions n'ont pas été déconnectées",
         message: describeAccountError(error, "sessions").message,
       });
     } finally {
@@ -83,7 +83,7 @@ export function SessionsSection({ manager }: { manager: SessionManager }) {
     <SettingsSection
       id="sessions-title"
       title="Sessions"
-      description="Devices and browsers signed in to your account. Sign out any you do not recognize, then change your password."
+      description="Les appareils et navigateurs connectés à ton compte. Déconnecte ceux que tu ne reconnais pas, puis change ton mot de passe."
     >
       {feedback && (
         <Alert tone={feedback.tone} title={feedback.title}>
@@ -92,30 +92,30 @@ export function SessionsSection({ manager }: { manager: SessionManager }) {
       )}
       {list.status === "loading" ? (
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
-          <span className="sr-only">Loading your sessions…</span>
+          <span className="sr-only">Chargement de tes sessions…</span>
           <Skeleton className="h-16" />
           <Skeleton className="h-16" />
         </div>
       ) : list.status === "error" ? (
         <div className="flex flex-col gap-3">
-          <Alert tone="danger" title="Your sessions could not be loaded">
+          <Alert tone="danger" title="Tes sessions n'ont pas pu être chargées">
             {list.message}
           </Alert>
           <Button variant="secondary" className="self-start" onClick={() => void load()}>
-            Try again
+            Réessayer
           </Button>
         </div>
       ) : (
-        <ul aria-label="Signed-in devices" className="flex flex-col divide-y divide-line rounded-md border border-line">
+        <ul aria-label="Appareils connectés" className="flex flex-col divide-y divide-line rounded-md border border-line">
           {list.items.map((session) => (
             <li key={session.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 flex-col gap-1">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
                   <span className="break-words">{session.device_label}</span>
-                  {session.current && <Pill tone="info">This device</Pill>}
+                  {session.current && <Pill tone="info">Cet appareil</Pill>}
                 </p>
                 <p className="text-xs text-fg-subtle">
-                  Signed in {formatDate(session.created_at)} · Last active{" "}
+                  Connecté le {formatDate(session.created_at)} · Dernière activité{" "}
                   <time dateTime={session.last_used_at} title={formatDate(session.last_used_at)}>
                     {formatRelativeTime(session.last_used_at)}
                   </time>
@@ -126,10 +126,10 @@ export function SessionsSection({ manager }: { manager: SessionManager }) {
                 size="md"
                 className="self-start sm:self-center"
                 aria-disabled={busy !== null || undefined}
-                aria-label={session.current ? "Sign out of this device" : `Sign out ${session.device_label}`}
+                aria-label={session.current ? "Se déconnecter de cet appareil" : `Déconnecter ${session.device_label}`}
                 onClick={() => void revoke(session)}
               >
-                {busy === session.id ? "Signing out…" : "Sign out"}
+                {busy === session.id ? "Déconnexion…" : "Se déconnecter"}
               </Button>
             </li>
           ))}
@@ -142,7 +142,7 @@ export function SessionsSection({ manager }: { manager: SessionManager }) {
           aria-disabled={busy !== null || undefined}
           onClick={() => void revokeOthers()}
         >
-          {busy === "others" ? "Signing out…" : "Sign out everywhere else"}
+          {busy === "others" ? "Déconnexion…" : "Déconnecter partout ailleurs"}
         </Button>
       )}
     </SettingsSection>

@@ -103,7 +103,7 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
           <h2 id="media-detail-title" className="min-w-0 text-lg font-semibold break-words text-fg">
             {media.filename}
           </h2>
-          <Button variant="ghost" size="icon" aria-label="Close details" onClick={onClose}>
+          <Button variant="ghost" size="icon" aria-label="Fermer les détails" onClick={onClose}>
             <Icon name="close" size={20} />
           </Button>
         </div>
@@ -113,15 +113,15 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
         </div>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-fg-subtle">Status</dt>
+          <dt className="text-fg-subtle">État</dt>
           <dd>
             <Pill tone={mediaStatusTones[media.status]}>{mediaStatusLabels[media.status]}</Pill>
           </dd>
           <dt className="text-fg-subtle">Type</dt>
           <dd className="text-fg">{media.content_type}</dd>
-          <dt className="text-fg-subtle">Size</dt>
+          <dt className="text-fg-subtle">Taille</dt>
           <dd className="text-fg">
-            {formatBytes(media.size_bytes)} ({media.size_bytes.toLocaleString("en")} bytes)
+            {formatBytes(media.size_bytes)} ({media.size_bytes.toLocaleString("fr")} octets)
           </dd>
           {media.width !== null && media.height !== null ? (
             <>
@@ -133,15 +133,15 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
           ) : null}
           {duration ? (
             <>
-              <dt className="text-fg-subtle">Duration</dt>
+              <dt className="text-fg-subtle">Durée</dt>
               <dd className="text-fg">{duration}</dd>
             </>
           ) : null}
-          <dt className="text-fg-subtle">Added</dt>
+          <dt className="text-fg-subtle">Ajouté</dt>
           <dd className="text-fg">{formatDate(media.created_at)}</dd>
           {media.status === "pending_upload" ? (
             <>
-              <dt className="text-fg-subtle">Received</dt>
+              <dt className="text-fg-subtle">Reçu</dt>
               <dd className="text-fg">
                 {formatBytes(media.received_bytes)} of {formatBytes(media.size_bytes)}
               </dd>
@@ -153,7 +153,7 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
 
         {media.status === "pending_upload" ? (
           <p className="text-xs text-fg-muted">
-            This upload did not finish. Delete it and upload the file again.
+            Cet envoi n&apos;est pas allé au bout. Supprime-le et renvoie le fichier.
           </p>
         ) : null}
         {previewUnavailableMessage(media) ? (
@@ -162,7 +162,7 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
           </p>
         ) : null}
         {media.status === "processing" && media.preview.status === "pending" ? (
-          <p className="text-xs text-fg-muted">The thumbnail is being made. The original file can already be downloaded.</p>
+          <p className="text-xs text-fg-muted">La miniature est en cours de création. Le fichier d&apos;origine peut déjà être téléchargé.</p>
         ) : null}
 
         {error ? <Alert tone="danger">{error}</Alert> : null}
@@ -170,7 +170,7 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
         {confirming ? (
           <div role="group" aria-labelledby="delete-confirm-text" className="flex flex-col gap-3 rounded-lg border border-danger/40 bg-danger/10 p-3">
             <p id="delete-confirm-text" className="text-sm text-fg">
-              Delete “{media.filename}” permanently? The file and its thumbnail are removed from the server.
+              Supprimer définitivement « {media.filename} » ? Le fichier et sa miniature sont effacés du serveur.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button
@@ -180,10 +180,10 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
                 onClick={() => pending === null && void remove()}
               >
                 <Icon name="trash" size={18} />
-                {pending === "delete" ? "Deleting…" : "Delete permanently"}
+                {pending === "delete" ? "Suppression…" : "Supprimer définitivement"}
               </Button>
               <Button variant="secondary" onClick={() => setConfirming(false)}>
-                Keep the file
+                Garder le fichier
               </Button>
             </div>
           </div>
@@ -196,11 +196,11 @@ export function MediaDetailPanel({ api, media, onClose, onChanged, onDeleted }: 
               onClick={() => pending === null && void download()}
             >
               <Icon name="download" size={18} />
-              {pending === "download" ? "Preparing…" : "Download"}
+              {pending === "download" ? "Préparation…" : "Télécharger"}
             </Button>
             <Button id="media-delete" variant="dangerOutline" onClick={() => setConfirming(true)}>
               <Icon name="trash" size={18} />
-              Delete
+              Supprimer
             </Button>
           </div>
         )}

@@ -20,43 +20,43 @@ test("searches, filters and sorts the real library; a RAW photo keeps its origin
 
   const email = `organise-${testInfo.project.name}-${Date.now()}@example.com`;
   await page.goto("/account/sign-up");
-  const signUp = page.getByRole("form", { name: "Create an account" });
-  await signUp.getByLabel("Email", { exact: true }).fill(email);
-  await signUp.getByLabel("Password", { exact: true }).fill(password);
-  await signUp.getByLabel("Confirm password").fill(password);
-  await signUp.getByRole("button", { name: "Create account" }).click();
+  const signUp = page.getByRole("form", { name: "Créer un compte" });
+  await signUp.getByLabel("E-mail", { exact: true }).fill(email);
+  await signUp.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await signUp.getByLabel("Confirme le mot de passe").fill(password);
+  await signUp.getByRole("button", { name: "Créer le compte" }).click();
   await expect(page).toHaveURL(/\/account\/settings$/);
 
   await page.goto("/media-library");
-  await expect(page.getByText("No files yet.")).toBeVisible();
+  await expect(page.getByText("Aucun fichier pour l'instant. Importe une photo, une vidéo ou un son pour commencer ta bibliothèque.")).toBeVisible();
   const uploads = [
     { name: "Beach_100%.png", mimeType: "image/png", buffer: gradientPng(40, 30) },
     { name: "alps.png", mimeType: "image/png", buffer: gradientPng(200, 100) },
     // Browsers rarely know RAW types: the extension declares it.
     { name: "IMG_0001.DNG", mimeType: "", buffer: DNG },
   ];
-  await page.getByLabel("Choose files").setInputFiles(uploads);
+  await page.getByLabel("Choisir des fichiers").setInputFiles(uploads);
   for (const file of uploads) {
-    const row = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name: file.name });
-    await expect(row.getByText(/Making thumbnail|Uploaded/)).toBeVisible({ timeout: 30_000 });
+    const row = page.getByRole("list", { name: "Envois" }).getByRole("listitem", { name: file.name });
+    await expect(row.getByText(/Création de la miniature|Envoyé/)).toBeVisible({ timeout: 30_000 });
   }
 
   await page.goto("/media-library?q=beach_100%25");
-  const files = page.getByRole("list", { name: "Files" });
+  const files = page.getByRole("list", { name: "Fichiers" });
   await expect(files.getByRole("listitem")).toHaveCount(1);
   await expect(files.getByRole("button", { name: /^Beach_100%\.png/ })).toBeVisible();
 
   // "_" and "%" are literal for the server: "alps_" matches nothing.
-  const search = page.getByRole("searchbox", { name: "Search by file name" });
+  const search = page.getByRole("searchbox", { name: "Chercher par nom de fichier" });
   await search.fill("alps_");
   await expect(page.getByText("No files match “alps_”.")).toBeVisible();
-  await page.getByRole("button", { name: "Clear search and filters" }).click();
+  await page.getByRole("button", { name: "Effacer la recherche et les filtres" }).click();
   await expect(files.getByRole("listitem")).toHaveCount(3);
 
-  await page.getByRole("combobox", { name: "Sort by" }).selectOption("size_desc");
+  await page.getByRole("combobox", { name: "Trier par" }).selectOption("size_desc");
   await expect(page).toHaveURL(/\?sort=size_desc$/);
   await expect(files.getByRole("listitem").first()).toContainText(/IMG_0001\.DNG|alps\.png/);
-  await page.getByRole("combobox", { name: "Sort by" }).selectOption("name_asc");
+  await page.getByRole("combobox", { name: "Trier par" }).selectOption("name_asc");
   await expect(files.getByRole("listitem").first()).toContainText("alps.png");
   await expect(files.getByRole("listitem").last()).toContainText("IMG_0001.DNG");
 
@@ -64,11 +64,11 @@ test("searches, filters and sorts the real library; a RAW photo keeps its origin
   await raw.click();
   const dialog = page.getByRole("dialog", { name: "IMG_0001.DNG" });
   await expect(dialog.getByTestId("preview-unavailable")).toHaveText(
-    "Preview unavailable for RAW photos. The original is kept.",
+    "Pas d'aperçu pour les photos RAW. L'original est conservé.",
   );
   await page.keyboard.press("Escape");
 
-  await page.getByRole("group", { name: "Filter by type" }).getByRole("button", { name: "Videos" }).click();
+  await page.getByRole("group", { name: "Filtrer par type" }).getByRole("button", { name: "Vidéos" }).click();
   await expect(page).toHaveURL(/\?kind=video&sort=name_asc$/);
-  await expect(page.getByText("No files match these filters.")).toBeVisible();
+  await expect(page.getByText("Aucun fichier ne correspond à ces filtres.")).toBeVisible();
 });

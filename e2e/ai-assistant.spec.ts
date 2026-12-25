@@ -17,7 +17,7 @@ const cors = {
 };
 const CONV = "dddddddd-0000-4000-8000-000000000001";
 const agents = [
-  { id: "director", name: "Creative Director", description: "Plans a creative project end to end.", tools: [] },
+  { id: "director", name: "Assistant créatif", description: "Plans a creative project end to end.", tools: [] },
   { id: "photo", name: "Photo agent", description: "Retouching advice.", tools: [] },
 ];
 
@@ -77,12 +77,12 @@ async function mockAssistant(page: Page, { configured }: { configured: boolean }
 test("not configured: says so, explains the local setup and offers no chat", async ({ page }) => {
   const calls = await mockAssistant(page, { configured: false });
   await page.goto(route);
-  await expect(page.getByRole("heading", { level: 1, name: "AI Creative Director" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Assistant créatif" })).toBeVisible();
   const unavailable = page.getByTestId("assistant-unavailable");
-  await expect(unavailable).toContainText("Assistant not configured");
+  await expect(unavailable).toContainText("Assistant non configuré");
   await expect(unavailable).toContainText("ASSISTANT_OLLAMA_URL=http://127.0.0.1:11434");
-  await expect(page.getByRole("button", { name: "Start" })).toHaveCount(0);
-  await expect(page.getByRole("form", { name: "Send a message" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Début" })).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Envoyer un message" })).toHaveCount(0);
   expect(calls.filter((call) => call.method === "POST")).toEqual([]);
 });
 
@@ -90,17 +90,17 @@ test("configured: a conversation whose proposed action runs only when confirmed"
   const calls = await mockAssistant(page, { configured: true });
   await page.goto(route);
   await page.getByLabel(/Photo agent/).check();
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Début" }).click();
   await page.getByLabel("Message", { exact: true }).fill("Plan a moody portrait series");
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Envoyer" }).click();
   await expect(page.getByTestId("message-assistant")).toContainText("Let us start with a photo project.");
   const card = page.getByTestId("assistant-action");
-  await expect(card).toContainText("Waiting for your decision");
+  await expect(card).toContainText("En attente de ta décision");
   expect(calls.some((call) => call.path.endsWith("/confirm"))).toBe(false);
 
-  await card.getByRole("button", { name: /Confirm/ }).click();
-  await expect(card).toContainText("Done");
-  await expect(card.getByRole("link", { name: "Open" })).toHaveAttribute("href", "/project-management");
+  await card.getByRole("button", { name: /Confirmer/ }).click();
+  await expect(card).toContainText("Terminé");
+  await expect(card.getByRole("link", { name: "Ouvrir" })).toHaveAttribute("href", "/project-management");
   expect(calls.find((call) => call.method === "POST" && call.path === "/conversations")?.body).toEqual({ agent: "photo" });
   await expect(page.getByTestId("conversation-item")).toHaveCount(1);
 });
@@ -109,8 +109,8 @@ test("assistant controls are at least 44 px on an iPhone-size viewport", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await mockAssistant(page, { configured: true });
   await page.goto(route);
-  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
-  expect((await page.getByRole("button", { name: "Start" }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await expect(page.getByRole("button", { name: "Début" })).toBeVisible();
+  expect((await page.getByRole("button", { name: "Début" }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
@@ -119,12 +119,12 @@ test("AI Lab: an idea typed in the large box starts a conversation and is sent a
   const calls = await mockAssistant(page, { configured: true });
   await page.goto(route);
   const lab = page.getByTestId("ai-lab");
-  await expect(lab.getByRole("link", { name: "Edit a photo" })).toHaveAttribute("href", "/photo-studio");
-  await lab.getByRole("button", { name: "Ask" }).click();
-  await expect(lab.getByText("Write what you want to make first.")).toBeVisible();
+  await expect(lab.getByRole("link", { name: "Retoucher une photo" })).toHaveAttribute("href", "/photo-studio");
+  await lab.getByRole("button", { name: "Demander" }).click();
+  await expect(lab.getByText("Écris d'abord ce que tu veux faire.")).toBeVisible();
   expect(calls.filter((call) => call.method === "POST")).toEqual([]);
-  await lab.getByLabel("Describe what you want to make").fill("Plan a moody portrait series");
-  await lab.getByRole("button", { name: "Ask" }).click();
+  await lab.getByLabel("Décris ce que tu veux faire").fill("Plan a moody portrait series");
+  await lab.getByRole("button", { name: "Demander" }).click();
   await expect(page.getByTestId("message-assistant")).toContainText("Let us start with a photo project.");
   await expect(page.getByTestId("message-user")).toContainText("Plan a moody portrait series");
   expect(calls.filter((call) => call.method === "POST" && call.path.endsWith("/messages"))).toHaveLength(1);

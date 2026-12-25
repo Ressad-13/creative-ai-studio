@@ -37,7 +37,7 @@ export function LevelsPanel({ state, durationMs, disabled, preview, commit }: Pa
         <div className="flex items-center justify-between">
           <legend className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Gain</legend>
           <Button variant="ghost" size="sm" className="h-11" disabled={disabled || state.gainDb === 0} onClick={() => commit({ ...state, gainDb: 0 })}>
-            Reset gain
+            Réinitialiser le gain
           </Button>
         </div>
         <Slider
@@ -51,11 +51,11 @@ export function LevelsPanel({ state, durationMs, disabled, preview, commit }: Pa
           onInput={(value) => preview({ ...state, gainDb: value })}
           onCommit={() => commit()}
         />
-        {state.gainDb > 0 && <p className="text-xs text-fg-subtle">Peaks above full scale are drawn in orange: they will clip.</p>}
+        {state.gainDb > 0 && <p className="text-xs text-fg-subtle">Les crêtes au-dessus du maximum sont en orange : elles vont saturer.</p>}
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <legend className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Fades</legend>
+          <legend className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Fondus</legend>
           <Button
             variant="ghost"
             size="sm"
@@ -63,11 +63,11 @@ export function LevelsPanel({ state, durationMs, disabled, preview, commit }: Pa
             disabled={disabled || (state.fade.inMs === 0 && state.fade.outMs === 0)}
             onClick={() => commit({ ...state, fade: { inMs: 0, outMs: 0 } })}
           >
-            Reset fades
+            Réinitialiser les fondus
           </Button>
         </div>
         <Slider
-          label="Fade in"
+          label="Fondu d'entrée"
           value={Math.min(state.fade.inMs, fadeMax)}
           min={0}
           max={fadeMax}
@@ -78,7 +78,7 @@ export function LevelsPanel({ state, durationMs, disabled, preview, commit }: Pa
           onCommit={() => commit()}
         />
         <Slider
-          label="Fade out"
+          label="Fondu de sortie"
           value={Math.min(state.fade.outMs, fadeMax)}
           min={0}
           max={fadeMax}
@@ -88,7 +88,7 @@ export function LevelsPanel({ state, durationMs, disabled, preview, commit }: Pa
           onInput={(value) => preview({ ...state, fade: { ...state.fade, outMs: Math.round(value) } })}
           onCommit={() => commit()}
         />
-        {shortened && <p className="text-xs text-fg-subtle">The fades are longer than the trimmed recording: the preview shortens them in proportion.</p>}
+        {shortened && <p className="text-xs text-fg-subtle">Les fondus sont plus longs que l&apos;enregistrement coupé : l&apos;aperçu les raccourcit en proportion.</p>}
       </fieldset>
     </div>
   );
@@ -102,7 +102,7 @@ export function TrimPanel({ state, durationMs, disabled, commit, selection }: Pa
     <div className="flex flex-col gap-3">
       <dl className="grid grid-cols-3 gap-2 text-sm">
         <div>
-          <dt className="text-xs text-fg-muted">Start</dt>
+          <dt className="text-xs text-fg-muted">Début</dt>
           <dd className="font-mono tabular-nums text-fg" data-testid="trim-start">
             {formatTime(startMs)}
           </dd>
@@ -114,11 +114,11 @@ export function TrimPanel({ state, durationMs, disabled, commit, selection }: Pa
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-fg-muted">Length</dt>
+          <dt className="text-xs text-fg-muted">Durée</dt>
           <dd className="font-mono tabular-nums text-fg">{formatTime(endMs - startMs)}</dd>
         </div>
       </dl>
-      <p className="text-xs text-fg-subtle">Drag the white handles on the waveform, or focus one and use the arrow keys.</p>
+      <p className="text-xs text-fg-subtle">Fais glisser les poignées blanches sur la forme d&apos;onde, ou sélectionnes-en une et utilise les flèches.</p>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
@@ -126,11 +126,11 @@ export function TrimPanel({ state, durationMs, disabled, commit, selection }: Pa
           onClick={() => selection && commit({ ...state, trim: { inMs: selection.startMs, outMs: selection.endMs >= durationMs ? null : selection.endMs } })}
         >
           <AudioIcon name="trim" size={18} />
-          Trim to selection
+          Couper à la sélection
         </Button>
         <Button variant="ghost" disabled={disabled || !trimmed} onClick={() => commit({ ...state, trim: { inMs: 0, outMs: null } })}>
           <AudioIcon name="reset" size={18} />
-          Reset trim
+          Réinitialiser la coupe
         </Button>
       </div>
     </div>
@@ -166,20 +166,20 @@ export function RegionsPanel({ state, disabled, commit, selection, selectedRegio
           }}
         >
           <AudioIcon name="region" size={18} />
-          Add region from selection
+          Ajouter une région depuis la sélection
         </Button>
         <p className="text-xs text-fg-subtle">
           {full
-            ? `A project holds at most ${MAX_REGIONS} regions.`
+            ? `Un projet contient au maximum ${MAX_REGIONS} régions.`
             : selection
               ? `Selection ${formatTime(selection.startMs, 2)} – ${formatTime(selection.endMs, 2)}.`
-              : "Drag on the waveform to select a range."}
+              : "Fais glisser sur la forme d'onde pour sélectionner un passage."}
         </p>
       </div>
       {regions.length === 0 ? (
-        <p className="text-sm text-fg-muted">No regions yet.</p>
+        <p className="text-sm text-fg-muted">Aucune région pour l&apos;instant.</p>
       ) : (
-        <ul aria-label="Regions" className="flex flex-col gap-2">
+        <ul aria-label="Régions" className="flex flex-col gap-2">
           {regions.map((region, index) => (
             <RegionItem
               key={region.id}
@@ -220,7 +220,7 @@ function RegionItem({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const value = draft ?? region.label ?? "";
-  const name = region.label ?? `Region ${index + 1}`;
+  const name = region.label ?? `Région ${index + 1}`;
   const save = () => {
     if (draft === null) return;
     const label = normalizeLabel(draft);
@@ -241,7 +241,7 @@ function RegionItem({
             {formatTime(region.startMs, 2)} – {formatTime(region.endMs, 2)}
           </span>
         </Button>
-        <Button variant="dangerOutline" size="icon" aria-label={`Remove ${name}`} disabled={disabled} onClick={onRemove}>
+        <Button variant="dangerOutline" size="icon" aria-label={`Retirer ${name}`} disabled={disabled} onClick={onRemove}>
           <Icon name="close" size={18} />
         </Button>
       </div>
@@ -251,9 +251,9 @@ function RegionItem({
           type="text"
           value={value}
           maxLength={MAX_LABEL_LENGTH}
-          placeholder="Label (optional)"
+          placeholder="Nom (facultatif)"
           disabled={disabled}
-          aria-label={`Label of ${name}`}
+          aria-label={`Nom de ${name}`}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={save}
           onKeyDown={(event) => {
@@ -267,7 +267,7 @@ function RegionItem({
           className="h-11 w-full min-w-0 rounded-md border border-line bg-surface px-3 text-base text-fg placeholder:text-fg-subtle focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] sm:text-sm"
         />
       </label>
-      {selected && <p className="text-xs text-fg-subtle">Drag the region on the waveform to move it, or its orange handles to resize it.</p>}
+      {selected && <p className="text-xs text-fg-subtle">Fais glisser la région sur la forme d&apos;onde pour la déplacer, ou ses poignées orange pour la redimensionner.</p>}
     </li>
   );
 }

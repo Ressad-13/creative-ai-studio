@@ -71,7 +71,7 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
   if (state.status === "loading" || !manager) {
     return (
       <div role="status" aria-live="polite" className="flex flex-col gap-4">
-        <span className="sr-only">Loading the audio project…</span>
+        <span className="sr-only">Chargement du projet audio…</span>
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="h-56" />
       </div>
@@ -80,8 +80,8 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
   if (state.status === "error") {
     return (
       <div className="flex flex-col items-start gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{state.notFound ? "Project not found" : "Audio Studio"}</h1>
-        <Alert tone="danger" title={state.notFound ? "This project is not available" : "The project could not be loaded"}>
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">{state.notFound ? "Projet introuvable" : "Studio audio"}</h1>
+        <Alert tone="danger" title={state.notFound ? "Ce projet n'est pas disponible" : "Le projet n'a pas pu être chargé"}>
           {state.message}
         </Alert>
         <div className="flex flex-wrap gap-2">
@@ -93,11 +93,11 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
                 setAttempt((value) => value + 1);
               }}
             >
-              Try again
+              Réessayer
             </Button>
           )}
           <ButtonLink href={audioRoutes.list} variant="secondary">
-            Back to audio projects
+            Retour aux projets audio
           </ButtonLink>
         </div>
       </div>
@@ -108,11 +108,11 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
     return (
       <div className="flex flex-col items-start gap-4">
         <h1 className="text-2xl font-semibold tracking-tight break-words text-fg">{project.name}</h1>
-        <Alert tone="info" title="Not an audio project">
-          The Audio Studio edits audio and mixed projects only. This project can be managed from Projects.
+        <Alert tone="info" title="Ce n'est pas un projet audio">
+          Le studio audio ne modifie que les projets audio et mixtes. Ce projet se gère depuis Projets.
         </Alert>
         <ButtonLink href={projectRoutes.detail(project.id)} variant="secondary">
-          Open in Projects
+          Ouvrir dans Projets
         </ButtonLink>
       </div>
     );
@@ -132,11 +132,11 @@ function noticeOf(snapshot: AudioEditSnapshot): (NoticeState & { sessionEnded?: 
   if (snapshot.error) {
     const described = describeProjectError(snapshot.error.error, errorActions[snapshot.error.action]);
     const titles: Record<SessionErrorAction, string> = {
-      load: "The edits could not be loaded",
-      refresh: "The latest state could not be loaded",
-      edit: "The edit was not saved",
-      undo: "Undo failed",
-      redo: "Redo failed",
+      load: "Les modifications n'ont pas pu être chargées",
+      refresh: "Le dernier état n'a pas pu être chargé",
+      edit: "La retouche n'a pas été enregistrée",
+      undo: "L'annulation a échoué",
+      redo: "Le rétablissement a échoué",
     };
     return { tone: "danger", title: titles[snapshot.error.action], text: described.message, sessionEnded: described.sessionEnded };
   }
@@ -144,19 +144,19 @@ function noticeOf(snapshot: AudioEditSnapshot): (NoticeState & { sessionEnded?: 
   if (!notice) return null;
   switch (notice.kind) {
     case "nothing_to_undo":
-      return { tone: "info", title: "There is nothing to undo." };
+      return { tone: "info", title: "Il n'y a rien à annuler." };
     case "nothing_to_redo":
-      return { tone: "info", title: "There is nothing to redo." };
+      return { tone: "info", title: "Il n'y a rien à rétablir." };
     case "conflict":
       return {
         tone: "warning",
-        title: "This project changed in another tab or on another device",
-        text: notice.rebased ? "The latest state was loaded and your edit was applied on top of it." : "The latest state was loaded. Check it and try again.",
+        title: "Ce projet a changé dans un autre onglet ou sur un autre appareil",
+        text: notice.rebased ? "Le dernier état a été chargé et ta retouche a été appliquée par-dessus." : "Le dernier état a été chargé. Vérifie-le et réessaie.",
       };
     case "undone":
-      return { tone: "success", title: "Undone", text: describeHistoryEntry(notice.operation) };
+      return { tone: "success", title: "Annulé", text: describeHistoryEntry(notice.operation) };
     case "redone":
-      return { tone: "success", title: "Redone", text: describeHistoryEntry(notice.operation) };
+      return { tone: "success", title: "Rétabli", text: describeHistoryEntry(notice.operation) };
   }
 }
 
@@ -168,10 +168,10 @@ function isTextField(target: EventTarget | null): boolean {
 
 type PanelId = "levels" | "trim" | "regions" | "clean";
 const panels: { id: PanelId; label: string; icon: "levels" | "trim" | "region" | "sparkle" }[] = [
-  { id: "levels", label: "Levels", icon: "levels" },
-  { id: "trim", label: "Trim", icon: "trim" },
-  { id: "regions", label: "Regions", icon: "region" },
-  { id: "clean", label: "Clean", icon: "sparkle" },
+  { id: "levels", label: "Niveaux", icon: "levels" },
+  { id: "trim", label: "Couper", icon: "trim" },
+  { id: "regions", label: "Régions", icon: "region" },
+  { id: "clean", label: "Nettoyer", icon: "sparkle" },
 ];
 
 const newRegionId = () => globalThis.crypto.randomUUID();
@@ -223,7 +223,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
       setPlaying(true);
     } catch {
       setPlaying(false);
-      setPlayError("This browser could not start playback. Try again, or check that the page may play sound.");
+      setPlayError("Ce navigateur n'a pas pu lancer la lecture. Réessaie, ou vérifie que la page a le droit de jouer du son.");
     }
   };
 
@@ -322,23 +322,23 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
       className="fixed inset-0 z-40 flex flex-col bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:z-auto lg:-mx-8 lg:-my-6 lg:h-[calc(100dvh-var(--spacing-topbar))]"
     >
       <header className="flex shrink-0 items-center gap-1 px-2 py-1.5 lg:px-4">
-        <Link href={audioRoutes.list} aria-label="All audio projects" className={iconButton}>
+        <Link href={audioRoutes.list} aria-label="Tous les projets audio" className={iconButton}>
           <Icon name="chevronLeft" size={24} />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col px-1">
           <h1 className="truncate text-[15px] font-semibold text-fg">{project.name}</h1>
           <span role="status" aria-live="polite" className="truncate text-xs text-fg-subtle" data-testid="save-status">
-            {!ready ? "" : snapshot.saving ? "Saving…" : snapshot.previewing ? "Editing…" : "All changes saved"}
+            {!ready ? "" : snapshot.saving ? "Enregistrement…" : snapshot.previewing ? "Modification…" : "Tout est enregistré"}
           </span>
         </div>
-        {project.kind === "mixed" && <Pill tone="neutral">Mixed</Pill>}
-        {readOnly && <Pill tone="warning">In trash</Pill>}
-        <div role="toolbar" aria-label="Editor" className="flex shrink-0 items-center">
+        {project.kind === "mixed" && <Pill tone="neutral">Mixte</Pill>}
+        {readOnly && <Pill tone="warning">Dans la corbeille</Pill>}
+        <div role="toolbar" aria-label="Éditeur" className="flex shrink-0 items-center">
           <button
             type="button"
             className={iconButton}
-            aria-label={snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
-            title="Undo"
+            aria-label={snapshot.history.busy === "undo" ? "Annulation…" : "Annuler"}
+            title="Annuler"
             disabled={readOnly || !snapshot.history.canUndo}
             aria-disabled={snapshot.history.busy === "undo" || undefined}
             aria-keyshortcuts="Control+Z Meta+Z"
@@ -349,8 +349,8 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
           <button
             type="button"
             className={iconButton}
-            aria-label={snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
-            title="Redo"
+            aria-label={snapshot.history.busy === "redo" ? "Rétablissement…" : "Rétablir"}
+            title="Rétablir"
             disabled={readOnly || !snapshot.history.canRedo}
             aria-disabled={snapshot.history.busy === "redo" || undefined}
             aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
@@ -363,37 +363,37 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
 
       <div className="flex shrink-0 flex-col gap-2 px-3 pb-2 lg:px-4">
         {readOnly && (
-          <Alert tone="warning" title="This project is in the trash">
+          <Alert tone="warning" title="Ce projet est dans la corbeille">
             Restore it from{" "}
             <Link href={projectRoutes.list} className="underline">
-              Projects
+              Projets
             </Link>{" "}
-            to edit the recording. The edits are shown read-only.
+            pour modifier l&apos;enregistrement. Les modifications sont affichées en lecture seule.
           </Alert>
         )}
         {ready && (
           <div className="flex flex-wrap items-center gap-2">
             <SegmentedControl
-              label="Editor view"
+              label="Vue de l'éditeur"
               value={shownMode}
               onValueChange={changeMode}
               options={[
-                { value: "recording", label: "Recording" },
-                { value: "mix", label: "Multitrack" },
+                { value: "recording", label: "Enregistrement" },
+                { value: "mix", label: "Multipiste" },
               ]}
             />
             {shownMode === "recording" && (
               <div className="ml-auto flex items-center gap-2">
                 {audioReady && (
                   <span className="text-sm text-fg-muted tabular-nums" data-testid="playhead">
-                    <span className="sr-only">Playhead </span>
+                    <span className="sr-only">Tête de lecture </span>
                     {formatTime(playheadMs, 2)} / {formatTime(durationMs, 2)}
                   </span>
                 )}
                 <button
                   type="button"
                   className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-fg text-canvas disabled:opacity-40"
-                  aria-label={playing ? "Stop" : "Play"}
+                  aria-label={playing ? "Arrêter" : "Lecture"}
                   disabled={!audioReady}
                   aria-keyshortcuts="Space"
                   onClick={togglePlay}
@@ -407,16 +407,16 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
         <EditorNotice notice={notice} />
         {notice?.sessionEnded && (
           <ButtonLink href={signInWithReturn(audioRoutes.editor(project.id))} variant="secondary" className="self-start">
-            Sign in again
+            Se reconnecter
           </ButtonLink>
         )}
         {cleanedName && (
           <EditorNotice
-            notice={{ tone: "success", title: "Cleaned recording saved", text: `“${cleanedName}” is now the recording of this project. The original is still in your library (Change recording).` }}
+            notice={{ tone: "success", title: "Enregistrement nettoyé sauvegardé", text: `« ${cleanedName} » est maintenant l'enregistrement de ce projet. L'original est toujours dans ta bibliothèque (Changer d'enregistrement).` }}
           />
         )}
         {playError && (
-          <Alert tone="warning" title="Playback did not start">
+          <Alert tone="warning" title="La lecture n'a pas démarré">
             {playError}
           </Alert>
         )}
@@ -424,13 +424,13 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
 
       {snapshot.status === "loading" ? (
         <div role="status" aria-live="polite" className="p-3">
-          <span className="sr-only">Loading the edits…</span>
+          <span className="sr-only">Chargement des retouches…</span>
           <Skeleton className="h-56" />
         </div>
       ) : snapshot.status === "error" ? (
         <div className="p-4">
           <Button variant="secondary" onClick={() => void session.load()}>
-            Try again
+            Réessayer
           </Button>
         </div>
       ) : shownMode === "mix" ? (
@@ -533,7 +533,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
                     }}
                   />
                 ) : (
-                  <p className="text-sm text-fg-muted">The recording must be loaded first.</p>
+                  <p className="text-sm text-fg-muted">L&apos;enregistrement doit d&apos;abord être chargé.</p>
                 )
               ) : (
                 <RegionsPanel
@@ -548,7 +548,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
               <section aria-labelledby="audio-history-title" className="mt-6 border-t border-line pt-4">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <h2 id="audio-history-title" className="text-xs font-semibold tracking-eyebrow text-fg-subtle uppercase">
-                    History
+                    Historique
                   </h2>
                   {ready && !readOnly && state.sourceMediaId && !picking && (
                     <Button
@@ -562,7 +562,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
                       }}
                     >
                       <Icon name="audio" size={16} />
-                      Change recording
+                      Changer d&apos;enregistrement
                     </Button>
                   )}
                 </div>
@@ -576,7 +576,7 @@ function AudioEditor({ project, service, manager }: { project: Project; service:
             </div>
             <div
               role="tablist"
-              aria-label="Edit panels"
+              aria-label="Panneaux de montage"
               className="flex shrink-0 overflow-x-auto border-t border-line px-1 pb-[env(safe-area-inset-bottom)] [scrollbar-width:none] lg:order-first lg:border-t-0 lg:border-b lg:pb-0"
             >
               {panels.map((entry) => (
@@ -630,15 +630,15 @@ function SourceView({
   if (source.status === "error") {
     const type = source.contentType || source.media?.content_type || "";
     const messages = {
-      network: { title: "The recording could not be downloaded", text: "Check your connection and try again. The original is kept unchanged." },
-      missing: { title: "The recording is no longer in your library", text: "It was deleted from the media library. Choose another recording; your edits are kept." },
+      network: { title: "L'enregistrement n'a pas pu être téléchargé", text: "Vérifie ta connexion et réessaie. L'original reste intact." },
+      missing: { title: "L'enregistrement n'est plus dans ta bibliothèque", text: "Il a été supprimé de la bibliothèque. Choisis un autre enregistrement ; tes modifications sont gardées." },
       decode: {
-        title: "This browser cannot decode this recording",
-        text: `${type ? `The format (${type}) ` : "The format "}could not be decoded here: browsers differ (AAC, Ogg or FLAC are not readable everywhere). Try another browser or choose another recording. The original is kept unchanged.`,
+        title: "Ce navigateur ne peut pas décoder cet enregistrement",
+        text: `${type ? `Le format (${type}) ` : "Le format "}n'a pas pu être décodé ici : les navigateurs diffèrent (AAC, Ogg ou FLAC ne se lisent pas partout). Essaie un autre navigateur ou choisis un autre enregistrement. L'original reste intact.`,
       },
       unsupported: {
-        title: "This browser cannot play audio here",
-        text: "Web Audio is not available in this browser, so the waveform and the preview cannot be shown. The original is kept unchanged.",
+        title: "Ce navigateur ne peut pas lire de son ici",
+        text: "Web Audio n'est pas disponible dans ce navigateur : la forme d'onde et l'aperçu ne peuvent pas s'afficher. L'original reste intact.",
       },
     } as const;
     const message = messages[source.reason];
@@ -650,12 +650,12 @@ function SourceView({
         <div className="flex flex-wrap gap-2">
           {source.reason === "network" && (
             <Button variant="secondary" onClick={onRetry}>
-              Try again
+              Réessayer
             </Button>
           )}
           {onChange && (
             <Button variant="secondary" onClick={onChange}>
-              Choose another recording
+              Choisir un autre enregistrement
             </Button>
           )}
         </div>
@@ -664,7 +664,7 @@ function SourceView({
   }
   return (
     <div role="status" aria-live="polite">
-      <span className="sr-only">{source.status === "loading" && source.phase === "decode" ? "Decoding the recording…" : "Loading the recording…"}</span>
+      <span className="sr-only">{source.status === "loading" && source.phase === "decode" ? "Décodage de l'enregistrement…" : "Chargement de l'enregistrement…"}</span>
       <Skeleton className="h-56" />
     </div>
   );

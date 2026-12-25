@@ -19,34 +19,34 @@ test("an account can be created, used and signed into again through the real API
 
   const email = `e2e-${testInfo.project.name}-${Date.now()}@example.com`;
   await page.goto("/account/sign-up");
-  const signUp = page.getByRole("form", { name: "Create an account" });
-  await signUp.getByLabel("Email", { exact: true }).fill(email);
-  await signUp.getByLabel("Display name").fill("Ada");
-  await signUp.getByLabel("Password", { exact: true }).fill(password);
-  await signUp.getByLabel("Confirm password").fill(password);
-  await signUp.getByRole("button", { name: "Create account" }).click();
+  const signUp = page.getByRole("form", { name: "Créer un compte" });
+  await signUp.getByLabel("E-mail", { exact: true }).fill(email);
+  await signUp.getByLabel("Nom affiché").fill("Ada");
+  await signUp.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await signUp.getByLabel("Confirme le mot de passe").fill(password);
+  await signUp.getByRole("button", { name: "Créer le compte" }).click();
 
   await expect(page).toHaveURL(/\/account\/settings$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Ton compte" })).toBeVisible();
   await expect(page.getByTestId("me-header").getByText(email)).toBeVisible();
 
-  const profile = page.getByRole("form", { name: "Profile" });
-  await profile.getByLabel("Display name").fill("Ada Lovelace");
-  await profile.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByText("Profile saved.")).toBeVisible();
+  const profile = page.getByRole("form", { name: "Profil" });
+  await profile.getByLabel("Nom affiché").fill("Ada Lovelace");
+  await profile.getByRole("button", { name: "Enregistrer le profil" }).click();
+  await expect(page.getByText("Profil enregistré.")).toBeVisible();
 
   await page
     .getByRole("region", { name: "Sessions" })
-    .getByRole("button", { name: "Sign out of this device" })
+    .getByRole("button", { name: "Se déconnecter de cet appareil" })
     .click();
-  await expect(page.getByText("You are signed out.")).toBeVisible();
+  await expect(page.getByText("Tu es déconnecté. Connecte-toi pour gérer ton compte.")).toBeVisible();
   await page.goto("/account/sign-in");
-  const signIn = page.getByRole("form", { name: "Sign in" });
-  await signIn.getByLabel("Email", { exact: true }).fill(email);
-  await signIn.getByLabel("Password", { exact: true }).fill(password);
-  await signIn.getByRole("button", { name: "Sign in" }).click();
+  const signIn = page.getByRole("form", { name: "Se connecter" });
+  await signIn.getByLabel("E-mail", { exact: true }).fill(email);
+  await signIn.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await signIn.getByRole("button", { name: "Se connecter" }).click();
   await expect(page).toHaveURL(/\/account\/settings$/);
-  await expect(page.getByRole("form", { name: "Profile" }).getByLabel("Display name")).toHaveValue(
+  await expect(page.getByRole("form", { name: "Profil" }).getByLabel("Nom affiché")).toHaveValue(
     "Ada Lovelace",
   );
 });

@@ -20,11 +20,11 @@ export async function fetchThumbnailUrl(
     response = await fetchImpl(link.url, { signal, cache: "no-store" });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new ApiError("network", "The thumbnail could not be loaded.");
+    throw new ApiError("network", "La miniature n'a pas pu être chargée.");
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined);
-    throw new ApiError("http", "The thumbnail could not be loaded.", {
+    throw new ApiError("http", "La miniature n'a pas pu être chargée.", {
       status: response.status,
       code: response.status === 404 ? "thumbnail_not_ready" : undefined,
     });

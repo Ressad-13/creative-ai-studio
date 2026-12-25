@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 
 interface ConfirmActionProps {
-  /** Label of the first button, e.g. "Delete permanently". */
+  /** Label of the first button, e.g. "Supprimer définitivement". */
   label: ReactNode;
   /** Accessible name of the first button when the visible label is ambiguous in a list. */
   ariaLabel?: string;
@@ -68,7 +68,7 @@ export function ConfirmAction({
         className={buttonClasses({ variant: "secondary" })}
         onClick={() => !pending && setAsking(false)}
       >
-        Cancel
+        Annuler
       </button>
     </div>
   );

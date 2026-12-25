@@ -152,7 +152,7 @@ function contextMapping(buffer: PixelBuffer, context: RenderContext): BufferMapp
 export function createLayersStep(adjustSteps: () => readonly RenderStep[]): RenderStep {
   return {
     id: "layers",
-    label: "Adjustment layers",
+    label: "Calques de réglage",
     isIdentity: (state) => !state.layers.some(layerHasEffect),
     prepare: (state, context) => (buffer) => {
       let mapping: BufferMapping | null = null;

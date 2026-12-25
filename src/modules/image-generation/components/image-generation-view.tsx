@@ -57,9 +57,9 @@ export function ImageGenerationView() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Generate"
-        title="AI Generation Studio"
-        description="Text-to-image and image-to-image with the models configured on this server. Results are real outputs of those models, saved to your media library; nothing is simulated."
+        eyebrow="Générer"
+        title="Génération d'images"
+        description="Image à partir d'un texte ou d'une image, avec les modèles configurés sur ce serveur. Les résultats sont de vraies créations de ces modèles, enregistrées dans ta bibliothèque ; rien n'est simulé."
       />
       <SessionGate returnPath={imageGenerationRoute}>{() => <WithManager />}</SessionGate>
     </PageContainer>
@@ -112,7 +112,7 @@ function ImageGeneration({ service, studio, media }: { service: GenerationServic
   if (capabilities.status === "loading") {
     return (
       <div role="status" aria-live="polite" className="flex flex-col gap-3">
-        <span className="sr-only">Checking what this server can generate…</span>
+        <span className="sr-only">Vérification de ce que ce serveur peut générer…</span>
         <Skeleton className="h-24" />
         <Skeleton className="h-40" />
       </div>
@@ -121,16 +121,16 @@ function ImageGeneration({ service, studio, media }: { service: GenerationServic
   if (capabilities.status === "error") {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Alert tone="danger" title="We could not check what this server can generate">
+        <Alert tone="danger" title="Impossible de vérifier ce que ce serveur peut générer">
           {capabilities.message}
         </Alert>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={recheck}>
-            Try again
+            Réessayer
           </Button>
           {capabilities.sessionEnded && (
             <ButtonLink href={signInWithReturn(imageGenerationRoute)} variant="secondary">
-              Sign in again
+              Se reconnecter
             </ButtonLink>
           )}
         </div>
@@ -150,7 +150,7 @@ function ImageGeneration({ service, studio, media }: { service: GenerationServic
           {providers && <ProvidersPanel data={providers} />}
           {deviceRuntime && (
             <details className="rounded-lg border border-line bg-surface p-3 text-sm">
-              <summary className="min-h-11 cursor-pointer py-2 font-medium text-fg">AI service on this device</summary>
+              <summary className="min-h-11 cursor-pointer py-2 font-medium text-fg">Service d&apos;IA sur cet appareil</summary>
               <DeviceAiSettings onChange={recheck} />
             </details>
           )}
@@ -171,12 +171,12 @@ function ImageGeneration({ service, studio, media }: { service: GenerationServic
       ) : (
         <section aria-labelledby="unavailable-title" className="flex flex-col items-start gap-3 self-start" data-testid="generation-unavailable">
           <h2 id="unavailable-title" className="sr-only">
-            Availability
+            Disponibilité
           </h2>
           <NotConfigured data={providers} onDeviceChange={recheck} />
           <Button variant="secondary" onClick={recheck}>
             <Icon name="refresh" size={18} />
-            Check again
+            Vérifier à nouveau
           </Button>
         </section>
       )}
@@ -250,11 +250,11 @@ function GenerationForm({
       if (count > 1) {
         const batch = await studio.batch({ request: withOptions.request, count });
         onCreated(batch.items);
-        setSuccess(`${batch.items.length} variations requested. Their statuses are shown in your generations.`);
+        setSuccess(`${batch.items.length} variantes demandées. Leur état s'affiche dans tes générations.`);
       } else {
         const generation = await service.createImage(withOptions.request);
         onCreated([generation]);
-        setSuccess(`Request sent to ${generation.engine}. Its status is shown in your generations.`);
+        setSuccess(`Demande envoyée à ${generation.engine}. Son état s'affiche dans tes générations.`);
       }
     } catch (error) {
       const described = describeGenerationError(error, "create");
@@ -267,16 +267,16 @@ function GenerationForm({
   }
 
   const sizeModes: { value: SizeMode; label: string }[] = [
-    { value: "default", label: "Engine default" },
-    { value: "aspect_ratio", label: "Aspect ratio" },
-    { value: "custom", label: "Width × height" },
+    { value: "default", label: "Valeur par défaut du moteur" },
+    { value: "aspect_ratio", label: "Format" },
+    { value: "custom", label: "Largeur × hauteur" },
   ];
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4 self-start rounded-lg border border-line bg-surface p-4 sm:p-5">
       <div>
         <h2 id={titleId} className="text-base font-semibold text-fg">
-          New image
+          Nouvelle image
         </h2>
         {engineName && <p className="mt-1 text-sm text-fg-muted">Engine on this server: {engineName}</p>}
       </div>
@@ -288,13 +288,13 @@ function GenerationForm({
           return built.ok ? { prompt: built.request.prompt, parameters: { ...(built.request.parameters ?? {}) } } : null;
         }}
       />
-      <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Image generation request">
+      <form noValidate onSubmit={submit} className="flex flex-col gap-4" aria-label="Demande de génération d'image">
         <FormField
           id="generation-prompt"
-          label="Prompt"
+          label="Description"
           required
           error={errors.prompt}
-          hint={`${length} / ${PROMPT_MAX_LENGTH} characters`}
+          hint={`${length} / ${PROMPT_MAX_LENGTH} caractères`}
         >
           {(field) => (
             <textarea
@@ -309,7 +309,7 @@ function GenerationForm({
         </FormField>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium text-fg">Size</legend>
+          <legend className="mb-1 text-sm font-medium text-fg">Taille</legend>
           <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
             {sizeModes.map((mode) => (
               <label key={mode.value} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-fg hover:bg-surface-hover">
@@ -326,7 +326,7 @@ function GenerationForm({
             ))}
           </div>
           {form.sizeMode === "aspect_ratio" && (
-            <FormField id="generation-aspect" label="Aspect ratio" required error={errors.aspect_ratio}>
+            <FormField id="generation-aspect" label="Format" required error={errors.aspect_ratio}>
               {(field) => (
                 <select {...field} value={form.aspectRatio} onChange={(event) => set("aspectRatio", event.target.value as AspectRatio)} className={inputClasses}>
                   {ASPECT_RATIOS.map((ratio) => (
@@ -340,10 +340,10 @@ function GenerationForm({
           )}
           {form.sizeMode === "custom" && (
             <div className="grid grid-cols-2 gap-3">
-              <FormField id="generation-width" label="Width (px)" required error={errors.width} hint={`${IMAGE_SIZE_RANGE.min}–${IMAGE_SIZE_RANGE.max}, multiple of 8`}>
+              <FormField id="generation-width" label="Largeur (px)" required error={errors.width} hint={`${IMAGE_SIZE_RANGE.min}–${IMAGE_SIZE_RANGE.max}, multiple de 8`}>
                 {(field) => <Input {...field} inputMode="numeric" value={form.width} onChange={(event) => set("width", event.target.value)} />}
               </FormField>
-              <FormField id="generation-height" label="Height (px)" required error={errors.height} hint={`${IMAGE_SIZE_RANGE.min}–${IMAGE_SIZE_RANGE.max}, multiple of 8`}>
+              <FormField id="generation-height" label="Hauteur (px)" required error={errors.height} hint={`${IMAGE_SIZE_RANGE.min}–${IMAGE_SIZE_RANGE.max}, multiple de 8`}>
                 {(field) => <Input {...field} inputMode="numeric" value={form.height} onChange={(event) => set("height", event.target.value)} />}
               </FormField>
             </div>
@@ -351,7 +351,7 @@ function GenerationForm({
         </fieldset>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FormField id="generation-count" label="Variations" hint={`1 to ${MAX_BATCH}, each with its own seed`}>
+          <FormField id="generation-count" label="Variantes" hint={`1 à ${MAX_BATCH}, chacune avec sa graine`}>
             {(field) => (
               <select {...field} value={count} onChange={(event) => setCount(Number(event.target.value))} className={inputClasses}>
                 {Array.from({ length: MAX_BATCH }, (_, index) => index + 1).map((value) => (
@@ -363,7 +363,7 @@ function GenerationForm({
             )}
           </FormField>
           {usable.length > 1 && (
-            <FormField id="generation-provider" label="Model" hint="Others stay as fallback">
+            <FormField id="generation-provider" label="Modèle" hint="Les autres restent en secours">
               {(field) => (
                 <select {...field} value={provider} onChange={(event) => setProvider(event.target.value)} className={inputClasses}>
                   <option value="auto">Automatic (server order)</option>
@@ -380,11 +380,11 @@ function GenerationForm({
 
         {canImageToImage && (
           <details className="rounded-md border border-line px-3 py-1 [&[open]]:pb-3" data-testid="reference-options">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">Reference images</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">Images de référence</summary>
             <div className="flex flex-col gap-3 pt-2">
               <ReferencePicker
                 media={media}
-                label="Reference image"
+                label="Image de référence"
                 selected={referenceIds}
                 max={1}
                 onChange={(ids) => {
@@ -394,14 +394,14 @@ function GenerationForm({
                 testId="reference-picker"
               />
               {referenceIds.length > 0 && (
-                <FormField id="generation-strength" label="Strength" hint={`${STRENGTH_RANGE.min}–${STRENGTH_RANGE.max}: low stays close to the reference`}>
+                <FormField id="generation-strength" label="Force" hint={`${STRENGTH_RANGE.min}–${STRENGTH_RANGE.max} : bas = proche de la référence`}>
                   {(field) => <Input {...field} inputMode="decimal" value={strength} onChange={(event) => setStrength(event.target.value)} />}
                 </FormField>
               )}
               {canStyle && (
                 <ReferencePicker
                   media={media}
-                  label="Style references"
+                  label="Références de style"
                   selected={styleIds}
                   max={Math.min(MAX_STYLE_REFERENCES, MAX_INPUT_IMAGES - referenceIds.length)}
                   onChange={setStyleIds}
@@ -413,19 +413,19 @@ function GenerationForm({
         )}
 
         <details className="rounded-md border border-line px-3 py-1 [&[open]]:pb-3">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">More options</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">Plus d&apos;options</summary>
           <div className="flex flex-col gap-3 pt-2">
-            <FormField id="generation-negative" label="Negative prompt" error={errors.negative_prompt} hint={`What the image should avoid (at most ${NEGATIVE_PROMPT_MAX_LENGTH} characters).`}>
+            <FormField id="generation-negative" label="À éviter" error={errors.negative_prompt} hint={`Ce que l'image doit éviter (${NEGATIVE_PROMPT_MAX_LENGTH} caractères au maximum).`}>
               {(field) => <Input {...field} value={form.negativePrompt} onChange={(event) => set("negativePrompt", event.target.value)} />}
             </FormField>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <FormField id="generation-steps" label="Steps" error={errors.steps} hint={`${STEPS_RANGE.min}–${STEPS_RANGE.max}`}>
+              <FormField id="generation-steps" label="Étapes" error={errors.steps} hint={`${STEPS_RANGE.min}–${STEPS_RANGE.max}`}>
                 {(field) => <Input {...field} inputMode="numeric" value={form.steps} onChange={(event) => set("steps", event.target.value)} />}
               </FormField>
-              <FormField id="generation-seed" label="Seed" error={errors.seed} hint={`${SEED_RANGE.min}–${SEED_RANGE.max}`}>
+              <FormField id="generation-seed" label="Graine" error={errors.seed} hint={`${SEED_RANGE.min}–${SEED_RANGE.max}`}>
                 {(field) => <Input {...field} inputMode="numeric" value={form.seed} onChange={(event) => set("seed", event.target.value)} />}
               </FormField>
-              <FormField id="generation-guidance" label="Guidance" error={errors.guidance_scale} hint={`${GUIDANCE_RANGE.min}–${GUIDANCE_RANGE.max}`}>
+              <FormField id="generation-guidance" label="Guidage" error={errors.guidance_scale} hint={`${GUIDANCE_RANGE.min}–${GUIDANCE_RANGE.max}`}>
                 {(field) => <Input {...field} inputMode="decimal" value={form.guidance} onChange={(event) => set("guidance", event.target.value)} />}
               </FormField>
             </div>
@@ -434,19 +434,19 @@ function GenerationForm({
 
         <div aria-live="polite" className="flex flex-col gap-2">
           {formError && (
-            <Alert tone="danger" title="The image was not requested">
+            <Alert tone="danger" title="L'image n'a pas été demandée">
               {formError}
             </Alert>
           )}
           {success && (
-            <Alert tone="success" title="Requested">
+            <Alert tone="success" title="Demandée">
               {success}
             </Alert>
           )}
         </div>
         <Button type="submit" className="self-start" aria-disabled={pending || undefined}>
           <Icon name="sparkles" size={18} />
-          {pending ? "Sending…" : count > 1 ? `Generate ${count}` : "Generate"}
+          {pending ? "Envoi…" : count > 1 ? `Generate ${count}` : "Générer"}
         </Button>
       </form>
     </section>
@@ -454,11 +454,11 @@ function GenerationForm({
 }
 
 const statusLabels: Record<GenerationStatus, { label: string; tone: PillTone }> = {
-  queued: { label: "Queued", tone: "neutral" },
-  running: { label: "Running", tone: "info" },
-  succeeded: { label: "Succeeded", tone: "success" },
-  failed: { label: "Failed", tone: "danger" },
-  cancelled: { label: "Cancelled", tone: "warning" },
+  queued: { label: "En file d'attente", tone: "neutral" },
+  running: { label: "En cours", tone: "info" },
+  succeeded: { label: "Réussie", tone: "success" },
+  failed: { label: "Échec", tone: "danger" },
+  cancelled: { label: "Annulé", tone: "warning" },
 };
 
 type HistoryState =
@@ -573,7 +573,7 @@ function GenerationHistory({
       {state.status === "ready" && onReuse && <Gallery items={state.items} media={media} onReuse={onReuse} />}
       <div className="flex items-center justify-between gap-2">
         <h2 id="generations-title" className="text-sm font-semibold text-fg">
-          Your image generations
+          Tes générations d&apos;images
         </h2>
         <Button
           variant="ghost"
@@ -583,28 +583,28 @@ function GenerationHistory({
           }}
         >
           <Icon name="refresh" size={18} />
-          Refresh
+          Actualiser
         </Button>
       </div>
       {state.status === "loading" ? (
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
-          <span className="sr-only">Loading your generations…</span>
+          <span className="sr-only">Chargement de tes générations…</span>
           <Skeleton className="h-20" />
           <Skeleton className="h-20" />
         </div>
       ) : state.status === "error" ? (
         <div className="flex flex-col items-start gap-2">
-          <Alert tone="danger" title="Your generations could not be loaded">
+          <Alert tone="danger" title="Tes générations n'ont pas pu être chargées">
             {state.message}
           </Alert>
           <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
-            Try again
+            Réessayer
           </Button>
         </div>
       ) : state.items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line-strong p-6 text-sm text-fg-muted">No image generations yet.</p>
+        <p className="rounded-lg border border-dashed border-line-strong p-6 text-sm text-fg-muted">Aucune génération d&apos;image pour l&apos;instant.</p>
       ) : (
-        <ul aria-label="Image generations" className="flex flex-col gap-2">
+        <ul aria-label="Générations d'images" className="flex flex-col gap-2">
           {state.items.map((generation) => {
             const status = statusLabels[generation.status];
             const active = isActiveGeneration(generation);
@@ -619,7 +619,7 @@ function GenerationHistory({
                 <p className="text-sm break-words text-fg">{generation.prompt}</p>
                 {generation.status === "running" && generation.progress > 0 && (
                   <div className="flex items-center gap-2 text-xs text-fg-muted">
-                    <progress max={100} value={generation.progress} className="h-2 flex-1 accent-[var(--accent)]" aria-label="Progress reported by the engine" />
+                    <progress max={100} value={generation.progress} className="h-2 flex-1 accent-[var(--accent)]" aria-label="Progression indiquée par le moteur" />
                     <span className="tabular-nums">{generation.progress}% (reported by the engine)</span>
                   </div>
                 )}
@@ -629,17 +629,17 @@ function GenerationHistory({
                 {generation.status === "succeeded" && generation.result_media_id && (
                   <Link href="/media-library" className="inline-flex min-h-11 items-center gap-2 self-start text-sm text-accent underline-offset-4 hover:underline">
                     <Icon name="library" size={16} />
-                    Saved to your media library
+                    Enregistrée dans ta bibliothèque
                   </Link>
                 )}
                 {onReuse && !active && (
-                  <Button variant="ghost" className="self-start" onClick={() => onReuse(generation)} aria-label={`Reuse the prompt of “${generation.prompt.slice(0, 60)}”`}>
+                  <Button variant="ghost" className="self-start" onClick={() => onReuse(generation)} aria-label={`Réutiliser la description de « ${generation.prompt.slice(0, 60)} »`}>
                     <Icon name="retry" size={16} />
-                    Reuse prompt
+                    Réutiliser la description
                   </Button>
                 )}
                 {itemErrors[generation.id] && (
-                  <Alert tone="danger" title="Not cancelled">
+                  <Alert tone="danger" title="Non annulée">
                     {itemErrors[generation.id]}
                   </Alert>
                 )}
@@ -648,10 +648,10 @@ function GenerationHistory({
                     variant="dangerOutline"
                     className="self-start"
                     aria-disabled={cancelling === generation.id || undefined}
-                    aria-label={`Cancel the generation “${generation.prompt.slice(0, 60)}”`}
+                    aria-label={`Annuler la génération « ${generation.prompt.slice(0, 60)} »`}
                     onClick={() => void cancel(generation)}
                   >
-                    {cancelling === generation.id ? "Cancelling…" : "Cancel"}
+                    {cancelling === generation.id ? "Annulation…" : "Annuler"}
                   </Button>
                 )}
               </li>
@@ -660,13 +660,13 @@ function GenerationHistory({
         </ul>
       )}
       {state.status === "ready" && state.moreError && (
-        <Alert tone="danger" title="More generations could not be loaded">
+        <Alert tone="danger" title="La suite des générations n'a pas pu être chargée">
           {state.moreError}
         </Alert>
       )}
       {state.status === "ready" && state.cursor && (
         <Button variant="secondary" className="self-start" aria-disabled={state.loadingMore || undefined} onClick={() => void loadMore()}>
-          {state.loadingMore ? "Loading…" : "Load more"}
+          {state.loadingMore ? "Chargement…" : "Afficher plus"}
         </Button>
       )}
     </section>

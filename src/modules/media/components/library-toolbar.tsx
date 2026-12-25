@@ -46,8 +46,8 @@ export function LibraryToolbar({ query, onChange }: LibraryToolbarProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-row items-end gap-2 sm:gap-3">
-        <form role="search" aria-label="Search files" onSubmit={submit} className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Label htmlFor="library-search" className="max-sm:sr-only">Search by file name</Label>
+        <form role="search" aria-label="Chercher des fichiers" onSubmit={submit} className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Label htmlFor="library-search" className="max-sm:sr-only">Chercher par nom de fichier</Label>
           <Input
             id="library-search"
             type="search"
@@ -56,13 +56,13 @@ export function LibraryToolbar({ query, onChange }: LibraryToolbarProps) {
             autoComplete="off"
             spellCheck={false}
             maxLength={MAX_SEARCH_LENGTH}
-            placeholder="Search, e.g. beach"
+            placeholder="Chercher, ex. plage"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
         </form>
         <div className="flex w-32 shrink-0 flex-col gap-1.5 sm:w-52">
-          <Label htmlFor="library-sort" className="max-sm:sr-only">Sort by</Label>
+          <Label htmlFor="library-sort" className="max-sm:sr-only">Trier par</Label>
           <select
             id="library-sort"
             className={inputClasses}
@@ -78,7 +78,7 @@ export function LibraryToolbar({ query, onChange }: LibraryToolbarProps) {
         </div>
       </div>
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-        <div role="group" aria-label="Filter by type" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+        <div role="group" aria-label="Filtrer par type" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
           {kindFilters.map((option) => (
             <Button
               key={option.label}
@@ -92,7 +92,7 @@ export function LibraryToolbar({ query, onChange }: LibraryToolbarProps) {
             </Button>
           ))}
         </div>
-        <div role="group" aria-label="Filter by status" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+        <div role="group" aria-label="Filtrer par état" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
           {statusFilters.map((option) => {
             const value = option.value === "all" ? null : option.value;
             return (

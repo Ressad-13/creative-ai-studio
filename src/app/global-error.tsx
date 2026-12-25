@@ -13,9 +13,9 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   const digest = error instanceof Error && "digest" in error ? String(error.digest) : undefined;
 
   return (
-    <html lang="en" data-theme="dark">
+    <html lang="fr" data-theme="dark">
       <body className="min-h-dvh">
-        <title>Error · Creative AI Studio</title>
+        <title>Erreur · Creative AI Studio</title>
         <ErrorState digest={digest} onRetry={retry} />
       </body>
     </html>

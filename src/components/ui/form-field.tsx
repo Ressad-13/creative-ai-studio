@@ -35,7 +35,7 @@ export function FormField({ id, label, hint, error, required, className, childre
     <div className={cn("flex flex-col gap-1.5", className)}>
       <Label htmlFor={id}>
         {label}
-        {!required && <span className="font-normal text-fg-subtle"> (optional)</span>}
+        {!required && <span className="font-normal text-fg-subtle"> (facultatif)</span>}
       </Label>
       {children({
         id,

@@ -179,7 +179,7 @@ describe("video edit session", () => {
     const session = new VideoEditSession({ projectId: PROJECT_ID, backend });
     await session.load();
     assert.equal(session.getSnapshot().status, "error");
-    assert.match(describeProjectError(failure, "video_state").message, /not a video project/);
+    assert.match(describeProjectError(failure, "video_state").message, /Ce projet n'est pas un projet vidéo\. Ouvre-le depuis Projets/);
   });
 
   it("applies optimistically, sends after the debounce with base_sequence and a client_operation_id", async () => {
@@ -264,7 +264,7 @@ describe("video edit session", () => {
     assert.equal(snapshot.error.action, "edit");
     assert.equal(snapshot.error.error, failure);
     assert.deepEqual(snapshot.timeline.clips, []);
-    assert.match(describeProjectError(failure, "video_edit").message, /not a video/);
+    assert.match(describeProjectError(failure, "video_edit").message, /pas une vidéo/);
   });
 
   it("undo sends the queue first, then undoes; redo restores", async () => {
@@ -336,10 +336,10 @@ describe("projects service: video state", () => {
 
   it("describes the video error codes", () => {
     const error = (code) => new ApiError("http", code, { status: 422, code });
-    assert.match(describeProjectError(error("time_outside_clip"), "video_edit").message, /inside the clip/);
+    assert.match(describeProjectError(error("time_outside_clip"), "video_edit").message, /dans le clip/);
     assert.match(describeProjectError(error("too_many_clips"), "video_edit").message, /500 clips/);
-    assert.match(describeProjectError(error("media_not_found"), "video_edit").message, /video is no longer/);
-    assert.match(describeProjectError(error("media_not_found"), "photo_edit").message, /image is no longer/);
-    assert.match(describeProjectError(error("time_outside_media"), "video_edit").message, /outside the video/);
+    assert.match(describeProjectError(error("media_not_found"), "video_edit").message, /vidéo n'est plus/);
+    assert.match(describeProjectError(error("media_not_found"), "photo_edit").message, /image n'est plus/);
+    assert.match(describeProjectError(error("time_outside_media"), "video_edit").message, /Ce point est en dehors de la vidéo\. Rien n'a été modifié\./);
   });
 });

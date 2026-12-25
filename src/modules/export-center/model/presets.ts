@@ -53,20 +53,20 @@ export const VIDEO_EDGE_RANGE = { min: 128, max: 3840 } as const;
 export const VIDEO_BITRATE_RANGE = { min: 250_000, max: 50_000_000 } as const;
 
 export const BUILT_IN_PRESETS: readonly ExportPreset[] = [
-  { id: "image-full-jpeg", kind: "image", name: "Full size JPEG", builtIn: true, settings: { format: "image/jpeg", maxEdge: 0, quality: 0.92 } },
+  { id: "image-full-jpeg", kind: "image", name: "JPEG taille d'origine", builtIn: true, settings: { format: "image/jpeg", maxEdge: 0, quality: 0.92 } },
   { id: "image-web", kind: "image", name: "Web, 2048 px JPEG", builtIn: true, settings: { format: "image/jpeg", maxEdge: 2048, quality: 0.85 } },
   { id: "image-social", kind: "image", name: "Social, 1080 px JPEG", builtIn: true, settings: { format: "image/jpeg", maxEdge: 1080, quality: 0.9 } },
-  { id: "image-png", kind: "image", name: "Full size PNG (lossless)", builtIn: true, settings: { format: "image/png", maxEdge: 0, quality: 1 } },
-  { id: "image-thumb", kind: "image", name: "Thumbnail, 512 px JPEG", builtIn: true, settings: { format: "image/jpeg", maxEdge: 512, quality: 0.8 } },
-  { id: "video-1080p", kind: "video", name: "1080p landscape (1920 × 1080)", builtIn: true, settings: { width: 1920, height: 1080, fps: 30, videoBitsPerSecond: 8_000_000 } },
-  { id: "video-720p", kind: "video", name: "720p landscape (1280 × 720)", builtIn: true, settings: { width: 1280, height: 720, fps: 30, videoBitsPerSecond: 5_000_000 } },
-  { id: "video-vertical", kind: "video", name: "Vertical for stories and reels (1080 × 1920)", builtIn: true, settings: { width: 1080, height: 1920, fps: 30, videoBitsPerSecond: 8_000_000 } },
-  { id: "video-square", kind: "video", name: "Square (1080 × 1080)", builtIn: true, settings: { width: 1080, height: 1080, fps: 30, videoBitsPerSecond: 6_000_000 } },
-  { id: "video-480p", kind: "video", name: "480p, small file (854 × 480)", builtIn: true, settings: { width: 854, height: 480, fps: 30, videoBitsPerSecond: 2_500_000 } },
-  { id: "audio-wav-48", kind: "audio", name: "WAV 48 kHz, 16-bit stereo", builtIn: true, settings: { sampleRate: 48_000, bitDepth: 16, channels: 2 } },
-  { id: "audio-wav-44", kind: "audio", name: "WAV 44.1 kHz, 16-bit stereo (CD)", builtIn: true, settings: { sampleRate: 44_100, bitDepth: 16, channels: 2 } },
-  { id: "audio-wav-24", kind: "audio", name: "WAV 48 kHz, 24-bit stereo (studio)", builtIn: true, settings: { sampleRate: 48_000, bitDepth: 24, channels: 2 } },
-  { id: "audio-wav-mono", kind: "audio", name: "WAV 48 kHz, 16-bit mono (voice)", builtIn: true, settings: { sampleRate: 48_000, bitDepth: 16, channels: 1 } },
+  { id: "image-png", kind: "image", name: "PNG taille d'origine (sans perte)", builtIn: true, settings: { format: "image/png", maxEdge: 0, quality: 1 } },
+  { id: "image-thumb", kind: "image", name: "Miniature, 512 px JPEG", builtIn: true, settings: { format: "image/jpeg", maxEdge: 512, quality: 0.8 } },
+  { id: "video-1080p", kind: "video", name: "1080p paysage (1920 × 1080)", builtIn: true, settings: { width: 1920, height: 1080, fps: 30, videoBitsPerSecond: 8_000_000 } },
+  { id: "video-720p", kind: "video", name: "720p paysage (1280 × 720)", builtIn: true, settings: { width: 1280, height: 720, fps: 30, videoBitsPerSecond: 5_000_000 } },
+  { id: "video-vertical", kind: "video", name: "Vertical pour stories et reels (1080 × 1920)", builtIn: true, settings: { width: 1080, height: 1920, fps: 30, videoBitsPerSecond: 8_000_000 } },
+  { id: "video-square", kind: "video", name: "Carré (1080 × 1080)", builtIn: true, settings: { width: 1080, height: 1080, fps: 30, videoBitsPerSecond: 6_000_000 } },
+  { id: "video-480p", kind: "video", name: "480p, fichier léger (854 × 480)", builtIn: true, settings: { width: 854, height: 480, fps: 30, videoBitsPerSecond: 2_500_000 } },
+  { id: "audio-wav-48", kind: "audio", name: "WAV 48 kHz, 16 bits stéréo", builtIn: true, settings: { sampleRate: 48_000, bitDepth: 16, channels: 2 } },
+  { id: "audio-wav-44", kind: "audio", name: "WAV 44,1 kHz, 16 bits stéréo (CD)", builtIn: true, settings: { sampleRate: 44_100, bitDepth: 16, channels: 2 } },
+  { id: "audio-wav-24", kind: "audio", name: "WAV 48 kHz, 24 bits stéréo (studio)", builtIn: true, settings: { sampleRate: 48_000, bitDepth: 24, channels: 2 } },
+  { id: "audio-wav-mono", kind: "audio", name: "WAV 48 kHz, 16 bits mono (voix)", builtIn: true, settings: { sampleRate: 48_000, bitDepth: 16, channels: 1 } },
 ];
 
 export function presetsOf(kind: ExportKind, custom: readonly ExportPreset[] = []): ExportPreset[] {
@@ -75,27 +75,27 @@ export function presetsOf(kind: ExportKind, custom: readonly ExportPreset[] = []
 
 /** Problem with settings, or null when they can be exported. */
 export function checkSettings(kind: ExportKind, settings: unknown): string | null {
-  if (typeof settings !== "object" || settings === null) return "Settings are missing.";
+  if (typeof settings !== "object" || settings === null) return "Il manque des réglages.";
   const s = settings as Record<string, unknown>;
   const int = (value: unknown, min: number, max: number) => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
   if (kind === "image") {
-    if (!IMAGE_FORMATS.some((format) => format.value === s.format)) return "Choose JPEG, PNG or WebP.";
+    if (!IMAGE_FORMATS.some((format) => format.value === s.format)) return "Choisis JPEG, PNG ou WebP.";
     if (!(s.maxEdge === 0 || int(s.maxEdge, 16, MAX_IMAGE_EDGE))) return `The longest edge must be 16 to ${MAX_IMAGE_EDGE} px (or full size).`;
-    if (typeof s.quality !== "number" || s.quality < QUALITY_RANGE.min || s.quality > QUALITY_RANGE.max) return "Quality must be 50 to 100 %.";
+    if (typeof s.quality !== "number" || s.quality < QUALITY_RANGE.min || s.quality > QUALITY_RANGE.max) return "La qualité doit aller de 50 à 100 %.";
     return null;
   }
   if (kind === "video") {
     if (!int(s.width, VIDEO_EDGE_RANGE.min, VIDEO_EDGE_RANGE.max) || !int(s.height, VIDEO_EDGE_RANGE.min, VIDEO_EDGE_RANGE.max)) {
       return `Width and height must be ${VIDEO_EDGE_RANGE.min} to ${VIDEO_EDGE_RANGE.max} px.`;
     }
-    if ((s.width as number) % 2 !== 0 || (s.height as number) % 2 !== 0) return "Width and height must be even numbers (video encoders need it).";
-    if (!(VIDEO_FPS as readonly unknown[]).includes(s.fps)) return "Frame rate must be 24, 25, 30 or 60.";
-    if (!int(s.videoBitsPerSecond, VIDEO_BITRATE_RANGE.min, VIDEO_BITRATE_RANGE.max)) return "Bitrate must be 0.25 to 50 Mbit/s.";
+    if ((s.width as number) % 2 !== 0 || (s.height as number) % 2 !== 0) return "La largeur et la hauteur doivent être des nombres pairs (les encodeurs vidéo l'exigent).";
+    if (!(VIDEO_FPS as readonly unknown[]).includes(s.fps)) return "Les images par seconde doivent être 24, 25, 30 ou 60.";
+    if (!int(s.videoBitsPerSecond, VIDEO_BITRATE_RANGE.min, VIDEO_BITRATE_RANGE.max)) return "Le débit doit aller de 0,25 à 50 Mbit/s.";
     return null;
   }
-  if (s.sampleRate !== 44_100 && s.sampleRate !== 48_000) return "Sample rate must be 44.1 or 48 kHz.";
-  if (s.bitDepth !== 16 && s.bitDepth !== 24) return "Bit depth must be 16 or 24.";
-  if (s.channels !== 1 && s.channels !== 2) return "Choose mono or stereo.";
+  if (s.sampleRate !== 44_100 && s.sampleRate !== 48_000) return "La fréquence doit être 44,1 ou 48 kHz.";
+  if (s.bitDepth !== 16 && s.bitDepth !== 24) return "La profondeur doit être 16 ou 24.";
+  if (s.channels !== 1 && s.channels !== 2) return "Choisis mono ou stéréo.";
   return null;
 }
 
@@ -174,5 +174,5 @@ export function describeSettings(preset: ExportPreset): string {
     return `${width} × ${height}, ${fps} fps, ${(videoBitsPerSecond / 1_000_000).toFixed(1)} Mbit/s`;
   }
   const { sampleRate, bitDepth, channels } = preset.settings;
-  return `WAV ${(sampleRate / 1000).toFixed(1).replace(/\.0$/, "")} kHz, ${bitDepth}-bit, ${channels === 1 ? "mono" : "stereo"}`;
+  return `WAV ${(sampleRate / 1000).toFixed(1).replace(/\.0$/, "")} kHz, ${bitDepth} bits, ${channels === 1 ? "mono" : "stéréo"}`;
 }

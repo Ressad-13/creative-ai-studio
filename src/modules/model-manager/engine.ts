@@ -161,7 +161,7 @@ export function loadModel(model: ModelEntry, onProgress?: (progress: LoadProgres
 
 export class ModelNotInstalledError extends Error {
   constructor(model: ModelEntry) {
-    super(`Download “${model.name}” first, in the AI Model Manager.`);
+    super(`Télécharge d'abord « ${model.name} », dans Outils sur l'appareil.`);
     this.name = "ModelNotInstalledError";
   }
 }
@@ -179,7 +179,7 @@ type RawImageLike = { width: number; height: number; channels: number; data: Uin
 async function rawImageFrom(blob: Blob, maxEdge?: number): Promise<{ image: RawImageLike; width: number; height: number; scaled: boolean }> {
   const { RawImage } = await transformers();
   const bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" }).catch(() => {
-    throw new Error("This browser cannot read this image format.");
+    throw new Error("Ce navigateur ne sait pas lire ce format d'image.");
   });
   const size = maxEdge ? fitWithin(bitmap.width, bitmap.height, maxEdge) : { width: bitmap.width, height: bitmap.height, scaled: false };
   const canvas = document.createElement("canvas");
@@ -215,7 +215,7 @@ function canvasOf(image: RawImageLike, width = image.width, height = image.heigh
 }
 
 function pngOf(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The image could not be encoded."))), "image/png"));
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("L'image n'a pas pu être encodée."))), "image/png"));
 }
 
 export interface ImageResult {
@@ -255,7 +255,7 @@ async function speechSamples(blob: Blob): Promise<{ samples: Float32Array; durat
   try {
     decoded = await decodeAudio(await blob.arrayBuffer());
   } catch {
-    throw new Error("This browser cannot read the sound of this file.");
+    throw new Error("Ce navigateur ne sait pas lire le son de ce fichier.");
   }
   const frames = Math.max(1, Math.ceil(decoded.duration * SPEECH_RATE));
   const offline = new OfflineAudioContext(1, frames, SPEECH_RATE);
@@ -271,12 +271,12 @@ export const MAX_TRANSCRIBE_MS = 30 * 60_000;
 
 /** Timed subtitles of the speech in a file. */
 export async function transcribe(blob: Blob, language: string, onPhase?: (phase: string) => void): Promise<Cue[]> {
-  onPhase?.("Reading the sound");
+  onPhase?.("Lecture du son");
   const { samples, durationMs } = await speechSamples(blob);
-  if (durationMs > MAX_TRANSCRIBE_MS) throw new Error("This file is longer than 30 minutes: cut it in the audio or video studio first.");
-  onPhase?.("Loading the model");
+  if (durationMs > MAX_TRANSCRIBE_MS) throw new Error("Ce fichier dure plus de 30 minutes : coupe-le d'abord dans le studio audio ou vidéo.");
+  onPhase?.("Chargement du modèle");
   const run = await ready("subtitles");
-  onPhase?.("Recognising speech (this can take about as long as the recording)");
+  onPhase?.("Reconnaissance de la voix (cela peut prendre à peu près la durée de l'enregistrement)");
   const output = (await run(samples, {
     return_timestamps: true,
     chunk_length_s: 30,

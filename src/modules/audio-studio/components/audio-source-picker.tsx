@@ -39,7 +39,7 @@ type ListState = { status: "loading" | "ready" | "error"; items: Media[]; nextCu
  * library, or a new upload (the media upload service, attached to the
  * project). The caller sends the choice as an audio.source operation.
  */
-export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, onChoose, onCancel, title, description, chooseVerb = "Edit" }: AudioSourcePickerProps) {
+export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, onChoose, onCancel, title, description, chooseVerb = "Modifier" }: AudioSourcePickerProps) {
   const [list, setList] = useState<ListState>({ status: "loading", items: [], nextCursor: null });
   const [attempt, setAttempt] = useState(0);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
@@ -81,7 +81,7 @@ export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, on
       setUploadNotice(null);
       chooseRef.current(snapshot.media);
     } else {
-      setUploadNotice("The recording was uploaded and is still being processed. Choose it from the list in a moment.");
+      setUploadNotice("L'enregistrement est envoyé et encore en traitement. Choisis-le dans la liste dans un instant.");
       setAttempt((value) => value + 1);
     }
   }, []);
@@ -92,15 +92,15 @@ export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, on
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="audio-source-title" className="text-base font-semibold text-fg">
-            {title ?? (currentMediaId ? "Change the recording" : "Choose a recording to edit")}
+            {title ?? (currentMediaId ? "Changer l'enregistrement" : "Choisis un enregistrement à monter")}
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
-            {description ?? "Pick an audio file from your media library or upload one. Your edits never change the original file."}
+            {description ?? "Choisis un son dans ta bibliothèque ou importe-le. Tes modifications ne changent jamais le fichier d'origine."}
           </p>
         </div>
         {onCancel && (
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            Annuler
           </Button>
         )}
       </div>
@@ -113,7 +113,7 @@ export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, on
           )}
         >
           <Icon name="upload" size={18} />
-          Upload a recording
+          Importer un enregistrement
           <input
             type="file"
             accept={AUDIO_ACCEPT}
@@ -127,7 +127,7 @@ export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, on
           />
         </label>
         <p className="text-xs text-fg-subtle">
-          MP3, M4A/AAC, WAV, FLAC or Ogg. The recording is decoded by your browser: some formats (such as AAC or Ogg) are not readable in every browser.
+          MP3, M4A/AAC, WAV, FLAC ou Ogg. L&apos;enregistrement est décodé par ton navigateur : certains formats (comme AAC ou Ogg) ne se lisent pas partout.
         </p>
         {uploads.length > 0 && (
           <UploadQueueList
@@ -139,35 +139,35 @@ export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, on
           />
         )}
         {uploadNotice && (
-          <Alert tone="info" title="Still processing">
+          <Alert tone="info" title="Encore en traitement">
             {uploadNotice}
           </Alert>
         )}
       </div>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">From your media library</h3>
+        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Depuis ta bibliothèque</h3>
         {list.status === "loading" ? (
           <div role="status" aria-live="polite" className="flex flex-col gap-2">
-            <span className="sr-only">Loading your recordings…</span>
+            <span className="sr-only">Chargement de tes enregistrements…</span>
             <Skeleton className="h-14" />
             <Skeleton className="h-14" />
           </div>
         ) : list.status === "error" ? (
           <div className="flex flex-col items-start gap-2">
-            <Alert tone="danger" title="Your recordings could not be loaded">
+            <Alert tone="danger" title="Tes enregistrements n'ont pas pu être chargés">
               {describeMediaError(list.error).message}
             </Alert>
             <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
-              Try again
+              Réessayer
             </Button>
           </div>
         ) : list.items.length === 0 ? (
           <p className="text-sm text-fg-muted">
-            {list.nextCursor ? "No ready recording in this page of your library." : "No ready recordings in your library yet. Upload one to start."}
+            {list.nextCursor ? "Aucun enregistrement prêt dans cette page de ta bibliothèque." : "Aucun enregistrement prêt dans ta bibliothèque pour l'instant. Importes-en un pour commencer."}
           </p>
         ) : (
-          <ul aria-label="Recordings" className="flex flex-col gap-2">
+          <ul aria-label="Enregistrements" className="flex flex-col gap-2">
             {list.items.map((media) => {
               const duration = formatDuration(media.duration_ms);
               const current = media.id === currentMediaId;
@@ -177,7 +177,7 @@ export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, on
                     type="button"
                     disabled={disabled}
                     aria-pressed={current}
-                    aria-label={`${chooseVerb} ${media.filename}${current ? " (current recording)" : ""}`}
+                    aria-label={`${chooseVerb} ${media.filename}${current ? " (enregistrement actuel)" : ""}`}
                     onClick={() => onChoose(media)}
                     className="flex min-h-14 w-full items-center gap-3 rounded-md border border-line bg-surface-raised px-3 py-2 text-left hover:border-line-strong disabled:opacity-60 aria-pressed:border-accent"
                   >
@@ -196,7 +196,7 @@ export function AudioSourcePicker({ api, projectId, currentMediaId, disabled, on
         )}
         {list.status !== "loading" && list.nextCursor && (
           <Button variant="secondary" className="self-start" aria-disabled={list.loadingMore || undefined} onClick={() => void loadMore()}>
-            {list.loadingMore ? "Loading…" : "Load more"}
+            {list.loadingMore ? "Chargement…" : "Afficher plus"}
           </Button>
         )}
       </div>

@@ -5,7 +5,7 @@ import { RouteIdGate } from "@/components/feedback/route-id-gate";
 import { PLACEHOLDER_ID } from "@/lib/route-placeholder";
 import { AudioEditorView } from "@/modules/audio-studio/components/audio-editor-view";
 
-export const metadata: Metadata = { title: "Audio editor" };
+export const metadata: Metadata = { title: "Éditeur audio" };
 
 /** One prerendered page serves every project on the static build (src/lib/route-id.ts). */
 export function generateStaticParams() {

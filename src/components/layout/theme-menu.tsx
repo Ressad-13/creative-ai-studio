@@ -8,32 +8,32 @@ import type { ThemePreference } from "@/lib/theme";
 import { useTheme } from "./theme-provider";
 
 export const themeOptions: { value: ThemePreference; label: string; icon: IconName }[] = [
-  { value: "system", label: "System", icon: "monitor" },
-  { value: "light", label: "Light", icon: "sun" },
-  { value: "dark", label: "Dark", icon: "moon" },
+  { value: "system", label: "Système", icon: "monitor" },
+  { value: "light", label: "Clair", icon: "sun" },
+  { value: "dark", label: "Sombre", icon: "moon" },
 ];
 
 /** Top-bar theme switch: a menu button with System, Light and Dark. */
 export function ThemeMenu() {
   const { preference, resolved, ready, setPreference } = useTheme();
   const icon: IconName = !ready ? "monitor" : resolved === "light" ? "sun" : "moon";
-  const current = themeOptions.find((option) => option.value === preference)?.label ?? "System";
+  const current = themeOptions.find((option) => option.value === preference)?.label ?? "Système";
   return (
     <Menu
-      label="Theme"
+      label="Thème"
       trigger={(props) => (
         <button
           type="button"
           {...props}
-          aria-label={ready ? `Theme: ${current}` : "Theme"}
-          title="Theme"
+          aria-label={ready ? `Thème : ${current}` : "Thème"}
+          title="Thème"
           className={buttonClasses({ variant: "ghost", size: "icon" })}
         >
           <Icon name={icon} size={18} />
         </button>
       )}
     >
-      <MenuLabel>Theme</MenuLabel>
+      <MenuLabel>Thème</MenuLabel>
       {themeOptions.map((option) => (
         <MenuRadioItem
           key={option.value}
@@ -53,7 +53,7 @@ export function ThemeSegmented({ className }: { className?: string }) {
   const { preference, setPreference } = useTheme();
   return (
     <SegmentedControl
-      label="Theme"
+      label="Thème"
       value={preference}
       options={themeOptions}
       onValueChange={setPreference}

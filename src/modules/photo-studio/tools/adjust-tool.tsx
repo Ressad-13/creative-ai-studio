@@ -41,10 +41,10 @@ const adjustGroup = (title: string, keys: AdjustKey[]): Group => ({
 
 const groups: Group[] = [
   adjustGroup("Light", ["exposure", "contrast", "highlights", "shadows", "whites", "blacks"]),
-  adjustGroup("Color", ["temperature", "tint", "vibrance", "saturation"]),
+  adjustGroup("Couleur", ["temperature", "tint", "vibrance", "saturation"]),
   {
-    title: "Detail",
-    resetLabel: "Reset detail",
+    title: "Détail",
+    resetLabel: "Réinitialiser le détail",
     keys: ["sharpness", "clarity"],
     spec: (key) => DETAIL_PARAMETERS[key as keyof PhotoDetailState],
     get: (state, key) => state.detail[key as keyof PhotoDetailState],
@@ -53,7 +53,7 @@ const groups: Group[] = [
   },
   {
     title: "Vignette",
-    resetLabel: "Reset vignette",
+    resetLabel: "Réinitialiser la vignette",
     keys: ["amount", "midpoint", "feather", "roundness"],
     spec: (key) => VIGNETTE_PARAMETERS[key as keyof PhotoVignetteState],
     get: (state, key) => state.vignette[key as keyof PhotoVignetteState],
@@ -63,7 +63,7 @@ const groups: Group[] = [
 ];
 
 const neutralOf = (group: Group, key: string): number =>
-  group.title === "Detail"
+  group.title === "Détail"
     ? NEUTRAL_DETAIL[key as keyof PhotoDetailState]
     : group.title === "Vignette"
       ? NEUTRAL_VIGNETTE[key as keyof PhotoVignetteState]
@@ -113,4 +113,4 @@ function AdjustPanel({ state, disabled, preview, commit }: PhotoToolProps) {
   );
 }
 
-export const adjustTool: PhotoTool = { id: "adjust", label: "Adjust", icon: "sliders", viewer: "result", Panel: AdjustPanel };
+export const adjustTool: PhotoTool = { id: "adjust", label: "Réglages", icon: "sliders", viewer: "result", Panel: AdjustPanel };

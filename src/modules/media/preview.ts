@@ -11,16 +11,16 @@ export function previewUnavailableMessage(media: Pick<Media, "preview">): string
   if (status !== "unavailable") return null;
   switch (reason) {
     case "heic":
-      return "Preview unavailable for HEIC photos. The original is kept.";
+      return "Pas d'aperçu pour les photos HEIC. L'original est conservé.";
     case "raw":
-      return "Preview unavailable for RAW photos. The original is kept.";
+      return "Pas d'aperçu pour les photos RAW. L'original est conservé.";
     case "video":
-      return "Preview unavailable for videos. The original is kept.";
+      return "Pas d'aperçu pour les vidéos. L'original est conservé.";
     case "audio":
-      return "Preview unavailable for audio files. The original is kept.";
+      return "Pas d'aperçu pour les sons. L'original est conservé.";
     case "not_generated":
-      return "No preview was made for this image. The original is kept.";
+      return "Aucun aperçu n'a été créé pour cette image. L'original est conservé.";
     default:
-      return "Preview unavailable for this format. The original is kept.";
+      return "Pas d'aperçu pour ce format. L'original est conservé.";
   }
 }

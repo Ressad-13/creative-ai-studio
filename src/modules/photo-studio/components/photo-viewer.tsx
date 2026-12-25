@@ -157,7 +157,7 @@ export function PhotoViewer({ decoded, state, mode, fast, overlay, maskOverlay =
 
   const percent = view ? Math.round(view.scale * 100) : 100;
   const frame = view ? { width: image.width * view.scale, height: image.height * view.scale } : null;
-  const label = mode === "before" ? "Original photo, without edits" : mode === "crop" ? "Whole photo, for cropping" : "Edited photo";
+  const label = mode === "before" ? "Photo d'origine, sans retouche" : mode === "crop" ? "Photo entière, pour le recadrage" : "Photo retouchée";
 
   return (
     <div className="relative flex h-full min-h-0 flex-col">
@@ -165,7 +165,7 @@ export function PhotoViewer({ decoded, state, mode, fast, overlay, maskOverlay =
         ref={containerRef}
         tabIndex={0}
         role="group"
-        aria-label={`Photo viewer, ${percent}%. Plus and minus zoom, 0 fits, 1 shows 100%, arrow keys pan.`}
+        aria-label={`Visionneuse photo, ${percent} %. Plus et moins zooment, 0 ajuste, 1 affiche à 100 %, les flèches déplacent.`}
         data-testid="photo-viewer"
         className="relative min-h-56 flex-1 touch-none overflow-hidden bg-surface-sunken outline-none select-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:rounded-2xl"
         onPointerDown={onPointerDown}
@@ -189,7 +189,7 @@ export function PhotoViewer({ decoded, state, mode, fast, overlay, maskOverlay =
           </div>
         )}
         {mode === "before" && (
-          <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-canvas/75 px-3 py-1 text-xs font-semibold text-fg backdrop-blur-md">Before</span>
+          <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-canvas/75 px-3 py-1 text-xs font-semibold text-fg backdrop-blur-md">Avant</span>
         )}
       </div>
       {/* Floats over the photo so the image keeps the whole height. */}
@@ -198,18 +198,18 @@ export function PhotoViewer({ decoded, state, mode, fast, overlay, maskOverlay =
         aria-label="Zoom"
         className="absolute right-2 bottom-2 flex items-center rounded-full bg-canvas/75 px-1 text-fg backdrop-blur-md"
       >
-        <Button variant="ghost" size="icon" aria-label="Zoom out" onClick={() => zoom(1 / ZOOM_STEP)}>
+        <Button variant="ghost" size="icon" aria-label="Dézoomer" onClick={() => zoom(1 / ZOOM_STEP)}>
           <PhotoIcon name="zoomOut" />
         </Button>
         <span className="min-w-11 text-center text-xs font-semibold text-fg-muted tabular-nums" data-testid="zoom-level">
           {percent}%
         </span>
-        <Button variant="ghost" size="icon" aria-label="Zoom in" onClick={() => zoom(ZOOM_STEP)}>
+        <Button variant="ghost" size="icon" aria-label="Zoomer" onClick={() => zoom(ZOOM_STEP)}>
           <PhotoIcon name="zoomIn" />
         </Button>
         <Button variant="ghost" size="sm" className="h-11 px-2.5 aria-pressed:text-fg" aria-pressed={fitted} onClick={fit}>
           <PhotoIcon name="fit" />
-          <span className="max-sm:sr-only">Fit</span>
+          <span className="max-sm:sr-only">Ajuster</span>
         </Button>
         <Button variant="ghost" size="sm" className="h-11 px-2.5 aria-pressed:text-fg" aria-pressed={!fitted && percent === 100} onClick={actual}>
           <PhotoIcon name="actualSize" />

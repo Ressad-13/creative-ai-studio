@@ -48,7 +48,7 @@ function BackLink() {
   return (
     <Link href={photoRoutes.list} className="-my-2 inline-flex min-h-11 items-center gap-2 self-start text-sm text-fg-muted hover:text-fg">
       <Icon name="arrowLeft" size={16} />
-      All photo projects
+      Tous les projets photo
     </Link>
   );
 }
@@ -77,7 +77,7 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
     return (
       <div role="status" aria-live="polite" className="flex flex-col gap-4">
         <BackLink />
-        <span className="sr-only">Loading the photo project…</span>
+        <span className="sr-only">Chargement du projet photo…</span>
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="h-[52dvh]" />
       </div>
@@ -87,8 +87,8 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
     return (
       <div className="flex flex-col items-start gap-4">
         <BackLink />
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{state.notFound ? "Project not found" : "Photo Studio"}</h1>
-        <Alert tone="danger" title={state.notFound ? "This project is not available" : "The project could not be loaded"}>
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">{state.notFound ? "Projet introuvable" : "Studio photo"}</h1>
+        <Alert tone="danger" title={state.notFound ? "Ce projet n'est pas disponible" : "Le projet n'a pas pu être chargé"}>
           {state.message}
         </Alert>
         <div className="flex flex-wrap gap-2">
@@ -100,11 +100,11 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
                 setAttempt((value) => value + 1);
               }}
             >
-              Try again
+              Réessayer
             </Button>
           )}
           <ButtonLink href={photoRoutes.list} variant="secondary">
-            Back to photo projects
+            Retour aux projets photo
           </ButtonLink>
         </div>
       </div>
@@ -116,11 +116,11 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
       <div className="flex flex-col items-start gap-4">
         <BackLink />
         <h1 className="text-2xl font-semibold tracking-tight break-words text-fg">{project.name}</h1>
-        <Alert tone="info" title="Not a photo project">
-          The Photo Studio edits photo projects only. This project can be managed from Projects.
+        <Alert tone="info" title="Ce n'est pas un projet photo">
+          Le studio photo ne modifie que les projets photo. Ce projet se gère depuis Projets.
         </Alert>
         <ButtonLink href={projectRoutes.detail(project.id)} variant="secondary">
-          Open in Projects
+          Ouvrir dans Projets
         </ButtonLink>
       </div>
     );
@@ -140,11 +140,11 @@ function noticeOf(snapshot: PhotoEditSnapshot): (NoticeState & { sessionEnded?: 
   if (snapshot.error) {
     const described = describeProjectError(snapshot.error.error, errorActions[snapshot.error.action]);
     const titles: Record<SessionErrorAction, string> = {
-      load: "The photo could not be loaded",
-      refresh: "The latest state could not be loaded",
-      edit: "The edit was not saved",
-      undo: "Undo failed",
-      redo: "Redo failed",
+      load: "La photo n'a pas pu être chargée",
+      refresh: "Le dernier état n'a pas pu être chargé",
+      edit: "La retouche n'a pas été enregistrée",
+      undo: "L'annulation a échoué",
+      redo: "Le rétablissement a échoué",
     };
     return { tone: "danger", title: titles[snapshot.error.action], text: described.message, sessionEnded: described.sessionEnded };
   }
@@ -152,19 +152,19 @@ function noticeOf(snapshot: PhotoEditSnapshot): (NoticeState & { sessionEnded?: 
   if (!notice) return null;
   switch (notice.kind) {
     case "nothing_to_undo":
-      return { tone: "info", title: "There is nothing to undo." };
+      return { tone: "info", title: "Il n'y a rien à annuler." };
     case "nothing_to_redo":
-      return { tone: "info", title: "There is nothing to redo." };
+      return { tone: "info", title: "Il n'y a rien à rétablir." };
     case "conflict":
       return {
         tone: "warning",
-        title: "This photo changed in another tab or on another device",
-        text: notice.rebased ? "The latest state was loaded and your edit was applied on top of it." : "The latest state was loaded. Check it and try again.",
+        title: "Cette photo a changé dans un autre onglet ou sur un autre appareil",
+        text: notice.rebased ? "Le dernier état a été chargé et ta retouche a été appliquée par-dessus." : "Le dernier état a été chargé. Vérifie-le et réessaie.",
       };
     case "undone":
-      return { tone: "success", title: "Undone", text: describeHistoryEntry(notice.operation) };
+      return { tone: "success", title: "Annulé", text: describeHistoryEntry(notice.operation) };
     case "redone":
-      return { tone: "success", title: "Redone", text: describeHistoryEntry(notice.operation) };
+      return { tone: "success", title: "Rétabli", text: describeHistoryEntry(notice.operation) };
   }
 }
 
@@ -253,22 +253,22 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
       className="fixed inset-0 z-40 flex flex-col bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:z-auto lg:-mx-8 lg:-my-6 lg:h-[calc(100dvh-var(--spacing-topbar))]"
     >
       <header className="flex shrink-0 items-center gap-1 px-2 py-1.5 lg:px-4">
-        <Link href={photoRoutes.list} aria-label="All photo projects" className={iconButton}>
+        <Link href={photoRoutes.list} aria-label="Tous les projets photo" className={iconButton}>
           <Icon name="chevronLeft" size={24} />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col px-1">
           <h1 className="truncate text-[15px] font-semibold text-fg">{project.name}</h1>
           <span role="status" aria-live="polite" className="truncate text-xs text-fg-subtle" data-testid="save-status">
-            {!ready ? "" : snapshot.saving ? "Saving…" : snapshot.previewing ? "Editing…" : "All changes saved"}
+            {!ready ? "" : snapshot.saving ? "Enregistrement…" : snapshot.previewing ? "Modification…" : "Tout est enregistré"}
           </span>
         </div>
-        {readOnly && <Pill tone="warning">In trash</Pill>}
-        <div role="toolbar" aria-label="Editor" className="flex shrink-0 items-center">
+        {readOnly && <Pill tone="warning">Dans la corbeille</Pill>}
+        <div role="toolbar" aria-label="Éditeur" className="flex shrink-0 items-center">
           <button
             type="button"
             className={iconButton}
-            aria-label={snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
-            title="Undo"
+            aria-label={snapshot.history.busy === "undo" ? "Annulation…" : "Annuler"}
+            title="Annuler"
             disabled={readOnly || !snapshot.history.canUndo}
             aria-disabled={snapshot.history.busy === "undo" || undefined}
             aria-keyshortcuts="Control+Z Meta+Z"
@@ -279,8 +279,8 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
           <button
             type="button"
             className={iconButton}
-            aria-label={snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
-            title="Redo"
+            aria-label={snapshot.history.busy === "redo" ? "Rétablissement…" : "Rétablir"}
+            title="Rétablir"
             disabled={readOnly || !snapshot.history.canRedo}
             aria-disabled={snapshot.history.busy === "redo" || undefined}
             aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
@@ -291,8 +291,8 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
           <button
             type="button"
             className={cn(iconButton, "aria-pressed:bg-fg aria-pressed:text-canvas")}
-            aria-label="Before / after"
-            title="Before / after"
+            aria-label="Avant / après"
+            title="Avant / après"
             aria-pressed={before}
             aria-keyshortcuts="\"
             disabled={!imageReady}
@@ -301,7 +301,7 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
             <PhotoIcon name="compare" size={20} />
           </button>
           <Button variant="accent" size="sm" className="ml-1 h-11 px-4" disabled={!imageReady || !ready} onClick={() => setExporting(true)}>
-            Export
+            Exporter
           </Button>
         </div>
       </header>
@@ -321,14 +321,14 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
       {(readOnly || notice) && (
         <div className="flex shrink-0 flex-col gap-2 px-3 pb-2 lg:px-4">
           {readOnly && (
-            <Alert tone="warning" title="This project is in the trash">
-              Restore it from <Link href={projectRoutes.list} className="underline">Projects</Link> to edit the photo. The edits are shown read-only.
+            <Alert tone="warning" title="Ce projet est dans la corbeille">
+              Restaure-le depuis <Link href={projectRoutes.list} className="underline">Projets</Link> pour retoucher la photo. Les retouches sont affichées en lecture seule.
             </Alert>
           )}
           <EditorNotice notice={notice} />
           {notice?.sessionEnded && (
             <ButtonLink href={signInWithReturn(photoRoutes.editor(project.id))} variant="secondary" className="self-start">
-              Sign in again
+              Se reconnecter
             </ButtonLink>
           )}
         </div>
@@ -336,13 +336,13 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
 
       {snapshot.status === "loading" ? (
         <div role="status" aria-live="polite" className="min-h-0 flex-1 p-3">
-          <span className="sr-only">Loading the edits…</span>
+          <span className="sr-only">Chargement des retouches…</span>
           <Skeleton className="h-full" />
         </div>
       ) : snapshot.status === "error" ? (
         <div className="p-4">
           <Button variant="secondary" onClick={() => void session.load()}>
-            Try again
+            Réessayer
           </Button>
         </div>
       ) : showPicker ? (
@@ -391,12 +391,12 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
               <section aria-labelledby="history-title" className="mt-6 border-t border-line pt-4">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <h2 id="history-title" className="text-xs font-semibold tracking-eyebrow text-fg-subtle uppercase">
-                    History
+                    Historique
                   </h2>
                   {ready && !readOnly && snapshot.state.sourceMediaId && !picking && (
                     <Button variant="ghost" size="sm" className="h-11" disabled={historyBusy} onClick={() => setPicking(true)}>
                       <Icon name="photo" size={16} />
-                      Change photo
+                      Changer de photo
                     </Button>
                   )}
                 </div>
@@ -405,7 +405,7 @@ function PhotoEditor({ project, service, manager }: { project: Project; service:
             </div>
             <div
               role="tablist"
-              aria-label="Tools"
+              aria-label="Outils"
               className="flex shrink-0 overflow-x-auto border-t border-line px-1 pb-[env(safe-area-inset-bottom)] [scrollbar-width:none] lg:order-first lg:flex-wrap lg:border-t-0 lg:border-b lg:pb-0"
             >
               {photoTools.map((entry) => (
@@ -459,13 +459,13 @@ function SourceView({
   if (source.status === "error") {
     const heic = /hei[cf]/i.test(source.contentType ?? "");
     const messages = {
-      network: { title: "The photo could not be downloaded", text: "Check your connection and try again. The original is kept unchanged." },
-      missing: { title: "The photo is no longer in your library", text: "It was deleted from the media library. Choose another photo; your edits are kept." },
+      network: { title: "La photo n'a pas pu être téléchargée", text: "Vérifie ta connexion et réessaie. L'original reste intact." },
+      missing: { title: "La photo n'est plus dans ta bibliothèque", text: "Elle a été supprimée de la bibliothèque. Choisis une autre photo ; tes retouches sont gardées." },
       decode: {
-        title: "This browser cannot display this photo",
+        title: "Ce navigateur ne peut pas afficher cette photo",
         text: heic
-          ? "HEIC photos can be shown only by browsers that decode HEIC (such as Safari). Open the project in such a browser, or choose another photo. The original is kept unchanged."
-          : "The file could not be decoded here. Try another browser or choose another photo. The original is kept unchanged.",
+          ? "Les photos HEIC ne s'affichent que dans les navigateurs qui décodent le HEIC (comme Safari). Ouvre le projet dans un tel navigateur, ou choisis une autre photo. L'original reste intact."
+          : "Le fichier n'a pas pu être lu ici. Essaie un autre navigateur ou choisis une autre photo. L'original reste intact.",
       },
     } as const;
     const message = messages[source.reason];
@@ -477,12 +477,12 @@ function SourceView({
         <div className="flex flex-wrap gap-2">
           {source.reason === "network" && (
             <Button variant="secondary" onClick={onRetry}>
-              Try again
+              Réessayer
             </Button>
           )}
           {onChange && (
             <Button variant="secondary" onClick={onChange}>
-              Choose another photo
+              Choisir une autre photo
             </Button>
           )}
         </div>
@@ -491,7 +491,7 @@ function SourceView({
   }
   return (
     <div role="status" aria-live="polite">
-      <span className="sr-only">Loading the photo…</span>
+      <span className="sr-only">Chargement de la photo…</span>
       <Skeleton className="h-[52dvh]" />
     </div>
   );

@@ -4,18 +4,18 @@ import { AuthLayout, textLinkClasses } from "@/modules/accounts/components/auth-
 import { SignUpForm } from "@/modules/accounts/components/sign-up-form";
 import { accountRoutes } from "@/modules/accounts/routes";
 
-export const metadata: Metadata = { title: "Create an account" };
+export const metadata: Metadata = { title: "Créer un compte" };
 
 export default function SignUpPage() {
   return (
     <AuthLayout
-      title="Create an account"
-      description="One account for your projects and media on every device."
+      title="Créer un compte"
+      description="Un seul compte pour tes projets et tes médias, sur tous tes appareils."
       footer={
         <>
           Already have an account?{" "}
           <Link href={accountRoutes.signIn} className={textLinkClasses}>
-            Sign in
+            Se connecter
           </Link>
         </>
       }

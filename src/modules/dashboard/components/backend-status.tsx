@@ -20,30 +20,30 @@ const checkTone: Record<DependencyCheck["status"], PillTone> = {
 
 const checkLabel: Record<DependencyCheck["status"], string> = {
   ok: "OK",
-  error: "Error",
-  not_configured: "Not configured",
+  error: "Erreur",
+  not_configured: "Non configuré",
 };
 
 function errorHint(error: ApiError): string {
   switch (error.kind) {
     case "network":
-      return "Make sure the backend is running and that CORS_ORIGINS allows this page's origin.";
+      return "Vérifie que le serveur tourne et que CORS_ORIGINS autorise l'origine de cette page.";
     case "timeout":
-      return "The backend is running slowly or is blocked. Try again.";
+      return "Le serveur est lent ou bloqué. Réessaie.";
     case "http":
       return error.status ? `HTTP ${error.status}${error.code ? ` (${error.code})` : ""}.` : "";
     case "invalid_response":
-      return "Check that NEXT_PUBLIC_API_URL points to the Creative AI Studio API.";
+      return "Vérifie que NEXT_PUBLIC_API_URL pointe vers l'API de Creative AI Studio.";
   }
 }
 
 function headerPill(state: BackendHealthState) {
-  if (state.phase === "loading") return <Pill tone="info" pulse>Checking</Pill>;
-  if (state.phase === "error") return <Pill tone="danger">Unreachable</Pill>;
+  if (state.phase === "loading") return <Pill tone="info" pulse>Vérification</Pill>;
+  if (state.phase === "error") return <Pill tone="danger">Injoignable</Pill>;
   return state.data.status === "ok" ? (
-    <Pill tone="success">Connected</Pill>
+    <Pill tone="success">Connecté</Pill>
   ) : (
-    <Pill tone="warning">Degraded</Pill>
+    <Pill tone="warning">Dégradé</Pill>
   );
 }
 
@@ -54,7 +54,7 @@ export function BackendStatus() {
   return (
     <Card role="region" aria-labelledby="backend-status-title" aria-busy={state.phase === "loading"}>
       <CardHeader>
-        <CardTitle id="backend-status-title">Backend API</CardTitle>
+        <CardTitle id="backend-status-title">API du serveur</CardTitle>
         <div aria-live="polite">{headerPill(state)}</div>
       </CardHeader>
       <CardBody className="flex flex-col gap-4">
@@ -87,11 +87,11 @@ export function BackendStatus() {
               <dd className="font-mono text-fg">{settled.data.version}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt>Environment</dt>
+              <dt>Environnement</dt>
               <dd className="text-fg">{settled.data.environment}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt>Round trip</dt>
+              <dt>Aller-retour</dt>
               <dd className="font-mono text-fg">{settled.durationMs} ms</dd>
             </div>
             {(Object.keys(dependencyLabels) as Array<keyof typeof dependencyLabels>).map((key) => {
@@ -115,10 +115,10 @@ export function BackendStatus() {
 
         <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
           <span className="text-xs text-fg-subtle">
-            {settled ? `Checked at ${settled.checkedAt.toLocaleTimeString()}` : "Contacting backend…"}
+            {settled ? `Vérifié à ${settled.checkedAt.toLocaleTimeString("fr")}` : "Contact du serveur…"}
           </span>
           <Button variant="secondary" onClick={refresh} disabled={state.phase === "loading"}>
-            Check again
+            Vérifier à nouveau
           </Button>
         </div>
       </CardBody>

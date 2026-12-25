@@ -24,7 +24,7 @@ export function Thumbnail({ media, id, alt, className }: { media: MediaApi; id: 
     );
     return () => controller.abort();
   }, [media, id]);
-  if (failed) return <div className={cn("flex items-center justify-center bg-surface-sunken text-xs text-fg-muted", className)}>No preview</div>;
+  if (failed) return <div className={cn("flex items-center justify-center bg-surface-sunken text-xs text-fg-muted", className)}>Pas d&apos;aperçu</div>;
   if (!url) return <Skeleton className={className} />;
   // Signed URL of the API (another origin): next/image is not configured for it.
   // eslint-disable-next-line @next/next/no-img-element
@@ -70,8 +70,8 @@ export function ReferencePicker({
         {label} <span className="font-normal text-fg-muted">(up to {max}, from your media library)</span>
       </legend>
       {state.status === "loading" && <Skeleton className="h-20" />}
-      {state.status === "error" && <p className="text-sm text-fg-muted">Your images could not be loaded.</p>}
-      {state.status === "ready" && state.items.length === 0 && <p className="text-sm text-fg-muted">No ready image in your media library yet.</p>}
+      {state.status === "error" && <p className="text-sm text-fg-muted">Tes images n&apos;ont pas pu être chargées.</p>}
+      {state.status === "ready" && state.items.length === 0 && <p className="text-sm text-fg-muted">Aucune image prête dans ta bibliothèque pour l&apos;instant.</p>}
       {state.status === "ready" && state.items.length > 0 && (
         <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
           {state.items.map((item) => {
@@ -79,7 +79,7 @@ export function ReferencePicker({
             return (
               <li key={item.id}>
                 <label className={cn("relative block min-h-11 cursor-pointer overflow-hidden rounded-md border-2", checked ? "border-accent" : "border-transparent")}>
-                  <input type="checkbox" className="sr-only" checked={checked} onChange={() => toggle(item.id)} aria-label={`${label}: ${item.filename}`} />
+                  <input type="checkbox" className="sr-only" checked={checked} onChange={() => toggle(item.id)} aria-label={`${label} : ${item.filename}`} />
                   <Thumbnail media={media} id={item.id} alt="" className="aspect-square w-full" />
                   {checked && (
                     <span className="absolute top-1 right-1 rounded-full bg-accent p-0.5 text-accent-contrast">
@@ -121,11 +121,11 @@ export function PresetsBar({
     if (busy) return;
     const values = current();
     if (!values) {
-      setMessage({ tone: "danger", text: "Write a valid prompt first: the preset saves the current prompt and settings." });
+      setMessage({ tone: "danger", text: "Écris d'abord une description valide : le préréglage enregistre la description et les réglages actuels." });
       return;
     }
     if (!name.trim()) {
-      setMessage({ tone: "danger", text: "Give the preset a name." });
+      setMessage({ tone: "danger", text: "Donne un nom au préréglage." });
       return;
     }
     setBusy(true);
@@ -133,7 +133,7 @@ export function PresetsBar({
       const preset = await studio.savePreset({ name: name.trim(), kind: "image", prompt: values.prompt, parameters: values.parameters });
       setPresets((list) => [...(list ?? []), preset].sort((a, b) => a.name.localeCompare(b.name)));
       setName("");
-      setMessage({ tone: "success", text: `Preset “${preset.name}” saved.` });
+      setMessage({ tone: "success", text: `Préréglage « ${preset.name} » enregistré.` });
     } catch (error) {
       setMessage({ tone: "danger", text: describePresetError(error) });
     } finally {
@@ -158,28 +158,28 @@ export function PresetsBar({
       </summary>
       <div className="flex flex-col gap-3 pt-2">
         {presets && presets.length > 0 && (
-          <ul aria-label="Saved presets" className="flex flex-col gap-1">
+          <ul aria-label="Préréglages enregistrés" className="flex flex-col gap-1">
             {presets.map((preset) => (
               <li key={preset.id} className="flex items-center gap-2">
-                <Button variant="secondary" className="flex-1 justify-start truncate" onClick={() => onApply(preset)} aria-label={`Use the preset ${preset.name}`}>
+                <Button variant="secondary" className="flex-1 justify-start truncate" onClick={() => onApply(preset)} aria-label={`Utiliser le préréglage ${preset.name}`}>
                   {preset.name}
                 </Button>
-                <Button variant="ghost" onClick={() => void remove(preset)} aria-label={`Delete the preset ${preset.name}`}>
+                <Button variant="ghost" onClick={() => void remove(preset)} aria-label={`Supprimer le préréglage ${preset.name}`}>
                   <Icon name="trash" size={16} />
                 </Button>
               </li>
             ))}
           </ul>
         )}
-        {presets && presets.length === 0 && <p className="text-sm text-fg-muted">No preset yet.</p>}
+        {presets && presets.length === 0 && <p className="text-sm text-fg-muted">Aucun préréglage pour l&apos;instant.</p>}
         <div className="flex gap-2">
-          <Input aria-label="Preset name" placeholder="Preset name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
+          <Input aria-label="Nom du préréglage" placeholder="Nom du préréglage" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
           <Button variant="secondary" onClick={() => void save()} aria-disabled={busy || undefined}>
-            Save preset
+            Enregistrer le préréglage
           </Button>
         </div>
         {message && (
-          <Alert tone={message.tone} title={message.tone === "success" ? "Saved" : "Not saved"}>
+          <Alert tone={message.tone} title={message.tone === "success" ? "Enregistré" : "Non enregistré"}>
             {message.text}
           </Alert>
         )}
@@ -195,15 +195,15 @@ export function Gallery({ items, media, onReuse }: { items: Generation[]; media:
   return (
     <section aria-labelledby="gallery-title" className="flex flex-col gap-2">
       <h2 id="gallery-title" className="text-sm font-semibold text-fg">
-        Your creations
+        Tes créations
       </h2>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Creations">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Créations">
         {done.map((item) => (
           <li key={item.id} className="flex flex-col gap-1" data-testid="gallery-item">
             <Thumbnail media={media} id={item.result_media_id as string} alt={item.prompt} className="aspect-square w-full rounded-md" />
-            <Button variant="ghost" className="justify-start" onClick={() => onReuse(item)} aria-label={`Reuse the prompt “${item.prompt.slice(0, 60)}”`}>
+            <Button variant="ghost" className="justify-start" onClick={() => onReuse(item)} aria-label={`Réutiliser la description « ${item.prompt.slice(0, 60)} »`}>
               <Icon name="retry" size={16} />
-              Reuse
+              Réutiliser
             </Button>
           </li>
         ))}

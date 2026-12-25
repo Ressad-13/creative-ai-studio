@@ -6,18 +6,18 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { describeCost, type GenerationProvider, type GenerationProviders, type ProviderCapability, type ProviderStatus } from "@/services/generation/studio-api";
 
 const statusView: Record<ProviderStatus, { label: string; tone: PillTone }> = {
-  available: { label: "Available", tone: "success" },
-  unreachable: { label: "Not answering", tone: "warning" },
-  misconfigured: { label: "Misconfigured", tone: "danger" },
-  not_configured: { label: "Not configured", tone: "neutral" },
+  available: { label: "Disponible", tone: "success" },
+  unreachable: { label: "Ne répond pas", tone: "warning" },
+  misconfigured: { label: "Mal configuré", tone: "danger" },
+  not_configured: { label: "Non configuré", tone: "neutral" },
 };
 
 export const capabilityLabels: Record<ProviderCapability, string> = {
-  text_to_image: "Text to image",
-  image_to_image: "Image to image",
-  style_reference: "Style references",
-  video: "Video",
-  text: "Text (assistant)",
+  text_to_image: "Texte vers image",
+  image_to_image: "Image vers image",
+  style_reference: "Références de style",
+  video: "Vidéo",
+  text: "Texte (assistant)",
 };
 
 /** Setup steps shown when the providers list cannot be read (same as the backend's notes). */
@@ -32,13 +32,13 @@ export function ProvidersPanel({ data }: { data: GenerationProviders }) {
   return (
     <details className="rounded-lg border border-line bg-surface px-4 py-1 [&[open]]:pb-4" data-testid="providers-panel">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-medium text-fg">
-        <span>Models on this server</span>
+        <span>Modèles de ce serveur</span>
         <span className="text-xs font-normal text-fg-muted">
           {media.filter((item) => item.status === "available").length} available · order by {data.selection}
           {data.quota.limit !== null ? ` · quota ${data.quota.remaining}/${data.quota.limit} left today` : ""}
         </span>
       </summary>
-      <ul className="mt-2 flex flex-col gap-2" aria-label="Generation providers">
+      <ul className="mt-2 flex flex-col gap-2" aria-label="Services de génération">
         {media.map((provider) => (
           <ProviderRow key={provider.name} provider={provider} />
         ))}
@@ -54,7 +54,7 @@ function ProviderRow({ provider }: { provider: GenerationProvider }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium text-fg">{provider.label}</span>
         <Pill tone={status.tone}>{status.label}</Pill>
-        <Pill tone="neutral">{provider.location === "local" ? "Local" : "Remote"}</Pill>
+        <Pill tone="neutral">{provider.location === "local" ? "Local" : "Distant"}</Pill>
       </div>
       <p className="text-xs text-fg-muted">
         {provider.capabilities.map((item) => capabilityLabels[item]).join(" · ")}
@@ -70,8 +70,8 @@ export function NotConfigured({ data, onDeviceChange }: { data: GenerationProvid
   if (deviceRuntime) {
     return (
       <div className="flex flex-col gap-3">
-        <Alert tone="info" title="Image generation is not set up in this app yet">
-          Nothing can be generated until an AI service is chosen below. No result or progress is simulated.
+        <Alert tone="info" title="La génération d'images n'est pas encore configurée dans cette app">
+          Rien ne peut être généré tant qu&apos;un service d&apos;IA n&apos;est pas choisi ci-dessous. Aucun résultat ni progression n&apos;est simulé.
         </Alert>
         <DeviceAiSettings onChange={onDeviceChange} />
       </div>
@@ -84,17 +84,16 @@ export function NotConfigured({ data, onDeviceChange }: { data: GenerationProvid
     : FALLBACK_STEPS.map((item) => ({ ...item, status: "not_configured" as ProviderStatus, message: "", note: "" }));
   return (
     <div className="flex flex-col gap-3">
-      <Alert tone="info" title="Image generation is not available on this server">
-        No image generation engine is configured on this server, so nothing can be generated here. No result or progress is simulated. An administrator can
-        configure an engine; your earlier generations, if any, stay listed.
+      <Alert tone="info" title="La génération d'images n'est pas disponible sur ce serveur">
+        Aucun moteur de génération d&apos;images n&apos;est configuré sur ce serveur : rien ne peut être généré ici. Aucun résultat ni progression n&apos;est simulé. Un administrateur peut
+        configurer un moteur ; tes générations précédentes, s&apos;il y en a, restent listées.
       </Alert>
       <section aria-labelledby="setup-title" className="rounded-lg border border-line bg-surface p-4" data-testid="generation-setup">
         <h3 id="setup-title" className="text-sm font-semibold text-fg">
-          Configure a model on your own machine
+          Configurer un modèle sur ta propre machine
         </h3>
         <p className="mt-1 text-sm text-fg-muted">
-          Run one of these free local servers, set its variables in the backend environment (or backend/.env), then check again. Keys and URLs stay on the
-          server, never in the browser. Remote OpenAI-compatible APIs are off by default because they may cost money.
+          Lance un de ces serveurs locaux gratuits, mets ses variables dans l&apos;environnement du serveur (ou backend/.env), puis vérifie à nouveau. Les clés et adresses restent sur le serveur, jamais dans le navigateur. Les API distantes compatibles OpenAI sont coupées par défaut car elles peuvent être payantes.
         </p>
         <ol className="mt-3 flex list-decimal flex-col gap-3 pl-5">
           {steps.map((step) => (

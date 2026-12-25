@@ -31,8 +31,8 @@ export const HF_HOST = "https://huggingface.co";
 export const MODEL_CATALOG: readonly ModelEntry[] = [
   {
     id: "background",
-    name: "Background removal (MODNet)",
-    purpose: "Cuts out the person or subject of a photo and makes the background transparent.",
+    name: "Détourage (MODNet)",
+    purpose: "Détoure la personne ou le sujet d'une photo et rend le fond transparent.",
     task: "background-removal",
     repo: "Xenova/modnet",
     dtype: "q8",
@@ -42,8 +42,8 @@ export const MODEL_CATALOG: readonly ModelEntry[] = [
   },
   {
     id: "subtitles",
-    name: "Automatic subtitles (Whisper tiny)",
-    purpose: "Turns the speech of a video or sound into timed subtitles (SRT or WebVTT), in about 100 languages.",
+    name: "Sous-titres automatiques (Whisper tiny)",
+    purpose: "Transforme la voix d'une vidéo ou d'un son en sous-titres minutés (SRT ou WebVTT), dans une centaine de langues.",
     task: "automatic-speech-recognition",
     repo: "Xenova/whisper-tiny",
     dtype: "q8",
@@ -53,8 +53,8 @@ export const MODEL_CATALOG: readonly ModelEntry[] = [
   },
   {
     id: "upscale",
-    name: "Upscaling ×2 (Swin2SR)",
-    purpose: "Doubles the width and height of an image and restores detail.",
+    name: "Agrandissement ×2 (Swin2SR)",
+    purpose: "Double la largeur et la hauteur d'une image et restaure les détails.",
     task: "image-to-image",
     repo: "Xenova/swin2SR-classical-sr-x2-64",
     dtype: "q8",
@@ -91,14 +91,14 @@ export function fitWithin(width: number, height: number, maxEdge: number): { wid
 
 /** Languages offered for subtitles (Whisper also detects the language when none is chosen). */
 export const SUBTITLE_LANGUAGES: readonly { code: string; label: string }[] = [
-  { code: "", label: "Detect automatically" },
-  { code: "french", label: "French" },
-  { code: "english", label: "English" },
-  { code: "spanish", label: "Spanish" },
-  { code: "german", label: "German" },
-  { code: "italian", label: "Italian" },
-  { code: "portuguese", label: "Portuguese" },
-  { code: "arabic", label: "Arabic" },
+  { code: "", label: "Détecter automatiquement" },
+  { code: "french", label: "Français" },
+  { code: "english", label: "Anglais" },
+  { code: "spanish", label: "Espagnol" },
+  { code: "german", label: "Allemand" },
+  { code: "italian", label: "Italien" },
+  { code: "portuguese", label: "Portugais" },
+  { code: "arabic", label: "Arabe" },
 ];
 
 export interface DeviceCapabilities {
@@ -115,11 +115,11 @@ export interface DeviceCapabilities {
 /** Plain verdict on whether the models can run here. */
 export function capabilityVerdict(device: DeviceCapabilities): { ok: boolean; message: string } {
   if (!device.wasmSimd && !device.webgpu) {
-    return { ok: false, message: "This browser cannot run the models (it lacks WebAssembly SIMD and WebGPU). Update it, or use a recent Chrome, Edge, Firefox or Safari." };
+    return { ok: false, message: "Ce navigateur ne peut pas faire tourner les modèles (il lui manque WebAssembly SIMD et WebGPU). Mets-le à jour, ou utilise un Chrome, Edge, Firefox ou Safari récent." };
   }
   const notes: string[] = [];
-  notes.push(device.webgpu ? "WebGPU is available: models run on the graphics chip." : "Models run on the processor (WebAssembly); they are slower than with WebGPU but work.");
-  if (device.memoryGb !== null && device.memoryGb < 4) notes.push("This device reports little memory: prefer small images and short sounds.");
-  if (device.storageFree !== null && device.storageFree < 200 * 1024 * 1024) notes.push("Little storage is left for this site: the models may not fit.");
+  notes.push(device.webgpu ? "WebGPU est disponible : les modèles tournent sur la puce graphique." : "Les modèles tournent sur le processeur (WebAssembly) ; c'est plus lent qu'avec WebGPU mais ça marche.");
+  if (device.memoryGb !== null && device.memoryGb < 4) notes.push("Cet appareil indique peu de mémoire : préfère de petites images et des sons courts.");
+  if (device.storageFree !== null && device.storageFree < 200 * 1024 * 1024) notes.push("Il reste peu de stockage pour ce site : les modèles risquent de ne pas tenir.");
   return { ok: true, message: notes.join(" ") };
 }

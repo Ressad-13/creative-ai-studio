@@ -224,12 +224,12 @@ describe("audio operation registry: apply, diff, merge", () => {
     assert.equal(ops.formatTime(62345, 1), "1:02.3");
     assert.equal(ops.formatTime(749.9999999, 1), "0:00.8");
     assert.equal(ops.formatTime(3723400, 1), "1:02:03.4");
-    assert.equal(ops.spokenTime(62300), "1 minute 2.3 seconds");
+    assert.equal(ops.spokenTime(62300), "1 minute 2.3 secondes");
     assert.equal(ops.describeAudioOperation({ type: "audio.gain", parameters: { gain_db: 3 } }), "Gain +3.0 dB");
-    assert.equal(ops.describeAudioOperation({ type: "audio.fade", parameters: { fade_in_ms: 0 } }), "Fade in removed");
-    assert.equal(ops.describeAudioOperation({ type: "audio.trim", parameters: { in_ms: 0, out_ms: null } }), "Trim removed");
-    assert.equal(ops.describeAudioOperation({ type: "audio.trim", parameters: { in_ms: 1000, out_ms: null } }), "Trim 0:01.00 – end");
-    assert.equal(ops.describeAudioOperation({ type: "audio.region_set", parameters: { region_id: R1, start_ms: 0, end_ms: 1500, label: "Intro" } }), "Region “Intro” 0:00.00 – 0:01.50");
+    assert.equal(ops.describeAudioOperation({ type: "audio.fade", parameters: { fade_in_ms: 0 } }), "Fondu d'entrée retiré");
+    assert.equal(ops.describeAudioOperation({ type: "audio.trim", parameters: { in_ms: 0, out_ms: null } }), "Coupe retirée");
+    assert.equal(ops.describeAudioOperation({ type: "audio.trim", parameters: { in_ms: 1000, out_ms: null } }), "Coupe 0:01.00 – fin");
+    assert.equal(ops.describeAudioOperation({ type: "audio.region_set", parameters: { region_id: R1, start_ms: 0, end_ms: 1500, label: "Intro" } }), "Région « Intro » 0:00.00 – 0:01.50");
     assert.equal(ops.describeAudioOperation({ type: "other.thing", parameters: {} }), "other.thing");
   });
 });

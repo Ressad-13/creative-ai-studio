@@ -97,7 +97,7 @@ export function CleanPanel({ api, projectId, buffer, sourceFilename, state, dura
       if (!mounted.current) return;
       onUseCleaned(media);
     } catch (problem) {
-      if (mounted.current) setError(problem instanceof Error ? problem.message : "The clean-up failed.");
+      if (mounted.current) setError(problem instanceof Error ? problem.message : "Le nettoyage a échoué.");
     } finally {
       if (mounted.current) setBusy(null);
     }
@@ -107,31 +107,31 @@ export function CleanPanel({ api, projectId, buffer, sourceFilename, state, dura
     <div className="flex flex-col gap-5">
       <section aria-labelledby="audio-analysis-title" className="flex flex-col gap-2">
         <h3 id="audio-analysis-title" className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">
-          Tempo and key
+          Tempo et tonalité
         </h3>
         <p className="text-xs text-fg-subtle">
-          Estimates computed in this browser on {selection ? "the selection" : "the trimmed recording"} (at most {MAX_ANALYSIS_MS / 60000} minutes): onset detection
-          with autocorrelation for the tempo, a chroma profile compared with Krumhansl key profiles for the key. They can be wrong (double or half tempo, relative
-          keys).
+          Estimations calculées dans ce navigateur sur {selection ? "la sélection" : "l'enregistrement coupé"} ({MAX_ANALYSIS_MS / 60000} minutes au maximum) : détection des attaques
+          et autocorrélation pour le tempo, profil de chroma comparé aux profils de Krumhansl pour la tonalité. Elles peuvent se tromper (tempo double ou moitié, tonalités
+          relatives).
         </p>
         <Button variant="secondary" className="self-start" disabled={disabled || busy !== null} loading={busy === "analyze"} onClick={() => void analyze()}>
-          {busy === "analyze" ? "Analysing…" : "Estimate tempo and key"}
+          {busy === "analyze" ? "Analyse…" : "Estimer le tempo et la tonalité"}
         </Button>
         {analysis && (
           <dl className="grid grid-cols-2 gap-2 text-sm" data-testid="analysis-result" aria-live="polite">
             <div>
-              <dt className="text-xs text-fg-muted">Estimated tempo</dt>
+              <dt className="text-xs text-fg-muted">Tempo estimé</dt>
               <dd className="font-mono text-fg tabular-nums" data-testid="estimated-tempo">
-                {analysis.tempo ? `≈ ${Math.round(analysis.tempo.bpm)} BPM` : "No regular beat found"}
+                {analysis.tempo ? `≈ ${Math.round(analysis.tempo.bpm)} BPM` : "Aucun rythme régulier trouvé"}
               </dd>
               {analysis.tempo && <dd className="text-xs text-fg-subtle">Confidence {Math.round(analysis.tempo.confidence * 100)} %</dd>}
             </div>
             <div>
-              <dt className="text-xs text-fg-muted">Estimated key</dt>
+              <dt className="text-xs text-fg-muted">Tonalité estimée</dt>
               <dd className="text-fg" data-testid="estimated-key">
-                {analysis.key ? analysis.key.name : "No tonal content found"}
+                {analysis.key ? analysis.key.name : "Aucune tonalité trouvée"}
               </dd>
-              {analysis.key && <dd className="text-xs text-fg-subtle">{analysis.key.margin < 0.05 ? "Uncertain" : `Correlation ${analysis.key.correlation.toFixed(2)}`}</dd>}
+              {analysis.key && <dd className="text-xs text-fg-subtle">{analysis.key.margin < 0.05 ? "Incertain" : `Correlation ${analysis.key.correlation.toFixed(2)}`}</dd>}
             </div>
             <p className="col-span-2 text-xs text-fg-subtle">
               Analysed {formatTime(analysis.fromMs, 2)} – {formatTime(analysis.toMs, 2)}.
@@ -142,28 +142,28 @@ export function CleanPanel({ api, projectId, buffer, sourceFilename, state, dura
 
       <section aria-labelledby="audio-clean-title" className="flex flex-col gap-2 border-t border-line pt-4">
         <h3 id="audio-clean-title" className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">
-          Voice clean-up
+          Nettoyage de la voix
         </h3>
         <p className="text-xs text-fg-subtle">
-          Select on the waveform a passage with background noise only (no voice): its spectrum is the noise profile. A spectral gate then lowers what stays under
-          that profile, and a high-pass filter removes rumble. The result is saved as a new WAV recording; the original stays in your library.
+          Sélectionne sur la forme d&apos;onde un passage avec seulement le bruit de fond (sans voix) : son spectre devient le profil de bruit. Une porte spectrale baisse ensuite ce qui reste sous
+          ce profil, et un filtre passe-haut enlève les grondements. Le résultat est enregistré comme nouvel enregistrement WAV ; l&apos;original reste dans ta bibliothèque.
         </p>
         <p className="text-sm text-fg" data-testid="noise-profile">
-          Noise profile: {noise ? `${formatTime(noise.startMs, 2)} – ${formatTime(noise.endMs, 2)}` : "select at least 0.1 s on the waveform"}
+          Profil de bruit : {noise ? `${formatTime(noise.startMs, 2)} – ${formatTime(noise.endMs, 2)}` : "sélectionne au moins 0,1 s sur la forme d'onde"}
         </p>
-        <Slider label="Noise reduction" value={reductionDb} min={6} max={40} step={1} disabled={disabled} format={(v) => `${v} dB`} onInput={setReductionDb} onCommit={() => undefined} />
+        <Slider label="Réduction du bruit" value={reductionDb} min={6} max={40} step={1} disabled={disabled} format={(v) => `${v} dB`} onInput={setReductionDb} onCommit={() => undefined} />
         <Slider
-          label="Sensitivity margin"
+          label="Marge de sensibilité"
           value={thresholdDb}
           min={0}
           max={15}
           step={0.5}
           disabled={disabled}
-          format={(v) => `${v.toFixed(1)} dB above the noise`}
+          format={(v) => `${v.toFixed(1)} dB au-dessus du bruit`}
           onInput={setThresholdDb}
           onCommit={() => undefined}
         />
-        <Switch label="High-pass filter at 80 Hz" checked={highPass} disabled={disabled} onCheckedChange={setHighPass} />
+        <Switch label="Filtre passe-haut à 80 Hz" checked={highPass} disabled={disabled} onCheckedChange={setHighPass} />
         <Button
           variant="primary"
           className="self-start"
@@ -171,9 +171,9 @@ export function CleanPanel({ api, projectId, buffer, sourceFilename, state, dura
           loading={busy === "clean"}
           onClick={() => void clean()}
         >
-          {busy === "clean" ? "Cleaning and saving…" : "Clean up and save as a new recording"}
+          {busy === "clean" ? "Nettoyage et sauvegarde…" : "Nettoyer et enregistrer comme nouvel enregistrement"}
         </Button>
-        {buffer.duration * 1000 > MAX_CLEAN_MS && <p className="text-xs text-fg-subtle">Recordings longer than 15 minutes are not cleaned in the browser.</p>}
+        {buffer.duration * 1000 > MAX_CLEAN_MS && <p className="text-xs text-fg-subtle">Les enregistrements de plus de 15 minutes ne sont pas nettoyés dans le navigateur.</p>}
         {items.length > 0 && (
           <UploadQueueList
             items={items}
@@ -184,7 +184,7 @@ export function CleanPanel({ api, projectId, buffer, sourceFilename, state, dura
           />
         )}
         {error && (
-          <Alert tone="warning" title="Clean-up">
+          <Alert tone="warning" title="Nettoyage">
             {error}
           </Alert>
         )}

@@ -48,17 +48,17 @@ export function ServiceWorkerRegistration() {
       {runtime.state === "loading" ? (
         <>
           <Spinner />
-          <span>Starting the on-device engine… The first launch downloads it once (about 20 MB).</span>
+          <span>Démarrage du moteur de l&apos;app… Le premier lancement le télécharge une fois (environ 20 Mo).</span>
         </>
       ) : runtime.state === "busy-elsewhere" ? (
         <>
           <Icon name="info" className="shrink-0 text-info" />
-          <span>Creative AI Studio is open in another tab or window: close it to use it here.</span>
+          <span>Creative AI Studio est ouvert dans un autre onglet ou une autre fenêtre : ferme-le pour l&apos;utiliser ici.</span>
         </>
       ) : (
         <>
           <Icon name="alert" className="shrink-0 text-danger" />
-          <span>The on-device engine could not start{runtime.message ? `: ${runtime.message}` : "."}</span>
+          <span>Le moteur de l&apos;app n&apos;a pas pu démarrer{runtime.message ? `: ${runtime.message}` : "."}</span>
         </>
       )}
     </div>

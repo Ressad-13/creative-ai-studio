@@ -28,10 +28,10 @@ describe("model catalogue", () => {
   it("says plainly whether models can run on the device", () => {
     const base = { webgpu: false, wasmSimd: true, cores: 6, memoryGb: 8, storageFree: 5e9 };
     assert.equal(catalog.capabilityVerdict(base).ok, true);
-    assert.match(catalog.capabilityVerdict(base).message, /processor \(WebAssembly\)/);
-    assert.match(catalog.capabilityVerdict({ ...base, webgpu: true }).message, /WebGPU is available/);
+    assert.match(catalog.capabilityVerdict(base).message, /Les modèles tournent sur le processeur \(WebAssembly\) ; c'est/);
+    assert.match(catalog.capabilityVerdict({ ...base, webgpu: true }).message, /WebGPU est disponible/);
     assert.equal(catalog.capabilityVerdict({ ...base, wasmSimd: false }).ok, false);
-    assert.match(catalog.capabilityVerdict({ ...base, memoryGb: 2, storageFree: 1e8 }).message, /little memory.*Little storage/);
+    assert.match(catalog.capabilityVerdict({ ...base, memoryGb: 2, storageFree: 1e8 }).message, /peu de mémoire.*peu de stockage/);
   });
 });
 

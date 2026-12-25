@@ -192,27 +192,27 @@ export function parseCubeLut(text: string, maxSize = 17): { title: string | null
     if (upper.startsWith("TITLE")) {
       title = line.slice(5).trim().replace(/^"|"$/g, "") || null;
     } else if (upper.startsWith("LUT_1D_SIZE")) {
-      throw new LutFormatError("This is a 1D LUT. Only 3D LUTs (LUT_3D_SIZE) are supported.");
+      throw new LutFormatError("C'est une LUT 1D. Seules les LUT 3D (LUT_3D_SIZE) sont prises en charge.");
     } else if (upper.startsWith("LUT_3D_SIZE")) {
       size = Number(line.split(/\s+/)[1]);
-      if (!Number.isInteger(size) || size < 2 || size > 256) throw new LutFormatError("LUT_3D_SIZE must be a whole number from 2 to 256.");
+      if (!Number.isInteger(size) || size < 2 || size > 256) throw new LutFormatError("LUT_3D_SIZE doit être un nombre entier de 2 à 256.");
     } else if (upper.startsWith("DOMAIN_MIN")) {
       domainMin = line.split(/\s+/).slice(1, 4).map(Number);
     } else if (upper.startsWith("DOMAIN_MAX")) {
       domainMax = line.split(/\s+/).slice(1, 4).map(Number);
     } else if (/^[-+.\d]/.test(line)) {
       const parts = line.split(/\s+/).map(Number);
-      if (parts.length !== 3 || parts.some((value) => !Number.isFinite(value))) throw new LutFormatError("A table line must hold three numbers.");
+      if (parts.length !== 3 || parts.some((value) => !Number.isFinite(value))) throw new LutFormatError("Une ligne du tableau doit contenir trois nombres.");
       values.push(...parts);
     } else if (/^[A-Z_0-9]+(\s|$)/.test(upper)) {
       // Other keywords (LUT_IN_VIDEO_RANGE...) do not change the table.
     } else {
-      throw new LutFormatError(`Unexpected line: ${line.slice(0, 40)}`);
+      throw new LutFormatError(`Ligne inattendue : ${line.slice(0, 40)}`);
     }
   }
-  if (size === 0) throw new LutFormatError("No LUT_3D_SIZE line: this is not a 3D .cube file.");
-  if (values.length !== size ** 3 * 3) throw new LutFormatError(`The table should hold ${size ** 3} colours; it holds ${Math.floor(values.length / 3)}.`);
-  if ([0, 1, 2].some((channel) => !(domainMax[channel] > domainMin[channel]))) throw new LutFormatError("DOMAIN_MAX must be greater than DOMAIN_MIN.");
+  if (size === 0) throw new LutFormatError("Pas de ligne LUT_3D_SIZE : ce n'est pas un fichier .cube 3D.");
+  if (values.length !== size ** 3 * 3) throw new LutFormatError(`La table devrait contenir ${size ** 3} couleurs ; elle en contient ${Math.floor(values.length / 3)}.`);
+  if ([0, 1, 2].some((channel) => !(domainMax[channel] > domainMin[channel]))) throw new LutFormatError("DOMAIN_MAX doit être plus grand que DOMAIN_MIN.");
   const source: Lut3d = {
     size,
     data: Uint8Array.from(values, (value, index) => {
@@ -267,7 +267,7 @@ export function lutFromBase64(size: number, data: string): Lut3d | null {
 export const BUILT_IN_LOOKS: readonly { id: string; name: string; transform: (r: number, g: number, b: number) => [number, number, number] }[] = [
   {
     id: "teal-orange",
-    name: "Teal and orange",
+    name: "Bleu-vert et orange",
     transform: (r, g, b) => {
       const y = luma(r, g, b);
       const shadow = 1 - y;
@@ -276,7 +276,7 @@ export const BUILT_IN_LOOKS: readonly { id: string; name: string; transform: (r:
   },
   {
     id: "warm-film",
-    name: "Warm film",
+    name: "Film chaud",
     transform: (r, g, b) => {
       const lift = 0.04;
       const s = (v: number) => lift + (1 - lift) * (v * v * (3 - 2 * v));
@@ -285,7 +285,7 @@ export const BUILT_IN_LOOKS: readonly { id: string; name: string; transform: (r:
   },
   {
     id: "cool-night",
-    name: "Cool night",
+    name: "Nuit froide",
     transform: (r, g, b) => {
       const y = luma(r, g, b);
       return [0.85 * r + 0.05 * y, 0.95 * g + 0.03 * y, Math.min(1, 1.08 * b + 0.04)];
@@ -293,7 +293,7 @@ export const BUILT_IN_LOOKS: readonly { id: string; name: string; transform: (r:
   },
   {
     id: "faded",
-    name: "Faded",
+    name: "Délavé",
     transform: (r, g, b) => {
       const y = luma(r, g, b);
       const fade = (v: number) => 0.08 + 0.84 * (y + (v - y) * 0.8);
@@ -302,7 +302,7 @@ export const BUILT_IN_LOOKS: readonly { id: string; name: string; transform: (r:
   },
   {
     id: "black-white",
-    name: "Black and white",
+    name: "Noir et blanc",
     transform: (r, g, b) => {
       const y = luma(r, g, b);
       const contrast = y * y * (3 - 2 * y);

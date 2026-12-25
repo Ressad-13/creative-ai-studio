@@ -30,19 +30,19 @@ export const EMPTY_LIBRARY_QUERY: LibraryQuery = {
 };
 
 export const kindFilters: { value: MediaListKind | null; label: string }[] = [
-  { value: null, label: "All" },
+  { value: null, label: "Tout" },
   { value: "image", label: "Images" },
-  { value: "video", label: "Videos" },
+  { value: "video", label: "Vidéos" },
   { value: "audio", label: "Audio" },
 ];
 
 export const sortOptions: { value: MediaListSort; label: string }[] = [
-  { value: "created_desc", label: "Newest first" },
-  { value: "created_asc", label: "Oldest first" },
-  { value: "name_asc", label: "Name (A to Z)" },
-  { value: "name_desc", label: "Name (Z to A)" },
-  { value: "size_desc", label: "Largest first" },
-  { value: "size_asc", label: "Smallest first" },
+  { value: "created_desc", label: "Plus récents" },
+  { value: "created_asc", label: "Plus anciens" },
+  { value: "name_asc", label: "Nom (A à Z)" },
+  { value: "name_desc", label: "Nom (Z à A)" },
+  { value: "size_desc", label: "Plus gros" },
+  { value: "size_asc", label: "Plus petits" },
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

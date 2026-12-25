@@ -44,10 +44,10 @@ async function canvasStats(page: Page) {
 async function openWithSource(page: Page, options: Parameters<typeof setup>[1] = {}) {
   const apis = await setup(page, options);
   await page.goto(photoRoutes.editor(project.id));
-  await page.getByRole("button", { name: "Edit tram.png" }).click();
+  await page.getByRole("button", { name: "Retoucher tram.png" }).click();
   await expect(viewerCanvas(page)).toBeVisible();
   await expect.poll(async () => (await canvasStats(page)).width).toBe(320);
-  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await expect(page.getByTestId("save-status")).toHaveText("Tout est enregistré");
   return apis;
 }
 
@@ -60,18 +60,18 @@ test("sends a signed-out visitor to sign-in with a return path", async ({ page }
 test("lists photo projects only and creates one, then opens the editor", async ({ page }) => {
   const { photo } = await setup(page);
   await page.goto(photoRoutes.list);
-  await expect(page.getByRole("heading", { level: 1, name: "Photo Studio" })).toBeVisible();
-  const list = page.getByRole("list", { name: "Photo projects" });
+  await expect(page.getByRole("heading", { level: 1, name: "Studio photo" })).toBeVisible();
+  const list = page.getByRole("list", { name: "Projets photo" });
   await expect(list.getByRole("link", { name: /Lisbon/ })).toBeVisible();
   await expect(list.getByText("Clip")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Create and open" }).click();
-  await expect(page.getByLabel("Name")).toHaveAccessibleDescription(/Enter a project name/);
-  await page.getByLabel("Name").fill("Porto at night");
-  await page.getByRole("button", { name: "Create and open" }).click();
+  await page.getByRole("button", { name: "Créer et ouvrir" }).click();
+  await expect(page.getByLabel("Nom")).toHaveAccessibleDescription(/Enter a project name/);
+  await page.getByLabel("Nom").fill("Porto at night");
+  await page.getByRole("button", { name: "Créer et ouvrir" }).click();
   await expect(page).toHaveURL(/\/photo-studio\/0b5c3a52-/);
   await expect(page.getByRole("heading", { level: 1, name: "Porto at night" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Choose a photo to edit" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choisis une photo à retoucher" })).toBeVisible();
   const create = photo.requests.find((call) => call.method === "POST" && call.path === "/api/v1/projects");
   expect(create?.body).toEqual({ name: "Porto at night", kind: "photo" });
 });
@@ -83,46 +83,46 @@ test("chooses a ready image from the library as photo.source and shows the decod
   expect(String(source.client_operation_id)).toMatch(UUID);
   // Only ready images were offered (the video was filtered out).
   expect(media.callsTo("GET", /^\/api\/v1\/media$/)[0].search).toContain("status=ready");
-  await expect(page.getByRole("img", { name: "Edited photo" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Photo chosen");
+  await expect(page.getByRole("img", { name: "Photo retouchée" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Photo choisie");
 });
 
 test("adjusts exposure locally, commits on release with a client_operation_id, and renders brighter", async ({ page }) => {
   const { photo } = await openWithSource(page);
   const before = await canvasStats(page);
-  await page.getByLabel("Exposure").fill("1.5");
+  await page.getByLabel("Exposition").fill("1.5");
   await expect(page.getByText("+1.50 EV")).toBeVisible();
   await expect.poll(() => photo.appends(project.id).length).toBe(2);
   const adjust = photo.appends(project.id)[1];
   expect(adjust).toMatchObject({ type: "photo.adjust", parameters: { exposure: 1.5 }, base_sequence: 1 });
   expect(String(adjust.client_operation_id)).toMatch(UUID);
-  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await expect(page.getByTestId("save-status")).toHaveText("Tout est enregistré");
   await expect.poll(async () => (await canvasStats(page)).mean).toBeGreaterThan(before.mean + 10);
   expect(photo.stateOf(project.id).adjust.exposure).toBe(1.5);
-  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Exposure +1.50 EV");
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Exposition +1.50 EV");
 });
 
 test("undo and redo with the keyboard call the API and reload the state", async ({ page }) => {
   const { photo } = await openWithSource(page);
   await page.getByLabel("Saturation").fill("-100");
   await expect.poll(() => photo.appends(project.id).length).toBe(2);
-  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await expect(page.getByTestId("save-status")).toHaveText("Tout est enregistré");
 
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(page.getByText("Undone", { exact: true })).toBeVisible();
+  await expect(page.getByText("Annulé", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Saturation")).toHaveValue("0");
   const undo = photo.requests.find((call) => call.path.endsWith("/operations/undo"));
   expect(undo?.body).toMatchObject({ base_sequence: 2 });
   expect(String(undo?.body?.client_operation_id)).toMatch(UUID);
 
-  await expect(page.getByRole("button", { name: "Redo" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Rétablir" })).toBeEnabled();
   await page.keyboard.press("Shift+ControlOrMeta+z");
-  await expect(page.getByText("Redone")).toBeVisible();
+  await expect(page.getByText("Rétabli", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Saturation")).toHaveValue("-100");
   // Nothing left to redo: the API answers nothing_to_redo and the button is disabled until the head moves.
-  await page.getByRole("button", { name: "Redo" }).click();
-  await expect(page.getByText("There is nothing to redo.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Redo" })).toBeDisabled();
+  await page.getByRole("button", { name: "Rétablir" }).click();
+  await expect(page.getByText("Il n'y a rien à rétablir.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rétablir" })).toBeDisabled();
 });
 
 test("nothing_to_undo disables Undo; a conflict on append reloads and rebases the edit", async ({ page }) => {
@@ -139,39 +139,39 @@ test("nothing_to_undo disables Undo; a conflict on append reloads and rebases th
       },
     },
   });
-  await page.getByLabel("Contrast").fill("30");
-  await expect(page.getByText("This photo changed in another tab or on another device")).toBeVisible();
-  await expect(page.getByText("your edit was applied on top")).toBeVisible();
+  await page.getByLabel("Contraste").fill("30");
+  await expect(page.getByText("Cette photo a changé dans un autre onglet ou sur un autre appareil")).toBeVisible();
+  await expect(page.getByText("ta retouche a été appliquée par-dessus")).toBeVisible();
   await expect.poll(() => photo.stateOf(project.id).adjust.contrast).toBe(30);
   const adjusts = photo.appends(project.id).filter((body) => body.type === "photo.adjust");
   expect(adjusts).toHaveLength(2);
   expect(adjusts[0].client_operation_id).not.toBe(adjusts[1].client_operation_id);
 
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByText("There is nothing to undo.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByText("Il n'y a rien à annuler.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Annuler" })).toBeDisabled();
 });
 
 test("rotates, flips and crops to an aspect ratio; the preview follows", async ({ page }) => {
   const { photo } = await openWithSource(page);
-  await page.getByRole("tab", { name: "Rotate" }).click();
-  await page.getByRole("button", { name: "Rotate right" }).click();
+  await page.getByRole("tab", { name: "Rotation" }).click();
+  await page.getByRole("button", { name: "Pivoter à droite" }).click();
   await expect.poll(async () => [(await canvasStats(page)).width, (await canvasStats(page)).height]).toEqual([240, 320]);
-  await page.getByRole("button", { name: "Flip horizontal" }).click();
-  await expect(page.getByRole("button", { name: "Flip horizontal" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Miroir horizontal" }).click();
+  await expect(page.getByRole("button", { name: "Miroir horizontal" })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => photo.stateOf(project.id).flip.horizontal).toBe(true);
   expect(photo.stateOf(project.id).rotation.quarter_turns).toBe(1);
   // Both clicks fell within the debounce: one operation per type.
   expect(photo.appends(project.id).map((body) => body.type)).toEqual(["photo.source", "photo.rotate", "photo.flip"]);
 
-  await page.getByRole("tab", { name: "Crop" }).click();
-  await expect(page.getByRole("img", { name: "Whole photo, for cropping" })).toBeVisible();
+  await page.getByRole("tab", { name: "Recadrer" }).click();
+  await expect(page.getByRole("img", { name: "Photo entière, pour le recadrage" })).toBeVisible();
   await page.getByRole("button", { name: "1:1", exact: true }).click();
   await expect.poll(() => photo.stateOf(project.id).crop.aspect_ratio).toBe("1:1");
   const crop = photo.stateOf(project.id).crop;
   expect(crop.width * 320).toBeCloseTo(crop.height * 240, 3);
   await expect(page.getByTestId("crop-frame")).toBeVisible();
-  await page.getByRole("tab", { name: "Adjust" }).click();
+  await page.getByRole("tab", { name: "Réglages" }).click();
   await expect.poll(async () => {
     const stats = await canvasStats(page);
     return stats.width === stats.height;
@@ -180,7 +180,7 @@ test("rotates, flips and crops to an aspect ratio; the preview follows", async (
 
 test("the crop frame moves with the keyboard and is committed on key release", async ({ page }) => {
   const { photo } = await openWithSource(page);
-  await page.getByRole("tab", { name: "Crop" }).click();
+  await page.getByRole("tab", { name: "Recadrer" }).click();
   await page.getByRole("button", { name: "4:3", exact: true }).click();
   await expect.poll(() => photo.stateOf(project.id).crop.aspect_ratio).toBe("4:3");
   await page.getByRole("button", { name: "Swap orientation (3:4)" }).click();
@@ -195,11 +195,11 @@ test("zooms, shows 100 %, fits again and toggles before/after", async ({ page })
   await openWithSource(page);
   const zoom = page.getByTestId("zoom-level");
   const fitted = await zoom.textContent();
-  await page.getByRole("button", { name: "Zoom in" }).click();
+  await page.getByRole("button", { name: "Zoomer", exact: true }).click();
   await expect(zoom).not.toHaveText(fitted!);
   await page.getByRole("button", { name: "100%" }).click();
   await expect(zoom).toHaveText("100%");
-  await page.getByRole("button", { name: "Fit" }).click();
+  await page.getByRole("button", { name: "Ajuster" }).click();
   await expect(zoom).toHaveText(fitted!);
   await page.getByTestId("photo-viewer").focus();
   await page.keyboard.press("1");
@@ -207,30 +207,30 @@ test("zooms, shows 100 %, fits again and toggles before/after", async ({ page })
   await page.keyboard.press("0");
   await expect(zoom).toHaveText(fitted!);
 
-  await page.getByLabel("Exposure").fill("-2");
-  await page.getByRole("button", { name: "Before / after" }).click();
-  await expect(page.getByRole("img", { name: "Original photo, without edits" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Before / after" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Exposition").fill("-2");
+  await page.getByRole("button", { name: "Avant / après" }).click();
+  await expect(page.getByRole("img", { name: "Photo d'origine, sans retouche" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Avant / après" })).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("\\");
-  await expect(page.getByRole("img", { name: "Edited photo" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Photo retouchée" })).toBeVisible();
 });
 
 test("explains when the browser cannot decode the original (HEIC) and keeps it", async ({ page }) => {
   await setup(page, { media: [mediaItem(5, { filename: "IMG_0001.HEIC", content_type: "image/heic", thumbnail_available: false })] });
   await page.goto(photoRoutes.editor(project.id));
-  await page.getByRole("button", { name: "Edit IMG_0001.HEIC" }).click();
+  await page.getByRole("button", { name: "Retoucher IMG_0001.HEIC" }).click();
   const error = page.getByTestId("source-error");
-  await expect(error).toContainText("This browser cannot display this photo");
+  await expect(error).toContainText("Ce navigateur ne peut pas afficher cette photo");
   await expect(error).toContainText("HEIC");
-  await expect(error).toContainText("The original is kept unchanged.");
-  await expect(error.getByRole("button", { name: "Choose another photo" })).toBeVisible();
+  await expect(error).toContainText("L'original reste intact.");
+  await expect(error.getByRole("button", { name: "Choisir une autre photo" })).toBeVisible();
 });
 
 test("uploads a new photo and uses it as the source", async ({ page }) => {
   const { photo } = await setup(page, { media: [] });
   await page.goto(photoRoutes.editor(project.id));
-  await expect(page.getByText("No ready images in your library yet.")).toBeVisible();
-  await page.getByLabel("Upload a photo").setInputFiles({ name: "harbour.png", mimeType: "image/png", buffer: IMAGE });
+  await expect(page.getByText("Aucune image prête dans ta bibliothèque pour l'instant.")).toBeVisible();
+  await page.getByLabel("Importer une photo").setInputFiles({ name: "harbour.png", mimeType: "image/png", buffer: IMAGE });
   await expect(viewerCanvas(page)).toBeVisible();
   await expect.poll(() => photo.appends(project.id).map((body) => body.type)).toEqual(["photo.source"]);
   await expect.poll(async () => (await canvasStats(page)).width).toBe(320);
@@ -239,21 +239,21 @@ test("uploads a new photo and uses it as the source", async ({ page }) => {
 test("a project of another kind is not opened in the editor", async ({ page }) => {
   await setup(page);
   await page.goto(photoRoutes.editor(photoProject(2).id));
-  await expect(page.getByText("Not a photo project")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open in Projects" })).toBeVisible();
+  await expect(page.getByText("Ce n'est pas un projet photo")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ouvrir dans Projets" })).toBeVisible();
 });
 
 test("controls are at least 44 px and the editor fits the viewport", async ({ page }) => {
   await openWithSource(page);
-  for (const name of ["Undo", "Redo", "Before / after", "Zoom in", "Zoom out", "Fit", "100%", "Reset light"]) {
+  for (const name of ["Annuler", "Rétablir", "Avant / après", "Zoomer", "Dézoomer", "Ajuster", "100%", "Reset light"]) {
     const box = await page.getByRole("button", { name, exact: true }).boundingBox();
     expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0, name).toBeGreaterThanOrEqual(44);
   }
-  for (const tab of ["Adjust", "Crop", "Rotate"]) {
+  for (const tab of ["Réglages", "Recadrer", "Rotation"]) {
     expect((await page.getByRole("tab", { name: tab }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
-  expect((await page.getByLabel("Exposure").boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect((await page.getByLabel("Exposition").boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

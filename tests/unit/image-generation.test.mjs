@@ -76,14 +76,14 @@ describe("image request validation (backend rules)", () => {
   it("refuses when the server cannot generate images", () => {
     const result = validation.buildImageRequest(form(), []);
     assert.equal(result.ok, false);
-    assert.match(result.errors.kind, /not available on this server/);
+    assert.match(result.errors.kind, /pas disponible sur ce serveur/);
     assert.equal(validation.buildImageRequest(form({ kind: "video" }), ["image", "video"]).ok, false);
   });
 
   it("checks the prompt length in characters (1 to 2000 after stripping)", () => {
-    assert.match(validation.buildImageRequest(form({ prompt: "   " }), ["image"]).errors.prompt, /Describe/);
+    assert.match(validation.buildImageRequest(form({ prompt: "   " }), ["image"]).errors.prompt, /Décris/);
     assert.equal(validation.buildImageRequest(form({ prompt: "x".repeat(2000) }), ["image"]).ok, true);
-    assert.match(validation.buildImageRequest(form({ prompt: "x".repeat(2001) }), ["image"]).errors.prompt, /at most 2000/);
+    assert.match(validation.buildImageRequest(form({ prompt: "x".repeat(2001) }), ["image"]).errors.prompt, /au maximum 2000/);
     // Code points, like the server (an emoji is one character, two UTF-16 units).
     assert.equal(validation.buildImageRequest(form({ prompt: "\u{1F600}".repeat(2000) }), ["image"]).ok, true);
     assert.equal(validation.promptLength("  ab  "), 2);
@@ -94,16 +94,16 @@ describe("image request validation (backend rules)", () => {
     assert.deepEqual(ratio.request.parameters, { aspect_ratio: "16:9" });
     const custom = validation.buildImageRequest(form({ sizeMode: "custom", width: "768", height: "512" }), ["image"]);
     assert.deepEqual(custom.request.parameters, { width: 768, height: 512 });
-    assert.match(validation.buildImageRequest(form({ sizeMode: "aspect_ratio", aspectRatio: "5:4" }), ["image"]).errors.aspect_ratio, /listed/);
+    assert.match(validation.buildImageRequest(form({ sizeMode: "aspect_ratio", aspectRatio: "5:4" }), ["image"]).errors.aspect_ratio, /Choisis un des formats proposés\./);
   });
 
   it("checks the size range and the multiple of 8", () => {
     const errors = (width, height) => validation.buildImageRequest(form({ sizeMode: "custom", width, height }), ["image"]).errors ?? {};
-    assert.match(errors("60", "512").width, /between 64 and 2048/);
-    assert.match(errors("2056", "512").width, /between 64 and 2048/);
-    assert.match(errors("513", "512").width, /multiple of 8/);
-    assert.match(errors("512", "abc").height, /whole number/);
-    assert.match(errors("512.0", "512").width, /whole number/);
+    assert.match(errors("60", "512").width, /entre 64 et 2048/);
+    assert.match(errors("2056", "512").width, /entre 64 et 2048/);
+    assert.match(errors("513", "512").width, /multiple de 8/);
+    assert.match(errors("512", "abc").height, /nombre entier/);
+    assert.match(errors("512.0", "512").width, /nombre entier/);
     assert.deepEqual(errors("64", "2048"), {});
   });
 
@@ -112,8 +112,8 @@ describe("image request validation (backend rules)", () => {
     assert.deepEqual(ok.request.parameters, { steps: 30, seed: 4294967295, guidance_scale: 7.5, negative_prompt: "blurry" });
     const bad = validation.buildImageRequest(form({ steps: "0", seed: "4294967296", guidance: "30.5" }), ["image"]);
     assert.deepEqual(Object.keys(bad.errors).sort(), ["guidance_scale", "seed", "steps"]);
-    assert.match(validation.buildImageRequest(form({ steps: "1.5" }), ["image"]).errors.steps, /1 to 150/);
-    assert.match(validation.buildImageRequest(form({ seed: "-1" }), ["image"]).errors.seed, /0 to/);
+    assert.match(validation.buildImageRequest(form({ steps: "1.5" }), ["image"]).errors.steps, /de 1 à 150/);
+    assert.match(validation.buildImageRequest(form({ seed: "-1" }), ["image"]).errors.seed, /de 0 à/);
     assert.match(validation.buildImageRequest(form({ negativePrompt: "x".repeat(1001) }), ["image"]).errors.negative_prompt, /1000/);
   });
 
@@ -167,16 +167,16 @@ describe("generation service", () => {
     await service.createImage({ kind: "image", prompt: "x" }).catch((error) => (failure = error));
     const described = describeGenerationError(failure, "create");
     assert.equal(described.engineUnavailable, true);
-    assert.match(described.message, /not available on this server/);
+    assert.match(described.message, /pas disponible sur ce serveur/);
 
     const notCancellable = describeGenerationError(new ApiError("http", "x", { status: 409, code: "generation_not_cancellable" }), "cancel");
-    assert.match(notCancellable.message, /already finished/);
+    assert.match(notCancellable.message, /déjà terminée/);
     const invalid = describeGenerationError(
       new ApiError("http", "x", { status: 422, code: "validation_error", details: [{ location: ["body", "image", "parameters", "width"], message: "Input should be a multiple of 8" }] }),
       "create",
     );
     assert.deepEqual(invalid.fieldErrors, { width: "Input should be a multiple of 8" });
-    assert.match(describeGenerationError(new ApiError("network", "x"), "list").message, /could not reach/);
+    assert.match(describeGenerationError(new ApiError("network", "x"), "list").message, /Impossible de joindre le serveur\. Vérifie ta connexion et ré/);
     assert.equal(describeGenerationError(new ApiError("http", "x", { status: 401, code: "unauthorized" }), "list").sessionEnded, true);
   });
 });

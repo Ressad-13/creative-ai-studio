@@ -74,27 +74,27 @@ export function InstallCard() {
       <Icon name="download" className="hidden shrink-0 text-accent-fg sm:block" />
       <div className="flex-1">
         <h2 id="install-title" className="font-medium text-fg">
-          Install Creative AI Studio
+          Installer Creative AI Studio
         </h2>
         {mode === "ios" ? (
           <p className="text-fg-muted">
-            In Safari, tap <span className="font-medium text-fg">Share</span>, then{" "}
-            <span className="font-medium text-fg">Add to Home Screen</span>: the app opens full screen, like a native
+            Dans Safari, touche <span className="font-medium text-fg">Partager</span>, then{" "}
+            <span className="font-medium text-fg">Sur l&apos;écran d&apos;accueil</span>: the app opens full screen, like a native
             app.
           </p>
         ) : (
-          <p className="text-fg-muted">Add the app to your device: it opens in its own window, without the browser bars.</p>
+          <p className="text-fg-muted">Ajoute l&apos;app sur ton appareil : elle s&apos;ouvre dans sa propre fenêtre, sans les barres du navigateur.</p>
         )}
       </div>
       <div className="flex gap-2">
         {mode === "prompt" && (
           <Button onClick={install}>
             <Icon name="download" size={18} />
-            Install
+            Installer
           </Button>
         )}
         <Button variant="ghost" onClick={dismiss}>
-          Not now
+          Plus tard
         </Button>
       </div>
     </section>

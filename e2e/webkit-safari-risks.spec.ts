@@ -78,7 +78,7 @@ test("a file chosen in the file input is sliced into chunks and arrives intact",
   const requests: Request[] = [];
   page.on("request", (r) => requests.push(r));
   await page.goto("/media-library");
-  await expect(page.getByText("No files yet.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Aucun fichier pour l'instant. Importe une photo, une vidéo ou un son pour commencer ta bibliothèque.")).toBeVisible({ timeout: 30_000 });
 
   // 12 MiB + 3 bytes: two chunks of the server's 8 MiB, the last one odd-sized.
   const size = 12 * MiB + 3;
@@ -86,11 +86,11 @@ test("a file chosen in the file input is sliced into chunks and arrives intact",
   for (let i = 0; i + 4 <= size; i += 4096) buffer.writeUInt32BE(Math.imul(i, 2654435761) >>> 0, i);
   Buffer.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]).copy(buffer);
   const name = `chunks-${testInfo.project.name}.mp4`;
-  await page.getByLabel("Choose files").setInputFiles({ name, mimeType: "video/mp4", buffer });
+  await page.getByLabel("Choisir des fichiers").setInputFiles({ name, mimeType: "video/mp4", buffer });
 
-  const row = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name });
-  // "Making thumbnail" only after the server verified the browser's SHA-256.
-  await expect(row.getByText("Making thumbnail")).toBeVisible({ timeout: 90_000 });
+  const row = page.getByRole("list", { name: "Envois" }).getByRole("listitem", { name });
+  // "Création de la miniature" only after the server verified the browser's SHA-256.
+  await expect(row.getByText("Création de la miniature")).toBeVisible({ timeout: 90_000 });
   const create = requests.find((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/v1/media")!;
   expect(create.postDataJSON().checksum_sha256).toBe(createHash("sha256").update(buffer).digest("hex"));
   const ranges = requests.filter((r) => r.method() === "PUT").map((r) => r.headers()["content-range"]);
@@ -117,10 +117,10 @@ test("the session kept in localStorage survives a reload and a second tab", asyn
 test("the native dialog is modal, closes on Escape and gives focus back", async ({ page, request }, testInfo) => {
   await signedIn(page, request, `dialog-${testInfo.project.name}`);
   await page.goto(projectRoutes.list);
-  const opener = page.getByRole("button", { name: "New project" });
+  const opener = page.getByRole("button", { name: "Nouveau projet" });
   await expect(opener).toBeVisible({ timeout: 30_000 });
   await opener.click();
-  const dialog = page.getByRole("dialog", { name: "New project" });
+  const dialog = page.getByRole("dialog", { name: "Nouveau projet" });
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate((el) => el.tagName === "DIALOG" && el.matches(":modal"))).toBe(true);
   // Focus is inside the dialog (the name field).

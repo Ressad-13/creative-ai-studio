@@ -14,7 +14,7 @@ type SettledState =
   | { phase: "error"; error: ApiError; checkedAt: Date };
 
 function toApiError(error: unknown): ApiError {
-  return error instanceof ApiError ? error : new ApiError("network", "Unexpected client error.");
+  return error instanceof ApiError ? error : new ApiError("network", "Erreur inattendue de l'app.");
 }
 
 /**

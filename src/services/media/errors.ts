@@ -15,62 +15,62 @@ export interface MediaErrorInfo {
 
 const MESSAGES: Record<string, { message: string; retryable: boolean }> = {
   unsupported_media_type: {
-    message: "This file type is not supported. Use JPEG, PNG, WebP, HEIC, TIFF, MP4, MOV, WebM, MP3, AAC, WAV, FLAC or OGG.",
+    message: "Ce type de fichier n'est pas pris en charge. Utilise JPEG, PNG, WebP, HEIC, TIFF, MP4, MOV, WebM, MP3, AAC, WAV, FLAC ou OGG.",
     retryable: false,
   },
-  file_too_large: { message: "This file is larger than the maximum upload size.", retryable: false },
-  offset_mismatch: { message: "The upload got out of sync with the server. Try again to resume it.", retryable: true },
+  file_too_large: { message: "Ce fichier dépasse la taille maximale d'envoi.", retryable: false },
+  offset_mismatch: { message: "L'envoi s'est désynchronisé du serveur. Réessaie pour le reprendre.", retryable: true },
   checksum_mismatch: {
-    message: "The uploaded file does not match its checksum (it changed or was corrupted during the upload). Upload it again.",
+    message: "Le fichier envoyé ne correspond pas à sa somme de contrôle (il a changé ou a été abîmé pendant l'envoi). Renvoie-le.",
     retryable: false,
   },
   content_type_mismatch: {
-    message: "The file content does not match its type (for example a renamed file). It was rejected.",
+    message: "Le contenu du fichier ne correspond pas à son type (par exemple un fichier renommé). Il a été refusé.",
     retryable: false,
   },
-  upload_incomplete: { message: "The server did not receive the whole file. Try again to resume the upload.", retryable: true },
-  chunk_too_large: { message: "A part of the upload was larger than the server accepts. Try again to resume it.", retryable: true },
-  upload_closed: { message: "This upload is no longer open on the server.", retryable: false },
-  invalid_signature: { message: "The upload link expired. Try again to get a new one and resume.", retryable: true },
-  invalid_content_range: { message: "The server refused a part of the upload.", retryable: false },
-  range_not_satisfiable: { message: "The requested part of the file is not available.", retryable: false },
-  media_not_ready: { message: "This file is not available yet: it is still being uploaded or checked.", retryable: true },
-  thumbnail_not_ready: { message: "No thumbnail is available for this file yet.", retryable: true },
-  invalid_cursor: { message: "The list position is no longer valid. Reload the library.", retryable: false },
-  cursor_sort_mismatch: { message: "The sort order changed. Reload the library.", retryable: false },
-  invalid_if_match: { message: "This file changed in the meantime. Reload the library and try again.", retryable: false },
-  version_conflict: { message: "This file changed in the meantime. Reload the library and try again.", retryable: false },
-  job_not_cancellable: { message: "This processing has already finished.", retryable: false },
-  project_not_found: { message: "The selected project does not exist.", retryable: false },
-  not_found: { message: "This file no longer exists.", retryable: false },
+  upload_incomplete: { message: "Le serveur n'a pas reçu tout le fichier. Réessaie pour reprendre l'envoi.", retryable: true },
+  chunk_too_large: { message: "Une partie de l'envoi dépassait ce que le serveur accepte. Réessaie pour le reprendre.", retryable: true },
+  upload_closed: { message: "Cet envoi n'est plus ouvert sur le serveur.", retryable: false },
+  invalid_signature: { message: "Le lien d'envoi a expiré. Réessaie pour en obtenir un nouveau et reprendre.", retryable: true },
+  invalid_content_range: { message: "Le serveur a refusé une partie de l'envoi.", retryable: false },
+  range_not_satisfiable: { message: "La partie demandée du fichier n'est pas disponible.", retryable: false },
+  media_not_ready: { message: "Ce fichier n'est pas encore disponible : il est encore en cours d'envoi ou de vérification.", retryable: true },
+  thumbnail_not_ready: { message: "Aucune miniature n'est encore disponible pour ce fichier.", retryable: true },
+  invalid_cursor: { message: "La position dans la liste n'est plus valable. Recharge la bibliothèque.", retryable: false },
+  cursor_sort_mismatch: { message: "L'ordre de tri a changé. Recharge la bibliothèque.", retryable: false },
+  invalid_if_match: { message: "Ce fichier a changé entre-temps. Recharge la bibliothèque et réessaie.", retryable: false },
+  version_conflict: { message: "Ce fichier a changé entre-temps. Recharge la bibliothèque et réessaie.", retryable: false },
+  job_not_cancellable: { message: "Ce traitement est déjà terminé.", retryable: false },
+  project_not_found: { message: "Le projet choisi n'existe pas.", retryable: false },
+  not_found: { message: "Ce fichier n'existe plus.", retryable: false },
   [REQUEST_TOO_LARGE]: {
-    message: "The request was too large for the server. Nothing was changed.",
+    message: "La demande était trop grosse pour le serveur. Rien n'a été modifié.",
     retryable: false,
   },
   // Job error codes (backend/app/services/previews.py, jobs.py).
-  file_missing: { message: "The stored file is missing, so no thumbnail could be made.", retryable: false },
-  media_not_found: { message: "The file no longer exists.", retryable: false },
-  invalid_payload: { message: "The processing job was invalid.", retryable: false },
+  file_missing: { message: "Le fichier stocké est introuvable : aucune miniature n'a pu être créée.", retryable: false },
+  media_not_found: { message: "Le fichier n'existe plus.", retryable: false },
+  invalid_payload: { message: "Le traitement demandé était invalide.", retryable: false },
 };
 
 export function describeMediaError(error: unknown): MediaErrorInfo {
   if (!isApiError(error)) {
-    return { code: "unexpected", message: "Something went wrong. Try again.", retryable: true };
+    return { code: "unexpected", message: "Un problème est survenu. Réessaie.", retryable: true };
   }
   if (error.kind === "network") {
-    return { code: "network", message: "The server could not be reached. Check your connection and try again.", retryable: true };
+    return { code: "network", message: "Impossible de joindre le serveur. Vérifie ta connexion et réessaie.", retryable: true };
   }
   if (error.kind === "timeout") {
-    return { code: "timeout", message: "The server took too long to answer. Try again.", retryable: true };
+    return { code: "timeout", message: "Le serveur a mis trop de temps à répondre. Réessaie.", retryable: true };
   }
   if (error.kind === "invalid_response") {
-    return { code: "invalid_response", message: "The server sent an unexpected answer. Try again later.", retryable: true };
+    return { code: "invalid_response", message: "Le serveur a envoyé une réponse inattendue. Réessaie plus tard.", retryable: true };
   }
   if (error.status === 401) {
-    return { code: "unauthorized", message: "Your session has ended. Sign in again.", retryable: false };
+    return { code: "unauthorized", message: "Ta session est terminée. Reconnecte-toi.", retryable: false };
   }
   if (error.status === 429) {
-    return { code: error.code ?? "too_many_requests", message: `Too many requests. ${waitAdvice(error)}`, retryable: true };
+    return { code: error.code ?? "too_many_requests", message: `Trop de demandes. ${waitAdvice(error)}`, retryable: true };
   }
   if (error.status === 413 && error.code !== "file_too_large" && error.code !== "chunk_too_large") {
     return { code: REQUEST_TOO_LARGE, ...MESSAGES[REQUEST_TOO_LARGE] };
@@ -78,15 +78,15 @@ export function describeMediaError(error: unknown): MediaErrorInfo {
   const known = error.code ? MESSAGES[error.code] : undefined;
   if (known) return { code: error.code!, ...known };
   if (error.status !== undefined && error.status >= 500) {
-    return { code: "server_error", message: "The server had a problem. Try again in a moment.", retryable: true };
+    return { code: "server_error", message: "Le serveur a rencontré un problème. Réessaie dans un instant.", retryable: true };
   }
-  return { code: error.code ?? "http_error", message: "The request was refused by the server.", retryable: false };
+  return { code: error.code ?? "http_error", message: "La demande a été refusée par le serveur.", retryable: false };
 }
 
 export function describeJobError(error: JobError | null): MediaErrorInfo {
   const known = error ? MESSAGES[error.code] : undefined;
   if (error && known) return { code: error.code, ...known };
-  return { code: error?.code ?? "job_failed", message: "The file could not be processed (no thumbnail was made).", retryable: false };
+  return { code: error?.code ?? "job_failed", message: "Le fichier n'a pas pu être traité (aucune miniature n'a été créée).", retryable: false };
 }
 
 /** Errors worth retrying automatically after a delay: no answer, 429 and 5xx. */

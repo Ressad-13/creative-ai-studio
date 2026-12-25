@@ -27,10 +27,10 @@ export function webManifest(basePath = ""): MetadataRoute.Manifest {
       { src: `${basePath}/icons/maskable-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Photo Studio", url: `${basePath}/photo-studio/` },
-      { name: "Video Studio", url: `${basePath}/video-studio/` },
-      { name: "Audio Studio", url: `${basePath}/audio-studio/` },
-      { name: "Media Library", url: `${basePath}/media-library/` },
+      { name: "Studio photo", url: `${basePath}/photo-studio/` },
+      { name: "Studio vidéo", url: `${basePath}/video-studio/` },
+      { name: "Studio audio", url: `${basePath}/audio-studio/` },
+      { name: "Bibliothèque", url: `${basePath}/media-library/` },
     ],
   };
 }

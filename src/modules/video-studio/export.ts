@@ -83,10 +83,10 @@ export async function exportTimeline({
   signal?: AbortSignal;
 }): Promise<{ blob: Blob; mimeType: string; extension: string; durationMs: number }> {
   const support = exportSupport();
-  if (!support) throw new ExportError("unsupported", "This browser cannot record a canvas with MediaRecorder.");
+  if (!support) throw new ExportError("unsupported", "Ce navigateur ne sait pas enregistrer un canvas avec MediaRecorder.");
   const totalMs = timelineDuration(timeline, durations);
-  if (totalMs === null) throw new ExportError("unknown_length", "The length of a clip is still unknown.");
-  if (totalMs <= 0) throw new ExportError("empty", "The timeline is empty.");
+  if (totalMs === null) throw new ExportError("unknown_length", "La durée d'un clip est encore inconnue.");
+  if (totalMs <= 0) throw new ExportError("empty", "La timeline est vide.");
 
   const canvas = document.createElement("canvas");
   canvas.width = settings.width;
@@ -104,7 +104,7 @@ export async function exportTimeline({
     onProgress({ phase: "preparing", doneMs: 0, totalMs, waiting: true });
     await context.resume().catch(() => undefined);
     await engine.prepare(0);
-    if (signal?.aborted) throw new ExportError("aborted", "Export cancelled.");
+    if (signal?.aborted) throw new ExportError("aborted", "Export annulé.");
     engine.render(0, false);
 
     const video = canvas.captureStream(settings.fps);
@@ -114,7 +114,7 @@ export async function exportTimeline({
     recorder.ondataavailable = (event) => event.data.size > 0 && chunks.push(event.data);
     const stopped = new Promise<void>((resolve, reject) => {
       recorder.onstop = () => resolve();
-      recorder.onerror = () => reject(new ExportError("recorder", "The browser's recorder failed."));
+      recorder.onerror = () => reject(new ExportError("recorder", "L'enregistreur du navigateur a échoué."));
     });
     recorder.start(1000);
 
@@ -124,7 +124,7 @@ export async function exportTimeline({
     await new Promise<void>((resolve, reject) => {
       const tick = () => {
         if (signal?.aborted) {
-          reject(new ExportError("aborted", "Export cancelled."));
+          reject(new ExportError("aborted", "Export annulé."));
           return;
         }
         const now = performance.now();
@@ -168,6 +168,6 @@ export async function exportTimeline({
 
 /** A file name for the export: "<project> (export).webm", without characters file systems refuse. */
 export function exportFileName(projectName: string, extension: string): string {
-  const base = projectName.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").trim().slice(0, 80) || "Video";
+  const base = projectName.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").trim().slice(0, 80) || "Vidéo";
   return `${base} (export).${extension}`;
 }

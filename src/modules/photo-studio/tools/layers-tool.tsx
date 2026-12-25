@@ -39,9 +39,9 @@ function activeLayer(state: PhotoEditState, ui: LayersUi): PhotoLayer | null {
 }
 
 const MASK_KINDS: { value: MaskKind; label: string }[] = [
-  { value: "full", label: "Whole" },
-  { value: "brush", label: "Brush" },
-  { value: "linear", label: "Linear" },
+  { value: "full", label: "Entier" },
+  { value: "brush", label: "Pinceau" },
+  { value: "linear", label: "Linéaire" },
   { value: "radial", label: "Radial" },
 ];
 
@@ -86,8 +86,8 @@ function LayersPanel(props: PhotoToolProps) {
     const id = globalThis.crypto.randomUUID();
     const used = new Set(state.layers.map((item) => item.name));
     let index = state.layers.length + 1;
-    while (used.has(`Layer ${index}`)) index += 1;
-    send({ type: "photo.layer_add", parameters: { layer_id: id, name: `Layer ${index}` } });
+    while (used.has(`Calque ${index}`)) index += 1;
+    send({ type: "photo.layer_add", parameters: { layer_id: id, name: `Calque ${index}` } });
     setUi({ activeLayerId: id });
   };
 
@@ -97,18 +97,18 @@ function LayersPanel(props: PhotoToolProps) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Adjustment layers</h3>
+        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Calques de réglage</h3>
         <Button variant="secondary" size="sm" className="h-11" disabled={disabled || state.layers.length >= MAX_LAYERS} onClick={addLayer}>
           <PhotoIcon name="layers" size={18} />
-          Add layer
+          Ajouter un calque
         </Button>
       </div>
       {state.layers.length === 0 ? (
         <p className="text-sm text-fg-muted">
-          A layer applies its own light and colour settings through a mask: the whole photo, a brush, or a linear or radial gradient. Up to {MAX_LAYERS} layers.
+          Un calque applique ses propres réglages de lumière et de couleur à travers un masque : toute la photo, un pinceau, ou un dégradé linéaire ou radial. Jusqu&apos;à {MAX_LAYERS} calques.
         </p>
       ) : (
-        <ul aria-label="Layers" className="flex flex-col gap-1">
+        <ul aria-label="Calques" className="flex flex-col gap-1">
           {ordered.map((item) => {
             const index = state.layers.indexOf(item);
             const selected = item.id === layer?.id;
@@ -117,7 +117,7 @@ function LayersPanel(props: PhotoToolProps) {
                 <button
                   type="button"
                   aria-pressed={selected}
-                  aria-label={`Edit ${item.name}`}
+                  aria-label={`Modifier ${item.name}`}
                   onClick={() => setUi({ activeLayerId: item.id })}
                   className={cn("min-h-11 min-w-0 flex-1 truncate px-2 text-left text-sm", selected ? "text-fg" : "text-fg-muted", !item.visible && "line-through")}
                 >
@@ -126,7 +126,7 @@ function LayersPanel(props: PhotoToolProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={item.visible ? `Hide ${item.name}` : `Show ${item.name}`}
+                  aria-label={item.visible ? `Masquer ${item.name}` : `Afficher ${item.name}`}
                   aria-pressed={!item.visible}
                   disabled={disabled}
                   onClick={() => send({ type: "photo.layer_update", parameters: { layer_id: item.id, visible: !item.visible } })}
@@ -136,7 +136,7 @@ function LayersPanel(props: PhotoToolProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Move ${item.name} up`}
+                  aria-label={`Monter ${item.name}`}
                   disabled={disabled || index === state.layers.length - 1}
                   onClick={() => send({ type: "photo.layer_move", parameters: { layer_id: item.id, index: index + 1 } })}
                 >
@@ -145,7 +145,7 @@ function LayersPanel(props: PhotoToolProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Move ${item.name} down`}
+                  aria-label={`Descendre ${item.name}`}
                   disabled={disabled || index === 0}
                   onClick={() => send({ type: "photo.layer_move", parameters: { layer_id: item.id, index: index - 1 } })}
                 >
@@ -154,7 +154,7 @@ function LayersPanel(props: PhotoToolProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Delete ${item.name}`}
+                  aria-label={`Supprimer ${item.name}`}
                   disabled={disabled}
                   onClick={() => send({ type: "photo.layer_remove", parameters: { layer_id: item.id } })}
                 >
@@ -169,7 +169,7 @@ function LayersPanel(props: PhotoToolProps) {
       {layer && (
         <div className="flex flex-col gap-5" data-testid="layer-editor">
           <label className="flex flex-col gap-1 text-sm text-fg">
-            Layer name
+            Nom du calque
             <Input
               value={name?.id === layer.id ? name.value : layer.name}
               maxLength={60}
@@ -186,7 +186,7 @@ function LayersPanel(props: PhotoToolProps) {
             />
           </label>
           <Slider
-            label="Layer opacity"
+            label="Opacité du calque"
             value={Math.round(layer.opacity * 100)}
             min={0}
             max={100}
@@ -208,13 +208,13 @@ function LayersPanel(props: PhotoToolProps) {
           <MaskEditor {...props} layer={layer} ui={ui} setUi={setUi} />
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Layer settings</legend>
+            <legend className="mb-1 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Réglages du calque</legend>
             {ADJUST_KEYS.map((key: AdjustKey) => {
               const spec = ADJUST_PARAMETERS[key];
               return (
                 <Slider
                   key={`${layer.id}-${key}`}
-                  label={`Layer ${spec.label.toLowerCase()}`}
+                  label={`Calque, ${spec.label.toLowerCase()}`}
                   value={layer.adjust[key]}
                   min={spec.min}
                   max={spec.max}
@@ -254,9 +254,9 @@ function MaskEditor({
   const setMask = (next: Omit<PhotoLayerMask, "strokes">) => commitOperations([{ type: "photo.layer_mask", parameters: maskParameters(layer.id, next) }]);
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Mask</legend>
+      <legend className="mb-1 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Masque</legend>
       <SegmentedControl
-        label="Mask type"
+        label="Type de masque"
         value={mask.kind}
         options={MASK_KINDS}
         onValueChange={(kind) => {
@@ -274,44 +274,44 @@ function MaskEditor({
           disabled={disabled}
           onClick={() => setMask({ ...mask, invert: !mask.invert })}
         >
-          Invert mask
+          Inverser le masque
         </Button>
         <Button variant="secondary" size="sm" className="h-11" aria-pressed={ui.showMask} onClick={() => setUi({ showMask: !ui.showMask })}>
-          Show mask
+          Afficher le masque
         </Button>
       </div>
       {mask.kind === "brush" && (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-fg-muted">Paint on the photo to choose where the layer applies; Erase removes it.</p>
           <SegmentedControl
-            label="Brush"
+            label="Pinceau"
             value={ui.brushMode}
             options={[
-              { value: "paint", label: "Paint" },
-              { value: "erase", label: "Erase" },
+              { value: "paint", label: "Peindre" },
+              { value: "erase", label: "Gommer" },
             ]}
             onValueChange={(brushMode) => setUi({ brushMode })}
             className="self-start"
           />
-          <Slider label="Brush size" value={Math.round(ui.brushSize * 1000) / 10} min={0.5} max={30} step={0.5} defaultValue={8} format={(v) => `${v.toFixed(1)} %`} onInput={(v) => setUi({ brushSize: v / 100 })} onCommit={() => undefined} />
-          <Slider label="Brush hardness" value={Math.round(ui.brushHardness * 100)} min={0} max={100} step={1} defaultValue={50} format={(v) => `${Math.round(v)} %`} onInput={(v) => setUi({ brushHardness: v / 100 })} onCommit={() => undefined} />
-          <Slider label="Brush flow" value={Math.round(ui.brushFlow * 100)} min={5} max={100} step={1} defaultValue={100} format={(v) => `${Math.round(v)} %`} onInput={(v) => setUi({ brushFlow: v / 100 })} onCommit={() => undefined} />
+          <Slider label="Taille du pinceau" value={Math.round(ui.brushSize * 1000) / 10} min={0.5} max={30} step={0.5} defaultValue={8} format={(v) => `${v.toFixed(1)} %`} onInput={(v) => setUi({ brushSize: v / 100 })} onCommit={() => undefined} />
+          <Slider label="Dureté du pinceau" value={Math.round(ui.brushHardness * 100)} min={0} max={100} step={1} defaultValue={50} format={(v) => `${Math.round(v)} %`} onInput={(v) => setUi({ brushHardness: v / 100 })} onCommit={() => undefined} />
+          <Slider label="Flux du pinceau" value={Math.round(ui.brushFlow * 100)} min={5} max={100} step={1} defaultValue={100} format={(v) => `${Math.round(v)} %`} onInput={(v) => setUi({ brushFlow: v / 100 })} onCommit={() => undefined} />
           <div className="flex items-center justify-between gap-2 text-sm text-fg-muted">
             <span>
               {mask.strokes.length} / {MAX_STROKES} strokes
             </span>
             <Button variant="ghost" size="sm" className="h-11" disabled={disabled || mask.strokes.length === 0} onClick={() => setMask({ ...mask })}>
-              Clear mask
+              Effacer le masque
             </Button>
           </div>
         </div>
       )}
-      {mask.kind === "linear" && <p className="text-sm text-fg-muted">Drag the two handles on the photo: full effect at the filled one, none past the hollow one.</p>}
+      {mask.kind === "linear" && <p className="text-sm text-fg-muted">Fais glisser les deux poignées sur la photo : effet complet à la poignée pleine, aucun après la poignée creuse.</p>}
       {mask.kind === "radial" && mask.radial && (
         <>
-          <p className="text-sm text-fg-muted">Drag the centre and the two edge handles on the photo.</p>
+          <p className="text-sm text-fg-muted">Fais glisser le centre et les deux poignées de bord sur la photo.</p>
           <Slider
-            label="Mask feather"
+            label="Contour du masque"
             value={mask.radial.feather}
             min={0}
             max={100}
@@ -472,13 +472,13 @@ function GradientOverlay({ state, preview, commitOperations, layer, mapping }: P
 
   const handles: { id: Handle; u: number; v: number; label: string; filled: boolean }[] = [];
   if (mask.kind === "linear" && mask.linear) {
-    handles.push({ id: "start", u: mask.linear.x1, v: mask.linear.y1, label: "Gradient start (full effect)", filled: true });
-    handles.push({ id: "end", u: mask.linear.x2, v: mask.linear.y2, label: "Gradient end (no effect)", filled: false });
+    handles.push({ id: "start", u: mask.linear.x1, v: mask.linear.y1, label: "Début du dégradé (effet complet)", filled: true });
+    handles.push({ id: "end", u: mask.linear.x2, v: mask.linear.y2, label: "Fin du dégradé (sans effet)", filled: false });
   } else if (mask.kind === "radial" && mask.radial) {
     const { cx, cy, rx, ry } = mask.radial;
-    handles.push({ id: "centre", u: cx, v: cy, label: "Radial centre", filled: true });
-    handles.push({ id: "rx", u: cx + rx, v: cy, label: "Radial width", filled: false });
-    handles.push({ id: "ry", u: cx, v: cy + ry, label: "Radial height", filled: false });
+    handles.push({ id: "centre", u: cx, v: cy, label: "Centre radial", filled: true });
+    handles.push({ id: "rx", u: cx + rx, v: cy, label: "Largeur radiale", filled: false });
+    handles.push({ id: "ry", u: cx, v: cy + ry, label: "Hauteur radiale", filled: false });
   }
 
   const outline =
@@ -516,7 +516,7 @@ function GradientOverlay({ state, preview, commitOperations, layer, mapping }: P
             key={handle.id}
             role="button"
             tabIndex={0}
-            aria-label={`${handle.label}. Arrow keys move it.`}
+            aria-label={`${handle.label}. Les flèches le déplacent.`}
             className="cursor-grab touch-none outline-none focus-visible:[&>circle:last-child]:stroke-[var(--focus-ring)]"
             data-handle={handle.id}
             onPointerDown={(event) => {
@@ -553,7 +553,7 @@ function GradientOverlay({ state, preview, commitOperations, layer, mapping }: P
 
 export const layersTool: PhotoTool = {
   id: "layers",
-  label: "Layers",
+  label: "Calques",
   icon: "layers",
   viewer: "result",
   Panel: LayersPanel,

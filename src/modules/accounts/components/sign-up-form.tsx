@@ -72,34 +72,34 @@ export function SignUpForm() {
   if (createdButSignedOut) {
     return (
       <div className="flex flex-col gap-4">
-        <Alert tone="success" title="Your account has been created.">
-          We could not sign you in automatically: {createdButSignedOut}
+        <Alert tone="success" title="Ton compte a été créé.">
+          Impossible de te connecter automatiquement : {createdButSignedOut}
         </Alert>
         <Link href={accountRoutes.signIn} className={textLinkClasses}>
-          Sign in
+          Se connecter
         </Link>
       </div>
     );
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} aria-label="Create an account" className="flex flex-col gap-5">
+    <form noValidate onSubmit={handleSubmit} aria-label="Créer un compte" className="flex flex-col gap-5">
       {form.formError && (
-        <Alert id={form.alertId} tone="danger" title="The account could not be created">
+        <Alert id={form.alertId} tone="danger" title="Le compte n'a pas pu être créé">
           {form.formError}
           {form.errorCode === "email_taken" && (
             <span className="mt-1 flex flex-wrap gap-x-4">
               <Link href={accountRoutes.signIn} className={textLinkClasses}>
-                Sign in
+                Se connecter
               </Link>
               <Link href={accountRoutes.resetPassword} className={textLinkClasses}>
-                Reset your password
+                Réinitialiser ton mot de passe
               </Link>
             </span>
           )}
         </Alert>
       )}
-      <FormField id={form.fieldId("email")} label="Email" error={form.fieldErrors.email} required>
+      <FormField id={form.fieldId("email")} label="E-mail" error={form.fieldErrors.email} required>
         {(control) => (
           <Input
             {...control}
@@ -119,8 +119,8 @@ export function SignUpForm() {
       </FormField>
       <FormField
         id={form.fieldId("display_name")}
-        label="Display name"
-        hint="Shown in the app instead of your email address."
+        label="Nom affiché"
+        hint="Affiché dans l'app à la place de ton adresse e-mail."
         error={form.fieldErrors.display_name}
       >
         {(control) => (
@@ -139,7 +139,7 @@ export function SignUpForm() {
       </FormField>
       <FormField
         id={form.fieldId("password")}
-        label="Password"
+        label="Mot de passe"
         hint={passwordPolicyHint}
         error={form.fieldErrors.password}
         required
@@ -159,7 +159,7 @@ export function SignUpForm() {
       </FormField>
       <FormField
         id={form.fieldId("confirm_password")}
-        label="Confirm password"
+        label="Confirme le mot de passe"
         error={form.fieldErrors.confirm_password}
         required
       >
@@ -177,7 +177,7 @@ export function SignUpForm() {
         )}
       </FormField>
       <Button type="submit" aria-disabled={form.pending || undefined}>
-        {form.pending ? "Creating your account…" : "Create account"}
+        {form.pending ? "Création de ton compte…" : "Créer le compte"}
       </Button>
     </form>
   );

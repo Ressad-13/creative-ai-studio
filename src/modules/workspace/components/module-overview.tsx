@@ -21,7 +21,7 @@ export function ModuleOverview({ module }: { module: ModuleDefinition }) {
         actions={
           <ButtonLink href="/" variant="secondary">
             <Icon name="arrowLeft" size={16} />
-            Dashboard
+            Accueil
           </ButtonLink>
         }
       />
@@ -29,7 +29,7 @@ export function ModuleOverview({ module }: { module: ModuleDefinition }) {
       {module.blocker && (
         <Card>
           <CardHeader>
-            <CardTitle>Why it is not available</CardTitle>
+            <CardTitle>Pourquoi ce n&apos;est pas disponible</CardTitle>
           </CardHeader>
           <CardBody>
             <p data-testid="module-blocker">{module.blocker}</p>
@@ -40,11 +40,11 @@ export function ModuleOverview({ module }: { module: ModuleDefinition }) {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Planned scope</CardTitle>
+            <CardTitle>Contenu prévu</CardTitle>
           </CardHeader>
           <CardBody>
             <p className="mb-4">
-              These capabilities are specified in FEATURES.md. None of them is implemented yet.
+              Ces fonctions sont décrites dans FEATURES.md. Aucune n&apos;est encore faite.
             </p>
             <ul className="flex flex-col gap-2">
               {module.plannedCapabilities.map((capability) => (
@@ -62,22 +62,22 @@ export function ModuleOverview({ module }: { module: ModuleDefinition }) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Status</CardTitle>
+            <CardTitle>État</CardTitle>
             <StatusBadge status={module.status} />
           </CardHeader>
           <CardBody>
             <dl className="flex flex-col gap-3">
               <div className="flex justify-between gap-4">
-                <dt>Roadmap phase</dt>
+                <dt>Étape prévue</dt>
                 <dd className="font-mono text-fg">{module.roadmapPhase}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt>Processing engine</dt>
-                <dd className="text-fg">Not available</dd>
+                <dt>Moteur de traitement</dt>
+                <dd className="text-fg">Indisponible</dd>
               </div>
             </dl>
             <p className="mt-4 border-t border-line pt-4 text-xs leading-relaxed">
-              This workspace will open once its processing engine is implemented and tested.
+              Cet espace ouvrira quand son moteur de traitement sera fait et testé.
             </p>
           </CardBody>
         </Card>

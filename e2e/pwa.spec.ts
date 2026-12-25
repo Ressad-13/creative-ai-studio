@@ -33,7 +33,7 @@ test("pages carry the iPhone home-screen metadata", async ({ page }) => {
 test("offline, the service worker serves the offline page", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "service worker offline emulation is checked on Chromium");
   await page.goto("/offline");
-  await expect(page.getByRole("heading", { name: "You are offline" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tu es hors ligne" })).toBeVisible();
   // Registered by hand: the app registers it in production builds only.
   await page.evaluate(async () => {
     await navigator.serviceWorker.register("/sw.js", { scope: "/" });
@@ -43,8 +43,8 @@ test("offline, the service worker serves the offline page", async ({ page, conte
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await context.setOffline(true);
   await page.goto("/design");
-  await expect(page.getByRole("heading", { name: "You are offline" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tu es hors ligne" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Réessayer" })).toBeVisible();
   await context.setOffline(false);
 });
 
@@ -57,8 +57,8 @@ test.describe("install card on iPhone", () => {
   test("explains Add to Home Screen and can be dismissed", async ({ page }) => {
     await page.goto("/");
     const card = page.getByTestId("install-card");
-    await expect(card).toContainText("Add to Home Screen");
-    await card.getByRole("button", { name: "Not now" }).click();
+    await expect(card).toContainText("Sur l'écran d'accueil");
+    await card.getByRole("button", { name: "Plus tard" }).click();
     await expect(card).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();

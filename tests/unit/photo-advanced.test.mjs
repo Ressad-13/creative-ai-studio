@@ -113,10 +113,10 @@ describe("advanced operations: apply, diff and merge", () => {
   });
 
   it("describes the operations for the history", () => {
-    assert.equal(ops.describePhotoOperation({ type: "photo.curves", parameters: { rgb: [[0, 0], [255, 255]], blue: [[0, 0], [255, 255]] } }), "Curves (RGB, Blue)");
-    assert.equal(ops.describePhotoOperation({ type: "photo.hsl", parameters: { blue: { saturation: -40 } } }), "Blue saturation -40");
-    assert.equal(ops.describePhotoOperation({ type: "photo.detail", parameters: { sharpness: 40 } }), "Sharpness 40");
-    assert.equal(ops.describePhotoOperation({ type: "photo.levels", parameters: { black: 10, white: 240, gamma: 1.2 } }), "Levels 10–240, gamma 1.20");
+    assert.equal(ops.describePhotoOperation({ type: "photo.curves", parameters: { rgb: [[0, 0], [255, 255]], blue: [[0, 0], [255, 255]] } }), "Courbes (RGB, Bleu)");
+    assert.equal(ops.describePhotoOperation({ type: "photo.hsl", parameters: { blue: { saturation: -40 } } }), "Bleu saturation -40");
+    assert.equal(ops.describePhotoOperation({ type: "photo.detail", parameters: { sharpness: 40 } }), "Netteté 40");
+    assert.equal(ops.describePhotoOperation({ type: "photo.levels", parameters: { black: 10, white: 240, gamma: 1.2 } }), "Niveaux 10–240, gamma 1.20");
   });
 });
 

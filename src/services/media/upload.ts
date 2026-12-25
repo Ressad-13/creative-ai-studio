@@ -427,7 +427,7 @@ export class MediaUpload {
 
   private async waitForProcessing(signal: AbortSignal): Promise<void> {
     let media = this.snapshot.media!;
-    if (media.status === "failed") throw new ApiError("http", "The media failed.", { status: 409, code: "upload_closed" });
+    if (media.status === "failed") throw new ApiError("http", "Le média a échoué.", { status: 409, code: "upload_closed" });
     if (media.status === "ready") {
       this.update({ phase: "done", sentBytes: this.file.size });
       return;

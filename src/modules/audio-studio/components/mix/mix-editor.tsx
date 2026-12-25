@@ -105,7 +105,7 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
       setPlaying(playerRef.current.playing);
     } catch {
       setPlaying(false);
-      setProblem("This browser could not start playback. Try again, or check that the page may play sound.");
+      setProblem("Ce navigateur n'a pas pu lancer la lecture. Réessaie, ou vérifie que la page a le droit de jouer du son.");
     }
   };
 
@@ -150,7 +150,7 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
     const first = sortTracks(current.tracks)[0];
     if (first) return { mix: current, trackId: first.id };
     const id = newId();
-    const created = addTrack(current, id, "Track 1");
+    const created = addTrack(current, id, "Piste 1");
     return created ? { mix: created, trackId: id } : null;
   };
 
@@ -172,7 +172,7 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
     });
     const next = addClip(target.mix, clip);
     if (!next) {
-      setProblem("The clip could not be added: a mix holds at most 500 clips.");
+      setProblem("Le clip n'a pas pu être ajouté : un mix contient au maximum 500 clips.");
       return;
     }
     commitMix(next);
@@ -198,7 +198,7 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
       const loaded = await loadRecording(api, media.id);
       addMediaClip(media, usableDurationMs(loaded));
     } catch {
-      setProblem(`“${media.filename}” could not be loaded or decoded by this browser, so it was not added.`);
+      setProblem(`« ${media.filename} » n'a pas pu être chargé ou décodé par ce navigateur : il n'a pas été ajouté.`);
     }
   };
 
@@ -268,28 +268,28 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
         <div role="toolbar" aria-label="Mix" className="flex flex-wrap items-center gap-2">
           <Button variant="primary" className="min-w-28" disabled={mix.clips.length === 0 || !allLoaded} onClick={togglePlay}>
             {playing ? <AudioIcon name="stop" size={18} /> : <Icon name="play" size={18} />}
-            {playing ? "Stop mix" : "Play mix"}
+            {playing ? "Arrêter le mix" : "Lire le mix"}
           </Button>
           <Button variant="secondary" disabled={disabled || mix.tracks.length >= MAX_TRACKS} onClick={newTrack}>
             <Icon name="plus" size={18} />
-            Add track
+            Ajouter une piste
           </Button>
           <IconButton
-            label="Zoom out the timeline"
+            label="Dézoomer la timeline"
             disabled={pxPerSecond <= MIN_PX_PER_S}
             onClick={() => setPxPerSecond((value) => Math.max(MIN_PX_PER_S, value / 2))}
           >
             <AudioIcon name="zoomOut" size={18} />
           </IconButton>
           <IconButton
-            label="Zoom in the timeline"
+            label="Zoomer la timeline"
             disabled={pxPerSecond >= MAX_PX_PER_S}
             onClick={() => setPxPerSecond((value) => Math.min(MAX_PX_PER_S, value * 2))}
           >
             <AudioIcon name="zoomIn" size={18} />
           </IconButton>
           <span className="ml-auto font-mono text-sm text-fg-muted tabular-nums" data-testid="mix-playhead">
-            <span className="sr-only">Mix position </span>
+            <span className="sr-only">Position dans le mix </span>
             {formatTime(playheadMs, 2)} / {formatTime(durationMs, 2)}
           </span>
         </div>
@@ -300,23 +300,23 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
           </Alert>
         )}
         {failed > 0 && (
-          <Alert tone="warning" title="Some recordings of the mix could not be loaded">
-            {failed} recording{failed === 1 ? "" : "s"} could not be downloaded or decoded here; their clips stay silent.{" "}
+          <Alert tone="warning" title="Certains enregistrements du mix n'ont pas pu être chargés">
+            {failed} enregistrement{failed === 1 ? "" : "s"} n&apos;{failed === 1 ? "a" : "ont"} pas pu être téléchargé{failed === 1 ? "" : "s"} ou décodé{failed === 1 ? "" : "s"} ici ; leurs clips restent muets.{" "}
             <button type="button" className="min-h-11 underline" onClick={() => setAttempt((value) => value + 1)}>
-              Try again
+              Réessayer
             </button>
           </Alert>
         )}
 
         <label className="flex flex-col gap-1 text-sm text-fg">
-          <span className="sr-only">Mix position</span>
+          <span className="sr-only">Position dans le mix</span>
           <input
             type="range"
             min={0}
             max={timelineMs}
             step={10}
             value={Math.min(playheadMs, timelineMs)}
-            aria-label="Mix position"
+            aria-label="Position dans le mix"
             aria-valuetext={formatTime(playheadMs, 2)}
             onChange={(event) => seek(Number(event.target.value))}
             className="h-11 w-full cursor-pointer accent-[var(--accent)]"
@@ -325,15 +325,15 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
 
         {tracks.length === 0 ? (
           <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-line p-4 text-sm text-fg-muted">
-            <p>The mix is empty. Add a track, then clips: the edited recording, a file from your library, or a new take from the microphone.</p>
+            <p>Le mix est vide. Ajoute une piste, puis des clips : l&apos;enregistrement monté, un fichier de ta bibliothèque, ou une nouvelle prise au micro.</p>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-line bg-surface" data-testid="mix-timeline">
             <div className="relative" style={{ width: `max(100%, ${laneWidth}px)` }}>
               <div aria-hidden className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-accent" style={{ left: `${playheadMs * pxPerMs}px` }} />
-              <ul aria-label="Tracks" className="flex flex-col">
+              <ul aria-label="Pistes" className="flex flex-col">
                 {tracks.map((track, index) => {
-                  const name = track.name ?? `Track ${index + 1}`;
+                  const name = track.name ?? `Piste ${index + 1}`;
                   const selected = selection?.kind === "track" && selection.id === track.id;
                   return (
                     <li key={track.id} className="border-b border-line last:border-b-0">
@@ -352,8 +352,8 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
                           size="iconSm"
                           className="size-11"
                           aria-pressed={track.muted}
-                          aria-label={`Mute ${name}`}
-                          title="Mute"
+                          aria-label={`Couper ${name}`}
+                          title="Couper le son"
                           disabled={disabled}
                           onClick={() =>
                             commitMix(
@@ -420,18 +420,18 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
 
         <section aria-labelledby="mix-add-title" className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
           <h2 id="mix-add-title" className="text-sm font-semibold text-fg">
-            Add audio
+            Ajouter du son
           </h2>
           <div className="flex flex-wrap gap-2">
             {source && (
               <Button variant="secondary" disabled={disabled} onClick={addSourceClip}>
                 <AudioIcon name="waveform" size={18} />
-                Add the edited recording
+                Ajouter l&apos;enregistrement monté
               </Button>
             )}
             <Button variant="secondary" disabled={disabled} aria-expanded={picking} onClick={() => setPicking((value) => !value)}>
               <Icon name="library" size={18} />
-              From the media library
+              Depuis la bibliothèque
             </Button>
           </div>
           {picking && (
@@ -440,9 +440,9 @@ export function MixEditor({ api, projectId, projectName, state, disabled, previe
               projectId={projectId}
               currentMediaId={null}
               disabled={disabled}
-              title="Add a clip"
-              description="The file is added at the end of the selected track. The original is never changed."
-              chooseVerb="Add"
+              title="Ajouter un clip"
+              description="Le fichier est ajouté à la fin de la piste sélectionnée. L'original ne change jamais."
+              chooseVerb="Ajouter"
               onCancel={() => setPicking(false)}
               onChoose={(media) => void addFromLibrary(media)}
             />
@@ -503,12 +503,12 @@ function ClipBlock({
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   const width = Math.max(12, clipLengthMs(clip) * pxPerMs);
-  const name = status?.status === "ready" ? (status.loaded.media?.filename ?? "Recording") : status?.status === "error" ? "Unavailable" : "Loading…";
+  const name = status?.status === "ready" ? (status.loaded.media?.filename ?? "Enregistrement") : status?.status === "error" ? "Indisponible" : "Chargement…";
   return (
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={`Clip ${name} on ${trackName}, ${formatTime(clip.startMs, 2)} to ${formatTime(clipEndMs(clip), 2)}`}
+      aria-label={`Clip ${name} sur ${trackName}, de ${formatTime(clip.startMs, 2)} à ${formatTime(clipEndMs(clip), 2)}`}
       aria-disabled={disabled || undefined}
       {...handlers}
       className={cn(

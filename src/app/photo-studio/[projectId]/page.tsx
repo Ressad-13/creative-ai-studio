@@ -5,7 +5,7 @@ import { RouteIdGate } from "@/components/feedback/route-id-gate";
 import { PLACEHOLDER_ID } from "@/lib/route-placeholder";
 import { PhotoEditorView } from "@/modules/photo-studio/components/photo-editor-view";
 
-export const metadata: Metadata = { title: "Photo editor" };
+export const metadata: Metadata = { title: "Éditeur photo" };
 
 /** One prerendered page serves every project on the static build (src/lib/route-id.ts). */
 export function generateStaticParams() {

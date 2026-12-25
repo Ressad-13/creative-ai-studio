@@ -169,12 +169,12 @@ describe("operation registry: apply, diff and merge", () => {
   });
 
   it("describes operations for the history list", () => {
-    assert.equal(ops.describePhotoOperation({ type: "photo.adjust", parameters: { exposure: 0.5, contrast: -10 } }), "Exposure +0.50 EV, Contrast -10");
-    assert.equal(ops.describePhotoOperation({ type: "photo.crop", parameters: { x: 0, y: 0, width: 1, height: 1, aspect_ratio: null } }), "Crop removed");
-    assert.equal(ops.describePhotoOperation({ type: "photo.crop", parameters: { x: 0, y: 0, width: 0.5, height: 1, aspect_ratio: "4:5" } }), "Crop 4:5");
-    assert.equal(ops.describePhotoOperation({ type: "photo.rotate", parameters: { quarter_turns: 2, angle: -1.5 } }), "Rotate 180°, Straighten -1.5°");
-    assert.equal(ops.describePhotoOperation({ type: "photo.flip", parameters: { horizontal: true } }), "Flip horizontal");
-    assert.equal(ops.describePhotoOperation({ type: "photo.source", parameters: { media_id: MEDIA_ID } }), "Photo chosen");
+    assert.equal(ops.describePhotoOperation({ type: "photo.adjust", parameters: { exposure: 0.5, contrast: -10 } }), "Exposition +0.50 EV, Contraste -10");
+    assert.equal(ops.describePhotoOperation({ type: "photo.crop", parameters: { x: 0, y: 0, width: 1, height: 1, aspect_ratio: null } }), "Recadrage retiré");
+    assert.equal(ops.describePhotoOperation({ type: "photo.crop", parameters: { x: 0, y: 0, width: 0.5, height: 1, aspect_ratio: "4:5" } }), "Recadrage 4:5");
+    assert.equal(ops.describePhotoOperation({ type: "photo.rotate", parameters: { quarter_turns: 2, angle: -1.5 } }), "Rotation 180°, Redressement -1.5°");
+    assert.equal(ops.describePhotoOperation({ type: "photo.flip", parameters: { horizontal: true } }), "Miroir horizontal");
+    assert.equal(ops.describePhotoOperation({ type: "photo.source", parameters: { media_id: MEDIA_ID } }), "Photo choisie");
     assert.equal(ops.describePhotoOperation({ type: "video.trim", parameters: {} }), "video.trim");
   });
 });

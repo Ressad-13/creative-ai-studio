@@ -225,7 +225,7 @@ export function offlineSupported(): boolean {
 export async function renderMix(mix: AudioMix, buffers: RecordingBuffers, sampleRate = 48_000): Promise<AudioBuffer> {
   const scope = window as unknown as { OfflineAudioContext?: OfflineContextConstructor; webkitOfflineAudioContext?: OfflineContextConstructor };
   const Constructor = scope.OfflineAudioContext ?? scope.webkitOfflineAudioContext;
-  if (!Constructor) throw new Error("Offline rendering is not available in this browser.");
+  if (!Constructor) throw new Error("Le calcul hors temps réel n'est pas disponible dans ce navigateur.");
   const seconds = mixDurationMs(mix) / 1000 + reverbTailS(mix);
   const frames = Math.max(1, Math.ceil(seconds * sampleRate));
   const context = new Constructor(2, frames, sampleRate);

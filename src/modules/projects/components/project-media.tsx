@@ -29,7 +29,7 @@ type State =
   | { status: "ready"; items: Media[]; more: boolean };
 
 /**
- * "Media" section of the project page: the project's files
+ * "Média" section of the project page: the project's files
  * (GET /api/v1/media?project_id=) with their thumbnails, and a link to the
  * library filtered on the project, where files are added to it.
  */
@@ -69,14 +69,14 @@ function ProjectMediaCard({ api, projectId, readOnly }: { api: MediaApi; project
       <Card>
         <CardHeader>
           <CardTitle id="project-media-title" className="text-base">
-            Media
+            Média
           </CardTitle>
           {state.status === "ready" && state.items.length > 0 ? (
             <Link
               href={href}
               className="-my-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
             >
-              {readOnly ? "Open in the library" : "Add files"}
+              {readOnly ? "Ouvrir dans la bibliothèque" : "Ajouter des fichiers"}
               <Icon name="arrowRight" size={16} />
             </Link>
           ) : null}
@@ -102,22 +102,22 @@ function ProjectMediaCard({ api, projectId, readOnly }: { api: MediaApi; project
                 }}
               >
                 <Icon name="retry" size={16} />
-                Try again
+                Réessayer
               </Button>
             </div>
           ) : state.items.length === 0 ? (
             <div className="flex flex-col items-start gap-3">
-              <p>No files in this project yet.</p>
+              <p>Aucun fichier dans ce projet pour l&apos;instant.</p>
               {readOnly ? null : (
                 <Link href={href} className={buttonClasses({ variant: "secondary" })}>
                   <Icon name="upload" size={18} />
-                  Add files in the media library
+                  Ajouter des fichiers dans la bibliothèque
                 </Link>
               )}
             </div>
           ) : (
             <>
-              <ul aria-label="Project files" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              <ul aria-label="Fichiers du projet" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {state.items.map((media) => (
                   <li key={media.id} className="flex min-w-0 flex-col gap-1">
                     <span className="relative block aspect-square overflow-hidden rounded-md border border-line bg-surface-raised">
@@ -140,7 +140,7 @@ function ProjectMediaCard({ api, projectId, readOnly }: { api: MediaApi; project
                 <p className="text-xs text-fg-subtle">
                   The {PROJECT_MEDIA_COUNT} most recent files are shown.{" "}
                   <Link href={href} className="font-medium text-accent underline-offset-4 hover:underline">
-                    See all files of this project
+                    Voir tous les fichiers de ce projet
                   </Link>
                 </p>
               ) : null}

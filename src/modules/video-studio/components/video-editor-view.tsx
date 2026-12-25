@@ -114,7 +114,7 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
   if (state.status === "loading" || !manager) {
     return (
       <div role="status" aria-live="polite" className="flex flex-col gap-4">
-        <span className="sr-only">Loading the video project…</span>
+        <span className="sr-only">Chargement du projet vidéo…</span>
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="aspect-video max-h-[50dvh]" />
       </div>
@@ -123,8 +123,8 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
   if (state.status === "error") {
     return (
       <div className="flex flex-col items-start gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{state.notFound ? "Project not found" : "Video Studio"}</h1>
-        <Alert tone="danger" title={state.notFound ? "This project is not available" : "The project could not be loaded"}>
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">{state.notFound ? "Projet introuvable" : "Studio vidéo"}</h1>
+        <Alert tone="danger" title={state.notFound ? "Ce projet n'est pas disponible" : "Le projet n'a pas pu être chargé"}>
           {state.message}
         </Alert>
         <div className="flex flex-wrap gap-2">
@@ -136,11 +136,11 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
                 setAttempt((value) => value + 1);
               }}
             >
-              Try again
+              Réessayer
             </Button>
           )}
           <ButtonLink href={videoRoutes.list} variant="secondary">
-            Back to video projects
+            Retour aux projets vidéo
           </ButtonLink>
         </div>
       </div>
@@ -151,11 +151,11 @@ function ProjectLoader({ projectId, service }: { projectId: string; service: Pro
     return (
       <div className="flex flex-col items-start gap-4">
         <h1 className="text-2xl font-semibold tracking-tight break-words text-fg">{project.name}</h1>
-        <Alert tone="info" title="Not a video project">
-          The Video Studio edits video and mixed projects only. This project can be managed from Projects.
+        <Alert tone="info" title="Ce n'est pas un projet vidéo">
+          Le studio vidéo ne modifie que les projets vidéo et mixtes. Ce projet se gère depuis Projets.
         </Alert>
         <ButtonLink href={projectRoutes.detail(project.id)} variant="secondary">
-          Open in Projects
+          Ouvrir dans Projets
         </ButtonLink>
       </div>
     );
@@ -175,11 +175,11 @@ function noticeOf(snapshot: VideoEditSnapshot): (NoticeState & { sessionEnded?: 
   if (snapshot.error) {
     const described = describeProjectError(snapshot.error.error, errorActions[snapshot.error.action]);
     const titles: Record<SessionErrorAction, string> = {
-      load: "The timeline could not be loaded",
-      refresh: "The latest timeline could not be loaded",
-      edit: "The edit was not saved",
-      undo: "Undo failed",
-      redo: "Redo failed",
+      load: "La timeline n'a pas pu être chargée",
+      refresh: "La dernière timeline n'a pas pu être chargée",
+      edit: "La retouche n'a pas été enregistrée",
+      undo: "L'annulation a échoué",
+      redo: "Le rétablissement a échoué",
     };
     return { tone: "danger", title: titles[snapshot.error.action], text: described.message, sessionEnded: described.sessionEnded };
   }
@@ -187,19 +187,19 @@ function noticeOf(snapshot: VideoEditSnapshot): (NoticeState & { sessionEnded?: 
   if (!notice) return null;
   switch (notice.kind) {
     case "nothing_to_undo":
-      return { tone: "info", title: "There is nothing to undo." };
+      return { tone: "info", title: "Il n'y a rien à annuler." };
     case "nothing_to_redo":
-      return { tone: "info", title: "There is nothing to redo." };
+      return { tone: "info", title: "Il n'y a rien à rétablir." };
     case "conflict":
       return {
         tone: "warning",
-        title: "This timeline changed in another tab or on another device",
-        text: notice.rebased ? "The latest timeline was loaded and your edit was applied on top of it." : "The latest timeline was loaded. Check it and try again.",
+        title: "Cette timeline a changé dans un autre onglet ou sur un autre appareil",
+        text: notice.rebased ? "La dernière timeline a été chargée et ta modification a été appliquée par-dessus." : "La dernière timeline a été chargée. Vérifie-la et réessaie.",
       };
     case "undone":
-      return { tone: "success", title: "Undone", text: describeVideoHistoryEntry(notice.operation) };
+      return { tone: "success", title: "Annulé", text: describeVideoHistoryEntry(notice.operation) };
     case "redone":
-      return { tone: "success", title: "Redone", text: describeVideoHistoryEntry(notice.operation) };
+      return { tone: "success", title: "Rétabli", text: describeVideoHistoryEntry(notice.operation) };
   }
 }
 
@@ -214,18 +214,18 @@ const isActivatable = (target: EventTarget | null) =>
 
 const problemTexts: Record<MediaProblem, { title: string; text: (info: MediaSourceInfo) => string }> = {
   decode: {
-    title: "This browser cannot play this clip",
+    title: "Ce navigateur ne peut pas lire ce clip",
     text: (info) =>
       /quicktime|hevc|h265/i.test(info.media?.content_type ?? "") || /\.(mov|hevc)$/i.test(info.media?.filename ?? "")
-        ? "It may use HEVC (H.265), the format of many iPhone videos, which Safari plays but not every browser does. Open the project in Safari, or use another clip. The original file is kept unchanged."
-        : "Its format or codec cannot be decoded here. Try another browser, or use another clip. The original file is kept unchanged.",
+        ? "Il utilise peut-être le HEVC (H.265), le format de beaucoup de vidéos d'iPhone, que Safari lit mais pas tous les navigateurs. Ouvre le projet dans Safari, ou utilise un autre clip. Le fichier d'origine reste intact."
+        : "Son format ou son codec ne peut pas être décodé ici. Essaie un autre navigateur, ou utilise un autre clip. Le fichier d'origine reste intact.",
   },
-  network: { title: "This clip could not be downloaded", text: () => "Check your connection and try again. The original file is kept unchanged." },
-  missing: { title: "This clip's video is no longer in your library", text: () => "It was deleted from the media library. Remove the clip or add another video." },
+  network: { title: "Ce clip n'a pas pu être téléchargé", text: () => "Vérifie ta connexion et réessaie. Le fichier d'origine reste intact." },
+  missing: { title: "La vidéo de ce clip n'est plus dans ta bibliothèque", text: () => "Elle a été supprimée de la bibliothèque. Retire le clip ou ajoute une autre vidéo." },
   blocked: {
-    title: "Video playback is blocked by the app's security settings",
+    title: "La lecture vidéo est bloquée par les réglages de sécurité de l'app",
     text: () =>
-      "The page's Content-Security-Policy does not allow videos from the server yet, so the preview cannot play. The timeline still works and every edit is saved.",
+      "La politique de sécurité de la page n'autorise pas encore les vidéos du serveur : l'aperçu ne peut pas être lu. La timeline fonctionne toujours et chaque modification est enregistrée.",
   },
 };
 
@@ -267,7 +267,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
   }, [sources, mediaKey]);
 
   const hasProblem = useCallback((mediaId: string) => infos[mediaId]?.problem != null, [infos]);
-  const nameOf = useCallback((mediaId: string) => infos[mediaId]?.media?.filename ?? "Media", [infos]);
+  const nameOf = useCallback((mediaId: string) => infos[mediaId]?.media?.filename ?? "Média", [infos]);
   const kindOf = useCallback((clip: TimelineClip) => clipMediaKind(clip, infos[clip.mediaId]?.media?.content_type), [infos]);
   const [mediaHost, setMediaHost] = useState<HTMLDivElement | null>(null);
   const player = useTimelinePlayer({ canvas, host: mediaHost, timeline, durations, sources, problemFor: hasProblem });
@@ -279,7 +279,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
     if (editingDisabled) return false;
     setMessage(null);
     const applied = session.apply(operation, options);
-    if (!applied) setMessage({ tone: "warning", title: "This edit is not possible", text: "The clip changed meanwhile. Nothing was sent." });
+    if (!applied) setMessage({ tone: "warning", title: "Cette modification n'est pas possible", text: "Le clip a changé entre-temps. Rien n'a été envoyé." });
     return applied;
   };
 
@@ -291,7 +291,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
     setPicking(false);
     if (apply(clipAdd({ clipId, mediaId: item.id, ...placement }), { immediate: true })) {
       setSelectedId(clipId);
-      setMessage({ tone: "success", title: `${item.filename} added`, text: `On ${trackName(placement.track)} at ${formatTimecode(placement.startMs)}.` });
+      setMessage({ tone: "success", title: `${item.filename} ajouté`, text: `Sur ${trackName(placement.track)} à ${formatTimecode(placement.startMs)}.` });
     }
   };
 
@@ -308,12 +308,12 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
     if (!clip) return;
     const atMs = splitPoint(clip, playheadMs, durations);
     if (atMs === null) {
-      setMessage({ tone: "info", title: "Move the playhead inside the clip to split it" });
+      setMessage({ tone: "info", title: "Place la tête de lecture dans le clip pour le couper" });
       return;
     }
     const newClipId = session.createId();
     if (apply(clipSplit(clip.clipId, atMs, newClipId), { immediate: true })) {
-      setMessage({ tone: "success", title: "Clip split", text: `Cut at ${formatTimecode(playheadMs)}. The part after the cut is selected.` });
+      setMessage({ tone: "success", title: "Clip coupé", text: `Coupé à ${formatTimecode(playheadMs)}. La partie après la coupe est sélectionnée.` });
       setSelectedId(newClipId);
     }
   };
@@ -322,7 +322,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
     if (!clip) return;
     if (apply(clipRemove(clip.clipId), { immediate: true })) {
       setSelectedId(null);
-      setMessage({ tone: "success", title: "Clip removed", text: "Undo brings it back. The video stays in your media library." });
+      setMessage({ tone: "success", title: "Clip retiré", text: "Annuler le remet. La vidéo reste dans ta bibliothèque." });
     }
   };
 
@@ -330,7 +330,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
     if (!clip) return;
     const values = side === "start" ? trimStartTo(clip, playheadMs, durations) : trimEndTo(clip, playheadMs, durations);
     if (values.inMs === clip.inMs && values.outMs === clip.outMs) {
-      setMessage({ tone: "info", title: "Move the playhead inside the clip to trim it there" });
+      setMessage({ tone: "info", title: "Place la tête de lecture dans le clip pour le couper à cet endroit" });
       return;
     }
     trim(clip, values);
@@ -339,11 +339,11 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
   const addText = (kind: "title" | "subtitle") => {
     const textId = session.createId();
     const startMs = Math.max(0, Math.round(playheadMs));
-    const text = kind === "title" ? "Title" : "Subtitle";
+    const text = kind === "title" ? "Titre" : "Sous-titre";
     if (apply(textAdd({ textId, kind, startMs, durationMs: 3000, text }), { immediate: true })) {
       selectText(textId);
       setPanel("edit");
-      setMessage({ tone: "success", title: `${kind === "title" ? "Title" : "Subtitle"} added`, text: `At ${formatTimecode(startMs)} for 3 seconds. Edit its text in the inspector.` });
+      setMessage({ tone: "success", title: `${kind === "title" ? "Titre" : "Sous-titre"} ajouté`, text: `À ${formatTimecode(startMs)} pendant 3 secondes. Modifie son texte dans le panneau.` });
     }
   };
 
@@ -351,7 +351,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
     if (!text) return;
     if (apply(textRemove(text.textId), { immediate: true })) {
       selectText(null);
-      setMessage({ tone: "success", title: "Text removed", text: "Undo brings it back." });
+      setMessage({ tone: "success", title: "Texte retiré", text: "Annuler le remet." });
     }
   };
 
@@ -437,22 +437,22 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
       className="fixed inset-0 z-40 flex flex-col bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:z-auto lg:-mx-8 lg:-my-6 lg:h-[calc(100dvh-var(--spacing-topbar))]"
     >
       <header className="flex shrink-0 items-center gap-1 px-2 py-1.5 lg:px-4">
-        <Link href={videoRoutes.list} aria-label="All video projects" className={iconButton}>
+        <Link href={videoRoutes.list} aria-label="Tous les projets vidéo" className={iconButton}>
           <Icon name="chevronLeft" size={24} />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col px-1">
           <h1 className="truncate text-[15px] font-semibold text-fg">{project.name}</h1>
           <span role="status" aria-live="polite" className="truncate text-xs text-fg-subtle" data-testid="save-status">
-            {!ready ? "" : snapshot.saving ? "Saving…" : "All changes saved"}
+            {!ready ? "" : snapshot.saving ? "Enregistrement…" : "Tout est enregistré"}
           </span>
         </div>
-        {readOnly && <Pill tone="warning">In trash</Pill>}
-        <div role="toolbar" aria-label="Editor" className="flex shrink-0 items-center">
+        {readOnly && <Pill tone="warning">Dans la corbeille</Pill>}
+        <div role="toolbar" aria-label="Éditeur" className="flex shrink-0 items-center">
           <button
             type="button"
             className={iconButton}
-            aria-label={snapshot.history.busy === "undo" ? "Undoing…" : "Undo"}
-            title="Undo"
+            aria-label={snapshot.history.busy === "undo" ? "Annulation…" : "Annuler"}
+            title="Annuler"
             disabled={readOnly || !snapshot.history.canUndo}
             aria-disabled={snapshot.history.busy === "undo" || undefined}
             aria-keyshortcuts="Control+Z Meta+Z"
@@ -463,8 +463,8 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
           <button
             type="button"
             className={iconButton}
-            aria-label={snapshot.history.busy === "redo" ? "Redoing…" : "Redo"}
-            title="Redo"
+            aria-label={snapshot.history.busy === "redo" ? "Rétablissement…" : "Rétablir"}
+            title="Rétablir"
             disabled={readOnly || !snapshot.history.canRedo}
             aria-disabled={snapshot.history.busy === "redo" || undefined}
             aria-keyshortcuts="Shift+Control+Z Shift+Meta+Z"
@@ -473,7 +473,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
             <Icon name="redo" size={21} />
           </button>
           <Button variant="accent" size="sm" className="ml-1 h-11 px-4" disabled={!ready || empty} onClick={() => setPanel("export")}>
-            Export
+            Exporter
           </Button>
         </div>
       </header>
@@ -481,14 +481,14 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
       {(readOnly || notice || sessionEnded) && (
         <div className="flex shrink-0 flex-col gap-2 px-3 pb-2 lg:px-4">
           {readOnly && (
-            <Alert tone="warning" title="This project is in the trash">
-              Restore it from <Link href={projectRoutes.list} className="underline">Projects</Link> to edit the timeline. It is shown read-only.
+            <Alert tone="warning" title="Ce projet est dans la corbeille">
+              Restaure-le depuis <Link href={projectRoutes.list} className="underline">Projets</Link> pour modifier la timeline. Elle est affichée en lecture seule.
             </Alert>
           )}
           <EditorNotice notice={notice} />
           {sessionEnded && (
             <ButtonLink href={signInWithReturn(videoRoutes.editor(project.id))} variant="secondary" className="self-start">
-              Sign in again
+              Se reconnecter
             </ButtonLink>
           )}
         </div>
@@ -496,27 +496,27 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
 
       {snapshot.status === "loading" ? (
         <div role="status" aria-live="polite" className="p-3">
-          <span className="sr-only">Loading the timeline…</span>
+          <span className="sr-only">Chargement de la timeline…</span>
           <Skeleton className="aspect-video max-h-[50dvh]" />
         </div>
       ) : snapshot.status === "error" ? (
         <div className="p-4">
           <Button variant="secondary" onClick={() => void session.load()}>
-            Try again
+            Réessayer
           </Button>
         </div>
       ) : (
         <>
           <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-4 lg:px-4 lg:pb-4">
             {!empty && (
-              <section aria-label="Preview" className="flex shrink-0 flex-col lg:col-start-1 lg:row-start-1">
+              <section aria-label="Aperçu" className="flex shrink-0 flex-col lg:col-start-1 lg:row-start-1">
                 <div className="relative mx-auto aspect-video w-full max-h-[34dvh] overflow-hidden bg-black lg:max-h-[36dvh] lg:rounded-2xl">
                   <canvas
                     ref={setCanvas}
                     width={1280}
                     height={720}
                     role="img"
-                    aria-label="Timeline preview"
+                    aria-label="Aperçu de la timeline"
                     data-testid="preview-canvas"
                     className="h-full w-full object-contain"
                   />
@@ -529,7 +529,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                         </Alert>
                         {shownProblem === "network" && (
                           <Button variant="secondary" size="sm" onClick={() => void sources.retry(shown.mediaId)}>
-                            Try again
+                            Réessayer
                           </Button>
                         )}
                       </div>
@@ -537,12 +537,12 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                   )}
                   {!shown && timeline.texts.every((text) => playheadMs < text.startMs || playheadMs >= text.startMs + text.durationMs) && (
                     <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-fg-subtle" data-testid="preview-gap">
-                      No clip at the playhead
+                      Aucun clip sous la tête de lecture
                     </p>
                   )}
                   {player.buffering && (
                     <p role="status" className="absolute top-2 left-2 rounded bg-black/70 px-2 py-1 text-xs text-white">
-                      Loading…
+                      Chargement…
                     </p>
                   )}
                 </div>
@@ -551,14 +551,14 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                     {problemTexts.blocked.text(shownInfo ?? { media: null, url: null, durationMs: null, problem: null, loading: false })}
                   </Alert>
                 )}
-                <div role="group" aria-label="Playback" className="flex items-center gap-1 px-3 py-1.5 lg:px-0">
-                  <button type="button" className={iconButton} aria-label="Go to start" onClick={() => player.seek(0)}>
+                <div role="group" aria-label="Lecture" className="flex items-center gap-1 px-3 py-1.5 lg:px-0">
+                  <button type="button" className={iconButton} aria-label="Aller au début" onClick={() => player.seek(0)}>
                     <VideoIcon name="toStart" size={20} />
                   </button>
                   <button
                     type="button"
                     className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-fg text-canvas"
-                    aria-label={player.playing ? "Pause" : "Play"}
+                    aria-label={player.playing ? "Pause" : "Lecture"}
                     aria-keyshortcuts="Space K"
                     onClick={player.toggle}
                   >
@@ -574,27 +574,27 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
 
             {!empty && (
               <section aria-label="Timeline" className="flex shrink-0 flex-col border-t border-line lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:border-t-0">
-                <div role="toolbar" aria-label="Timeline tools" className="flex items-center gap-1 px-2 lg:px-0">
-                  <button type="button" className={iconButton} aria-label="Zoom out" disabled={zoomIndex === 0} onClick={() => setZoomIndex((value) => Math.max(0, value - 1))}>
+                <div role="toolbar" aria-label="Outils de la timeline" className="flex items-center gap-1 px-2 lg:px-0">
+                  <button type="button" className={iconButton} aria-label="Dézoomer" disabled={zoomIndex === 0} onClick={() => setZoomIndex((value) => Math.max(0, value - 1))}>
                     <VideoIcon name="zoomOut" size={20} />
                   </button>
                   <button
                     type="button"
                     className={iconButton}
-                    aria-label="Zoom in"
+                    aria-label="Zoomer"
                     disabled={zoomIndex === ZOOM_LEVELS.length - 1}
                     onClick={() => setZoomIndex((value) => Math.min(ZOOM_LEVELS.length - 1, value + 1))}
                   >
                     <VideoIcon name="zoomIn" size={20} />
                   </button>
-                  <button type="button" className={iconButton} aria-label="Snap" title="Snap" aria-pressed={snapping} onClick={() => setSnapping((value) => !value)}>
+                  <button type="button" className={iconButton} aria-label="Aimanter" title="Aimanter" aria-pressed={snapping} onClick={() => setSnapping((value) => !value)}>
                     <VideoIcon name="magnet" size={20} />
                   </button>
                   <button
                     type="button"
                     className={iconButton}
-                    aria-label="Split"
-                    title="Split"
+                    aria-label="Couper"
+                    title="Couper"
                     disabled={editingDisabled || !selected}
                     aria-keyshortcuts="S"
                     onClick={() => split(selected)}
@@ -634,19 +634,19 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
               {!empty && (
                 <div className="flex flex-col gap-4">
                 <SegmentedControl
-                  label="Side panel"
+                  label="Panneau"
                   value={panel === "history" ? "edit" : panel}
                   options={[
-                    { value: "edit", label: "Edit" },
-                    { value: "subtitles", label: "Subtitles" },
-                    { value: "export", label: "Export" },
+                    { value: "edit", label: "Modifier" },
+                    { value: "subtitles", label: "Sous-titres" },
+                    { value: "export", label: "Exporter" },
                   ]}
                   onValueChange={(value) => setPanel(value)}
                 />
                 {panel === "subtitles" && (
                   <section aria-labelledby="subtitles-title" className="border-t border-line pt-4 first:border-t-0 first:pt-0">
                     <h2 id="subtitles-title" className="mb-2 text-sm font-semibold text-fg">
-                      Subtitles
+                      Sous-titres
                     </h2>
                     <SubtitlesPanel timeline={timeline} projectName={project.name} disabled={editingDisabled} newId={() => session.createId()} onImport={importSubtitles} />
                   </section>
@@ -654,7 +654,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                 {panel === "export" && (
                   <section aria-labelledby="export-title" className="border-t border-line pt-4 first:border-t-0 first:pt-0">
                     <h2 id="export-title" className="mb-2 text-sm font-semibold text-fg">
-                      Export
+                      Exporter
                     </h2>
                     <ExportPanel
                       timeline={timeline}
@@ -674,7 +674,7 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                 {panel !== "subtitles" && panel !== "export" && (
                 <section aria-labelledby="clip-title" className="border-t border-line pt-4 first:border-t-0 first:pt-0">
                   <h2 id="clip-title" className="mb-2 text-sm font-semibold text-fg">
-                    {selected ? "Selected clip" : selectedText ? "Selected text" : selectedTrack !== null ? "Track" : "Clip"}
+                    {selected ? "Clip sélectionné" : selectedText ? "Texte sélectionné" : selectedTrack !== null ? "Piste" : "Clip"}
                   </h2>
                   {selected ? (
                     <div className="flex flex-col gap-5">
@@ -736,12 +736,12 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
                 <AiToolsNote />
                 <section aria-labelledby="history-title" className="border-t border-line pt-4 first:border-t-0 first:pt-0">
                   <h2 id="history-title" className="mb-2 text-sm font-semibold text-fg">
-                    History
+                    Historique
                   </h2>
                   <VideoHistoryList items={snapshot.recent} head={snapshot.headSequence} />
                 </section>
                   <p className="text-xs text-fg-subtle">
-                    The preview and the export are made in your browser: the server never decodes or re-encodes your media, and the originals are never changed.
+                    L&apos;aperçu et l&apos;export se font dans ton navigateur : le serveur ne décode ni ne réencode jamais tes médias, et les originaux ne changent jamais.
                   </p>
                 </div>
               )}
@@ -751,22 +751,22 @@ function VideoEditor({ project, service, manager }: { project: Project; service:
           {ready && !readOnly && (
             <div
               role="toolbar"
-              aria-label="Add to the video"
+              aria-label="Ajouter à la vidéo"
               className="flex shrink-0 overflow-x-auto border-t border-line px-1 pb-[env(safe-area-inset-bottom)] [scrollbar-width:none] lg:justify-center"
             >
               {!empty && !picking && (
                 <button type="button" className={stripButton} disabled={historyBusy} onClick={() => setPicking(true)}>
                   <Icon name="plus" size={22} />
-                  Add clip
+                  Ajouter un clip
                 </button>
               )}
-              <button type="button" className={stripButton} disabled={historyBusy} data-testid="add-title" aria-label="Add title" onClick={() => addText("title")}>
+              <button type="button" className={stripButton} disabled={historyBusy} data-testid="add-title" aria-label="Ajouter un titre" onClick={() => addText("title")}>
                 <VideoIcon name="text" size={22} />
-                Title
+                Titre
               </button>
-              <button type="button" className={stripButton} disabled={historyBusy} data-testid="add-subtitle" aria-label="Add subtitle" onClick={() => addText("subtitle")}>
+              <button type="button" className={stripButton} disabled={historyBusy} data-testid="add-subtitle" aria-label="Ajouter un sous-titre" onClick={() => addText("subtitle")}>
                 <VideoIcon name="subtitle" size={22} />
-                Subtitle
+                Sous-titre
               </button>
             </div>
           )}
@@ -807,14 +807,14 @@ function ClipInspector({
   return (
     <div className="flex flex-col gap-3" data-testid="clip-inspector">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-fg">{info?.media?.filename ?? "Video"}</p>
+        <p className="truncate text-sm font-medium text-fg">{info?.media?.filename ?? "Vidéo"}</p>
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-fg-muted tabular-nums">
-          <dt>Track</dt>
+          <dt>Piste</dt>
           <dd data-testid="clip-track">{trackLabel(clip.track)}</dd>
-          <dt>Start</dt>
+          <dt>Début</dt>
           <dd data-testid="clip-start">{formatTimecode(clip.startMs)}</dd>
-          <dt>Length</dt>
-          <dd data-testid="clip-length">{length === null ? "Unknown until the video loads" : `${formatTimecode(length)} (${describeDuration(length)})`}</dd>
+          <dt>Durée</dt>
+          <dd data-testid="clip-length">{length === null ? "Inconnue tant que la vidéo n'est pas chargée" : `${formatTimecode(length)} (${describeDuration(length)})`}</dd>
           <dt>Source</dt>
           <dd>
             {formatTimecode(clip.inMs)} – {clip.outMs === null ? (end === null ? "end" : `end (${formatTimecode(clip.inMs + (length ?? 0))})`) : formatTimecode(clip.outMs)}
@@ -823,34 +823,34 @@ function ClipInspector({
       </div>
 
       <div className="grid grid-cols-4 gap-2">
-        <Button variant="secondary" size="icon" aria-label="Move earlier" disabled={disabled || clip.startMs === 0} onClick={() => onMove(clip.startMs - step, clip.track)}>
+        <Button variant="secondary" size="icon" aria-label="Avancer" disabled={disabled || clip.startMs === 0} onClick={() => onMove(clip.startMs - step, clip.track)}>
           <VideoIcon name="nudgeLeft" size={18} />
         </Button>
-        <Button variant="secondary" size="icon" aria-label="Move later" disabled={disabled} onClick={() => onMove(clip.startMs + step, clip.track)}>
+        <Button variant="secondary" size="icon" aria-label="Reculer" disabled={disabled} onClick={() => onMove(clip.startMs + step, clip.track)}>
           <VideoIcon name="nudgeRight" size={18} />
         </Button>
-        <Button variant="secondary" size="icon" aria-label="Move to the track above" disabled={disabled || clip.track === 0} onClick={() => onMove(clip.startMs, clip.track - 1)}>
+        <Button variant="secondary" size="icon" aria-label="Monter d'une piste" disabled={disabled || clip.track === 0} onClick={() => onMove(clip.startMs, clip.track - 1)}>
           <VideoIcon name="trackUp" size={18} />
         </Button>
-        <Button variant="secondary" size="icon" aria-label="Move to the track below" disabled={disabled || clip.track === TRACK_COUNT - 1} onClick={() => onMove(clip.startMs, clip.track + 1)}>
+        <Button variant="secondary" size="icon" aria-label="Descendre d'une piste" disabled={disabled || clip.track === TRACK_COUNT - 1} onClick={() => onMove(clip.startMs, clip.track + 1)}>
           <VideoIcon name="trackDown" size={18} />
         </Button>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" disabled={disabled} onClick={onToPlayhead}>
-          Start at playhead
+          Début à la tête de lecture
         </Button>
         <Button variant="secondary" disabled={disabled || !canSplit} aria-keyshortcuts="S" onClick={onSplit}>
           <VideoIcon name="split" size={18} />
-          Split here
+          Couper ici
         </Button>
         <Button variant="secondary" disabled={disabled} aria-keyshortcuts="[" onClick={() => onTrimToPlayhead("start")}>
           <VideoIcon name="trimStart" size={18} />
-          Trim start
+          Couper le début
         </Button>
         <Button variant="secondary" disabled={disabled} aria-keyshortcuts="]" onClick={() => onTrimToPlayhead("end")}>
           <VideoIcon name="trimEnd" size={18} />
-          Trim end
+          Couper la fin
         </Button>
       </div>
 
@@ -879,13 +879,13 @@ function ClipInspector({
         {clip.gainDb > 0 && <p className="text-xs text-fg-subtle">Boosts above 0 dB are saved; the browser preview plays them at the original level.</p>}
         <Button variant="secondary" aria-pressed={clip.muted} disabled={disabled} className="aria-pressed:border-accent aria-pressed:text-accent" onClick={() => onVolume({ muted: !clip.muted })}>
           <VideoIcon name={clip.muted ? "mute" : "volume"} size={18} />
-          {clip.muted ? "Muted" : "Mute"}
+          {clip.muted ? "Son coupé" : "Couper le son"}
         </Button>
       </div>
 
       <Button variant="dangerOutline" disabled={disabled} aria-keyshortcuts="Delete" onClick={onRemove}>
         <Icon name="trash" size={18} />
-        Remove clip
+        Retirer le clip
       </Button>
     </div>
   );

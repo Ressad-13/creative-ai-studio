@@ -75,15 +75,15 @@ async function setup(page: Page, { kinds = [] as ("image" | "video")[], provider
 test("no model configured: explains how to configure one locally, no generation button", async ({ page }) => {
   await setup(page, { providers: ["a1111", "comfyui", "ollama", "openai_compatible"].map((name) => provider(name)) });
   await page.goto(route);
-  await expect(page.getByRole("heading", { level: 1, name: "AI Generation Studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Génération d'images" })).toBeVisible();
   const unavailable = page.getByTestId("generation-unavailable");
-  await expect(unavailable).toContainText("Image generation is not available on this server");
+  await expect(unavailable).toContainText("La génération d'images n'est pas disponible sur ce serveur");
   const steps = page.getByTestId("generation-setup");
   await expect(steps).toContainText("ComfyUI (local)");
   await expect(steps).toContainText("GENERATION_A1111_URL=");
   await expect(steps).not.toContainText("Ollama");
-  await expect(page.getByRole("button", { name: /^Generate/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Check again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Générer/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Vérifier à nouveau" })).toBeVisible();
 });
 
 test("with models: provider panel, variations as a batch, preferred model", async ({ page }) => {
@@ -96,13 +96,13 @@ test("with models: provider panel, variations as a batch, preferred model", asyn
   await expect(panel).toContainText("2 available");
   await panel.locator("summary").click();
   await expect(panel.getByTestId("provider-row")).toHaveCount(2);
-  await expect(panel).toContainText("Free (runs on your server)");
+  await expect(panel).toContainText("Gratuit (tourne sur ton serveur)");
 
-  await page.getByLabel("Prompt", { exact: true }).fill("A lighthouse at dusk");
-  await page.getByLabel("Variations").selectOption("3");
-  await page.getByLabel("Model").selectOption("comfyui");
+  await page.getByLabel("Description", { exact: true }).fill("A lighthouse at dusk");
+  await page.getByLabel("Variantes").selectOption("3");
+  await page.getByLabel("Modèle").selectOption("comfyui");
   await page.getByRole("button", { name: "Generate 3" }).click();
-  await expect(page.getByText("3 variations requested.")).toBeVisible();
+  await expect(page.getByText("3 variantes demandées.")).toBeVisible();
   expect(calls).toEqual([{ method: "POST", path: "/batch", body: { request: { kind: "image", prompt: "A lighthouse at dusk", parameters: {}, provider: "comfyui" }, count: 3 } }]);
   expect(generation.posts()).toEqual([]);
   await expect(page.getByTestId("generation-item")).toHaveCount(3);
@@ -115,14 +115,14 @@ test("image to image: picks a reference from the library and sends the strength"
     media: [mediaItem(1), mediaItem(2)],
   });
   await page.goto(route);
-  await page.getByLabel("Prompt", { exact: true }).fill("Same scene, in winter");
+  await page.getByLabel("Description", { exact: true }).fill("Same scene, in winter");
   await page.getByTestId("reference-options").locator("summary").click();
   await page.getByTestId("reference-picker").locator("label").first().click();
-  await expect(page.getByLabel("Reference image: photo-1.png")).toBeChecked();
-  await page.getByLabel("Strength").fill("0.35");
+  await expect(page.getByLabel("Image de référence : photo-1.png")).toBeChecked();
+  await page.getByLabel("Force").fill("0.35");
   await expect(page.getByTestId("style-picker")).toHaveCount(0);
-  await page.getByRole("button", { name: "Generate", exact: true }).click();
-  await expect(page.getByText(/Request sent to/)).toBeVisible();
+  await page.getByRole("button", { name: "Générer", exact: true }).click();
+  await expect(page.getByText(/Demande envoyée à/)).toBeVisible();
   expect(generation.posts()).toEqual([
     { kind: "image", prompt: "Same scene, in winter", parameters: { strength: 0.35 }, input_media_ids: ["00000000-0000-4000-8000-000000000001"] },
   ]);
@@ -137,27 +137,27 @@ test("presets: save the current prompt, then apply it; gallery reuses a creation
   });
   await page.goto(route);
   await expect(page.getByTestId("gallery-item")).toHaveCount(1);
-  await page.getByRole("button", { name: "Reuse the prompt “A red fox in snow”" }).click();
-  await expect(page.getByLabel("Prompt", { exact: true })).toHaveValue("A red fox in snow");
+  await page.getByRole("button", { name: "Réutiliser la description « A red fox in snow »" }).click();
+  await expect(page.getByLabel("Description", { exact: true })).toHaveValue("A red fox in snow");
 
-  await page.getByLabel("Prompt", { exact: true }).fill("Moody portrait, low key");
+  await page.getByLabel("Description", { exact: true }).fill("Moody portrait, low key");
   await page.getByTestId("presets").locator("summary").click();
-  await page.getByLabel("Preset name").fill("Moody");
-  await page.getByRole("button", { name: "Save preset" }).click();
-  await expect(page.getByText("Preset “Moody” saved.")).toBeVisible();
+  await page.getByLabel("Nom du préréglage").fill("Moody");
+  await page.getByRole("button", { name: "Enregistrer le préréglage" }).click();
+  await expect(page.getByText("Préréglage « Moody » enregistré.")).toBeVisible();
   expect(calls.at(-1)).toEqual({ method: "POST", path: "/presets", body: { name: "Moody", kind: "image", prompt: "Moody portrait, low key", parameters: { steps: 22 } } });
 
-  await page.getByLabel("Prompt", { exact: true }).fill("Something else");
-  await page.getByRole("button", { name: "Use the preset Moody" }).click();
-  await expect(page.getByLabel("Prompt", { exact: true })).toHaveValue("Moody portrait, low key");
+  await page.getByLabel("Description", { exact: true }).fill("Something else");
+  await page.getByRole("button", { name: "Utiliser le préréglage Moody" }).click();
+  await expect(page.getByLabel("Description", { exact: true })).toHaveValue("Moody portrait, low key");
 });
 
 test("studio controls are at least 44 px and fit an iPhone-size viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page, { kinds: ["image"], providers: [provider("a1111", { status: "available", cost: 0 }), provider("comfyui", { status: "available", cost: 0 })] });
   await page.goto(route);
-  await expect(page.getByLabel("Variations")).toBeVisible();
-  for (const locator of [page.getByLabel("Variations"), page.getByLabel("Model"), page.getByRole("button", { name: "Generate", exact: true })]) {
+  await expect(page.getByLabel("Variantes")).toBeVisible();
+  for (const locator of [page.getByLabel("Variantes"), page.getByLabel("Modèle"), page.getByRole("button", { name: "Générer", exact: true })]) {
     expect((await locator.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

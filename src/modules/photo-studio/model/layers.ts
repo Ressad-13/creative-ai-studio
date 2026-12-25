@@ -223,7 +223,7 @@ export function describeLayerOperation(type: LayerOperationType, parameters: Par
   const which = name ? ` “${name}”` : "";
   switch (type) {
     case "photo.layer_add":
-      return `Layer added${which}`;
+      return `Calque ajouté${which}`;
     case "photo.layer_update": {
       const parts: string[] = [];
       if ("visible" in parameters) parts.push(parameters.visible ? "shown" : "hidden");
@@ -233,12 +233,12 @@ export function describeLayerOperation(type: LayerOperationType, parameters: Par
       return `Layer${which} ${parts.join(", ")}`;
     }
     case "photo.layer_remove":
-      return `Layer removed${which}`;
+      return `Calque supprimé${which}`;
     case "photo.layer_move":
-      return `Layer moved${which}`;
+      return `Calque déplacé${which}`;
     case "photo.layer_mask":
-      return `Layer mask: ${String(parameters.kind)}${parameters.invert ? " (inverted)" : ""}`;
+      return `Masque du calque : ${String(parameters.kind)}${parameters.invert ? " (inversé)" : ""}`;
     case "photo.mask_stroke":
-      return parameters.mode === "erase" ? "Mask erased" : "Mask painted";
+      return parameters.mode === "erase" ? "Masque gommé" : "Masque peint";
   }
 }

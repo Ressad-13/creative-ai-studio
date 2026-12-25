@@ -53,26 +53,26 @@ test.describe("sessions", () => {
     });
     await page.goto(accountRoutes.settings);
     const section = page.getByRole("region", { name: "Sessions" });
-    const list = section.getByRole("list", { name: "Signed-in devices" });
+    const list = section.getByRole("list", { name: "Appareils connectés" });
     await expect(list.getByRole("listitem")).toHaveCount(3);
     // The current device comes first and is labeled.
-    await expect(list.getByRole("listitem").first()).toContainText("This device");
+    await expect(list.getByRole("listitem").first()).toContainText("Cet appareil");
     // Then the most recently used first.
     await expect(list.getByRole("listitem").nth(1)).toContainText("Safari on iPad");
     await expect(list.getByRole("listitem").nth(2)).toContainText("Safari on iPhone");
-    await expect(list.getByRole("listitem").nth(2)).toContainText("Last active 3 hours ago");
+    await expect(list.getByRole("listitem").nth(2)).toContainText("Dernière activité il y a 3 heures");
 
-    await section.getByRole("button", { name: "Sign out Safari on iPhone" }).click();
-    await expect(section.getByText("Safari on iPhone was signed out.")).toBeVisible();
+    await section.getByRole("button", { name: "Déconnecter Safari on iPhone" }).click();
+    await expect(section.getByText("Safari on iPhone a été déconnecté.")).toBeVisible();
     await expect(list.getByRole("listitem")).toHaveCount(2);
     expect(api.callsTo("DELETE", `/api/v1/auth/sessions/${phone.id}`)[0].headers.authorization).toBe(
       "Bearer access-1",
     );
 
-    await section.getByRole("button", { name: "Sign out everywhere else" }).click();
-    await expect(section.getByText("1 other session was signed out.")).toBeVisible();
+    await section.getByRole("button", { name: "Déconnecter partout ailleurs" }).click();
+    await expect(section.getByText("1 autre session a été déconnectée.")).toBeVisible();
     await expect(list.getByRole("listitem")).toHaveCount(1);
-    await expect(section.getByRole("button", { name: "Sign out everywhere else" })).toHaveCount(0);
+    await expect(section.getByRole("button", { name: "Déconnecter partout ailleurs" })).toHaveCount(0);
     // Still signed in here.
     expect(await page.evaluate((key) => localStorage.getItem(key), REFRESH_TOKEN_KEY)).toBe("refresh-1");
   });
@@ -90,8 +90,8 @@ test.describe("sessions", () => {
     });
     await page.goto(accountRoutes.settings);
     const section = page.getByRole("region", { name: "Sessions" });
-    await section.getByRole("button", { name: "Sign out Safari on iPhone" }).click();
-    await expect(section.getByRole("alert")).toContainText("This session has already ended.");
+    await section.getByRole("button", { name: "Déconnecter Safari on iPhone" }).click();
+    await expect(section.getByRole("alert")).toContainText("Cette session est déjà terminée. La liste a été actualisée.");
     await expect(section.getByRole("listitem")).toHaveCount(1);
     expect(api.callsTo("DELETE", `/api/v1/auth/sessions/${phone.id}`)).toHaveLength(1);
   });
@@ -106,9 +106,9 @@ test.describe("sessions", () => {
     });
     await page.goto(accountRoutes.settings);
     const section = page.getByRole("region", { name: "Sessions" });
-    await expect(section.getByRole("alert")).toContainText("The server ran into a problem");
+    await expect(section.getByRole("alert")).toContainText("Le serveur a rencontré un problème. Réessaie dans un instant.");
     failing = false;
-    await section.getByRole("button", { name: "Try again" }).click();
+    await section.getByRole("button", { name: "Réessayer" }).click();
     await expect(section.getByRole("listitem")).toHaveCount(1);
   });
 });
@@ -125,28 +125,28 @@ test.describe("email change", () => {
       ],
     });
     await page.goto(accountRoutes.settings);
-    const section = page.getByRole("region", { name: "Email" });
-    await section.getByRole("button", { name: "Change email address…" }).click();
-    const form = section.getByRole("form", { name: "Change email address" });
-    const email = form.getByLabel("New email address");
-    const password = form.getByLabel("Current password", { exact: true });
+    const section = page.getByRole("region", { name: "E-mail" });
+    await section.getByRole("button", { name: "Changer d'adresse e-mail…" }).click();
+    const form = section.getByRole("form", { name: "Changer d'adresse e-mail" });
+    const email = form.getByLabel("Nouvelle adresse e-mail");
+    const password = form.getByLabel("Mot de passe actuel", { exact: true });
     await expect(email).toBeFocused();
 
     await email.fill("ADA@example.com");
-    await form.getByRole("button", { name: "Send the confirmation link" }).click();
-    await expect(email).toHaveAccessibleDescription(/different email address/);
-    await expect(password).toHaveAccessibleDescription(/Enter your current password/);
+    await form.getByRole("button", { name: "Envoyer le lien de confirmation" }).click();
+    await expect(email).toHaveAccessibleDescription(/Saisis une autre adresse e-mail\./);
+    await expect(password).toHaveAccessibleDescription(/Saisis ton mot de passe actuel\./);
     expect(api.callsTo("POST", "/api/v1/accounts/me/email-change")).toHaveLength(0);
 
     await email.fill("ada.new@example.org");
     await password.fill("wrong password");
-    await form.getByRole("button", { name: "Send the confirmation link" }).click();
+    await form.getByRole("button", { name: "Envoyer le lien de confirmation" }).click();
     await expect(password).toBeFocused();
-    await expect(password).toHaveAccessibleDescription(/password is incorrect/);
+    await expect(password).toHaveAccessibleDescription(/mot de passe est incorrect/);
 
     await password.fill("correct horse battery");
-    await form.getByRole("button", { name: "Send the confirmation link" }).click();
-    await expect(section.getByText("Check the new mailbox.")).toBeVisible();
+    await form.getByRole("button", { name: "Envoyer le lien de confirmation" }).click();
+    await expect(section.getByText("Regarde dans la nouvelle boîte mail.")).toBeVisible();
     await expect(section).toContainText("ada.new@example.org");
     // The address shown is unchanged until the link is opened.
     await expect(section.getByText("ada@example.com", { exact: true })).toBeVisible();
@@ -166,12 +166,12 @@ test.describe("email change", () => {
       }),
     });
     await page.goto(accountRoutes.settings);
-    const section = page.getByRole("region", { name: "Email" });
-    await section.getByRole("button", { name: "Change email address…" }).click();
-    await section.getByLabel("New email address").fill("new@example.org");
-    await section.getByLabel("Current password", { exact: true }).fill("correct horse battery");
-    await section.getByRole("button", { name: "Send the confirmation link" }).click();
-    await expect(section.getByRole("alert")).toContainText("Try again in 2 minutes.");
+    const section = page.getByRole("region", { name: "E-mail" });
+    await section.getByRole("button", { name: "Changer d'adresse e-mail…" }).click();
+    await section.getByLabel("Nouvelle adresse e-mail").fill("new@example.org");
+    await section.getByLabel("Mot de passe actuel", { exact: true }).fill("correct horse battery");
+    await section.getByRole("button", { name: "Envoyer le lien de confirmation" }).click();
+    await expect(section.getByRole("alert")).toContainText("Réessaie dans 2 minutes.");
   });
 
   test("the confirmation link of an email change is accepted on the verification page", async ({ page }) => {
@@ -179,9 +179,9 @@ test.describe("email change", () => {
       "POST /api/v1/accounts/email-verification": [apiError(409, "email_taken"), { status: 204 }],
     });
     await page.goto(`${accountRoutes.verifyEmail}?token=tok-change`);
-    await page.getByRole("button", { name: "Verify my email address" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "Verification failed" })).toContainText(
-      "Another account now uses this email address",
+    await page.getByRole("button", { name: "Vérifier mon adresse e-mail" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "La vérification a échoué" })).toContainText(
+      "Un autre compte utilise maintenant cette adresse, ton adresse n'a donc pas été changée. Recommence le changement depuis la page de ton compte.",
     );
   });
 });
@@ -195,14 +195,14 @@ test.describe("data export", () => {
       "GET /api/v1/accounts/me/export": { status: 200, body: exportBody() },
     });
     await page.goto(accountRoutes.settings);
-    const section = page.getByRole("region", { name: "Your data" });
+    const section = page.getByRole("region", { name: "Tes données" });
     const download = page.waitForEvent("download");
-    await section.getByRole("button", { name: "Download my data" }).click();
+    await section.getByRole("button", { name: "Télécharger mes données" }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe("creative-ai-studio-export-2026-12-08.json");
     const content = JSON.parse(await readFile((await file.path())!, "utf8"));
     expect(content.account.email).toBe("ada@example.com");
-    await expect(section.getByText("Your data is ready.")).toBeVisible();
+    await expect(section.getByText("Tes données sont prêtes.")).toBeVisible();
     expect(api.callsTo("GET", "/api/v1/accounts/me/export")[0].headers.authorization).toBe("Bearer access-1");
   });
 
@@ -214,9 +214,9 @@ test.describe("data export", () => {
       "GET /api/v1/accounts/me/export": apiError(429, "too_many_requests", "Too many", { "Retry-After": "3600" }),
     });
     await page.goto(accountRoutes.settings);
-    const section = page.getByRole("region", { name: "Your data" });
-    await section.getByRole("button", { name: "Download my data" }).click();
-    await expect(section.getByRole("alert")).toContainText("Try again in 1 hour.");
+    const section = page.getByRole("region", { name: "Tes données" });
+    await section.getByRole("button", { name: "Télécharger mes données" }).click();
+    await expect(section.getByRole("alert")).toContainText("Réessaie dans 1 heure.");
   });
 });
 
@@ -231,11 +231,11 @@ test("settings sections are in order and fit a phone screen", async ({ page }) =
   const titles = await page.getByRole("region").evaluateAll((regions) =>
     regions.map((region) => document.getElementById(region.getAttribute("aria-labelledby") ?? "")?.textContent),
   );
-  expect(titles).toEqual(["Profile", "Email", "Password", "Sessions", "Your data", "Danger zone"]);
-  await expect(page.getByRole("region", { name: "Email" }).getByText("Verified", { exact: true })).toBeVisible();
+  expect(titles).toEqual(["Profil", "E-mail", "Mot de passe", "Sessions", "Tes données", "Zone sensible"]);
+  await expect(page.getByRole("region", { name: "E-mail" }).getByText("Vérifiée", { exact: true })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  for (const name of ["Sign out Safari on iPhone", "Sign out everywhere else", "Download my data"]) {
+  for (const name of ["Déconnecter Safari on iPhone", "Déconnecter partout ailleurs", "Télécharger mes données"]) {
     const box = await page.getByRole("button", { name }).boundingBox();
     expect(box!.height, name).toBeGreaterThanOrEqual(44);
   }

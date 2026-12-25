@@ -17,25 +17,25 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validateEmail(value: string): string | null {
   const email = value.trim();
-  if (email === "") return "Enter your email address.";
-  if (email.length > 254 || !EMAIL_PATTERN.test(email)) return "Enter a valid email address, like name@example.com.";
+  if (email === "") return "Saisis ton adresse e-mail.";
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) return "Saisis une adresse e-mail valide, comme nom@exemple.com.";
   return null;
 }
 
 /** Policy for a new password (sign-up, change, reset). */
 export function validateNewPassword(value: string): string | null {
   const length = characterCount(value);
-  if (length === 0) return "Enter a password.";
+  if (length === 0) return "Saisis un mot de passe.";
   if (length < PASSWORD_POLICY.minLength) {
-    return `Use at least ${PASSWORD_POLICY.minLength} characters (${length} so far).`;
+    return `Utilise au moins ${PASSWORD_POLICY.minLength} caractères (${length} pour l'instant).`;
   }
-  if (length > PASSWORD_POLICY.maxLength) return `Use at most ${PASSWORD_POLICY.maxLength} characters.`;
+  if (length > PASSWORD_POLICY.maxLength) return `Utilise au maximum ${PASSWORD_POLICY.maxLength} caractères.`;
   return null;
 }
 
 export function validatePasswordConfirmation(password: string, confirmation: string): string | null {
-  if (confirmation === "") return "Confirm the password.";
-  if (password !== confirmation) return "The passwords do not match.";
+  if (confirmation === "") return "Confirme le mot de passe.";
+  if (password !== confirmation) return "Les mots de passe ne correspondent pas.";
   return null;
 }
 
@@ -44,7 +44,7 @@ export function validateRequired(value: string, message: string): string | null 
   return value === "" ? message : null;
 }
 
-export const passwordPolicyHint = `${PASSWORD_POLICY.minLength} to ${PASSWORD_POLICY.maxLength} characters.`;
+export const passwordPolicyHint = `De ${PASSWORD_POLICY.minLength} à ${PASSWORD_POLICY.maxLength} caractères.`;
 
 /** Normalizes an optional display name: trimmed, null when empty. */
 export function normalizeDisplayName(value: string): string | null {
@@ -82,8 +82,8 @@ export function safeRedirectPath(
 /** A new email address: valid and different from the current one (case-insensitive). */
 export function validateNewEmail(value: string, currentEmail: string): string | null {
   const invalid = validateEmail(value);
-  if (invalid) return invalid === "Enter your email address." ? "Enter the new email address." : invalid;
-  if (value.trim().toLowerCase() === currentEmail.trim().toLowerCase()) return "Enter a different email address.";
+  if (invalid) return invalid === "Saisis ton adresse e-mail." ? "Saisis la nouvelle adresse e-mail." : invalid;
+  if (value.trim().toLowerCase() === currentEmail.trim().toLowerCase()) return "Saisis une autre adresse e-mail.";
   return null;
 }
 
@@ -91,9 +91,9 @@ export function validateNewEmail(value: string, currentEmail: string): string | 
 export const DELETE_CONFIRMATION_PHRASE = "DELETE";
 
 export function validateDeleteConfirmation(value: string): string | null {
-  if (value.trim() === "") return `Type ${DELETE_CONFIRMATION_PHRASE} to confirm.`;
+  if (value.trim() === "") return `Tape ${DELETE_CONFIRMATION_PHRASE} pour confirmer.`;
   if (value.trim() !== DELETE_CONFIRMATION_PHRASE) {
-    return `Type ${DELETE_CONFIRMATION_PHRASE} in capital letters, exactly as shown.`;
+    return `Tape ${DELETE_CONFIRMATION_PHRASE} en majuscules, exactement comme affiché.`;
   }
   return null;
 }

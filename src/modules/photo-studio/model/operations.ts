@@ -160,14 +160,14 @@ const slider = (label: string): NumberParameter => ({
 });
 
 export const ADJUST_PARAMETERS: Record<AdjustKey, NumberParameter> = {
-  exposure: { kind: "number", label: "Exposure", min: EXPOSURE_RANGE.min, max: EXPOSURE_RANGE.max, defaultValue: 0, step: 0.01, unit: "EV" },
-  contrast: slider("Contrast"),
-  highlights: slider("Highlights"),
-  shadows: slider("Shadows"),
-  whites: slider("Whites"),
-  blacks: slider("Blacks"),
-  temperature: slider("Temperature"),
-  tint: slider("Tint"),
+  exposure: { kind: "number", label: "Exposition", min: EXPOSURE_RANGE.min, max: EXPOSURE_RANGE.max, defaultValue: 0, step: 0.01, unit: "EV" },
+  contrast: slider("Contraste"),
+  highlights: slider("Hautes lumières"),
+  shadows: slider("Ombres"),
+  whites: slider("Blancs"),
+  blacks: slider("Noirs"),
+  temperature: slider("Température"),
+  tint: slider("Teinte verte/magenta"),
   vibrance: slider("Vibrance"),
   saturation: slider("Saturation"),
 };
@@ -175,49 +175,49 @@ export const ADJUST_PARAMETERS: Record<AdjustKey, NumberParameter> = {
 const percent = (label: string, defaultValue: number): NumberParameter => ({ kind: "number", label, min: 0, max: 100, defaultValue, step: 1 });
 
 export const LEVELS_PARAMETERS = {
-  black: { kind: "number", label: "Input black", min: 0, max: 254, defaultValue: 0, step: 1, integer: true },
-  white: { kind: "number", label: "Input white", min: 1, max: 255, defaultValue: 255, step: 1, integer: true },
+  black: { kind: "number", label: "Noir d'entrée", min: 0, max: 254, defaultValue: 0, step: 1, integer: true },
+  white: { kind: "number", label: "Blanc d'entrée", min: 1, max: 255, defaultValue: 255, step: 1, integer: true },
   gamma: { kind: "number", label: "Gamma", min: 0.1, max: 9.99, defaultValue: 1, step: 0.01 },
-  output_black: { kind: "number", label: "Output black", min: 0, max: 255, defaultValue: 0, step: 1, integer: true },
-  output_white: { kind: "number", label: "Output white", min: 0, max: 255, defaultValue: 255, step: 1, integer: true },
+  output_black: { kind: "number", label: "Noir de sortie", min: 0, max: 255, defaultValue: 0, step: 1, integer: true },
+  output_white: { kind: "number", label: "Blanc de sortie", min: 0, max: 255, defaultValue: 255, step: 1, integer: true },
 } as const satisfies Record<string, NumberParameter>;
 
 export const DETAIL_PARAMETERS = {
-  sharpness: percent("Sharpness", 0),
-  clarity: slider("Clarity"),
+  sharpness: percent("Netteté", 0),
+  clarity: slider("Clarté"),
 } as const satisfies Record<string, NumberParameter>;
 
 export const VIGNETTE_PARAMETERS = {
-  amount: slider("Amount"),
-  midpoint: percent("Midpoint", 50),
-  feather: percent("Feather", 50),
-  roundness: percent("Roundness", 0),
+  amount: slider("Intensité"),
+  midpoint: percent("Point médian", 50),
+  feather: percent("Contour progressif", 50),
+  roundness: percent("Rondeur", 0),
 } as const satisfies Record<string, NumberParameter>;
 
 export const GRADE_WHEEL_PARAMETERS = {
-  hue: { kind: "number", label: "Hue", min: 0, max: 360, defaultValue: 0, step: 1, unit: "°" },
-  amount: percent("Amount", 0),
+  hue: { kind: "number", label: "Teinte", min: 0, max: 360, defaultValue: 0, step: 1, unit: "°" },
+  amount: percent("Intensité", 0),
   luminance: slider("Luminance"),
 } as const satisfies Record<GradeField, NumberParameter>;
 
-export const GRADE_WHEEL_LABELS: Record<GradeWheelName, string> = { shadows: "Shadows", midtones: "Midtones", highlights: "Highlights" };
+export const GRADE_WHEEL_LABELS: Record<GradeWheelName, string> = { shadows: "Ombres", midtones: "Tons moyens", highlights: "Hautes lumières" };
 export const LUT_MAX_SIZE = 17;
-export const LUT_INTENSITY: NumberParameter = percent("Intensity", 100);
+export const LUT_INTENSITY: NumberParameter = percent("Intensité", 100);
 
 export const HSL_RANGE_LABELS: Record<HslRangeName, string> = {
-  red: "Red",
+  red: "Rouge",
   orange: "Orange",
-  yellow: "Yellow",
-  green: "Green",
-  aqua: "Aqua",
-  blue: "Blue",
-  purple: "Purple",
+  yellow: "Jaune",
+  green: "Vert",
+  aqua: "Turquoise",
+  blue: "Bleu",
+  purple: "Violet",
   magenta: "Magenta",
 };
 
-export const HSL_FIELD_LABELS: Record<HslField, string> = { hue: "Hue", saturation: "Saturation", luminance: "Luminance" };
+export const HSL_FIELD_LABELS: Record<HslField, string> = { hue: "Teinte", saturation: "Saturation", luminance: "Luminance" };
 
-export const CURVE_CHANNEL_LABELS: Record<CurveChannel, string> = { rgb: "RGB", red: "Red", green: "Green", blue: "Blue" };
+export const CURVE_CHANNEL_LABELS: Record<CurveChannel, string> = { rgb: "RGB", red: "Rouge", green: "Vert", blue: "Bleu" };
 
 /** Problem with a curve, or null when it is valid (same rules as the backend). */
 export function checkCurve(value: unknown): string | null {
@@ -246,7 +246,7 @@ const unit = (label: string, exclusiveMin = false): NumberParameter => ({
   label,
   min: 0,
   max: 1,
-  defaultValue: label === "Width" || label === "Height" ? 1 : 0,
+  defaultValue: label === "Largeur" || label === "Hauteur" ? 1 : 0,
   step: 0.000001,
   exclusiveMin,
 });
@@ -292,15 +292,15 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
     type: "photo.source",
     label: "Photo",
     stage: "source",
-    parameters: { media_id: { kind: "uuid", label: "Media" } },
+    parameters: { media_id: { kind: "uuid", label: "Média" } },
     mode: "all",
     apply: (state, parameters) => ({ ...state, sourceMediaId: String(parameters.media_id) }),
     diff: (from, to) => (to.sourceMediaId && to.sourceMediaId !== from.sourceMediaId ? { media_id: to.sourceMediaId } : null),
-    describe: () => "Photo chosen",
+    describe: () => "Photo choisie",
   },
   "photo.adjust": {
     type: "photo.adjust",
-    label: "Adjust",
+    label: "Réglages",
     stage: "pixels",
     parameters: ADJUST_PARAMETERS,
     mode: "subset",
@@ -320,20 +320,20 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
       ADJUST_KEYS.filter((key) => typeof parameters[key] === "number")
         .map((key) => {
           const value = parameters[key] as number;
-          return key === "exposure" ? `Exposure ${signed(value, 2)} EV` : `${ADJUST_PARAMETERS[key].label} ${signed(value)}`;
+          return key === "exposure" ? `Exposition ${signed(value, 2)} EV` : `${ADJUST_PARAMETERS[key].label} ${signed(value)}`;
         })
         .join(", "),
   },
   "photo.crop": {
     type: "photo.crop",
-    label: "Crop",
+    label: "Recadrer",
     stage: "geometry",
     parameters: {
       x: unit("X"),
       y: unit("Y"),
-      width: unit("Width", true),
-      height: unit("Height", true),
-      aspect_ratio: { kind: "aspect_ratio", label: "Aspect ratio", nullable: true },
+      width: unit("Largeur", true),
+      height: unit("Hauteur", true),
+      aspect_ratio: { kind: "aspect_ratio", label: "Format", nullable: true },
     },
     mode: "all",
     optional: ["aspect_ratio"],
@@ -366,17 +366,17 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
     },
     describe: (parameters) => {
       const { x, y, width, height } = parameters as Record<string, number>;
-      if (!differs(x, 0) && !differs(y, 0) && !differs(width, 1) && !differs(height, 1)) return "Crop removed";
-      return parameters.aspect_ratio ? `Crop ${String(parameters.aspect_ratio)}` : "Crop (free)";
+      if (!differs(x, 0) && !differs(y, 0) && !differs(width, 1) && !differs(height, 1)) return "Recadrage retiré";
+      return parameters.aspect_ratio ? `Recadrage ${String(parameters.aspect_ratio)}` : "Recadrage (libre)";
     },
   },
   "photo.rotate": {
     type: "photo.rotate",
-    label: "Rotate",
+    label: "Rotation",
     stage: "geometry",
     parameters: {
-      quarter_turns: { kind: "number", label: "Quarter turns", min: 0, max: 3, defaultValue: 0, step: 1, integer: true },
-      angle: { kind: "number", label: "Straighten", min: ANGLE_RANGE.min, max: ANGLE_RANGE.max, defaultValue: 0, step: 0.1, unit: "°" },
+      quarter_turns: { kind: "number", label: "Quarts de tour", min: 0, max: 3, defaultValue: 0, step: 1, integer: true },
+      angle: { kind: "number", label: "Redresser", min: ANGLE_RANGE.min, max: ANGLE_RANGE.max, defaultValue: 0, step: 0.1, unit: "°" },
     },
     mode: "subset",
     apply: (state, parameters) => ({
@@ -394,18 +394,18 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
     },
     describe: (parameters) => {
       const parts: string[] = [];
-      if (typeof parameters.quarter_turns === "number") parts.push(`Rotate ${parameters.quarter_turns * 90}°`);
-      if (typeof parameters.angle === "number") parts.push(`Straighten ${signed(parameters.angle, 1)}°`);
+      if (typeof parameters.quarter_turns === "number") parts.push(`Rotation ${parameters.quarter_turns * 90}°`);
+      if (typeof parameters.angle === "number") parts.push(`Redressement ${signed(parameters.angle, 1)}°`);
       return parts.join(", ");
     },
   },
   "photo.flip": {
     type: "photo.flip",
-    label: "Flip",
+    label: "Miroir",
     stage: "geometry",
     parameters: {
-      horizontal: { kind: "boolean", label: "Flip horizontal", defaultValue: false },
-      vertical: { kind: "boolean", label: "Flip vertical", defaultValue: false },
+      horizontal: { kind: "boolean", label: "Miroir horizontal", defaultValue: false },
+      vertical: { kind: "boolean", label: "Miroir vertical", defaultValue: false },
     },
     mode: "subset",
     apply: (state, parameters) => ({
@@ -423,14 +423,14 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
     },
     describe: (parameters) => {
       const parts: string[] = [];
-      if (typeof parameters.horizontal === "boolean") parts.push(parameters.horizontal ? "Flip horizontal" : "Unflip horizontal");
-      if (typeof parameters.vertical === "boolean") parts.push(parameters.vertical ? "Flip vertical" : "Unflip vertical");
+      if (typeof parameters.horizontal === "boolean") parts.push(parameters.horizontal ? "Miroir horizontal" : "Annuler le miroir horizontal");
+      if (typeof parameters.vertical === "boolean") parts.push(parameters.vertical ? "Miroir vertical" : "Annuler le miroir vertical");
       return parts.join(", ");
     },
   },
   "photo.curves": {
     type: "photo.curves",
-    label: "Curves",
+    label: "Courbes",
     stage: "pixels",
     parameters: Object.fromEntries(CURVE_CHANNELS.map((channel) => [channel, { kind: "curve", label: CURVE_CHANNEL_LABELS[channel] }])),
     mode: "subset",
@@ -448,12 +448,12 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
     },
     describe: (parameters) => {
       const channels = CURVE_CHANNELS.filter((channel) => Array.isArray(parameters[channel]));
-      return `Curves (${channels.map((channel) => CURVE_CHANNEL_LABELS[channel]).join(", ")})`;
+      return `Courbes (${channels.map((channel) => CURVE_CHANNEL_LABELS[channel]).join(", ")})`;
     },
   },
   "photo.levels": {
     type: "photo.levels",
-    label: "Levels",
+    label: "Niveaux",
     stage: "pixels",
     parameters: LEVELS_PARAMETERS,
     mode: "all",
@@ -481,11 +481,11 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
         output_white: clampToSpec(levels.output_white, LEVELS_PARAMETERS.output_white),
       };
     },
-    describe: (parameters) => `Levels ${String(parameters.black)}–${String(parameters.white)}, gamma ${(parameters.gamma as number).toFixed(2)}`,
+    describe: (parameters) => `Niveaux ${String(parameters.black)}–${String(parameters.white)}, gamma ${(parameters.gamma as number).toFixed(2)}`,
   },
   "photo.hsl": {
     type: "photo.hsl",
-    label: "Color mixer",
+    label: "Mélangeur de couleurs",
     stage: "pixels",
     parameters: Object.fromEntries(HSL_RANGES.map((name) => [name, { kind: "hsl_range", label: HSL_RANGE_LABELS[name] }])),
     mode: "subset",
@@ -522,7 +522,7 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
   },
   "photo.detail": {
     type: "photo.detail",
-    label: "Detail",
+    label: "Détail",
     stage: "pixels",
     parameters: DETAIL_PARAMETERS,
     mode: "subset",
@@ -541,11 +541,11 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
       vignette: { ...state.vignette, ...pickNumbers(parameters, ["amount", "midpoint", "feather", "roundness"]) },
     }),
     diff: (from, to) => (vignetteEqual(from.vignette, to.vignette) ? null : numberDiff(from.vignette, to.vignette, VIGNETTE_PARAMETERS)),
-    describe: (parameters) => `Vignette: ${describeNumbers(parameters, VIGNETTE_PARAMETERS)}`,
+    describe: (parameters) => `Vignette : ${describeNumbers(parameters, VIGNETTE_PARAMETERS)}`,
   },
   "photo.grade": {
     type: "photo.grade",
-    label: "Color wheels",
+    label: "Roues de couleur",
     stage: "pixels",
     parameters: {
       ...Object.fromEntries(GRADE_WHEELS.map((name) => [name, { kind: "grade_wheel", label: GRADE_WHEEL_LABELS[name] }])),
@@ -584,7 +584,7 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
         return `${GRADE_WHEEL_LABELS[name]} ${fields.join(" ")}`;
       });
       if (typeof parameters.balance === "number") parts.push(`balance ${signed(parameters.balance)}`);
-      return `Color wheels: ${parts.join(", ")}`;
+      return `Roues de couleur : ${parts.join(", ")}`;
     },
   },
   "photo.lut": {
@@ -615,9 +615,9 @@ export const photoOperations: Record<StandardOperationType, PhotoOperationDefini
       const parts: string[] = [];
       if (Object.hasOwn(parameters, "lut")) {
         const table = parameters.lut as { name: string } | null;
-        parts.push(table ? `LUT “${table.name}”` : "LUT removed");
+        parts.push(table ? `LUT “${table.name}”` : "LUT retirée");
       }
-      if (typeof parameters.intensity === "number") parts.push(`intensity ${String(parameters.intensity)} %`);
+      if (typeof parameters.intensity === "number") parts.push(`intensité ${String(parameters.intensity)} %`);
       return parts.join(", ");
     },
   },

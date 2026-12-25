@@ -11,11 +11,11 @@ const password = "correct horse battery";
 
 async function signUp(page: Page, email: string) {
   await page.goto("/account/sign-up");
-  const form = page.getByRole("form", { name: "Create an account" });
-  await form.getByLabel("Email", { exact: true }).fill(email);
-  await form.getByLabel("Password", { exact: true }).fill(password);
-  await form.getByLabel("Confirm password").fill(password);
-  await form.getByRole("button", { name: "Create account" }).click();
+  const form = page.getByRole("form", { name: "Créer un compte" });
+  await form.getByLabel("E-mail", { exact: true }).fill(email);
+  await form.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await form.getByLabel("Confirme le mot de passe").fill(password);
+  await form.getByRole("button", { name: "Créer le compte" }).click();
   await expect(page).toHaveURL(/\/account\/settings$/);
 }
 
@@ -25,18 +25,18 @@ test("default server: studio and assistant say 'not configured' and create nothi
   await signUp(page, `e2e-generation-${testInfo.project.name}-${Date.now()}@example.com`);
 
   await page.goto("/image-generation");
-  await expect(page.getByTestId("generation-unavailable")).toContainText("Image generation is not available on this server");
+  await expect(page.getByTestId("generation-unavailable")).toContainText("La génération d'images n'est pas disponible sur ce serveur");
   const setup = page.getByTestId("generation-setup");
   await expect(setup).toContainText("ComfyUI (local)");
   await expect(setup).toContainText("GENERATION_COMFYUI_URL=");
   await expect(setup).toContainText("AUTOMATIC1111");
-  await expect(page.getByRole("button", { name: /^Generate/ })).toHaveCount(0);
-  await expect(page.getByText("No image generations yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Générer/ })).toHaveCount(0);
+  await expect(page.getByText("Aucune génération d'image pour l'instant.")).toBeVisible();
 
   await page.goto("/ai-assistant");
   const unavailable = page.getByTestId("assistant-unavailable");
-  await expect(unavailable).toContainText("Assistant not configured");
+  await expect(unavailable).toContainText("Assistant non configuré");
   await expect(unavailable).toContainText("ASSISTANT_OLLAMA_MODEL=");
-  await expect(page.getByRole("button", { name: "Start" })).toHaveCount(0);
-  await expect(page.getByText("No conversation yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Début" })).toHaveCount(0);
+  await expect(page.getByText("Aucune conversation pour l'instant.")).toBeVisible();
 });

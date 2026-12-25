@@ -35,9 +35,9 @@ export function AssistantView() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Generate"
-        title="AI Creative Director"
-        description="Plan your projects with specialised agents. They answer with the language model configured on this server and only propose actions: nothing runs until you confirm it."
+        eyebrow="Générer"
+        title="Assistant créatif"
+        description="Prépare tes projets avec des assistants spécialisés. Ils répondent avec le modèle de langage configuré sur ce serveur et ne font que proposer des actions : rien ne se lance sans ta confirmation."
       />
       <SessionGate returnPath={assistantRoute}>{() => <WithService />}</SessionGate>
     </PageContainer>
@@ -109,7 +109,7 @@ function Assistant({ service }: { service: AssistantService }) {
   if (state.status === "loading") {
     return (
       <div role="status" aria-live="polite" className="flex flex-col gap-3">
-        <span className="sr-only">Checking whether the assistant is configured…</span>
+        <span className="sr-only">Vérification de la configuration de l&apos;assistant…</span>
         <Skeleton className="h-24" />
       </div>
     );
@@ -117,11 +117,11 @@ function Assistant({ service }: { service: AssistantService }) {
   if (state.status === "error") {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Alert tone="danger" title="We could not check the assistant">
+        <Alert tone="danger" title="Impossible de vérifier l'assistant">
           {state.message}
         </Alert>
         <Button variant="secondary" onClick={recheck}>
-          Try again
+          Réessayer
         </Button>
       </div>
     );
@@ -137,10 +137,10 @@ function Assistant({ service }: { service: AssistantService }) {
         {status.configured ? (
           <section aria-labelledby="new-title" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
             <h2 id="new-title" className="text-sm font-semibold text-fg">
-              New conversation
+              Nouvelle conversation
             </h2>
             <fieldset className="flex flex-col gap-1">
-              <legend className="sr-only">Agent</legend>
+              <legend className="sr-only">Assistant</legend>
               {agents.map((item) => (
                 <label key={item.id} className="flex min-h-11 cursor-pointer items-start gap-2 rounded-md px-2 py-2 hover:bg-surface-hover">
                   <input type="radio" name="agent" value={item.id} checked={agent === item.id} onChange={() => setAgent(item.id)} className="mt-0.5 h-5 w-5 accent-[var(--accent)]" />
@@ -153,7 +153,7 @@ function Assistant({ service }: { service: AssistantService }) {
             </fieldset>
             <Button onClick={() => void start()} aria-disabled={starting || undefined}>
               <Icon name="plus" size={18} />
-              {starting ? "Starting…" : "Start"}
+              {starting ? "Démarrage…" : "Début"}
             </Button>
             <p className="text-xs text-fg-muted">Model on this server: {status.providers.join(", ")}</p>
           </section>
@@ -161,16 +161,16 @@ function Assistant({ service }: { service: AssistantService }) {
           <NotConfigured status={status} onRecheck={recheck} />
         )}
         {startError && (
-          <Alert tone="danger" title="Not done">
+          <Alert tone="danger" title="Non fait">
             {startError}
           </Alert>
         )}
         <section aria-labelledby="history-title" className="flex flex-col gap-2">
           <h2 id="history-title" className="text-sm font-semibold text-fg">
-            Your conversations
+            Tes conversations
           </h2>
           {conversations.length === 0 ? (
-            <p className="text-sm text-fg-muted">No conversation yet.</p>
+            <p className="text-sm text-fg-muted">Aucune conversation pour l&apos;instant.</p>
           ) : (
             <ul aria-label="Conversations" className="flex flex-col gap-1">
               {conversations.map((item) => (
@@ -186,7 +186,7 @@ function Assistant({ service }: { service: AssistantService }) {
                       {agentName(item.agent)} · {formatDateTime(item.updated_at)}
                     </span>
                   </button>
-                  <Button variant="ghost" onClick={() => void remove(item.id)} aria-label={`Delete the conversation ${item.title}`}>
+                  <Button variant="ghost" onClick={() => void remove(item.id)} aria-label={`Supprimer la conversation ${item.title}`}>
                     <Icon name="trash" size={16} />
                   </Button>
                 </li>
@@ -208,8 +208,8 @@ function NotConfigured({ status, onRecheck }: { status: AssistantStatus; onReche
   if (deviceRuntime) {
     return (
       <section className="flex flex-col items-start gap-3" data-testid="assistant-unavailable">
-        <Alert tone="info" title="Assistant not set up in this app yet">
-          Choose an AI service below to talk with the assistant. No answer is simulated.
+        <Alert tone="info" title="L'assistant n'est pas encore configuré dans cette app">
+          Choisis un service d&apos;IA ci-dessous pour parler avec l&apos;assistant. Aucune réponse n&apos;est simulée.
         </Alert>
         <DeviceAiSettings onChange={onRecheck} />
       </section>
@@ -217,7 +217,7 @@ function NotConfigured({ status, onRecheck }: { status: AssistantStatus; onReche
   }
   return (
     <section className="flex flex-col items-start gap-3" data-testid="assistant-unavailable">
-      <Alert tone="info" title="Assistant not configured">
+      <Alert tone="info" title="Assistant non configuré">
         {status.message} No answer is simulated. To use it, run a free local model with Ollama and set these variables on the backend:
       </Alert>
       <pre className="w-full overflow-x-auto rounded-md bg-surface-sunken p-3 text-xs text-fg">
@@ -225,7 +225,7 @@ function NotConfigured({ status, onRecheck }: { status: AssistantStatus; onReche
       </pre>
       <Button variant="secondary" onClick={onRecheck}>
         <Icon name="refresh" size={18} />
-        Check again
+        Vérifier à nouveau
       </Button>
     </section>
   );
@@ -275,11 +275,11 @@ function Chat({
   async function sendContent(content: string) {
     if (sending) return;
     if (!content) {
-      setError("Write a message first.");
+      setError("Écris d'abord un message.");
       return;
     }
     if (content.length > MESSAGE_MAX_LENGTH) {
-      setError(`A message can be at most ${MESSAGE_MAX_LENGTH} characters.`);
+      setError(`Un message fait au maximum ${MESSAGE_MAX_LENGTH} caractères.`);
       return;
     }
     setSending(true);
@@ -317,16 +317,16 @@ function Chat({
     <section aria-label="Conversation" className="flex min-w-0 flex-col gap-3">
       {state.status === "loading" && <Skeleton className="h-40" />}
       {state.status === "error" && (
-        <Alert tone="danger" title="This conversation could not be loaded">
+        <Alert tone="danger" title="Cette conversation n'a pas pu être chargée">
           {state.message}
         </Alert>
       )}
       {state.status === "ready" && (
         <ol aria-label="Messages" className="flex flex-col gap-3">
-          {state.messages.length === 0 && <li className="text-sm text-fg-muted">Describe your project or ask a question.</li>}
+          {state.messages.length === 0 && <li className="text-sm text-fg-muted">Décris ton projet ou pose une question.</li>}
           {state.messages.map((message) => (
             <li key={message.id} data-testid={`message-${message.role}`} className={cn("flex flex-col gap-2 rounded-lg border p-3", message.role === "user" ? "self-end border-line bg-accent-soft" : "border-line bg-surface")}>
-              <span className="text-xs text-fg-muted">{message.role === "user" ? "You" : `Assistant · ${message.provider ?? "model"}`}</span>
+              <span className="text-xs text-fg-muted">{message.role === "user" ? "Toi" : `Assistant · ${message.provider ?? "model"}`}</span>
               {message.content && <p className="text-sm whitespace-pre-wrap break-words text-fg">{message.content}</p>}
               {message.actions.map((action) => (
                 <ActionCard key={action.id} action={action} service={service} conversationId={conversationId} onChange={replaceMessage} />
@@ -337,7 +337,7 @@ function Chat({
       )}
       <div ref={endRef} />
       {configured ? (
-        <form onSubmit={send} className="flex flex-col gap-2" aria-label="Send a message">
+        <form onSubmit={send} className="flex flex-col gap-2" aria-label="Envoyer un message">
           <label htmlFor="assistant-message" className="sr-only">
             Message
           </label>
@@ -346,32 +346,32 @@ function Chat({
             rows={3}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Describe your idea…"
+            placeholder="Décris ton idée…"
             className={cn(inputClasses.replace("h-11 ", ""), "min-h-24 py-2")}
           />
           {error && (
-            <Alert tone="danger" title="Not sent">
+            <Alert tone="danger" title="Non envoyé">
               {error}
             </Alert>
           )}
           <Button type="submit" className="self-end" aria-disabled={sending || undefined}>
             <Icon name="sparkles" size={18} />
-            {sending ? "Waiting for the model…" : "Send"}
+            {sending ? "En attente du modèle…" : "Envoyer"}
           </Button>
         </form>
       ) : (
-        <p className="text-sm text-fg-muted">The assistant is not configured: this conversation is read-only.</p>
+        <p className="text-sm text-fg-muted">L&apos;assistant n&apos;est pas configuré : cette conversation est en lecture seule.</p>
       )}
     </section>
   );
 }
 
 const actionStatus: Record<AssistantAction["status"], { label: string; tone: PillTone }> = {
-  proposed: { label: "Waiting for your decision", tone: "info" },
-  done: { label: "Done", tone: "success" },
-  rejected: { label: "Rejected", tone: "neutral" },
-  failed: { label: "Failed", tone: "danger" },
-  invalid: { label: "Invalid proposal", tone: "warning" },
+  proposed: { label: "En attente de ta décision", tone: "info" },
+  done: { label: "Terminé", tone: "success" },
+  rejected: { label: "Refusé", tone: "neutral" },
+  failed: { label: "Échec", tone: "danger" },
+  invalid: { label: "Proposition invalide", tone: "warning" },
 };
 
 function ActionCard({ action, service, conversationId, onChange }: { action: AssistantAction; service: AssistantService; conversationId: string; onChange: (message: AssistantMessage) => void }) {
@@ -410,17 +410,17 @@ function ActionCard({ action, service, conversationId, onChange }: { action: Ass
       {link && (
         <Link href={link} className="inline-flex min-h-11 items-center gap-2 self-start text-sm text-accent underline-offset-4 hover:underline">
           <Icon name="external" size={16} />
-          Open
+          Ouvrir
         </Link>
       )}
       {action.status === "proposed" && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void decide("confirm")} aria-disabled={busy || undefined} aria-label={`Confirm: ${action.summary}`}>
+          <Button onClick={() => void decide("confirm")} aria-disabled={busy || undefined} aria-label={`Confirmer : ${action.summary}`}>
             <Icon name="check" size={18} />
-            Confirm
+            Confirmer
           </Button>
-          <Button variant="secondary" onClick={() => void decide("reject")} aria-disabled={busy || undefined} aria-label={`Reject: ${action.summary}`}>
-            Reject
+          <Button variant="secondary" onClick={() => void decide("reject")} aria-disabled={busy || undefined} aria-label={`Refuser : ${action.summary}`}>
+            Refuser
           </Button>
         </div>
       )}
@@ -430,10 +430,10 @@ function ActionCard({ action, service, conversationId, onChange }: { action: Ass
 }
 
 const LAB_SHORTCUTS: readonly { href: string; label: string; icon: IconName }[] = [
-  { href: "/photo-studio", label: "Edit a photo", icon: "photo" },
-  { href: "/image-generation", label: "Make an image", icon: "sparkles" },
-  { href: "/video-studio", label: "New video", icon: "video" },
-  { href: "/audio-studio", label: "Clean up audio", icon: "audio" },
+  { href: "/photo-studio", label: "Retoucher une photo", icon: "photo" },
+  { href: "/image-generation", label: "Créer une image", icon: "sparkles" },
+  { href: "/video-studio", label: "Nouvelle vidéo", icon: "video" },
+  { href: "/audio-studio", label: "Nettoyer un son", icon: "audio" },
 ];
 
 /**
@@ -446,17 +446,17 @@ function AiLabHome({ configured, agentName, starting, onAsk }: { configured: boo
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const content = text.trim();
-    if (!content) return setError("Write what you want to make first.");
-    if (content.length > MESSAGE_MAX_LENGTH) return setError(`A message can be at most ${MESSAGE_MAX_LENGTH} characters.`);
+    if (!content) return setError("Écris d'abord ce que tu veux faire.");
+    if (content.length > MESSAGE_MAX_LENGTH) return setError(`Un message fait au maximum ${MESSAGE_MAX_LENGTH} caractères.`);
     setError(null);
     onAsk(content);
   };
   return (
     <section aria-labelledby="lab-title" className="order-first flex min-w-0 flex-col gap-4 self-start lg:order-none" data-testid="ai-lab">
       <h2 id="lab-title" className="text-2xl font-semibold tracking-tight text-fg">
-        What shall we create?
+        On crée quoi ?
       </h2>
-      <ul className="flex flex-wrap gap-2" aria-label="Shortcuts">
+      <ul className="flex flex-wrap gap-2" aria-label="Raccourcis">
         {LAB_SHORTCUTS.map((item) => (
           <li key={item.href}>
             <Link
@@ -470,16 +470,16 @@ function AiLabHome({ configured, agentName, starting, onAsk }: { configured: boo
         ))}
       </ul>
       {configured ? (
-        <form onSubmit={submit} aria-label="Ask the assistant" className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 shadow-panel">
+        <form onSubmit={submit} aria-label="Demander à l'assistant" className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 shadow-panel">
           <label htmlFor="lab-prompt" className="sr-only">
-            Describe what you want to make
+            Décris ce que tu veux faire
           </label>
           <textarea
             id="lab-prompt"
             rows={4}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Describe a project, a look or a video idea…"
+            placeholder="Décris un projet, un style ou une idée de vidéo…"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "lab-error" : undefined}
             className={cn(inputClasses, "min-h-28 resize-y border-0 bg-transparent")}
@@ -493,12 +493,12 @@ function AiLabHome({ configured, agentName, starting, onAsk }: { configured: boo
             <span className="text-xs text-fg-muted">Agent: {agentName}</span>
             <Button type="submit" aria-disabled={starting || undefined}>
               <Icon name="arrowRight" size={18} />
-              {starting ? "Starting…" : "Ask"}
+              {starting ? "Démarrage…" : "Demander"}
             </Button>
           </div>
         </form>
       ) : (
-        <p className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-fg-muted">Earlier conversations stay readable here.</p>
+        <p className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-fg-muted">Les conversations précédentes restent lisibles ici.</p>
       )}
     </section>
   );

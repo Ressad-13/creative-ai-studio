@@ -4,10 +4,10 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import type { AccountResponse } from "@/types/accounts";
 
 const SHORTCUTS: readonly { href: string; label: string; icon: IconName }[] = [
-  { href: "/project-management", label: "Projects", icon: "projects" },
-  { href: "/media-library", label: "Files", icon: "library" },
+  { href: "/project-management", label: "Projets", icon: "projects" },
+  { href: "/media-library", label: "Fichiers", icon: "library" },
   { href: "/ai-assistant", label: "Conversations", icon: "assistant" },
-  { href: "/image-generation", label: "Creations", icon: "sparkles" },
+  { href: "/image-generation", label: "Créations", icon: "sparkles" },
 ];
 
 /** "Me" tab: who is signed in, shortcuts to their own content and, in the device app, its AI service. */
@@ -24,7 +24,7 @@ export function MeHeader({ account }: { account: AccountResponse }) {
           {name !== account.email && <span className="truncate text-sm text-fg-muted">{account.email}</span>}
         </span>
       </div>
-      <nav aria-label="Your content">
+      <nav aria-label="Ton contenu">
         <ul className="-mx-2 grid grid-cols-4 gap-1">
           {SHORTCUTS.map((item) => (
             <li key={item.href}>

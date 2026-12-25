@@ -98,8 +98,8 @@ export async function renderExportBlob(
   try {
     renderToCanvas(canvas, source, state, { maxEdge });
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, format, quality));
-    if (!blob || blob.size === 0) throw new Error("The browser could not encode the image.");
-    if (blob.type && blob.type !== format) throw new Error(`The browser cannot encode ${format}.`);
+    if (!blob || blob.size === 0) throw new Error("Le navigateur n'a pas pu encoder l'image.");
+    if (blob.type && blob.type !== format) throw new Error(`Le navigateur ne sait pas encoder en ${format}.`);
     return blob;
   } finally {
     // Frees the pixel memory at once (matters for large photos on phones).

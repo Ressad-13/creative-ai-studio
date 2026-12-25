@@ -113,7 +113,7 @@ function applyLuts(buffer: PixelBuffer, red: Uint8ClampedArray, green: Uint8Clam
 
 export const levelsStep: RenderStep = {
   id: "levels",
-  label: "Levels",
+  label: "Niveaux",
   isIdentity: (state) => isNeutralLevels(state.levels),
   prepare: (state) => {
     const table = levelsLut(state.levels);
@@ -133,7 +133,7 @@ export function curvesLuts(curves: PhotoEditState["curves"]): [Uint8ClampedArray
 
 export const curvesStep: RenderStep = {
   id: "curves",
-  label: "Curves",
+  label: "Courbes",
   isIdentity: (state) => isNeutralCurves(state.curves),
   prepare: (state) => {
     const [red, green, blue] = curvesLuts(state.curves);
@@ -218,7 +218,7 @@ function hueToRgb(p: number, q: number, t: number): number {
 
 export const hslStep: RenderStep = {
   id: "hsl",
-  label: "Color mixer",
+  label: "Mélangeur de couleurs",
   isIdentity: (state) => isNeutralHsl(state.hsl),
   prepare: (state) => {
     const tables = hslTables(state.hsl);
@@ -297,7 +297,7 @@ export function clarityRadius(width: number, height: number): number {
 
 export const detailStep: RenderStep = {
   id: "detail",
-  label: "Sharpness and clarity",
+  label: "Netteté et clarté",
   isIdentity: ({ detail }) => detail.sharpness === 0 && detail.clarity === 0,
   prepare: ({ detail }) => {
     const sharpness = (detail.sharpness / 100) * 1.5;
@@ -376,7 +376,7 @@ export const vignetteStep: RenderStep = {
 
 export const gradeStep: RenderStep = {
   id: "grade",
-  label: "Color wheels",
+  label: "Roues de couleur",
   isIdentity: (state) => isNeutralGrade(state.grade),
   prepare: (state) => (buffer) => applyGrade(buffer, state.grade),
 };

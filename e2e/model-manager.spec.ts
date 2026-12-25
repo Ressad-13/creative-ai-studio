@@ -12,20 +12,20 @@ test("lists the free models with licence and size, and downloads nothing by itse
     if (/hf\.co|huggingface\.co|jsdelivr/.test(request.url())) modelRequests.push(request.url());
   });
   await page.goto("/model-manager");
-  await expect(page.getByRole("heading", { level: 1, name: "AI Model Manager" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Outils sur l'appareil" })).toBeVisible();
   const cards = page.getByTestId("model-card");
   await expect(cards).toHaveCount(3);
-  await expect(cards.filter({ hasText: "Background removal (MODNet)" })).toContainText("Apache-2.0");
-  await expect(cards.filter({ hasText: "Automatic subtitles (Whisper tiny)" })).toContainText("about 42.4 MB, free");
+  await expect(cards.filter({ hasText: "Détourage (MODNet)" })).toContainText("Apache-2.0");
+  await expect(cards.filter({ hasText: "Sous-titres automatiques (Whisper tiny)" })).toContainText("about 42.4 MB, free");
   for (const card of await cards.all()) {
-    await expect(card.getByTestId("model-status")).toHaveText("Not installed");
-    await expect(card.getByRole("button", { name: "Download" })).toBeEnabled();
+    await expect(card.getByTestId("model-status")).toHaveText("Non installé");
+    await expect(card.getByRole("button", { name: "Télécharger" })).toBeEnabled();
     await expect(card.getByRole("link")).toHaveAttribute("href", /^https:\/\/huggingface\.co\//);
   }
   await expect(page.getByTestId("device-verdict")).not.toBeEmpty();
-  await expect(page.getByTestId("tool-background")).toContainText("Download “Background removal (MODNet)” above to use this tool.");
-  await expect(page.getByTestId("tool-upscale")).toContainText("Download “Upscaling ×2 (Swin2SR)” above");
-  await expect(page.getByTestId("tool-subtitles")).toContainText("Download “Automatic subtitles (Whisper tiny)” above");
+  await expect(page.getByTestId("tool-background")).toContainText("Télécharge « Détourage (MODNet) » ci-dessus pour utiliser cet outil.");
+  await expect(page.getByTestId("tool-upscale")).toContainText("Télécharge « Agrandissement ×2 (Swin2SR) » ci-dessus");
+  await expect(page.getByTestId("tool-subtitles")).toContainText("Télécharge « Sous-titres automatiques (Whisper tiny) » ci-dessus");
   expect(modelRequests).toEqual([]);
 });
 
@@ -33,10 +33,10 @@ test("a failed download says so and can be retried", async ({ page }) => {
   await page.route(/huggingface\.co|hf\.co/, (route) => route.abort("internetdisconnected"));
   await page.goto("/model-manager");
   const card = page.locator('[data-testid="model-card"][data-model="background"]');
-  await expect(card.getByTestId("model-status")).toHaveText("Not installed");
-  await card.getByRole("button", { name: "Download" }).click();
-  await expect(card.getByRole("alert")).toContainText("The download failed", { timeout: 30_000 });
-  await expect(card.getByRole("button", { name: "Download" })).toBeEnabled();
+  await expect(card.getByTestId("model-status")).toHaveText("Non installé");
+  await card.getByRole("button", { name: "Télécharger" }).click();
+  await expect(card.getByRole("alert")).toContainText("Le téléchargement a échoué", { timeout: 30_000 });
+  await expect(card.getByRole("button", { name: "Télécharger" })).toBeEnabled();
   await expect(card).toHaveAttribute("data-installed", "no");
 });
 

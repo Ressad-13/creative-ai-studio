@@ -49,7 +49,7 @@ function isSessionEnded(error: unknown): boolean {
 }
 
 function sessionEndedError(): ApiError {
-  return new ApiError("http", "Your session has ended. Sign in again.", { status: 401, code: "unauthorized" });
+  return new ApiError("http", "Ta session est terminée. Reconnecte-toi.", { status: 401, code: "unauthorized" });
 }
 
 export interface SignUpResult {
@@ -143,7 +143,7 @@ export class SessionManager {
       this.setSnapshot({
         status: "signed_out",
         account: null,
-        restoreError: isApiError(error) ? error : new ApiError("network", "The backend could not be reached."),
+        restoreError: isApiError(error) ? error : new ApiError("network", "Impossible de joindre le serveur."),
       });
     }
   }
@@ -345,7 +345,7 @@ export class SessionManager {
     if (session.current) this.clearLocal();
   }
 
-  /** "Sign out everywhere else": returns how many sessions were signed out. */
+  /** "Déconnecter partout ailleurs": returns how many sessions were signed out. */
   async signOutOtherSessions(): Promise<number> {
     const { data } = await this.authorizedRequest(accountSettingsPaths.otherSessions, {
       method: "DELETE",

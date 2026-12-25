@@ -149,7 +149,7 @@ export function createApiClient({ baseUrl, timeoutMs: defaultTimeoutMs, fetch: f
     if (body !== undefined) requestHeaders["Content-Type"] = "application/json";
     if (accessToken) requestHeaders.Authorization = `Bearer ${accessToken}`;
 
-    const timeoutError = () => new ApiError("timeout", `No response within ${timeoutMs / 1000} s.`);
+    const timeoutError = () => new ApiError("timeout", `Pas de réponse en ${timeoutMs / 1000} s.`);
     const started = performance.now();
     try {
       let response: Response;
@@ -165,7 +165,7 @@ export function createApiClient({ baseUrl, timeoutMs: defaultTimeoutMs, fetch: f
         if (timedOut) throw timeoutError();
         if (signal?.aborted) throw cause; // Cancelled by the caller: not an API failure.
         // fetch rejects with a TypeError for DNS, connection and CORS failures alike.
-        throw new ApiError("network", "The backend could not be reached.");
+        throw new ApiError("network", "Impossible de joindre le serveur.");
       }
 
       if (!response.ok) {
@@ -173,7 +173,7 @@ export function createApiClient({ baseUrl, timeoutMs: defaultTimeoutMs, fetch: f
         // HTML) is still an HTTP error, not an "invalid response". The backend's
         // JSON error body, when present, refines the message and adds the code.
         const errorBody = parseErrorBody(await response.json().catch(() => undefined));
-        throw new ApiError("http", errorBody.message ?? `The backend responded with HTTP ${response.status}.`, {
+        throw new ApiError("http", errorBody.message ?? `Le serveur a répondu avec l'erreur HTTP ${response.status}.`, {
           status: response.status,
           code: errorBody.code,
           details: errorBody.details,
@@ -192,7 +192,7 @@ export function createApiClient({ baseUrl, timeoutMs: defaultTimeoutMs, fetch: f
         decoded = await response.json();
       } catch {
         if (timedOut) throw timeoutError();
-        throw new ApiError("invalid_response", "The backend returned a non-JSON response.", {
+        throw new ApiError("invalid_response", "Le serveur a renvoyé une réponse illisible.", {
           status: response.status,
         });
       }
@@ -201,7 +201,7 @@ export function createApiClient({ baseUrl, timeoutMs: defaultTimeoutMs, fetch: f
       try {
         data = parse(decoded);
       } catch {
-        throw new ApiError("invalid_response", "The backend response did not match the expected format.", {
+        throw new ApiError("invalid_response", "La réponse du serveur n'a pas le format attendu.", {
           status: response.status,
         });
       }

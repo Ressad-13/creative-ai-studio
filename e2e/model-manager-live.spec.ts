@@ -43,7 +43,7 @@ async function routeModelsThroughCurl(page: Page) {
 
 async function install(page: Page, id: string) {
   const card = page.locator(`[data-testid="model-card"][data-model="${id}"]`);
-  await card.getByRole("button", { name: "Download" }).click();
+  await card.getByRole("button", { name: "Télécharger" }).click();
   await expect(card).toHaveAttribute("data-installed", "yes", { timeout: 240_000 });
   await expect(card.getByTestId("model-status")).toContainText("Installed");
 }
@@ -100,13 +100,13 @@ test("downloads the models, runs them on this device and deletes one", async ({ 
   expect(outH).toBe(Math.round(original[1] * scale) * 2);
 
   await install(page, "subtitles");
-  await page.getByTestId("tool-subtitles").getByLabel("Language spoken").selectOption("english");
+  await page.getByTestId("tool-subtitles").getByLabel("Langue parlée").selectOption("english");
   await page.getByTestId("tool-subtitles").locator('input[type="file"]').setInputFiles({ name: "jfk.wav", mimeType: "audio/wav", buffer: speech });
   const cues = page.getByTestId("subtitle-cues");
   await expect(cues).toBeVisible({ timeout: 300_000 });
   await expect(cues).toContainText(/ask not what your country can/i);
   await expect(cues).toContainText(/ask what you can do for your country/i);
-  const [srt] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download SRT" }).click()]);
+  const [srt] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Télécharger le SRT" }).click()]);
   const text = await (await import("node:fs/promises")).readFile((await srt.path())!, "utf8");
   expect(text).toMatch(/^1\n00:00:0\d,\d{3} --> 00:00:\d\d,\d{3}\n/);
 
@@ -117,7 +117,7 @@ test("downloads the models, runs them on this device and deletes one", async ({ 
   await page.reload();
   await expect(page.locator('[data-testid="model-card"][data-installed="yes"]')).toHaveCount(3);
   const background = page.locator('[data-testid="model-card"][data-model="background"]');
-  await background.getByRole("button", { name: "Delete from this device" }).click();
+  await background.getByRole("button", { name: "Supprimer de cet appareil" }).click();
   await expect(background).toHaveAttribute("data-installed", "no");
   await expect(page.getByTestId("tool-background")).toContainText("Download “Background removal (MODNet)” above");
 });

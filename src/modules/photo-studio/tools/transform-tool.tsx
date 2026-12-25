@@ -15,19 +15,19 @@ function TransformPanel({ state, disabled, preview, commit }: PhotoToolProps) {
   return (
     <div className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Rotate</legend>
+        <legend className="mb-2 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Rotation</legend>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" disabled={disabled} onClick={() => turn(-1)}>
             <PhotoIcon name="rotateLeft" />
-            Rotate left
+            Pivoter à gauche
           </Button>
           <Button variant="secondary" disabled={disabled} onClick={() => turn(1)}>
             <PhotoIcon name="rotate" />
-            Rotate right
+            Pivoter à droite
           </Button>
         </div>
         <Slider
-          label="Straighten"
+          label="Redresser"
           value={state.rotation.angle}
           min={ANGLE_RANGE.min}
           max={ANGLE_RANGE.max}
@@ -39,7 +39,7 @@ function TransformPanel({ state, disabled, preview, commit }: PhotoToolProps) {
         />
       </fieldset>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Flip</legend>
+        <legend className="mb-2 text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Miroir</legend>
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="secondary"
@@ -49,7 +49,7 @@ function TransformPanel({ state, disabled, preview, commit }: PhotoToolProps) {
             onClick={() => commit({ ...state, flip: { ...state.flip, horizontal: !state.flip.horizontal } })}
           >
             <PhotoIcon name="flipHorizontal" />
-            Flip horizontal
+            Miroir horizontal
           </Button>
           <Button
             variant="secondary"
@@ -59,7 +59,7 @@ function TransformPanel({ state, disabled, preview, commit }: PhotoToolProps) {
             onClick={() => commit({ ...state, flip: { ...state.flip, vertical: !state.flip.vertical } })}
           >
             <PhotoIcon name="flipVertical" />
-            Flip vertical
+            Miroir vertical
           </Button>
         </div>
       </fieldset>
@@ -69,10 +69,10 @@ function TransformPanel({ state, disabled, preview, commit }: PhotoToolProps) {
         onClick={() => commit({ ...state, rotation: { quarter_turns: 0, angle: 0 }, flip: { horizontal: false, vertical: false } })}
       >
         <PhotoIcon name="reset" />
-        Reset rotation and flip
+        Réinitialiser la rotation et le miroir
       </Button>
     </div>
   );
 }
 
-export const transformTool: PhotoTool = { id: "transform", label: "Rotate", icon: "rotate", viewer: "result", Panel: TransformPanel };
+export const transformTool: PhotoTool = { id: "transform", label: "Rotation", icon: "rotate", viewer: "result", Panel: TransformPanel };

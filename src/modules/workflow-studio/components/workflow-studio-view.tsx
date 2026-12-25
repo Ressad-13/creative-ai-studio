@@ -26,9 +26,9 @@ export function WorkflowStudioView() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Automate"
-        title="Workflow Studio"
-        description="Chain real image operations (resize, crop, rotate, format, adjustments, watermark) into workflows that save new images to your library. Originals are never changed."
+        eyebrow="Automatiser"
+        title="Automatisations"
+        description="Enchaîne de vraies opérations sur les images (taille, recadrage, rotation, format, réglages, filigrane) dans des automatisations qui enregistrent de nouvelles images dans ta bibliothèque. Les originaux ne changent jamais."
       />
       <SessionGate returnPath={workflowStudioRoute}>{() => <WithService />}</SessionGate>
     </PageContainer>
@@ -73,7 +73,7 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
   if (loaded.status === "loading") {
     return (
       <div role="status" className="flex flex-col gap-3">
-        <span className="sr-only">Loading your workflows…</span>
+        <span className="sr-only">Chargement de tes automatisations…</span>
         <Skeleton className="h-24" />
         <Skeleton className="h-48" />
       </div>
@@ -82,7 +82,7 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
   if (loaded.status === "error") {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Alert tone="danger" title="We could not load Workflow Studio">
+        <Alert tone="danger" title="Impossible de charger les automatisations">
           {loaded.message}
         </Alert>
         <div className="flex flex-wrap gap-2">
@@ -90,11 +90,11 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
               setLoaded({ status: "loading" });
               reload();
             }}>
-            Try again
+            Réessayer
           </Button>
           {loaded.sessionEnded && (
             <ButtonLink href={signInWithReturn(workflowStudioRoute)} variant="secondary">
-              Sign in again
+              Se reconnecter
             </ButtonLink>
           )}
         </div>
@@ -120,10 +120,10 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
   }
 
   async function remove(workflow: Workflow) {
-    if (!window.confirm(`Delete “${workflow.name}” and its runs? Images already saved stay in your library.`)) return;
+    if (!window.confirm(`Supprimer « ${workflow.name} » et ses exécutions ? Les images déjà enregistrées restent dans ta bibliothèque.`)) return;
     try {
       await service.remove(workflow.id);
-      setNotice(`“${workflow.name}” was deleted.`);
+      setNotice(`« ${workflow.name} » a été supprimée.`);
       reload();
     } catch (error) {
       setNotice(describeWorkflowError(error).message);
@@ -136,11 +136,11 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
       <section aria-labelledby="workflows-title" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="workflows-title" className="text-lg font-semibold">
-            Your workflows
+            Tes automatisations
           </h2>
           <Button onClick={() => setOpened({ kind: "new" })}>
             <Icon name="plus" size={18} />
-            New workflow
+            Nouvelle automatisation
           </Button>
         </div>
         {notice && (
@@ -149,19 +149,19 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
           </p>
         )}
         {aiUnavailable && (
-          <Alert tone="info" title="AI generation is not available on this server">
+          <Alert tone="info" title="La génération par IA n'est pas disponible sur ce serveur">
             {aiUnavailable.unavailable_reason} The AI generation node is listed but cannot run; every other node processes your images for real.
           </Alert>
         )}
         {loaded.workflows.length === 0 ? (
           <EmptyState
             icon="layers"
-            title="No workflows yet."
-            description="Create one: start from an image of your library, add steps, and save the result as a new image."
-            actions={<Button onClick={() => setOpened({ kind: "new" })}>New workflow</Button>}
+            title="Aucune automatisation pour l'instant."
+            description="Crées-en une : pars d'une image de ta bibliothèque, ajoute des étapes et enregistre le résultat comme nouvelle image."
+            actions={<Button onClick={() => setOpened({ kind: "new" })}>Nouvelle automatisation</Button>}
           />
         ) : (
-          <ul aria-label="Workflows" className="flex flex-col gap-2">
+          <ul aria-label="Automatisations" className="flex flex-col gap-2">
             {loaded.workflows.map((workflow) => (
               <li key={workflow.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-raised p-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -172,17 +172,17 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
                     <span>Changed {formatDateTime(workflow.updated_at)}</span>
                   </span>
                   <span className="flex flex-wrap gap-1.5">
-                    {workflow.trigger === "media_import" && <Pill tone="info">Runs on import</Pill>}
-                    {workflow.validation.valid ? <Pill tone="success">Ready to run</Pill> : <Pill tone="warning">Needs fixes</Pill>}
+                    {workflow.trigger === "media_import" && <Pill tone="info">Se lance à l&apos;import</Pill>}
+                    {workflow.validation.valid ? <Pill tone="success">Prête</Pill> : <Pill tone="warning">À corriger</Pill>}
                   </span>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="secondary" onClick={() => setOpened({ kind: "saved", workflow })} aria-label={`Open ${workflow.name}`}>
-                    Open
+                  <Button variant="secondary" onClick={() => setOpened({ kind: "saved", workflow })} aria-label={`Ouvrir ${workflow.name}`}>
+                    Ouvrir
                   </Button>
-                  <Button variant="dangerOutline" onClick={() => remove(workflow)} aria-label={`Delete ${workflow.name}`}>
+                  <Button variant="dangerOutline" onClick={() => remove(workflow)} aria-label={`Supprimer ${workflow.name}`}>
                     <Icon name="trash" size={18} />
-                    <span className="sr-only sm:not-sr-only">Delete</span>
+                    <span className="sr-only sm:not-sr-only">Supprimer</span>
                   </Button>
                 </div>
               </li>
@@ -192,12 +192,12 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
       </section>
       <section aria-labelledby="recent-runs-title" className="flex flex-col gap-3">
         <h2 id="recent-runs-title" className="text-lg font-semibold">
-          Recent runs
+          Exécutions récentes
         </h2>
         {loaded.runs.length === 0 ? (
-          <p className="text-sm text-fg-muted">No runs yet.</p>
+          <p className="text-sm text-fg-muted">Aucune exécution pour l&apos;instant.</p>
         ) : (
-          <ul aria-label="Recent runs" className="flex flex-col gap-2">
+          <ul aria-label="Exécutions récentes" className="flex flex-col gap-2">
             {loaded.runs.map((run) => (
               <li key={run.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3 text-sm">
                 <span className="flex min-w-0 flex-col">
@@ -215,7 +215,7 @@ function Studio({ service, mediaApi }: { service: WorkflowService; mediaApi: Ret
         )}
         <Button variant="ghost" onClick={reload} className="self-start">
           <Icon name="refresh" size={18} />
-          Refresh
+          Actualiser
         </Button>
       </section>
     </div>

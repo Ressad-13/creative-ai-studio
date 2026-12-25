@@ -74,30 +74,30 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
         case "applied":
           setNotice({
             tone: "success",
-            title: kind === "undo" ? "Undone" : "Redone",
-            text: `Operation #${outcome.operation.sequence} returns the project to state #${String(outcome.operation.parameters.to_sequence ?? "?")}.`,
+            title: kind === "undo" ? "Annulé" : "Rétabli",
+            text: `L'opération n° ${outcome.operation.sequence} ramène le projet à l'état n° ${String(outcome.operation.parameters.to_sequence ?? "?")}.`,
           });
           await reloadProject();
           break;
         case "sequence_conflict":
           setNotice({
             tone: "warning",
-            title: "The history changed",
-            text: "New operations were saved in another tab or on another device. The history has been reloaded: try again.",
+            title: "L'historique a changé",
+            text: "De nouvelles opérations ont été enregistrées dans un autre onglet ou sur un autre appareil. L'historique a été rechargé : réessaie.",
           });
           await refresh();
           break;
         case "nothing_to_undo":
           setUnavailable((current) => ({ ...current, undo: head }));
-          setNotice({ tone: "info", title: "There is nothing to undo." });
+          setNotice({ tone: "info", title: "Il n'y a rien à annuler." });
           break;
         case "nothing_to_redo":
           setUnavailable((current) => ({ ...current, redo: head }));
-          setNotice({ tone: "info", title: "There is nothing to redo." });
+          setNotice({ tone: "info", title: "Il n'y a rien à rétablir." });
           break;
       }
     } catch (error) {
-      setNotice({ tone: "danger", title: kind === "undo" ? "Undo failed" : "Redo failed", text: describeProjectError(error, kind).message });
+      setNotice({ tone: "danger", title: kind === "undo" ? "L'annulation a échoué" : "Le rétablissement a échoué", text: describeProjectError(error, kind).message });
     } finally {
       setPending(null);
     }
@@ -114,7 +114,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
           : current,
       );
     } catch (error) {
-      setNotice({ tone: "danger", title: "Earlier operations could not be loaded", text: describeProjectError(error, "history").message });
+      setNotice({ tone: "danger", title: "Les opérations précédentes n'ont pas pu être chargées", text: describeProjectError(error, "history").message });
     } finally {
       setLoadingEarlier(false);
     }
@@ -126,7 +126,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
         <CardHeader className="flex-wrap">
           <div className="flex flex-col gap-1">
             <CardTitle id="history-title" className="text-base">
-              History
+              Historique
             </CardTitle>
             <p className="text-xs text-fg-subtle">
               Current state: #{head}. Undo and redo add an entry; nothing is erased.
@@ -135,7 +135,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Refresh the history"
+            aria-label="Actualiser l'historique"
             aria-disabled={pending === "refresh" || undefined}
             onClick={async () => {
               if (pending) return;
@@ -159,7 +159,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
               onClick={() => void runHistory("undo")}
             >
               <Icon name="undo" size={18} />
-              {pending === "undo" ? "Undoing…" : "Undo"}
+              {pending === "undo" ? "Annulation…" : "Annuler"}
             </Button>
             <Button
               variant="secondary"
@@ -168,32 +168,32 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
               onClick={() => void runHistory("redo")}
             >
               <Icon name="redo" size={18} />
-              {pending === "redo" ? "Redoing…" : "Redo"}
+              {pending === "redo" ? "Rétablissement…" : "Rétablir"}
             </Button>
           </div>
-          {readOnly && <p className="text-sm text-fg-muted">Restore the project from the trash to undo or redo.</p>}
+          {readOnly && <p className="text-sm text-fg-muted">Restaure le projet depuis la corbeille pour annuler ou rétablir.</p>}
           <Notice notice={notice} />
 
           {state.status === "loading" ? (
             <div role="status" aria-live="polite" className="flex flex-col gap-2">
-              <span className="sr-only">Loading the history…</span>
+              <span className="sr-only">Chargement de l&apos;historique…</span>
               <Skeleton className="h-12" />
               <Skeleton className="h-12" />
             </div>
           ) : state.status === "error" ? (
             <div className="flex flex-col items-start gap-3">
-              <Alert tone="danger" title="The history could not be loaded">
+              <Alert tone="danger" title="L'historique n'a pas pu être chargé">
                 {state.message}
               </Alert>
               <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
-                Try again
+                Réessayer
               </Button>
             </div>
           ) : state.items.length === 0 ? (
-            <p className="text-sm text-fg-muted">No operations yet. Edits made in the studios will appear here.</p>
+            <p className="text-sm text-fg-muted">Aucune opération pour l&apos;instant. Les modifications faites dans les studios apparaîtront ici.</p>
           ) : (
             <>
-              <ol aria-label="Operations, newest first" className="flex flex-col divide-y divide-line rounded-md border border-line">
+              <ol aria-label="Opérations, les plus récentes d'abord" className="flex flex-col divide-y divide-line rounded-md border border-line">
                 {state.items.map((operation) => (
                   <li key={operation.id} className="flex flex-col gap-0.5 px-3 py-2.5">
                     <span className="flex items-baseline gap-2 text-sm text-fg">
@@ -201,7 +201,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
                       <span className="min-w-0 break-words">{describeOperation(operation)}</span>
                     </span>
                     <span className="text-xs text-fg-subtle">
-                      {formatDateTime(operation.created_at)} · {operation.author_device ?? "Unknown device"}
+                      {formatDateTime(operation.created_at)} · {operation.author_device ?? "Appareil inconnu"}
                     </span>
                   </li>
                 ))}
@@ -213,7 +213,7 @@ export function HistoryPanel({ project, service, reloadProject }: HistoryPanelPr
                   aria-disabled={loadingEarlier || undefined}
                   onClick={() => void loadEarlier()}
                 >
-                  {loadingEarlier ? "Loading…" : "Load earlier operations"}
+                  {loadingEarlier ? "Chargement…" : "Afficher les opérations précédentes"}
                 </Button>
               )}
             </>

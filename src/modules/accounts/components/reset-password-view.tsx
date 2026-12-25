@@ -44,32 +44,32 @@ function RequestReset() {
 
   return (
     <AuthLayout
-      title="Reset your password"
-      description="Enter the email address of your account. We will send you a link to choose a new password."
+      title="Réinitialiser ton mot de passe"
+      description="Saisis l'adresse e-mail de ton compte. Nous t'enverrons un lien pour choisir un nouveau mot de passe."
       footer={
         <Link href={accountRoutes.signIn} className={textLinkClasses}>
-          Back to sign in
+          Retour à la connexion
         </Link>
       }
     >
       {sentTo ? (
         <div className="flex flex-col gap-4">
-          <Alert tone="success" title="Check your inbox">
-            If an account exists for {sentTo}, we sent it a link to reset the password. The link expires after a
-            while; request a new one if needed.
+          <Alert tone="success" title="Regarde ta boîte mail">
+            Si un compte existe pour {sentTo}, nous lui avons envoyé un lien pour changer le mot de passe. Le lien expire au bout
+            d&apos;un moment ; demandes-en un nouveau si besoin.
           </Alert>
           <Button variant="secondary" onClick={() => setSentTo(null)}>
-            Use another email address
+            Utiliser une autre adresse e-mail
           </Button>
         </div>
       ) : (
-        <form noValidate onSubmit={handleSubmit} aria-label="Request a password reset" className="flex flex-col gap-5">
+        <form noValidate onSubmit={handleSubmit} aria-label="Demander un nouveau mot de passe" className="flex flex-col gap-5">
           {form.formError && (
-            <Alert id={form.alertId} tone="danger" title="The request failed">
+            <Alert id={form.alertId} tone="danger" title="La demande a échoué">
               {form.formError}
             </Alert>
           )}
-          <FormField id={form.fieldId("email")} label="Email" error={form.fieldErrors.email} required>
+          <FormField id={form.fieldId("email")} label="E-mail" error={form.fieldErrors.email} required>
             {(control) => (
               <Input
                 {...control}
@@ -88,7 +88,7 @@ function RequestReset() {
             )}
           </FormField>
           <Button type="submit" aria-disabled={form.pending || undefined}>
-            {form.pending ? "Sending…" : "Send the reset link"}
+            {form.pending ? "Envoi…" : "Envoyer le lien"}
           </Button>
         </form>
       )}
@@ -125,25 +125,25 @@ function ConfirmReset({ token }: { token: string }) {
   }
 
   return (
-    <AuthLayout title="Choose a new password" description="Your new password replaces the old one.">
+    <AuthLayout title="Choisis un nouveau mot de passe" description="Ton nouveau mot de passe remplace l'ancien.">
       {done ? (
         <div className="flex flex-col gap-4">
-          <Alert tone="success" title="Your password has been changed.">
-            Sign in with your new password.
+          <Alert tone="success" title="Ton mot de passe a été changé.">
+            Connecte-toi avec ton nouveau mot de passe.
           </Alert>
           <Link href={accountRoutes.signIn} className={textLinkClasses}>
-            Sign in
+            Se connecter
           </Link>
         </div>
       ) : (
-        <form noValidate onSubmit={handleSubmit} aria-label="Choose a new password" className="flex flex-col gap-5">
+        <form noValidate onSubmit={handleSubmit} aria-label="Choisis un nouveau mot de passe" className="flex flex-col gap-5">
           {form.formError && (
-            <Alert id={form.alertId} tone="danger" title="The password could not be changed">
+            <Alert id={form.alertId} tone="danger" title="Le mot de passe n'a pas pu être changé">
               {form.formError}
               {form.errorCode === "invalid_token" && (
                 <span className="mt-1 block">
                   <Link href={accountRoutes.resetPassword} className={textLinkClasses}>
-                    Request a new link
+                    Demander un nouveau lien
                   </Link>
                 </span>
               )}
@@ -151,7 +151,7 @@ function ConfirmReset({ token }: { token: string }) {
           )}
           <FormField
             id={form.fieldId("new_password")}
-            label="New password"
+            label="Nouveau mot de passe"
             hint={passwordPolicyHint}
             error={form.fieldErrors.new_password}
             required
@@ -171,7 +171,7 @@ function ConfirmReset({ token }: { token: string }) {
           </FormField>
           <FormField
             id={form.fieldId("confirm_password")}
-            label="Confirm new password"
+            label="Confirme le nouveau mot de passe"
             error={form.fieldErrors.confirm_password}
             required
           >
@@ -189,7 +189,7 @@ function ConfirmReset({ token }: { token: string }) {
             )}
           </FormField>
           <Button type="submit" aria-disabled={form.pending || undefined}>
-            {form.pending ? "Saving…" : "Change password"}
+            {form.pending ? "Enregistrement…" : "Changer le mot de passe"}
           </Button>
         </form>
       )}

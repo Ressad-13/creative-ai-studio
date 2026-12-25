@@ -51,18 +51,18 @@ export const AUDIO_OPERATION_TYPES: readonly AudioOperationType[] = [
 ];
 
 export const AUDIO_OPERATION_LABELS: Record<AudioOperationType, string> = {
-  "audio.source": "Recording",
+  "audio.source": "Enregistrement",
   "audio.gain": "Gain",
-  "audio.fade": "Fades",
-  "audio.trim": "Trim",
-  "audio.region_set": "Region",
-  "audio.region_remove": "Region removed",
-  "audio.track_set": "Track",
-  "audio.track_remove": "Track removed",
+  "audio.fade": "Fondus",
+  "audio.trim": "Couper",
+  "audio.region_set": "Région",
+  "audio.region_remove": "Région retirée",
+  "audio.track_set": "Piste",
+  "audio.track_remove": "Piste retirée",
   "audio.clip_set": "Clip",
-  "audio.clip_remove": "Clip removed",
-  "audio.track_effects": "Track effects",
-  "audio.master": "Master",
+  "audio.clip_remove": "Clip retiré",
+  "audio.track_effects": "Effets de piste",
+  "audio.master": "Sortie",
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -283,7 +283,7 @@ export function formatTime(ms: number, decimals: 0 | 1 | 2 | 3 = 3): string {
 export function spokenTime(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
   const seconds = (ms % 60_000) / 1000;
-  const secondsText = `${Number(seconds.toFixed(2))} second${seconds === 1 ? "" : "s"}`;
+  const secondsText = `${Number(seconds.toFixed(2))} seconde${seconds < 2 ? "" : "s"}`;
   return minutes > 0 ? `${minutes} minute${minutes === 1 ? "" : "s"} ${secondsText}` : secondsText;
 }
 
@@ -298,46 +298,46 @@ export function describeAudioOperation(operation: { type: string; parameters: Au
   const p = operation.parameters;
   switch (operation.type) {
     case "audio.source":
-      return "Recording chosen";
+      return "Enregistrement choisi";
     case "audio.gain":
       return typeof p.gain_db === "number" ? `Gain ${signedDb(p.gain_db)}` : "Gain";
     case "audio.fade": {
       const parts: string[] = [];
-      if (typeof p.fade_in_ms === "number") parts.push(p.fade_in_ms === 0 ? "Fade in removed" : `Fade in ${formatTime(p.fade_in_ms, 2)}`);
-      if (typeof p.fade_out_ms === "number") parts.push(p.fade_out_ms === 0 ? "Fade out removed" : `Fade out ${formatTime(p.fade_out_ms, 2)}`);
-      return parts.join(", ") || "Fades";
+      if (typeof p.fade_in_ms === "number") parts.push(p.fade_in_ms === 0 ? "Fondu d'entrée retiré" : `Fondu d'entrée ${formatTime(p.fade_in_ms, 2)}`);
+      if (typeof p.fade_out_ms === "number") parts.push(p.fade_out_ms === 0 ? "Fondu de sortie retiré" : `Fondu de sortie ${formatTime(p.fade_out_ms, 2)}`);
+      return parts.join(", ") || "Fondus";
     }
     case "audio.trim":
-      if (p.in_ms === 0 && p.out_ms === null) return "Trim removed";
-      return `Trim ${formatTime(Number(p.in_ms), 2)} – ${p.out_ms === null ? "end" : formatTime(Number(p.out_ms), 2)}`;
+      if (p.in_ms === 0 && p.out_ms === null) return "Coupe retirée";
+      return `Coupe ${formatTime(Number(p.in_ms), 2)} – ${p.out_ms === null ? "fin" : formatTime(Number(p.out_ms), 2)}`;
     case "audio.region_set": {
-      const label = typeof p.label === "string" && p.label.trim() ? `“${p.label.trim()}” ` : "";
-      return `Region ${label}${formatTime(Number(p.start_ms), 2)} – ${formatTime(Number(p.end_ms), 2)}`;
+      const label = typeof p.label === "string" && p.label.trim() ? `« ${p.label.trim()} » ` : "";
+      return `Région ${label}${formatTime(Number(p.start_ms), 2)} – ${formatTime(Number(p.end_ms), 2)}`;
     }
     case "audio.region_remove":
-      return "Region removed";
+      return "Région retirée";
     case "audio.track_set": {
-      const name = typeof p.name === "string" && p.name.trim() ? `“${p.name.trim()}”` : `${Number(p.position) + 1}`;
+      const name = typeof p.name === "string" && p.name.trim() ? `« ${p.name.trim()} »` : `${Number(p.position) + 1}`;
       const flags = [p.muted === true ? "muted" : "", p.solo === true ? "solo" : ""].filter(Boolean).join(", ");
-      return `Track ${name}${typeof p.gain_db === "number" ? ` ${signedDb(p.gain_db)}` : ""}${flags ? ` (${flags})` : ""}`;
+      return `Piste ${name}${typeof p.gain_db === "number" ? ` ${signedDb(p.gain_db)}` : ""}${flags ? ` (${flags})` : ""}`;
     }
     case "audio.track_remove":
-      return "Track removed";
+      return "Piste retirée";
     case "audio.clip_set":
-      return `Clip at ${formatTime(Number(p.start_ms), 2)} (${formatTime(Number(p.out_ms) - Number(p.in_ms), 2)})`;
+      return `Clip à ${formatTime(Number(p.start_ms), 2)} (${formatTime(Number(p.out_ms) - Number(p.in_ms), 2)})`;
     case "audio.clip_remove":
-      return "Clip removed";
+      return "Clip retiré";
     case "audio.track_effects": {
       const parts = [
-        Array.isArray(p.eq) && p.eq.length > 0 ? `EQ ${p.eq.length} band${p.eq.length === 1 ? "" : "s"}` : "",
-        p.compressor ? "compressor" : "",
-        p.reverb ? "reverb" : "",
+        Array.isArray(p.eq) && p.eq.length > 0 ? `égaliseur ${p.eq.length} bande${p.eq.length === 1 ? "" : "s"}` : "",
+        p.compressor ? "compresseur" : "",
+        p.reverb ? "réverbération" : "",
       ].filter(Boolean);
-      return parts.length > 0 ? `Track effects: ${parts.join(", ")}` : "Track effects off";
+      return parts.length > 0 ? `Effets de piste : ${parts.join(", ")}` : "Effets de piste coupés";
     }
     case "audio.master": {
       const limiter = p.limiter as { ceiling_db?: number } | null;
-      return `Master ${typeof p.gain_db === "number" ? signedDb(p.gain_db) : ""}${limiter ? `, limiter ${Number(limiter.ceiling_db).toFixed(1)} dB` : ""}`;
+      return `Sortie ${typeof p.gain_db === "number" ? signedDb(p.gain_db) : ""}${limiter ? `, limiteur ${Number(limiter.ceiling_db).toFixed(1)} dB` : ""}`;
     }
   }
 }

@@ -21,9 +21,9 @@ async function theme(page: Page) {
   }));
 }
 
-async function chooseTheme(page: Page, name: "System" | "Light" | "Dark") {
-  await page.getByRole("button", { name: /^Theme/ }).click();
-  const menu = page.getByRole("menu", { name: "Theme" });
+async function chooseTheme(page: Page, name: "Système" | "Clair" | "Sombre") {
+  await page.getByRole("button", { name: /^(Thème|Theme)/ }).click();
+  const menu = page.getByRole("menu", { name: "Thème" });
   await expect(menu).toBeVisible();
   await menu.getByRole("menuitemradio", { name }).click();
   await expect(menu).toBeHidden();
@@ -35,21 +35,21 @@ test.describe("theme switch", () => {
     await page.goto("/");
     expect(await theme(page)).toMatchObject({ theme: "dark", preference: "dark", stored: null, body: CANVAS.dark });
 
-    await chooseTheme(page, "Light");
+    await chooseTheme(page, "Clair");
     await expect.poll(async () => (await theme(page)).body).toBe(CANVAS.light);
     expect(await theme(page)).toMatchObject({ theme: "light", preference: "light", stored: "light" });
-    await expect(page.getByRole("button", { name: "Theme: Light" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Thème : Clair" })).toBeVisible();
 
     await page.reload();
     expect(await theme(page)).toMatchObject({ theme: "light", preference: "light", body: CANVAS.light });
 
     // Another page and the menu reflect the stored choice.
     await page.goto("/design");
-    await page.getByRole("button", { name: /^Theme/ }).click();
-    await expect(page.getByRole("menuitemradio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("button", { name: /^(Thème|Theme)/ }).click();
+    await expect(page.getByRole("menuitemradio", { name: "Clair" })).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("Escape");
 
-    await chooseTheme(page, "Dark");
+    await chooseTheme(page, "Sombre");
     expect(await theme(page)).toMatchObject({ theme: "dark", stored: "dark" });
   });
 
@@ -70,7 +70,7 @@ test.describe("theme switch", () => {
     await page.goto("/");
     // Dark by default, whatever the system says.
     expect((await theme(page)).theme).toBe("dark");
-    await chooseTheme(page, "System");
+    await chooseTheme(page, "Système");
     expect(await theme(page)).toMatchObject({ theme: "light", preference: "system", stored: "system" });
     await page.emulateMedia({ colorScheme: "dark" });
     await expect.poll(async () => (await theme(page)).theme).toBe("dark");
@@ -78,10 +78,10 @@ test.describe("theme switch", () => {
 
   test("the theme menu works with the keyboard and Escape returns focus", async ({ page }) => {
     await page.goto("/");
-    const trigger = page.getByRole("button", { name: /^Theme/ });
+    const trigger = page.getByRole("button", { name: /^(Thème|Theme)/ });
     await trigger.focus();
     await page.keyboard.press("ArrowDown");
-    const items = page.getByRole("menu", { name: "Theme" }).getByRole("menuitemradio");
+    const items = page.getByRole("menu", { name: "Thème" }).getByRole("menuitemradio");
     await expect(items.nth(0)).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(items.nth(1)).toBeFocused();
@@ -90,7 +90,7 @@ test.describe("theme switch", () => {
     await page.keyboard.press("ArrowDown");
     await expect(items.nth(0)).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu", { name: "Theme" })).toBeHidden();
+    await expect(page.getByRole("menu", { name: "Thème" })).toBeHidden();
     await expect(trigger).toBeFocused();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
@@ -135,11 +135,11 @@ test("pages fit the viewport without horizontal scrolling in both themes", async
 test("keyboard focus is clearly visible", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
-  const skip = page.getByRole("link", { name: "Skip to content" });
+  const skip = page.getByRole("link", { name: "Aller au contenu" });
   await expect(skip).toBeFocused();
   await expect(skip).toBeInViewport();
   // Move on to a shell control and check its focus outline.
-  const trigger = page.getByRole("button", { name: /^Theme/ });
+  const trigger = page.getByRole("button", { name: /^(Thème|Theme)/ });
   for (let i = 0; i < 40 && !(await trigger.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press("Tab");
   }
@@ -184,14 +184,14 @@ test("the desktop sidebar collapses to icons and remembers it", async ({ page, i
   await page.goto("/");
   const sidebar = page.locator("aside");
   const before = (await sidebar.boundingBox())!.width;
-  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await page.getByRole("button", { name: "Réduire la barre latérale" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-sidebar", "collapsed");
   await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeLessThan(before / 2);
   // Labels stay the accessible names of the icon links.
-  await expect(sidebar.getByRole("link", { name: /Photo Studio/ })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: /Studio photo/ })).toBeVisible();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-sidebar", "collapsed");
-  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await page.getByRole("button", { name: "Déplier la barre latérale" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-sidebar", "collapsed");
   expect(await page.evaluate(() => window.localStorage.getItem("cas.sidebar"))).toBeNull();
 });
@@ -199,16 +199,16 @@ test("the desktop sidebar collapses to icons and remembers it", async ({ page, i
 test("design showcase: segmented control, tabs and toasts are accessible", async ({ page }) => {
   await page.goto("/design");
   const tool = page.getByRole("radiogroup", { name: "Tool" });
-  await tool.getByRole("radio", { name: "Crop" }).focus();
+  await tool.getByRole("radio", { name: "Recadrer" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(tool.getByRole("radio", { name: "Adjust" })).toBeFocused();
-  await expect(tool.getByRole("radio", { name: "Adjust" })).toHaveAttribute("aria-checked", "true");
+  await expect(tool.getByRole("radio", { name: "Réglages" })).toBeFocused();
+  await expect(tool.getByRole("radio", { name: "Réglages" })).toHaveAttribute("aria-checked", "true");
 
   const tabs = page.getByRole("tablist", { name: "Example inspector tabs" });
-  await tabs.getByRole("tab", { name: "Adjust" }).focus();
+  await tabs.getByRole("tab", { name: "Réglages" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(tabs.getByRole("tab", { name: "Layers" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "Layers" })).toBeVisible();
+  await expect(tabs.getByRole("tab", { name: "Calques" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Calques" })).toBeVisible();
 
   await page.getByRole("button", { name: "Error toast" }).click();
   const errors = page.getByRole("alert", { name: "Error notifications" });

@@ -20,12 +20,12 @@ const emailFields = ["new_email", "current_password"] as const;
 /** Email address: verification status, verification email, and change of address. */
 export function EmailSection({ manager, account }: { manager: SessionManager; account: AccountResponse }) {
   return (
-    <SettingsSection id="email-title" title="Email">
+    <SettingsSection id="email-title" title="E-mail">
       <dl className="flex flex-col gap-1">
-        <dt className="text-xs text-fg-subtle">Current address</dt>
+        <dt className="text-xs text-fg-subtle">Adresse actuelle</dt>
         <dd className="flex flex-wrap items-center gap-2 text-sm break-all text-fg">
           <span>{account.email}</span>
-          {account.email_verified ? <Pill tone="success">Verified</Pill> : <Pill tone="warning">Not verified</Pill>}
+          {account.email_verified ? <Pill tone="success">Vérifiée</Pill> : <Pill tone="warning">Non vérifiée</Pill>}
         </dd>
       </dl>
       {!account.email_verified && <VerificationEmail manager={manager} />}
@@ -51,17 +51,17 @@ function VerificationEmail({ manager }: { manager: SessionManager }) {
   return (
     <div className="flex flex-col gap-3">
       {state === "sent" ? (
-        <Alert tone="success" title="Verification email sent.">
-          Open the link in the email to verify your address.
+        <Alert tone="success" title="E-mail de vérification envoyé.">
+          Ouvre le lien de l&apos;e-mail pour vérifier ton adresse.
         </Alert>
       ) : typeof state === "object" ? (
-        <Alert tone="danger" title="The email could not be sent">
+        <Alert tone="danger" title="L'e-mail n'a pas pu être envoyé">
           {state.error}
         </Alert>
       ) : null}
       {state !== "sent" && (
         <Button variant="secondary" className="self-start" aria-disabled={state === "pending" || undefined} onClick={send}>
-          {state === "pending" ? "Sending…" : "Send the verification email"}
+          {state === "pending" ? "Envoi…" : "Envoyer l'e-mail de vérification"}
         </Button>
       )}
     </div>
@@ -89,7 +89,7 @@ function EmailChange({ manager, account }: { manager: SessionManager; account: A
     const valid = form.validate(
       collectErrors([
         ["new_email", validateNewEmail(newEmail, account.email)],
-        ["current_password", validateRequired(password, "Enter your current password.")],
+        ["current_password", validateRequired(password, "Saisis ton mot de passe actuel.")],
       ]),
     );
     if (!valid) return;
@@ -107,10 +107,10 @@ function EmailChange({ manager, account }: { manager: SessionManager; account: A
   return (
     <div className="flex flex-col gap-3 border-t border-line pt-4">
       {sent && (
-        <Alert tone="success" title="Check the new mailbox.">
-          If {sent.email} can be used, a confirmation link has been sent to it (valid until{" "}
-          {formatDate(sent.expiresAt)}). Your address changes only once you open that link; until then you keep
-          signing in with {account.email}.
+        <Alert tone="success" title="Regarde dans la nouvelle boîte mail.">
+          Si {sent.email} peut être utilisée, un lien de confirmation y a été envoyé (valable jusqu&apos;au{" "}
+          {formatDate(sent.expiresAt)}). Ton adresse ne change qu&apos;une fois ce lien ouvert ; d&apos;ici là, tu continues
+          à te connecter avec {account.email}.
         </Alert>
       )}
       {!open ? (
@@ -124,19 +124,19 @@ function EmailChange({ manager, account }: { manager: SessionManager; account: A
             form.focus(form.fieldId("new_email"));
           }}
         >
-          Change email address…
+          Changer d&apos;adresse e-mail…
         </Button>
       ) : (
-        <form noValidate onSubmit={handleSubmit} aria-label="Change email address" className="flex flex-col gap-4">
+        <form noValidate onSubmit={handleSubmit} aria-label="Changer d'adresse e-mail" className="flex flex-col gap-4">
           {form.formError && (
-            <Alert id={form.alertId} tone="danger" title="The email address was not changed">
+            <Alert id={form.alertId} tone="danger" title="L'adresse e-mail n'a pas été changée">
               {form.formError}
             </Alert>
           )}
           <FormField
             id={form.fieldId("new_email")}
-            label="New email address"
-            hint="We send a confirmation link to this address."
+            label="Nouvelle adresse e-mail"
+            hint="Nous envoyons un lien de confirmation à cette adresse."
             error={form.fieldErrors.new_email}
             required
           >
@@ -157,7 +157,7 @@ function EmailChange({ manager, account }: { manager: SessionManager; account: A
           </FormField>
           <FormField
             id={form.fieldId("current_password")}
-            label="Current password"
+            label="Mot de passe actuel"
             error={form.fieldErrors.current_password}
             required
           >
@@ -176,10 +176,10 @@ function EmailChange({ manager, account }: { manager: SessionManager; account: A
           </FormField>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button variant="secondary" onClick={close}>
-              Cancel
+              Annuler
             </Button>
             <Button type="submit" aria-disabled={form.pending || undefined}>
-              {form.pending ? "Sending…" : "Send the confirmation link"}
+              {form.pending ? "Envoi…" : "Envoyer le lien de confirmation"}
             </Button>
           </div>
         </form>

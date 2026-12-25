@@ -77,7 +77,7 @@ export function SourcePicker({ api, projectId, currentMediaId, disabled, onChoos
       setUploadNotice(null);
       chooseRef.current(snapshot.media);
     } else {
-      setUploadNotice("The photo was uploaded and is still being processed. Choose it from the list in a moment.");
+      setUploadNotice("La photo est envoyée et encore en traitement. Choisis-la dans la liste dans un instant.");
       setAttempt((value) => value + 1);
     }
   }, []);
@@ -88,15 +88,15 @@ export function SourcePicker({ api, projectId, currentMediaId, disabled, onChoos
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="source-picker-title" className="text-base font-semibold text-fg">
-            {currentMediaId ? "Change the photo" : "Choose a photo to edit"}
+            {currentMediaId ? "Changer la photo" : "Choisis une photo à retoucher"}
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
-            Pick an image from your media library or upload one. Your edits never change the original file.
+            Choisis une image dans ta bibliothèque ou importe-la. Tes retouches ne modifient jamais le fichier d&apos;origine.
           </p>
         </div>
         {onCancel && (
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            Annuler
           </Button>
         )}
       </div>
@@ -104,7 +104,7 @@ export function SourcePicker({ api, projectId, currentMediaId, disabled, onChoos
       <div className="flex flex-col gap-2">
         <label className={buttonClasses({ variant: "primary" }, "cursor-pointer self-start focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]")}>
           <Icon name="upload" size={18} />
-          Upload a photo
+          Importer une photo
           <input
             type="file"
             accept={PHOTO_ACCEPT}
@@ -117,7 +117,7 @@ export function SourcePicker({ api, projectId, currentMediaId, disabled, onChoos
             }}
           />
         </label>
-        <p className="text-xs text-fg-subtle">JPEG, PNG, WebP, HEIC or TIFF. HEIC photos can be edited only in browsers that can display them (such as Safari).</p>
+        <p className="text-xs text-fg-subtle">JPEG, PNG, WebP, HEIC ou TIFF. Les photos HEIC ne se retouchent que dans les navigateurs qui savent les afficher (comme Safari).</p>
         {uploads.length > 0 && (
           <UploadQueueList
             items={uploads}
@@ -128,32 +128,32 @@ export function SourcePicker({ api, projectId, currentMediaId, disabled, onChoos
           />
         )}
         {uploadNotice && (
-          <Alert tone="info" title="Still processing">
+          <Alert tone="info" title="Encore en traitement">
             {uploadNotice}
           </Alert>
         )}
       </div>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">From your media library</h3>
+        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Depuis ta bibliothèque</h3>
         {list.status === "loading" ? (
           <div role="status" aria-live="polite" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            <span className="sr-only">Loading your images…</span>
+            <span className="sr-only">Chargement de tes images…</span>
             {Array.from({ length: 4 }, (_, index) => (
               <Skeleton key={index} className="aspect-square" />
             ))}
           </div>
         ) : list.status === "error" ? (
           <div className="flex flex-col items-start gap-2">
-            <Alert tone="danger" title="Your images could not be loaded">
+            <Alert tone="danger" title="Tes images n'ont pas pu être chargées">
               {describeMediaError(list.error).message}
             </Alert>
             <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
-              Try again
+              Réessayer
             </Button>
           </div>
         ) : list.items.length === 0 ? (
-          <p className="text-sm text-fg-muted">No ready images in your library yet. Upload a photo to start.</p>
+          <p className="text-sm text-fg-muted">Aucune image prête dans ta bibliothèque pour l&apos;instant. Importe une photo pour commencer.</p>
         ) : (
           <>
             <ul aria-label="Images" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -163,7 +163,7 @@ export function SourcePicker({ api, projectId, currentMediaId, disabled, onChoos
                     type="button"
                     disabled={disabled}
                     aria-pressed={media.id === currentMediaId}
-                    aria-label={`Edit ${media.filename}${media.id === currentMediaId ? " (current photo)" : ""}`}
+                    aria-label={`Retoucher ${media.filename}${media.id === currentMediaId ? " (photo actuelle)" : ""}`}
                     onClick={() => onChoose(media)}
                     className="group flex w-full flex-col overflow-hidden rounded-md border border-line bg-surface-raised text-left hover:border-line-strong disabled:opacity-60 aria-pressed:border-accent"
                   >
@@ -177,7 +177,7 @@ export function SourcePicker({ api, projectId, currentMediaId, disabled, onChoos
             </ul>
             {list.nextCursor && (
               <Button variant="secondary" className="self-start" aria-disabled={list.loadingMore || undefined} onClick={() => void loadMore()}>
-                {list.loadingMore ? "Loading…" : "Load more"}
+                {list.loadingMore ? "Chargement…" : "Afficher plus"}
               </Button>
             )}
           </>

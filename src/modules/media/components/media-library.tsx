@@ -23,8 +23,8 @@ import { UploadDropzone } from "./upload-dropzone";
 import { UploadQueueList } from "./upload-queue-list";
 
 function noResultsMessage(search: string, otherFilters: boolean): string {
-  if (!search) return "No files match these filters.";
-  return `No files match \u201c${search}\u201d${otherFilters ? " with these filters" : ""}.`;
+  if (!search) return "Aucun fichier ne correspond à ces filtres.";
+  return `Aucun fichier ne correspond à \u00ab ${search} \u00bb${otherFilters ? " avec ces filtres" : ""}.`;
 }
 
 export function MediaLibrary({ manager }: { manager: SessionManager }) {
@@ -72,19 +72,19 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
   return (
     <div className="flex flex-col gap-8">
       {projectId ? (
-        <Alert tone="info" title="Filtered by project">
-          Only files of this project are listed, and new uploads are added to it.{" "}
+        <Alert tone="info" title="Filtré par projet">
+          Seuls les fichiers de ce projet sont listés, et les nouveaux imports y sont ajoutés.{" "}
           {/* A full load on purpose: the project filter is read from the URL when the page loads. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/media-library" className="font-medium text-accent underline-offset-4 hover:underline">
-            Show all files
+            Afficher tous les fichiers
           </a>
         </Alert>
       ) : null}
 
       <section aria-labelledby="upload-heading" className="flex flex-col gap-4">
         <h2 id="upload-heading" className="text-base font-semibold text-fg">
-          Upload
+          Importer
         </h2>
         <PendingUploads
           api={api}
@@ -114,23 +114,23 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
 
       <section aria-labelledby="library-heading" className="flex flex-col gap-4">
         <h2 id="library-heading" tabIndex={-1} className="text-base font-semibold text-fg outline-none">
-          Your files
+          Tes fichiers
         </h2>
         <LibraryToolbar query={query} onChange={update} />
 
         {list.status === "loading" ? (
           <div role="status" aria-live="polite" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            <span className="sr-only">Loading your files…</span>
+            <span className="sr-only">Chargement de tes fichiers…</span>
             {Array.from({ length: 8 }, (_, index) => (
               <Skeleton key={index} className="aspect-square" />
             ))}
           </div>
         ) : list.status === "error" ? (
-          <Alert tone="danger" title="Your files could not be loaded.">
+          <Alert tone="danger" title="Tes fichiers n'ont pas pu être chargés.">
             <p>{describeMediaError(list.error).message}</p>
             <Button className="mt-3" variant="secondary" onClick={() => void list.reload()}>
               <Icon name="retry" size={16} />
-              Try again
+              Réessayer
             </Button>
           </Alert>
         ) : (
@@ -138,15 +138,15 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
             <p role="status" aria-live="polite" className="sr-only" data-testid="library-results">
               {visible.length === 0
                 ? filtered
-                  ? "No files match."
+                  ? "Aucun fichier ne correspond."
                   : ""
-                : `${visible.length}${list.nextCursor ? " or more" : ""} files shown.`}
+                : `${visible.length}${list.nextCursor ? " ou plus" : ""} fichiers affichés.`}
             </p>
             {visible.length === 0 && !filtered ? (
               <p className="rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-fg-muted">
                 {projectId
-                  ? "No files in this project yet. Upload a photo, a video or an audio file to add one."
-                  : "No files yet. Upload a photo, a video or an audio file to start your library."}
+                  ? "Aucun fichier dans ce projet pour l'instant. Importe une photo, une vidéo ou un son pour en ajouter."
+                  : "Aucun fichier pour l'instant. Importe une photo, une vidéo ou un son pour commencer ta bibliothèque."}
               </p>
             ) : visible.length === 0 ? (
               <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-line px-4 py-10 text-center">
@@ -154,14 +154,14 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
                   {noResultsMessage(query.q.trim(), Boolean(query.kind || query.status))}
                 </p>
                 <Button variant="secondary" onClick={() => update({ q: "", kind: null, status: null })}>
-                  Clear search and filters
+                  Effacer la recherche et les filtres
                 </Button>
               </div>
             ) : (
               <MediaGrid api={api} items={visible} onOpen={open} />
             )}
             {list.error && list.status === "ready" ? (
-              <Alert tone="danger" title="More files could not be loaded.">
+              <Alert tone="danger" title="La suite des fichiers n'a pas pu être chargée.">
                 {describeMediaError(list.error).message}
               </Alert>
             ) : null}
@@ -172,7 +172,7 @@ export function MediaLibrary({ manager }: { manager: SessionManager }) {
                 aria-disabled={list.loadingMore || undefined}
                 onClick={() => void list.loadMore()}
               >
-                {list.loadingMore ? "Loading…" : "Load more files"}
+                {list.loadingMore ? "Chargement…" : "Afficher plus de fichiers"}
               </Button>
             ) : null}
           </>

@@ -29,7 +29,7 @@ export function SessionGate({
   if (status === "signed_out" && restoreError && manager) {
     return (
       <div className="flex flex-col gap-4">
-        <Alert tone="warning" title="We could not check your session.">
+        <Alert tone="warning" title="Impossible de vérifier ta session.">
           {describeProjectError(restoreError, "load").message}
         </Alert>
         <div className="flex flex-wrap gap-2">
@@ -42,10 +42,10 @@ export function SessionGate({
               setRetrying(false);
             }}
           >
-            {retrying ? "Checking…" : "Try again"}
+            {retrying ? "Vérification…" : "Réessayer"}
           </Button>
           <ButtonLink href={signInWithReturn(returnPath)} variant="secondary">
-            Sign in
+            Se connecter
           </ButtonLink>
         </div>
       </div>
@@ -54,7 +54,7 @@ export function SessionGate({
 
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-3">
-      <span className="sr-only">{status === "signed_out" ? "Redirecting to sign-in…" : "Checking your session…"}</span>
+      <span className="sr-only">{status === "signed_out" ? "Redirection vers la connexion…" : "Vérification de ta session…"}</span>
       <Skeleton className="h-16" />
       <Skeleton className="h-16" />
       <Skeleton className="h-16" />

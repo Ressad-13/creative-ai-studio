@@ -32,11 +32,11 @@ async function setup(page: Page, options: Parameters<typeof mockGenerationApi>[1
 test("without an engine: says image generation is not available and shows no form", async ({ page }) => {
   const api = await setup(page, { kinds: [] });
   await page.goto(route);
-  await expect(page.getByRole("heading", { level: 1, name: "AI Generation Studio" })).toBeVisible();
-  await expect(page.getByTestId("generation-unavailable")).toContainText("Image generation is not available on this server");
-  await expect(page.getByRole("form", { name: "Image generation request" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Generate" })).toHaveCount(0);
-  await expect(page.getByText("No image generations yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Génération d'images" })).toBeVisible();
+  await expect(page.getByTestId("generation-unavailable")).toContainText("La génération d'images n'est pas disponible sur ce serveur");
+  await expect(page.getByRole("form", { name: "Demande de génération d'image" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Générer" })).toHaveCount(0);
+  await expect(page.getByText("Aucune génération d'image pour l'instant.")).toBeVisible();
   expect(api.posts()).toEqual([]);
   expect(api.requests.some((call) => call.path === "/api/v1/generations/engines")).toBe(true);
 });
@@ -45,38 +45,38 @@ test("an engine that only makes videos does not enable the image form", async ({
   await setup(page, { kinds: ["video"] });
   await page.goto(route);
   await expect(page.getByTestId("generation-unavailable")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Generate" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Générer" })).toHaveCount(0);
 });
 
 test("with an engine: validates like the backend, then sends the request", async ({ page }) => {
   const api = await setup(page, { kinds: ["image"] });
   await page.goto(route);
   await expect(page.getByText("Engine on this server: test-engine")).toBeVisible();
-  await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.getByLabel("Prompt", { exact: true })).toHaveAccessibleDescription(/Describe the image/);
+  await page.getByRole("button", { name: "Générer" }).click();
+  await expect(page.getByLabel("Description", { exact: true })).toHaveAccessibleDescription(/Décris l'image à générer\./);
   expect(api.posts()).toEqual([]);
 
-  await page.getByLabel("Prompt", { exact: true }).fill("  A lighthouse at dusk, oil painting  ");
-  await page.getByLabel("Width × height").check();
-  await page.getByLabel("Width (px)").fill("1000");
-  await page.getByText("More options").click();
-  await page.getByLabel("Seed").fill("-3");
-  await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.getByLabel("Width (px)")).toHaveAccessibleDescription(/multiple of 8/);
-  await expect(page.getByLabel("Seed")).toHaveAccessibleDescription(/0 to 4294967295/);
+  await page.getByLabel("Description", { exact: true }).fill("  A lighthouse at dusk, oil painting  ");
+  await page.getByLabel("Largeur × hauteur").check();
+  await page.getByLabel("Largeur (px)").fill("1000");
+  await page.getByText("Plus d'options").click();
+  await page.getByLabel("Graine").fill("-3");
+  await page.getByRole("button", { name: "Générer" }).click();
+  await expect(page.getByLabel("Largeur (px)")).toHaveAccessibleDescription(/, multiple de 8/);
+  await expect(page.getByLabel("Graine")).toHaveAccessibleDescription(/de 0 à 4294967295/);
   expect(api.posts()).toEqual([]);
 
-  await page.getByLabel("Width (px)").fill("1024");
-  await page.getByLabel("Height (px)").fill("576");
-  await page.getByLabel("Seed").fill("42");
-  await page.getByLabel("Steps").fill("30");
-  await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.getByText("Request sent to test-engine.")).toBeVisible();
+  await page.getByLabel("Largeur (px)").fill("1024");
+  await page.getByLabel("Hauteur (px)").fill("576");
+  await page.getByLabel("Graine").fill("42");
+  await page.getByLabel("Étapes").fill("30");
+  await page.getByRole("button", { name: "Générer" }).click();
+  await expect(page.getByText("Demande envoyée à test-engine.")).toBeVisible();
   expect(api.posts()).toEqual([
     { kind: "image", prompt: "A lighthouse at dusk, oil painting", parameters: { width: 1024, height: 576, steps: 30, seed: 42 } },
   ]);
   const item = page.getByTestId("generation-item").first();
-  await expect(item).toContainText("Queued");
+  await expect(item).toContainText("En file d'attente");
   await expect(item).toContainText("A lighthouse at dusk, oil painting");
 });
 
@@ -93,26 +93,26 @@ test("shows the statuses reported by the API and cancels an active generation", 
   await page.goto(route);
   const items = page.getByTestId("generation-item");
   await expect(items).toHaveCount(3);
-  await expect(items.nth(0)).toContainText("Running");
+  await expect(items.nth(0)).toContainText("En cours");
   await expect(items.nth(0)).toContainText("40% (reported by the engine)");
-  await expect(items.nth(1)).toContainText("Succeeded");
-  await expect(items.nth(1).getByRole("link", { name: "Saved to your media library" })).toBeVisible();
+  await expect(items.nth(1)).toContainText("Réussie");
+  await expect(items.nth(1).getByRole("link", { name: "Enregistrée dans ta bibliothèque" })).toBeVisible();
   await expect(items.nth(2)).toContainText("The engine ran out of memory.");
-  await expect(items.nth(1).getByRole("button", { name: /Cancel/ })).toHaveCount(0);
+  await expect(items.nth(1).getByRole("button", { name: /Annuler/ })).toHaveCount(0);
 
   // The page re-reads the active generation: a change made by the engine appears.
   api.advance(running.id, { progress: 70 });
   await expect(items.nth(0)).toContainText("70% (reported by the engine)", { timeout: 10_000 });
 
-  await items.nth(0).getByRole("button", { name: /Cancel the generation/ }).click();
-  await expect(items.nth(0)).toContainText("Cancelled");
+  await items.nth(0).getByRole("button", { name: /Annuler la génération «/ }).click();
+  await expect(items.nth(0)).toContainText("Annulé");
   expect(api.requests.some((call) => call.method === "POST" && call.path === `/api/v1/generations/${running.id}/cancel`)).toBe(true);
 });
 
 test("a server that loses its engine answers 503: the page says so and re-checks", async ({ page }) => {
   const api = await setup(page, { kinds: ["image"] });
   await page.goto(route);
-  await page.getByLabel("Prompt", { exact: true }).fill("A quiet harbour");
+  await page.getByLabel("Description", { exact: true }).fill("A quiet harbour");
   await page.route("**/api/v1/generations", (request) =>
     request.request().method() === "POST"
       ? request.fulfill({
@@ -123,7 +123,7 @@ test("a server that loses its engine answers 503: the page says so and re-checks
         })
       : request.fallback(),
   );
-  await page.getByRole("button", { name: "Generate" }).click();
+  await page.getByRole("button", { name: "Générer" }).click();
   const engineChecks = () => api.requests.filter((call) => call.path === "/api/v1/generations/engines").length;
   await expect.poll(engineChecks).toBe(2);
   await expect(page.getByTestId("generation-item")).toHaveCount(0);
@@ -132,11 +132,11 @@ test("a server that loses its engine answers 503: the page says so and re-checks
 test("controls are at least 44 px and the page fits the viewport", async ({ page }) => {
   await setup(page, { kinds: ["image"], items: [generationItem(1, { status: "queued", progress: 0 })] });
   await page.goto(route);
-  for (const name of ["Generate", "Refresh"]) {
+  for (const name of ["Générer", "Actualiser"]) {
     expect((await page.getByRole("button", { name, exact: true }).boundingBox())?.height ?? 0, name).toBeGreaterThanOrEqual(44);
   }
-  expect((await page.getByRole("button", { name: /Cancel the generation/ }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-  expect((await page.getByLabel("Engine default").boundingBox())?.height ?? 0).toBeGreaterThan(0);
+  expect((await page.getByRole("button", { name: /Annuler la génération «/ }).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect((await page.getByLabel("Valeur par défaut du moteur").boundingBox())?.height ?? 0).toBeGreaterThan(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

@@ -18,13 +18,13 @@ export function MediaPicker({
   emptyLabel: string;
   control: FieldControlProps;
 }) {
-  if (images.status === "loading") return <p className="text-sm text-fg-muted">Loading your images…</p>;
-  if (images.status === "error") return <p className="text-sm text-danger">Your images could not be loaded.</p>;
+  if (images.status === "loading") return <p className="text-sm text-fg-muted">Chargement de tes images…</p>;
+  if (images.status === "error") return <p className="text-sm text-danger">Tes images n&apos;ont pas pu être chargées.</p>;
   const known = images.items.some((item) => item.id === value);
   return (
     <Select {...control} value={value ?? ""} onChange={(event) => onChange(event.target.value || null)}>
       <option value="">{emptyLabel}</option>
-      {value && !known && <option value={value}>Image not in the list ({value.slice(0, 8)}…)</option>}
+      {value && !known && <option value={value}>Image absente de la liste ({value.slice(0, 8)}…)</option>}
       {images.items.map((item) => (
         <option key={item.id} value={item.id}>
           {item.filename}

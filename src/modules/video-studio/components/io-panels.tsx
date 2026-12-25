@@ -52,26 +52,26 @@ export function SubtitlesPanel({
     try {
       source = await file.text();
     } catch {
-      setResult({ tone: "danger", title: "The file could not be read" });
+      setResult({ tone: "danger", title: "Le fichier n'a pas pu être lu" });
       return;
     }
     const parsed = parseSubtitles(source);
     if (parsed.cues.length === 0) {
-      setResult({ tone: "danger", title: "No subtitles found", text: `This does not look like an SRT or WebVTT file${parsed.warnings[0] ? ` (line ${parsed.warnings[0].line}: ${parsed.warnings[0].message})` : ""}.` });
+      setResult({ tone: "danger", title: "Aucun sous-titre trouvé", text: `Ce fichier ne ressemble pas à un SRT ou un WebVTT${parsed.warnings[0] ? ` (ligne ${parsed.warnings[0].line} : ${parsed.warnings[0].message})` : ""}.` });
       return;
     }
     const batches = importBatches(parsed.cues, newId);
     const sent = onImport(batches, replace);
     if (sent === 0) {
-      setResult({ tone: "danger", title: "The subtitles could not be added", text: "The timeline may hold too many text layers (2000 at most)." });
+      setResult({ tone: "danger", title: "Les sous-titres n'ont pas pu être ajoutés", text: "La timeline contient peut-être trop de textes (2000 au maximum)." });
       return;
     }
     const skipped = parsed.warnings.length;
     setResult({
       tone: skipped ? "warning" : "success",
-      title: `${parsed.cues.length} subtitle${parsed.cues.length === 1 ? "" : "s"} imported from ${parsed.format === "vtt" ? "WebVTT" : "SRT"}`,
+      title: `${parsed.cues.length} sous-titre${parsed.cues.length === 1 ? "" : "s"} importé${parsed.cues.length === 1 ? "" : "s"} depuis ${parsed.format === "vtt" ? "WebVTT" : "SRT"}`,
       text: `${skipped ? `${skipped} block${skipped === 1 ? " was" : "s were"} skipped (line ${parsed.warnings[0].line}: ${parsed.warnings[0].message}). ` : ""}${
-        batches.length > 1 ? `Sent in ${batches.length} steps (undo removes one step at a time).` : "Undo removes them in one step."
+        batches.length > 1 ? `Sent in ${batches.length} steps (undo removes one step at a time).` : "Annuler les retire en une fois."
       }`,
     });
   };
@@ -83,7 +83,7 @@ export function SubtitlesPanel({
       </p>
       <label className={buttonClasses({ variant: "secondary" }, "cursor-pointer self-start focus-within:outline-2 focus-within:outline-[var(--focus-ring)]")}>
         <Icon name="upload" size={18} />
-        Import SRT or WebVTT
+        Importer un SRT ou un WebVTT
         <input
           type="file"
           accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain"
@@ -99,16 +99,16 @@ export function SubtitlesPanel({
       </label>
       <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
         <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={replace} onChange={(event) => setReplace(event.currentTarget.checked)} />
-        Replace the current subtitles
+        Remplacer les sous-titres actuels
       </label>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" disabled={cues.length === 0} onClick={() => download(new Blob([formatSrt(cues)], { type: "application/x-subrip" }), `${base}.srt`)}>
           <Icon name="download" size={18} />
-          Export SRT
+          Exporter en SRT
         </Button>
         <Button variant="secondary" disabled={cues.length === 0} onClick={() => download(new Blob([formatVtt(cues)], { type: "text/vtt" }), `${base}.vtt`)}>
           <Icon name="download" size={18} />
-          Export WebVTT
+          Exporter en WebVTT
         </Button>
       </div>
       {result && (
@@ -180,9 +180,9 @@ export function ExportPanel({
       const message =
         error instanceof ExportError
           ? error.code === "aborted"
-            ? "Export cancelled."
+            ? "Export annulé."
             : error.message
-          : "The browser could not record the export. Try a lower resolution or another browser.";
+          : "Le navigateur n'a pas pu enregistrer l'export. Essaie une résolution plus basse ou un autre navigateur.";
       setState({ status: "error", message });
     } finally {
       controller.current = null;
@@ -205,8 +205,8 @@ export function ExportPanel({
 
   if (!support) {
     return (
-      <Alert tone="warning" title="Export is not available in this browser">
-        Exporting records the timeline with MediaRecorder from a canvas, which this browser does not offer. Use a recent Chrome, Edge, Firefox or Safari.
+      <Alert tone="warning" title="L'export n'est pas disponible dans ce navigateur">
+        L&apos;export enregistre la timeline avec MediaRecorder depuis un canvas, ce que ce navigateur ne propose pas. Utilise un Chrome, Edge, Firefox ou Safari récent.
       </Alert>
     );
   }
@@ -214,23 +214,23 @@ export function ExportPanel({
   return (
     <div className="flex flex-col gap-3" data-testid="export-panel">
       <p className="text-xs text-fg-subtle">
-        The export is rendered and encoded by your browser, never on the server, in real time: it takes as long as the video
-        {totalMs ? ` (${formatTimecode(totalMs)})` : ""}. Keep this tab open and visible. Format: {support.extension === "mp4" ? "MP4 (H.264)" : "WebM (VP9 or VP8, Opus)"}, chosen by
-        the browser; the frame rate may vary.
+        L&apos;export est calculé et encodé par ton navigateur, jamais sur le serveur, en temps réel : il dure autant que la vidéo
+        {totalMs ? ` (${formatTimecode(totalMs)})` : ""}. Garde cet onglet ouvert et visible. Format : {support.extension === "mp4" ? "MP4 (H.264)" : "WebM (VP9 ou VP8, Opus)"}, choisi par
+        le navigateur ; les images par seconde peuvent varier.
       </p>
       {totalMs === null && (
-        <Alert tone="warning" title="A clip's length is still unknown">
-          Wait until every clip has loaded in the preview, or remove the clips this browser cannot read.
+        <Alert tone="warning" title="La durée d'un clip est encore inconnue">
+          Attends que tous les clips soient chargés dans l&apos;aperçu, ou retire ceux que ce navigateur ne sait pas lire.
         </Alert>
       )}
       {problems > 0 && (
-        <Alert tone="warning" title="Some clips cannot be played here">
+        <Alert tone="warning" title="Certains clips ne peuvent pas être lus ici">
           {problems} media file{problems === 1 ? "" : "s"} cannot be decoded by this browser and will be exported as black and silence.
         </Alert>
       )}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="export-preset" className="text-sm font-medium text-fg">
-          Resolution
+          Résolution
         </label>
         <Select id="export-preset" value={preset} disabled={state.status === "running"} onChange={(event) => setPreset(event.currentTarget.value)}>
           {EXPORT_PRESETS.map((item) => (
@@ -243,34 +243,34 @@ export function ExportPanel({
       {state.status === "running" ? (
         <div className="flex flex-col gap-2" role="status" aria-live="polite">
           <Progress
-            label={state.progress.phase === "preparing" ? "Preparing the clips…" : state.progress.phase === "finishing" ? "Finishing the file…" : state.progress.waiting ? "Waiting for a clip to load…" : "Recording…"}
+            label={state.progress.phase === "preparing" ? "Préparation des clips…" : state.progress.phase === "finishing" ? "Finalisation du fichier…" : state.progress.waiting ? "En attente du chargement d'un clip…" : "Enregistrement…"}
             value={state.progress.totalMs ? Math.round((state.progress.doneMs / state.progress.totalMs) * 100) : 0}
             showValue
           />
           <Button variant="secondary" className="self-start" onClick={() => controller.current?.abort()}>
-            Cancel export
+            Annuler l&apos;export
           </Button>
         </div>
       ) : (
         <Button variant="primary" className="self-start" disabled={totalMs === null || totalMs <= 0} data-testid="export-start" onClick={() => void start()}>
           <Icon name="export" size={18} />
-          Export video
+          Exporter la vidéo
         </Button>
       )}
       {state.status === "error" && (
-        <Alert tone="danger" title="Export failed">
+        <Alert tone="danger" title="L'export a échoué">
           {state.message}
         </Alert>
       )}
       {state.status === "done" && (
         <div className="flex flex-col gap-2" data-testid="export-done">
-          <Alert tone="success" title="Export ready">
+          <Alert tone="success" title="Export prêt">
             {state.filename} · {(state.blob.size / 1_000_000).toFixed(1)} MB · {state.mimeType}
           </Alert>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={() => download(state.blob, state.filename)}>
               <Icon name="download" size={18} />
-              Download
+              Télécharger
             </Button>
             <Button
               variant="secondary"
@@ -279,15 +279,15 @@ export function ExportPanel({
               onClick={() => void saveToLibrary(state.blob, state.filename)}
             >
               <Icon name="upload" size={18} />
-              Save to media library
+              Enregistrer dans la bibliothèque
             </Button>
           </div>
           {upload && (
             <p role="status" aria-live="polite" className="text-sm text-fg-muted" data-testid="export-upload-status">
               {upload.phase === "done"
-                ? "Saved to your media library as a new video (the originals are unchanged)."
+                ? "Enregistrée dans ta bibliothèque comme nouvelle vidéo (les originaux ne changent pas)."
                 : upload.phase === "failed"
-                  ? `Not saved: ${upload.error?.message ?? describeMediaError(null).message}`
+                  ? `Non enregistré : ${upload.error?.message ?? describeMediaError(null).message}`
                   : `Saving… ${upload.size ? Math.round((upload.sentBytes / upload.size) * 100) : 0} %`}
             </p>
           )}

@@ -58,7 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // data-theme is set by the boot script before first paint: React must not
     // warn about the attributes it adds before hydration.
     <html
-      lang="en"
+      lang="fr"
       data-theme="dark"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}

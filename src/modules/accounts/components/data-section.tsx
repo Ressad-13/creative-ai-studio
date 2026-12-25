@@ -37,21 +37,21 @@ export function DataSection({ manager }: { manager: SessionManager }) {
   return (
     <SettingsSection
       id="data-title"
-      title="Your data"
-      description="Download a copy of your account data: profile, sessions, projects, media details and generation requests, as a JSON file. Media files themselves are downloaded from your library."
+      title="Tes données"
+      description="Télécharge une copie des données de ton compte : profil, sessions, projets, infos des médias et demandes de génération, dans un fichier JSON. Les fichiers eux-mêmes se téléchargent depuis ta bibliothèque."
     >
       {typeof state === "object" &&
         ("done" in state ? (
-          <Alert tone="success" title="Your data is ready.">
-            The file {state.done} has been downloaded.
+          <Alert tone="success" title="Tes données sont prêtes.">
+            Le fichier {state.done} a été téléchargé.
           </Alert>
         ) : (
-          <Alert tone="danger" title="The export failed">
+          <Alert tone="danger" title="L'export a échoué">
             {state.error}
           </Alert>
         ))}
       <Button variant="secondary" className="self-start" aria-disabled={state === "pending" || undefined} onClick={download}>
-        {state === "pending" ? "Preparing…" : "Download my data"}
+        {state === "pending" ? "Préparation…" : "Télécharger mes données"}
       </Button>
     </SettingsSection>
   );

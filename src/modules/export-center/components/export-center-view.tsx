@@ -40,9 +40,9 @@ export function ExportCenterView() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Manage"
-        title="Export Center"
-        description="Export photos, videos and sounds with presets, one after the other. Everything is rendered on this device; results download to your phone and can be saved to your library."
+        eyebrow="Gérer"
+        title="Exporter"
+        description="Exporte photos, vidéos et sons avec des préréglages, l'un après l'autre. Tout est calculé sur cet appareil ; les résultats se téléchargent sur ton téléphone et peuvent être enregistrés dans ta bibliothèque."
       />
       <SessionGate returnPath={EXPORT_CENTER_PATH}>{(service) => <ExportCenter service={service} />}</SessionGate>
     </PageContainer>
@@ -52,10 +52,10 @@ export function ExportCenterView() {
 type SourceKind = "photo-project" | "video-project" | "image-file" | "audio-file";
 
 const SOURCE_KINDS: readonly { id: SourceKind; label: string; exportKind: ExportKind }[] = [
-  { id: "photo-project", label: "Photo projects (with edits)", exportKind: "image" },
-  { id: "video-project", label: "Video projects", exportKind: "video" },
-  { id: "image-file", label: "Images in the library", exportKind: "image" },
-  { id: "audio-file", label: "Sounds in the library", exportKind: "audio" },
+  { id: "photo-project", label: "Projets photo (avec retouches)", exportKind: "image" },
+  { id: "video-project", label: "Projets vidéo", exportKind: "video" },
+  { id: "image-file", label: "Images de la bibliothèque", exportKind: "image" },
+  { id: "audio-file", label: "Sons de la bibliothèque", exportKind: "audio" },
 ];
 
 interface SourceItem {
@@ -126,7 +126,7 @@ function ExportCenterBody({ service, api }: { service: ProjectsService; api: Med
           setItems({ status: "ready", items: list.map((media) => ({ id: media.id, title: media.filename, projectId: media.project_id ?? null, media })) });
         }
       } catch {
-        if (!controller.signal.aborted) setItems({ status: "error", message: "The list could not be loaded. Check the connection and try again." });
+        if (!controller.signal.aborted) setItems({ status: "error", message: "La liste n'a pas pu être chargée. Vérifie la connexion et réessaie." });
       }
     })();
     return () => controller.abort();
@@ -175,7 +175,7 @@ function ExportCenterBody({ service, api }: { service: ProjectsService; api: Med
     <div className="flex flex-col gap-6" data-testid="export-center">
       <section aria-labelledby="export-source-title" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
         <h2 id="export-source-title" className="text-base font-semibold text-fg">
-          1. What to export
+          1. Quoi exporter
         </h2>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${selectId}-source`} className="text-sm font-medium text-fg">
@@ -190,25 +190,25 @@ function ExportCenterBody({ service, api }: { service: ProjectsService; api: Med
           </Select>
         </div>
         {sourceKind === "video-project" && !videoSupported && (
-          <Alert tone="warning" title="Video export is not available in this browser">
-            Exporting a video records the timeline with MediaRecorder, which this browser does not offer. Use a recent Chrome, Edge, Firefox or Safari.
+          <Alert tone="warning" title="L'export vidéo n'est pas disponible dans ce navigateur">
+            Exporter une vidéo enregistre la timeline avec MediaRecorder, ce que ce navigateur ne propose pas. Utilise un Chrome, Edge, Firefox ou Safari récent.
           </Alert>
         )}
-        {items.status === "loading" && <p className="text-sm text-fg-muted">Loading…</p>}
+        {items.status === "loading" && <p className="text-sm text-fg-muted">Chargement…</p>}
         {items.status === "error" && (
-          <Alert tone="danger" title="Not loaded">
+          <Alert tone="danger" title="Non chargé">
             {items.message}
           </Alert>
         )}
-        {items.status === "ready" && items.items.length === 0 && <p className="rounded-md border border-dashed border-line-strong p-4 text-sm text-fg-muted">Nothing of this kind yet.</p>}
+        {items.status === "ready" && items.items.length === 0 && <p className="rounded-md border border-dashed border-line-strong p-4 text-sm text-fg-muted">Rien de ce type pour l&apos;instant.</p>}
         {items.status === "ready" && items.items.length > 0 && (
           <>
             <div className="flex flex-wrap gap-2">
               <Button variant="ghost" size="sm" className="h-11" onClick={() => setSelected(new Set(items.items.map((entry) => entry.id)))}>
-                Select all
+                Tout sélectionner
               </Button>
               <Button variant="ghost" size="sm" className="h-11" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
-                Clear selection
+                Effacer la sélection
               </Button>
             </div>
             <ul aria-label="Sources" className="flex max-h-80 flex-col gap-1 overflow-y-auto">
@@ -227,11 +227,11 @@ function ExportCenterBody({ service, api }: { service: ProjectsService; api: Med
 
       <section aria-labelledby="export-preset-title" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
         <h2 id="export-preset-title" className="text-base font-semibold text-fg">
-          2. Preset
+          2. Préréglage
         </h2>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${selectId}-preset`} className="text-sm font-medium text-fg">
-            Preset
+            Préréglage
           </label>
           <Select id={`${selectId}-preset`} value={preset.id} onChange={(event) => setPresetId(event.currentTarget.value)}>
             {presets.map((entry) => (
@@ -247,16 +247,16 @@ function ExportCenterBody({ service, api }: { service: ProjectsService; api: Med
         </div>
         {!preset.builtIn && (
           <Button variant="ghost" size="sm" className="h-11 self-start" onClick={() => saveCustom(custom.filter((entry) => entry.id !== preset.id))}>
-            Delete this preset
+            Supprimer ce préréglage
           </Button>
         )}
         <CustomPresetForm kind={exportKind} disabled={custom.length >= MAX_CUSTOM_PRESETS} onCreate={(created) => {
           saveCustom([...custom, created]);
           setPresetId(created.id);
         }} />
-        <Switch checked={saveResults} onCheckedChange={setSaveResults} label="Also save the results to the media library" description="Each result is uploaded to your library, in the project it comes from." />
+        <Switch checked={saveResults} onCheckedChange={setSaveResults} label="Enregistrer aussi les résultats dans la bibliothèque" description="Chaque résultat est envoyé dans ta bibliothèque, dans le projet d'où il vient." />
         <Button disabled={selected.size === 0 || (exportKind === "video" && !videoSupported)} onClick={addToQueue}>
-          {selected.size === 0 ? "Select something to export" : `Export ${selected.size} item${selected.size === 1 ? "" : "s"}`}
+          {selected.size === 0 ? "Sélectionne quelque chose à exporter" : `Exporter ${selected.size} élément${selected.size === 1 ? "" : "s"}`}
         </Button>
       </section>
 
@@ -287,7 +287,7 @@ function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disa
   if (!open) {
     return (
       <Button variant="secondary" size="sm" className="h-11 self-start" disabled={disabled} onClick={() => setOpen(true)}>
-        New preset
+        Nouveau préréglage
       </Button>
     );
   }
@@ -301,7 +301,7 @@ function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disa
           : { sampleRate: Number(sampleRate), bitDepth: Number(bitDepth), channels: Number(channels) };
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 60) {
-      setError("Give the preset a name (up to 60 characters).");
+      setError("Donne un nom au préréglage (60 caractères au maximum).");
       return;
     }
     const problem = checkSettings(kind, settings);
@@ -327,7 +327,7 @@ function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disa
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border border-line p-3" data-testid="new-preset">
       <legend className="px-1 text-sm font-semibold text-fg">New {kind} preset</legend>
-      {field("Name", <Input id={`${id}-name`} value={name} maxLength={60} onChange={(event) => setName(event.currentTarget.value)} />, "name")}
+      {field("Nom", <Input id={`${id}-name`} value={name} maxLength={60} onChange={(event) => setName(event.currentTarget.value)} />, "name")}
       {kind === "image" && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {field(
@@ -341,16 +341,16 @@ function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disa
             </Select>,
             "format",
           )}
-          {field("Longest edge (px, 0 = full size)", <Input id={`${id}-edge`} inputMode="numeric" value={edge} onChange={(event) => setEdge(event.currentTarget.value)} />, "edge")}
-          {field("Quality (%)", <Input id={`${id}-quality`} inputMode="numeric" value={quality} onChange={(event) => setQuality(event.currentTarget.value)} />, "quality")}
+          {field("Plus grand côté (px, 0 = taille d'origine)", <Input id={`${id}-edge`} inputMode="numeric" value={edge} onChange={(event) => setEdge(event.currentTarget.value)} />, "edge")}
+          {field("Qualité (%)", <Input id={`${id}-quality`} inputMode="numeric" value={quality} onChange={(event) => setQuality(event.currentTarget.value)} />, "quality")}
         </div>
       )}
       {kind === "video" && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {field("Width (px)", <Input id={`${id}-width`} inputMode="numeric" value={width} onChange={(event) => setWidth(event.currentTarget.value)} />, "width")}
-          {field("Height (px)", <Input id={`${id}-height`} inputMode="numeric" value={height} onChange={(event) => setHeight(event.currentTarget.value)} />, "height")}
+          {field("Largeur (px)", <Input id={`${id}-width`} inputMode="numeric" value={width} onChange={(event) => setWidth(event.currentTarget.value)} />, "width")}
+          {field("Hauteur (px)", <Input id={`${id}-height`} inputMode="numeric" value={height} onChange={(event) => setHeight(event.currentTarget.value)} />, "height")}
           {field(
-            "Frame rate",
+            "Images par seconde",
             <Select id={`${id}-fps`} value={fps} onChange={(event) => setFps(event.currentTarget.value)}>
               {VIDEO_FPS.map((value) => (
                 <option key={value} value={value}>
@@ -360,13 +360,13 @@ function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disa
             </Select>,
             "fps",
           )}
-          {field("Bitrate (Mbit/s)", <Input id={`${id}-bitrate`} inputMode="decimal" value={bitrate} onChange={(event) => setBitrate(event.currentTarget.value)} />, "bitrate")}
+          {field("Débit (Mbit/s)", <Input id={`${id}-bitrate`} inputMode="decimal" value={bitrate} onChange={(event) => setBitrate(event.currentTarget.value)} />, "bitrate")}
         </div>
       )}
       {kind === "audio" && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {field(
-            "Sample rate",
+            "Fréquence d'échantillonnage",
             <Select id={`${id}-rate`} value={sampleRate} onChange={(event) => setSampleRate(event.currentTarget.value)}>
               <option value="48000">48 kHz</option>
               <option value="44100">44.1 kHz</option>
@@ -374,7 +374,7 @@ function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disa
             "rate",
           )}
           {field(
-            "Bit depth",
+            "Profondeur",
             <Select id={`${id}-depth`} value={bitDepth} onChange={(event) => setBitDepth(event.currentTarget.value)}>
               <option value="16">16-bit</option>
               <option value="24">24-bit</option>
@@ -382,9 +382,9 @@ function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disa
             "depth",
           )}
           {field(
-            "Channels",
+            "Canaux",
             <Select id={`${id}-channels`} value={channels} onChange={(event) => setChannels(event.currentTarget.value)}>
-              <option value="2">Stereo</option>
+              <option value="2">Stéréo</option>
               <option value="1">Mono</option>
             </Select>,
             "channels",
@@ -398,10 +398,10 @@ function CustomPresetForm({ kind, disabled, onCreate }: { kind: ExportKind; disa
       )}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" className="h-11" onClick={create}>
-          Save preset
+          Enregistrer le préréglage
         </Button>
         <Button variant="ghost" size="sm" className="h-11" onClick={() => setOpen(false)}>
-          Cancel
+          Annuler
         </Button>
       </div>
     </fieldset>
@@ -427,20 +427,20 @@ function QueueList({ jobs, queue }: { jobs: readonly ExportJob[]; queue: ExportQ
     <section aria-labelledby="export-queue-title" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="export-queue-title" className="text-base font-semibold text-fg">
-          3. Queue
+          3. File d&apos;attente
         </h2>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" className="h-11" disabled={!active} onClick={() => queue.cancelAll()}>
-            Cancel all
+            Tout annuler
           </Button>
           <Button variant="ghost" size="sm" className="h-11" disabled={!finished} onClick={() => queue.clearFinished()}>
-            Clear finished
+            Effacer les terminés
           </Button>
         </div>
       </div>
-      {active && <p className="text-xs text-fg-muted">Keep this page open while exporting: videos are recorded in real time.</p>}
+      {active && <p className="text-xs text-fg-muted">Garde cette page ouverte pendant l&apos;export : les vidéos sont enregistrées en temps réel.</p>}
       {jobs.length === 0 ? (
-        <p className="text-sm text-fg-muted">No exports yet.</p>
+        <p className="text-sm text-fg-muted">Aucun export pour l&apos;instant.</p>
       ) : (
         <ul aria-label="Exports" className="flex flex-col gap-2">
           {jobs.map((job) => (
@@ -450,7 +450,7 @@ function QueueList({ jobs, queue }: { jobs: readonly ExportJob[]; queue: ExportQ
                 <span className="text-xs text-fg-muted">{job.presetName}</span>
               </div>
               {(job.status === "running" || job.status === "queued") && (
-                <Progress label={`Progress of ${job.title}`} value={job.progress === null ? undefined : Math.round(job.progress * 100)} showValue={job.progress !== null} />
+                <Progress label={`Progression de ${job.title}`} value={job.progress === null ? undefined : Math.round(job.progress * 100)} showValue={job.progress !== null} />
               )}
               <p className="text-xs text-fg-muted" data-testid="export-job-detail">
                 {job.status === "failed" ? job.error : job.detail}
@@ -458,12 +458,12 @@ function QueueList({ jobs, queue }: { jobs: readonly ExportJob[]; queue: ExportQ
               <div className="flex flex-wrap gap-2">
                 {(job.status === "running" || job.status === "queued") && (
                   <Button variant="ghost" size="sm" className="h-11" onClick={() => queue.cancel(job.id)}>
-                    Cancel
+                    Annuler
                   </Button>
                 )}
                 {job.result && urls[job.id] && (
                   <a href={urls[job.id]} download={job.result.filename} className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-medium text-accent-fg">
-                    Download {job.result.filename} ({(job.result.blob.size / 1024 / 1024).toFixed(1)} MB)
+                    Télécharger {job.result.filename} ({(job.result.blob.size / 1024 / 1024).toFixed(1)} Mo)
                   </a>
                 )}
               </div>

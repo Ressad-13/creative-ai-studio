@@ -129,9 +129,9 @@ export function hasCapability(providers: readonly GenerationProvider[], capabili
 
 /** Human description of a declared cost (never a guess). */
 export function describeCost(provider: Pick<GenerationProvider, "cost" | "location">): string {
-  if (provider.cost === 0) return "Free (runs on your server)";
-  if (provider.cost === null) return provider.location === "remote" ? "Cost not declared: may bill the server owner" : "Cost not declared";
-  return `Declared cost: ${provider.cost} per request`;
+  if (provider.cost === 0) return "Gratuit (tourne sur ton serveur)";
+  if (provider.cost === null) return provider.location === "remote" ? "Coût non annoncé : peut être facturé au propriétaire du serveur" : "Coût non annoncé";
+  return `Coût annoncé : ${provider.cost} par demande`;
 }
 
 export function createStudioService(requester: StudioRequester, options: { wait?: WaitFn } = {}) {
@@ -160,10 +160,10 @@ export type StudioService = ReturnType<typeof createStudioService>;
 
 /** Message for a preset failure (raw server errors are never shown). */
 export function describePresetError(error: unknown): string {
-  if (!isApiError(error)) return "Something went wrong in the app. Reload the page and try again.";
-  if (error.code === "preset_name_taken") return "You already have a preset with this name.";
-  if (error.code === "preset_limit_reached") return "You have reached the maximum number of presets. Delete one first.";
-  if (error.kind === "network") return "We could not reach the server. Check your connection and try again.";
-  if (error.status === 422) return "The preset was not accepted. Check its values.";
-  return "The preset could not be saved. Try again.";
+  if (!isApiError(error)) return "Un problème est survenu dans l'app. Recharge la page et réessaie.";
+  if (error.code === "preset_name_taken") return "Tu as déjà un préréglage avec ce nom.";
+  if (error.code === "preset_limit_reached") return "Tu as atteint le nombre maximum de préréglages. Supprimes-en un d'abord.";
+  if (error.kind === "network") return "Impossible de joindre le serveur. Vérifie ta connexion et réessaie.";
+  if (error.status === 422) return "Le préréglage n'a pas été accepté. Vérifie ses valeurs.";
+  return "Le préréglage n'a pas pu être enregistré. Réessaie.";
 }

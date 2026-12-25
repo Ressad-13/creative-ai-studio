@@ -42,12 +42,12 @@ function statusText(snapshot: UploadSnapshot): string {
       return `${label} (attempt ${snapshot.retryAttempt})`;
     case "done":
       return snapshot.processingTimedOut
-        ? "Uploaded; the thumbnail is still being made on the server"
+        ? "Envoyé ; la miniature est encore en création sur le serveur"
         : snapshot.media?.thumbnail_available
-          ? "Uploaded with thumbnail"
+          ? "Envoyé avec miniature"
           : snapshot.media?.preview.status === "unavailable"
-            ? "Uploaded; no preview for this format, the original is kept"
-            : "Uploaded";
+            ? "Envoyé ; pas d'aperçu pour ce format, l'original est conservé"
+            : "Envoyé";
     default:
       return label;
   }
@@ -95,14 +95,14 @@ export function UploadQueueList({ items, onPause, onResume, onCancel, onClearFin
       </div>
       {items.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <ul aria-label="Uploads" className="flex flex-col gap-2">
+          <ul aria-label="Envois" className="flex flex-col gap-2">
             {items.map((item) => (
               <UploadRow key={item.id} item={item} onPause={onPause} onResume={onResume} onCancel={onCancel} />
             ))}
           </ul>
           {hasFinished ? (
             <Button variant="ghost" className="self-end" onClick={onClearFinished}>
-              Clear finished uploads
+              Effacer les envois terminés
             </Button>
           ) : null}
         </div>
@@ -146,7 +146,7 @@ function UploadRow({
         </div>
         <div className="flex shrink-0 gap-1">
           {upload.canPause ? (
-            <Button variant="secondary" size="icon" aria-label={`Pause upload of ${snapshot.filename}`} onClick={() => onPause(item.id)}>
+            <Button variant="secondary" size="icon" aria-label={`Mettre en pause l'envoi de ${snapshot.filename}`} onClick={() => onPause(item.id)}>
               <Icon name="pause" size={18} />
             </Button>
           ) : null}
@@ -154,14 +154,14 @@ function UploadRow({
             <Button
               variant="secondary"
               size="icon"
-              aria-label={`${snapshot.phase === "paused" ? "Resume" : "Retry"} upload of ${snapshot.filename}`}
+              aria-label={`${snapshot.phase === "paused" ? "Reprendre" : "Relancer"} l'envoi de ${snapshot.filename}`}
               onClick={() => onResume(item.id)}
             >
               <Icon name={snapshot.phase === "paused" ? "play" : "retry"} size={18} />
             </Button>
           ) : null}
           {upload.canCancel ? (
-            <Button variant="ghost" size="icon" aria-label={`Cancel upload of ${snapshot.filename}`} onClick={() => onCancel(item.id)}>
+            <Button variant="ghost" size="icon" aria-label={`Annuler l'envoi de ${snapshot.filename}`} onClick={() => onCancel(item.id)}>
               <Icon name="close" size={18} />
             </Button>
           ) : null}

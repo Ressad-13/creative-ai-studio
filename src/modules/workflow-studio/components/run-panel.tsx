@@ -118,7 +118,7 @@ export function RunPanel({
   async function start() {
     if (busy) return;
     if (needsInput && !inputMedia) {
-      setError("Choose the image to process: an “Image from library” node has no image of its own.");
+      setError("Choisis l'image à traiter : une étape « Image de la bibliothèque » n'a pas d'image à elle.");
       return;
     }
     setBusy(true);
@@ -138,26 +138,26 @@ export function RunPanel({
   return (
     <section aria-labelledby="run-title" className="flex flex-col gap-4 rounded-lg border border-line p-4">
       <h2 id="run-title" className="text-lg font-semibold">
-        Run
+        Lancer
       </h2>
       {needsInput && (
-        <FormField id={fieldId} label="Image to process" hint="Used by the “Image from library” nodes that have no image of their own." required>
-          {(control) => <MediaPicker images={images} value={inputMedia} onChange={setInputMedia} emptyLabel="Choose an image…" control={control} />}
+        <FormField id={fieldId} label="Image à traiter" hint="Utilisée par les étapes « Image de la bibliothèque » qui n'ont pas d'image à elles." required>
+          {(control) => <MediaPicker images={images} value={inputMedia} onChange={setInputMedia} emptyLabel="Choisir une image…" control={control} />}
         </FormField>
       )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={start} loading={busy} disabled={!canRun || active} aria-describedby={canRun ? undefined : `${fieldId}-blocked`}>
           <Icon name="play" size={18} />
-          Run workflow
+          Lancer l&apos;automatisation
         </Button>
       </div>
       {!canRun && (
         <p id={`${fieldId}-blocked`} className="text-sm text-fg-muted">
-          Fix the problems of the workflow to run it.
+          Corrige les problèmes de l&apos;automatisation pour la lancer.
         </p>
       )}
       {error && (
-        <Alert tone="danger" title="The run could not be started or updated">
+        <Alert tone="danger" title="L'exécution n'a pas pu être lancée ou mise à jour">
           {error}
         </Alert>
       )}
@@ -167,16 +167,16 @@ export function RunPanel({
           <div className="flex flex-wrap items-center gap-2">
             <RunStatusPill status={current.status} />
             <span className="text-sm text-fg-muted">
-              Started {formatDateTime(current.created_at)}
-              {current.attempt > 1 ? ` · attempt ${current.attempt}` : ""}
+              Lancée le {formatDateTime(current.created_at)}
+              {current.attempt > 1 ? ` · tentative ${current.attempt}` : ""}
             </span>
           </div>
           <p role="status" aria-live="polite" className="sr-only">
-            Run {runStatusLabels[current.status].toLowerCase()}, {current.progress}% of the nodes done.
+            Exécution {runStatusLabels[current.status].toLowerCase()}, {current.progress} % des étapes terminées.
           </p>
-          <Progress value={current.progress} label="Nodes done" showValue tone={current.status === "failed" ? "danger" : current.status === "succeeded" ? "success" : "accent"} />
+          <Progress value={current.progress} label="Étapes terminées" showValue tone={current.status === "failed" ? "danger" : current.status === "succeeded" ? "success" : "accent"} />
           {current.error && (
-            <Alert tone="danger" title="The run failed">
+            <Alert tone="danger" title="L'exécution a échoué">
               {current.error.node_id ? `${label(current.error.node_id, current.nodes.find((n) => n.node_id === current.error?.node_id)?.node_type ?? "")}: ` : ""}
               {current.error.message}
             </Alert>
@@ -184,17 +184,17 @@ export function RunPanel({
           <div className="flex flex-wrap gap-2">
             {isActiveRun(current) && (
               <Button variant="dangerOutline" onClick={() => act(() => service.cancel(current.id))} disabled={busy}>
-                Cancel run
+                Annuler l&apos;exécution
               </Button>
             )}
             {isResumable(current) && (
               <Button variant="secondary" onClick={() => act(() => service.resume(current.id))} disabled={busy}>
                 <Icon name="retry" size={18} />
-                Resume from the failed step
+                Reprendre à l&apos;étape en échec
               </Button>
             )}
           </div>
-          <ol aria-label="Steps of the run" className="flex flex-col gap-1.5">
+          <ol aria-label="Étapes de l'exécution" className="flex flex-col gap-1.5">
             {current.nodes.map((node) => (
               <li key={node.node_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="min-w-0">
@@ -208,9 +208,9 @@ export function RunPanel({
           </ol>
           {current.output_media_ids.length > 0 && (
             <p className="text-sm">
-              {current.output_media_ids.length} image{current.output_media_ids.length > 1 ? "s" : ""} saved to your{" "}
+              {current.output_media_ids.length} image{current.output_media_ids.length > 1 ? "s" : ""} enregistrée{current.output_media_ids.length > 1 ? "s" : ""} dans ta{" "}
               <Link href="/media-library" className="text-accent-fg underline">
-                media library
+                bibliothèque
               </Link>
               .
             </p>
@@ -221,7 +221,7 @@ export function RunPanel({
               <ol aria-label="Journal" className="flex max-h-64 flex-col gap-1 overflow-auto font-mono text-xs">
                 {current.logs.map((entry) => (
                   <li key={entry.id} className={entry.level === "error" ? "text-danger" : "text-fg-muted"}>
-                    {new Date(entry.created_at).toLocaleTimeString()} {entry.node_id ? `[${entry.node_id}] ` : ""}
+                    {new Date(entry.created_at).toLocaleTimeString("fr")} {entry.node_id ? `[${entry.node_id}] ` : ""}
                     {entry.message}
                   </li>
                 ))}
@@ -233,8 +233,8 @@ export function RunPanel({
 
       {runs.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">Runs of this workflow</h3>
-          <ul aria-label="Runs of this workflow" className="flex flex-col gap-1">
+          <h3 className="text-sm font-semibold">Exécutions de cette automatisation</h3>
+          <ul aria-label="Exécutions de cette automatisation" className="flex flex-col gap-1">
             {runs.map((run) => (
               <li key={run.id}>
                 <button

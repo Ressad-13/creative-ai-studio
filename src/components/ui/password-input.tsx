@@ -36,7 +36,7 @@ export function PasswordInput({ className, ref, id, readOnly, ...props }: Passwo
         onClick={() => setVisible((value) => !value)}
         aria-controls={id}
         aria-pressed={visible}
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
         className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-fg-subtle transition-colors duration-150 hover:text-fg"
       >
         <Icon name={visible ? "eyeOff" : "eye"} size={18} />

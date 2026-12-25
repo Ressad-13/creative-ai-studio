@@ -71,8 +71,8 @@ describe("studio parsers", () => {
   });
 
   it("describes declared costs without guessing", () => {
-    assert.match(studio.describeCost({ cost: 0, location: "local" }), /Free/);
-    assert.match(studio.describeCost({ cost: null, location: "remote" }), /may bill/);
+    assert.match(studio.describeCost({ cost: 0, location: "local" }), /Gratuit/);
+    assert.match(studio.describeCost({ cost: null, location: "remote" }), /Coût non annoncé : peut être facturé au propriétaire du serv/);
     assert.match(studio.describeCost({ cost: 0.04, location: "remote" }), /0.04/);
   });
 
@@ -136,7 +136,7 @@ describe("studio service", () => {
     fake.on("POST", studio.studioPaths.presets, errorResponse(409, "preset_name_taken"));
     let failure;
     await service.savePreset({ name: "A", kind: "image", prompt: "x", parameters: {} }).catch((error) => (failure = error));
-    assert.match(studio.describePresetError(failure), /already have a preset/);
+    assert.match(studio.describePresetError(failure), /Tu as déjà un préréglage avec ce nom\./);
     fake.on("DELETE", studio.studioPaths.preset("p1"), new Response(null, { status: 204 }));
     await service.deletePreset("p1");
   });

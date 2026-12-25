@@ -25,12 +25,12 @@ export const CHUNK_STALL_TIMEOUT_MS = 60_000;
 export const CHUNK_FETCH_TIMEOUT_MS = 5 * 60_000;
 
 function abortError(): DOMException {
-  return new DOMException("The upload was aborted.", "AbortError");
+  return new DOMException("L'envoi a été interrompu.", "AbortError");
 }
 
 function httpError(status: number, body: unknown, retryAfter: string | null): ApiError {
   const parsed = parseErrorBody(body);
-  return new ApiError("http", parsed.message ?? `The backend responded with HTTP ${status}.`, {
+  return new ApiError("http", parsed.message ?? `Le serveur a répondu avec l'erreur HTTP ${status}.`, {
     status,
     code: parsed.code,
     details: parsed.details,
@@ -42,7 +42,7 @@ function decodeProgress(status: number, body: unknown): UploadProgress {
   try {
     return parseUploadProgress(body);
   } catch {
-    throw new ApiError("invalid_response", "The backend response did not match the expected format.", { status });
+    throw new ApiError("invalid_response", "La réponse du serveur n'a pas le format attendu.", { status });
   }
 }
 
@@ -73,8 +73,8 @@ export function createFetchTransport(
         });
       } catch {
         if (signal.aborted) throw abortError();
-        if (timedOut) throw new ApiError("timeout", "The upload of this part did not finish in time.");
-        throw new ApiError("network", "The connection was lost during the upload.");
+        if (timedOut) throw new ApiError("timeout", "L'envoi de cette partie n'a pas fini à temps.");
+        throw new ApiError("network", "La connexion a été perdue pendant l'envoi.");
       }
       const decoded: unknown = await response.json().catch(() => undefined);
       if (!response.ok) throw httpError(response.status, decoded, response.headers.get("Retry-After"));
@@ -140,11 +140,11 @@ export function createXhrTransport(stallTimeoutMs = CHUNK_STALL_TIMEOUT_MS): Chu
       };
       xhr.onerror = () => {
         cleanup();
-        reject(new ApiError("network", "The connection was lost during the upload."));
+        reject(new ApiError("network", "La connexion a été perdue pendant l'envoi."));
       };
       xhr.onabort = () => {
         cleanup();
-        if (stalled) reject(new ApiError("timeout", "The upload stalled: no data was sent for a while."));
+        if (stalled) reject(new ApiError("timeout", "L'envoi est bloqué : rien n'a été envoyé depuis un moment."));
         else reject(abortError());
       };
       signal.addEventListener("abort", onAbort, { once: true });

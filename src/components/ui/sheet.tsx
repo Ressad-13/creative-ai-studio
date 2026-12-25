@@ -94,7 +94,7 @@ export function Sheet({ open, onClose, title, description, side = "auto", footer
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Fermer"
               className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               <Icon name="close" size={18} />

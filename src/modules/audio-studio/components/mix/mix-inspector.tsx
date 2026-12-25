@@ -55,14 +55,14 @@ export function MixInspector(props: InspectorProps) {
   return (
     <section aria-labelledby="mix-inspector-title" className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
       <h2 id="mix-inspector-title" className="text-sm font-semibold text-fg">
-        {track ? "Track" : clip ? "Clip" : "Inspector"}
+        {track ? "Piste" : clip ? "Clip" : "Panneau"}
       </h2>
       {track ? (
         <TrackInspector {...props} trackId={track.id} key={track.id} />
       ) : clip ? (
         <ClipInspector {...props} clipId={clip.id} />
       ) : (
-        <p className="text-sm text-fg-muted">Select a track name or a clip to edit it.</p>
+        <p className="text-sm text-fg-muted">Sélectionne un nom de piste ou un clip pour le modifier.</p>
       )}
     </section>
   );
@@ -79,7 +79,7 @@ function TrackInspector({ mix, trackId, disabled, previewMix, commitMix, onSelec
   return (
     <div className="flex flex-col gap-4">
       <label className="flex flex-col gap-1 text-sm text-fg">
-        Track name
+        Nom de la piste
         <input
           value={name}
           maxLength={MAX_TRACK_NAME_LENGTH}
@@ -87,7 +87,7 @@ function TrackInspector({ mix, trackId, disabled, previewMix, commitMix, onSelec
           onChange={(event) => setName(event.target.value)}
           onBlur={saveName}
           onKeyDown={(event) => event.key === "Enter" && saveName()}
-          placeholder={`Track ${index + 1}`}
+          placeholder={`Piste ${index + 1}`}
           className="min-h-11 rounded-md border border-line bg-surface-raised px-3 text-fg"
         />
       </label>
@@ -103,7 +103,7 @@ function TrackInspector({ mix, trackId, disabled, previewMix, commitMix, onSelec
         onCommit={() => commitMix(mix)}
       />
       <Slider
-        label="Pan"
+        label="Panoramique"
         value={track.pan}
         min={-1}
         max={1}
@@ -116,7 +116,7 @@ function TrackInspector({ mix, trackId, disabled, previewMix, commitMix, onSelec
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" className="h-11" disabled={disabled || index === 0} onClick={() => commitMix(moveTrack(mix, track.id, -1))}>
           <Icon name="chevronUp" size={16} />
-          Move up
+          Monter
         </Button>
         <Button
           variant="secondary"
@@ -126,11 +126,11 @@ function TrackInspector({ mix, trackId, disabled, previewMix, commitMix, onSelec
           onClick={() => commitMix(moveTrack(mix, track.id, 1))}
         >
           <Icon name="chevronDown" size={16} />
-          Move down
+          Descendre
         </Button>
         <Button variant="secondary" size="sm" className="h-11" disabled={disabled} onClick={() => commitMix(assembleTrack(mix, track.id))}>
           <AudioIcon name="assemble" size={16} />
-          Assemble clips
+          Assembler les clips
         </Button>
         <Button
           variant="dangerOutline"
@@ -143,12 +143,12 @@ function TrackInspector({ mix, trackId, disabled, previewMix, commitMix, onSelec
           }}
         >
           <Icon name="trash" size={16} />
-          Remove track
+          Retirer la piste
         </Button>
       </div>
       <EffectsPanel
         key={track.id}
-        trackName={track.name ?? `Track ${index + 1}`}
+        trackName={track.name ?? `Piste ${index + 1}`}
         effects={track.effects}
         disabled={disabled}
         preview={(effects) => previewMix(updateTrack(mix, track.id, { effects }))}
@@ -169,7 +169,7 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-3 gap-2 text-sm">
         <div>
-          <dt className="text-xs text-fg-muted">Start</dt>
+          <dt className="text-xs text-fg-muted">Début</dt>
           <dd className="font-mono tabular-nums text-fg" data-testid="clip-start">
             {formatTime(clip.startMs, 2)}
           </dd>
@@ -179,13 +179,13 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
           <dd className="font-mono tabular-nums text-fg">{formatTime(clipEndMs(clip), 2)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-fg-muted">Length</dt>
+          <dt className="text-xs text-fg-muted">Durée</dt>
           <dd className="font-mono tabular-nums text-fg" data-testid="clip-length">
             {formatTime(length, 2)}
           </dd>
         </div>
       </dl>
-      <div role="group" aria-label="Move the clip" className="grid grid-cols-4 gap-1">
+      <div role="group" aria-label="Déplacer le clip" className="grid grid-cols-4 gap-1">
         {[
           [-1000, "−1 s"],
           [-NUDGE, "−0.1 s"],
@@ -198,7 +198,7 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
             size="sm"
             className="h-11 px-1"
             disabled={disabled}
-            aria-label={`Move the clip ${label}`}
+            aria-label={`Déplacer le clip ${label}`}
             onClick={() => nudge(Number(delta))}
           >
             {label}
@@ -206,11 +206,11 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
         ))}
       </div>
       <label className="flex flex-col gap-1 text-sm text-fg">
-        Track
+        Piste
         <Select value={clip.trackId} disabled={disabled} onChange={(event) => commitMix(moveClip(mix, clip.id, clip.startMs, event.target.value))}>
           {sortTracks(mix.tracks).map((track, index) => (
             <option key={track.id} value={track.id}>
-              {track.name ?? `Track ${index + 1}`}
+              {track.name ?? `Piste ${index + 1}`}
             </option>
           ))}
         </Select>
@@ -218,7 +218,7 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
       {mediaLength !== null && (
         <>
           <Slider
-            label="Clip start in the recording"
+            label="Début du clip dans l'enregistrement"
             value={clip.inMs}
             min={0}
             max={Math.max(0, clip.outMs - 10)}
@@ -236,7 +236,7 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
             onCommit={() => commitMix(mix)}
           />
           <Slider
-            label="Clip end in the recording"
+            label="Fin du clip dans l'enregistrement"
             value={Math.min(clip.outMs, mediaLength)}
             min={clip.inMs + 10}
             max={Math.max(clip.inMs + 10, mediaLength)}
@@ -249,7 +249,7 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
         </>
       )}
       <Slider
-        label="Clip gain"
+        label="Gain du clip"
         value={clip.gainDb}
         min={MIX_GAIN_DB_RANGE.min}
         max={MIX_GAIN_DB_RANGE.max}
@@ -260,7 +260,7 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
         onCommit={() => commitMix(mix)}
       />
       <Slider
-        label="Clip fade in"
+        label="Fondu d'entrée du clip"
         value={Math.min(clip.fadeInMs, fadeMax)}
         min={0}
         max={fadeMax}
@@ -271,7 +271,7 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
         onCommit={() => commitMix(mix)}
       />
       <Slider
-        label="Clip fade out"
+        label="Fondu de sortie du clip"
         value={Math.min(clip.fadeOutMs, fadeMax)}
         min={0}
         max={fadeMax}
@@ -287,14 +287,14 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
           size="sm"
           className="h-11"
           disabled={disabled || !canSplit}
-          title={canSplit ? undefined : "Put the playhead inside the clip"}
+          title={canSplit ? undefined : "Place la tête de lecture dans le clip"}
           onClick={() => {
             const next = splitClip(mix, clip.id, playheadMs, newId());
             if (next) commitMix(next);
           }}
         >
           <AudioIcon name="scissors" size={16} />
-          Split at playhead
+          Couper à la tête de lecture
         </Button>
         <Button
           variant="secondary"
@@ -307,7 +307,7 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
           }}
         >
           <AudioIcon name="join" size={16} />
-          Join with next
+          Joindre au suivant
         </Button>
         <Button
           variant="dangerOutline"
@@ -320,7 +320,7 @@ function ClipInspector({ mix, clipId, playheadMs, disabled, previewMix, commitMi
           }}
         >
           <Icon name="trash" size={16} />
-          Delete clip
+          Supprimer le clip
         </Button>
       </div>
     </div>

@@ -28,12 +28,12 @@ export function retryAfterSeconds(error: unknown): number | undefined {
   return isRateLimited(error) && isApiError(error) ? error.retryAfter : undefined;
 }
 
-/** "Wait 12 s and try again." / "Wait a moment and try again." */
+/** "Wait 12 s and try again." / "Attends un instant et réessaie." */
 export function waitAdvice(error: unknown): string {
   const seconds = retryAfterSeconds(error);
-  if (seconds === undefined || seconds <= 0) return "Wait a moment and try again.";
-  if (seconds < 120) return `Wait ${seconds} s and try again.`;
-  return `Wait about ${Math.ceil(seconds / 60)} min and try again.`;
+  if (seconds === undefined || seconds <= 0) return "Attends un instant et réessaie.";
+  if (seconds < 120) return `Attends ${seconds} s et réessaie.`;
+  return `Attends environ ${Math.ceil(seconds / 60)} min et réessaie.`;
 }
 
 export type WaitFn = (ms: number, signal?: AbortSignal) => Promise<void>;

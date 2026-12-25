@@ -153,7 +153,7 @@ function CurveEditor({ channel, points, disabled, onPreview, onCommit }: CurveEd
         viewBox={`-8 -8 ${SIZE + 16} ${SIZE + 16}`}
         className="aspect-square w-full touch-none rounded-md border border-line bg-surface-sunken select-none"
         role="group"
-        aria-label={`${CURVE_CHANNEL_LABELS[channel]} curve, ${points.length} points. Tap the graph to add a point.`}
+        aria-label={`Courbe ${CURVE_CHANNEL_LABELS[channel]}, ${points.length} points. Touche le graphique pour ajouter un point.`}
         data-testid="curve-editor"
         onPointerDown={onBackgroundDown}
         onPointerMove={onMove}
@@ -176,7 +176,7 @@ function CurveEditor({ channel, points, disabled, onPreview, onCommit }: CurveEd
               key={index}
               role="button"
               tabIndex={disabled ? -1 : 0}
-              aria-label={`Point ${index + 1} of ${points.length}: input ${point[0]}, output ${point[1]}. Arrow keys move it${end ? "" : ", Delete removes it"}.`}
+              aria-label={`Point ${index + 1} sur ${points.length} : entrée ${point[0]}, sortie ${point[1]}. Les flèches le déplacent${end ? "" : ", Suppr le retire"}.`}
               aria-pressed={selected === index}
               className="cursor-grab outline-none focus-visible:[&>circle:last-child]:stroke-[var(--focus-ring)]"
               onPointerDown={(event) => !disabled && startDrag(event, index, copyCurve(points))}
@@ -201,7 +201,7 @@ function CurveEditor({ channel, points, disabled, onPreview, onCommit }: CurveEd
       </svg>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="font-mono text-xs text-fg-muted tabular-nums" aria-live="polite">
-          {selectedPoint ? `Input ${selectedPoint[0]} → output ${selectedPoint[1]}` : "Select a point to move it"}
+          {selectedPoint ? `Input ${selectedPoint[0]} → output ${selectedPoint[1]}` : "Sélectionne un point pour le déplacer"}
         </span>
         <div className="flex gap-1">
           <Button
@@ -217,7 +217,7 @@ function CurveEditor({ channel, points, disabled, onPreview, onCommit }: CurveEd
               onCommit(next);
             }}
           >
-            Add point
+            Ajouter un point
           </Button>
           <Button
             variant="ghost"
@@ -226,7 +226,7 @@ function CurveEditor({ channel, points, disabled, onPreview, onCommit }: CurveEd
             disabled={disabled || selected === null || selected === 0 || selected === points.length - 1}
             onClick={() => selected !== null && remove(selected)}
           >
-            Remove point
+            Retirer le point
           </Button>
         </div>
       </div>
@@ -251,7 +251,7 @@ function CurvesPanel({ state, disabled, preview, commit }: PhotoToolProps) {
     <div className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <legend className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Curves</legend>
+          <legend className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Courbes</legend>
           <Button
             variant="ghost"
             size="sm"
@@ -263,7 +263,7 @@ function CurvesPanel({ state, disabled, preview, commit }: PhotoToolProps) {
           </Button>
         </div>
         <SegmentedControl
-          label="Curve channel"
+          label="Canal de la courbe"
           value={channel}
           onValueChange={setChannel}
           options={CURVE_CHANNELS.map((value) => ({ value, label: CURVE_CHANNEL_LABELS[value] }))}
@@ -280,9 +280,9 @@ function CurvesPanel({ state, disabled, preview, commit }: PhotoToolProps) {
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <legend className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Levels</legend>
+          <legend className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Niveaux</legend>
           <Button variant="ghost" size="sm" className="h-11" disabled={disabled || isNeutralLevels(levels)} onClick={() => commit({ ...state, levels: { ...NEUTRAL_LEVELS } })}>
-            Reset levels
+            Réinitialiser les niveaux
           </Button>
         </div>
         {(Object.keys(LEVELS_PARAMETERS) as (keyof typeof LEVELS_PARAMETERS)[]).map((key) => {
@@ -308,4 +308,4 @@ function CurvesPanel({ state, disabled, preview, commit }: PhotoToolProps) {
   );
 }
 
-export const curvesTool: PhotoTool = { id: "curves", label: "Curves", icon: "curves", viewer: "result", Panel: CurvesPanel };
+export const curvesTool: PhotoTool = { id: "curves", label: "Courbes", icon: "curves", viewer: "result", Panel: CurvesPanel };

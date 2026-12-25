@@ -85,7 +85,7 @@ export function Dialog({ open, onClose, title, description, children, className 
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Fermer"
               className="-mt-2 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               <Icon name="close" size={18} />

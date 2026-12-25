@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DesignShowcase } from "./design-showcase";
 
 export const metadata: Metadata = {
-  title: "Design system",
+  title: "Système de design",
   description: "Tokens and components of the Creative AI Studio interface.",
 };
 

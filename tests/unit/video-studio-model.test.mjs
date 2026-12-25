@@ -294,11 +294,11 @@ describe("video operations", () => {
   });
 
   it("describes operations for the history", () => {
-    assert.equal(ops.describeVideoOperation(ops.clipAdd({ clipId: A, mediaId: M1, track: 0, startMs: 2000 })), "Clip added at 0:02.0 on track 1");
-    assert.equal(ops.describeVideoOperation(ops.clipMove(A, { track: 1, startMs: 500 })), "Clip moved to 0:00.5 on track 2");
-    assert.equal(ops.describeVideoOperation(ops.clipTrim(A, { inMs: 0, outMs: null })), "Clip trimmed (source 0:00.0 to end)");
-    assert.equal(ops.describeVideoOperation(ops.clipSplit(A, 1500, B)), "Clip split at source 0:01.5");
-    assert.equal(ops.describeVideoOperation(ops.clipVolume(A, { gainDb: -6, muted: false })), "Volume −6.0 dB, Unmuted");
-    assert.equal(ops.describeVideoOperation(ops.clipRemove(A)), "Clip removed");
+    assert.equal(ops.describeVideoOperation(ops.clipAdd({ clipId: A, mediaId: M1, track: 0, startMs: 2000 })), "Clip ajouté à 0:02.0 sur la piste 1");
+    assert.equal(ops.describeVideoOperation(ops.clipMove(A, { track: 1, startMs: 500 })), "Clip déplacé à 0:00.5 sur la piste 2");
+    assert.equal(ops.describeVideoOperation(ops.clipTrim(A, { inMs: 0, outMs: null })), "Clip coupé (source 0:00.0 à fin)");
+    assert.equal(ops.describeVideoOperation(ops.clipSplit(A, 1500, B)), "Clip coupé à 0:01.5 de la source");
+    assert.equal(ops.describeVideoOperation(ops.clipVolume(A, { gainDb: -6, muted: false })), "Volume −6.0 dB, Son rétabli");
+    assert.equal(ops.describeVideoOperation(ops.clipRemove(A)), "Clip retiré");
   });
 });

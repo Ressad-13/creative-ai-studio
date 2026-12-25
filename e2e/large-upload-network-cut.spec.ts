@@ -95,15 +95,15 @@ test("a few hundred MB generated in the page survive going offline mid-upload", 
   const requests: Request[] = [];
   page.on("request", (r) => requests.push(r));
   await page.goto("/media-library");
-  await expect(page.getByText("No files yet.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Aucun fichier pour l'instant. Importe une photo, une vidéo ou un son pour commencer ta bibliothèque.")).toBeVisible({ timeout: 30_000 });
 
   const name = `offline-${testInfo.project.name}.mp4`;
-  await chooseGeneratedFile(page.getByLabel("Choose files"), name, LARGE_MB);
-  const row = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name });
+  await chooseGeneratedFile(page.getByLabel("Choisir des fichiers"), name, LARGE_MB);
+  const row = page.getByRole("list", { name: "Envois" }).getByRole("listitem", { name });
   // Several chunks went through, then the network goes away in the middle.
   await expect.poll(() => contentRanges(requests).length, { timeout: 120_000 }).toBeGreaterThanOrEqual(4);
   await context.setOffline(true);
-  await expect(row.getByText("Connection lost, retrying")).toBeVisible({ timeout: 30_000 });
+  await expect(row.getByText("Connexion perdue, nouvel essai")).toBeVisible({ timeout: 30_000 });
   const before = await mediaNamed(request, authorization, name);
   expect(before?.status).toBe("pending_upload");
   expect(before!.received_bytes).toBeLessThan(LARGE_MB * MiB);
@@ -111,7 +111,7 @@ test("a few hundred MB generated in the page survive going offline mid-upload", 
   await context.setOffline(false);
 
   // Resumed automatically, verified by the server (SHA-256), then queued for processing.
-  await expect(row.getByText("Making thumbnail")).toBeVisible({ timeout: 180_000 });
+  await expect(row.getByText("Création de la miniature")).toBeVisible({ timeout: 180_000 });
   const after = await mediaNamed(request, authorization, name);
   expect(after).toMatchObject({ size_bytes: LARGE_MB * MiB, received_bytes: LARGE_MB * MiB });
   // "ready" when a deployed worker (CI Compose service) already verified it.
@@ -137,13 +137,13 @@ test("aborted chunk requests in the middle of a large upload are resumed", async
     else await route.continue();
   });
   await page.goto("/media-library");
-  await expect(page.getByText("No files yet.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Aucun fichier pour l'instant. Importe une photo, une vidéo ou un son pour commencer ta bibliothèque.")).toBeVisible({ timeout: 30_000 });
 
   const megabytes = Math.min(LARGE_MB, 200);
   const name = `abort-${testInfo.project.name}.mp4`;
-  await chooseGeneratedFile(page.getByLabel("Choose files"), name, megabytes);
-  const row = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name });
-  await expect(row.getByText("Making thumbnail")).toBeVisible({ timeout: 180_000 });
+  await chooseGeneratedFile(page.getByLabel("Choisir des fichiers"), name, megabytes);
+  const row = page.getByRole("list", { name: "Envois" }).getByRole("listitem", { name });
+  await expect(row.getByText("Création de la miniature")).toBeVisible({ timeout: 180_000 });
   expect(puts).toBeGreaterThanOrEqual(Math.ceil(megabytes / 8) + 2);
   const ranges = contentRanges(requests);
   // The aborted chunk was sent again from the offset the server reported.
@@ -158,7 +158,7 @@ test("aborted chunk requests in the middle of a large upload are resumed", async
  * Resume after a page reload of a large upload. The UI comes from the web track
  * (claude/web-resume-dashboard, merged into claude/integration-1d after this branch
  * started); it runs since both are integrated in claude/integration-1d. Selector contract (from e2e/media-resume-live.spec.ts):
- * - after the reload the upload is listed in the list "Unfinished uploads" as a
+ * - after the reload the upload is listed in the list "Envois inachevés" as a
  *   listitem named after the file;
  * - the file input labelled `Resume upload of ${filename}: pick the same file`;
  * - the right file continues from the server's received_bytes (first PUT after the
@@ -170,7 +170,7 @@ test("a large upload interrupted by a page reload resumes from the server's offs
   const requests: Request[] = [];
   page.on("request", (r) => requests.push(r));
   await page.goto("/media-library");
-  await expect(page.getByText("No files yet.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Aucun fichier pour l'instant. Importe une photo, une vidéo ou un son pour commencer ta bibliothèque.")).toBeVisible({ timeout: 30_000 });
   const megabytes = Math.min(LARGE_MB, 200);
   const name = `reload-${testInfo.project.name}.mp4`;
   // Hold every chunk after the 4th until the reload, so the upload is really cut
@@ -182,7 +182,7 @@ test("a large upload interrupted by a page reload resumes from the server's offs
     if (chunks <= 4) return route.continue();
     await new Promise(() => {}); // never answered: the reload aborts it
   });
-  await chooseGeneratedFile(page.getByLabel("Choose files"), name, megabytes);
+  await chooseGeneratedFile(page.getByLabel("Choisir des fichiers"), name, megabytes);
   await expect.poll(() => contentRanges(requests).length, { timeout: 120_000 }).toBeGreaterThanOrEqual(5);
   // Reload while the hold is in place (the navigation aborts the held chunk);
   // removing the route first would release it and let the upload finish.
@@ -192,11 +192,11 @@ test("a large upload interrupted by a page reload resumes from the server's offs
   expect(received).toBeGreaterThan(0);
   expect(received).toBeLessThan(megabytes * MiB);
 
-  const pending = page.getByRole("list", { name: "Unfinished uploads" }).getByRole("listitem", { name });
+  const pending = page.getByRole("list", { name: "Envois inachevés" }).getByRole("listitem", { name });
   await expect(pending).toBeVisible({ timeout: 30_000 });
   requests.length = 0;
-  await chooseGeneratedFile(page.getByLabel(`Resume upload of ${name}: pick the same file`), name, megabytes);
-  const resumed = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name });
+  await chooseGeneratedFile(page.getByLabel(`Reprendre l'envoi de ${name} : choisis le même fichier`), name, megabytes);
+  const resumed = page.getByRole("list", { name: "Envois" }).getByRole("listitem", { name });
   await expect(resumed).toHaveAttribute("data-phase", /processing|done/, { timeout: 180_000 });
   const first = contentRanges(requests)[0];
   expect(Number(/bytes (\d+)-/.exec(first)![1])).toBeGreaterThanOrEqual(received);

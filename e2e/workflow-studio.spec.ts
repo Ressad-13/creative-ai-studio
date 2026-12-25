@@ -10,7 +10,7 @@ import { mediaItem, mockMediaApi } from "./support/mock-media-api";
  * resumed. Nothing is simulated by the page itself.
  */
 const route = "/workflow-studio";
-const CATALOG = {"node_types": [{"type": "media_input", "label": "Image from library", "category": "input", "description": "A ready image of your media library (JPEG, PNG, WebP or TIFF). Without a chosen image, it uses the image given to the run (for example the imported media of an automation).", "inputs": [], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "media_id", "kind": "media", "label": "Image", "required": false, "default": null, "minimum": null, "maximum": null, "options": [], "max_length": null, "help": "Leave empty to use the image given to each run."}], "available": true, "unavailable_reason": null}, {"type": "text", "label": "Text", "category": "input", "description": "A fixed text, for a watermark or a generation prompt.", "inputs": [], "outputs": [{"name": "text", "type": "text", "label": "Text", "required": true}], "params": [{"name": "text", "kind": "text", "label": "Text", "required": true, "default": null, "minimum": null, "maximum": null, "options": [], "max_length": 500, "help": ""}], "available": true, "unavailable_reason": null}, {"type": "resize", "label": "Resize", "category": "transform", "description": "Resizes the image. With one dimension, or in fit mode, the proportions are kept.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "width", "kind": "integer", "label": "Width (px)", "required": false, "default": null, "minimum": 1, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "height", "kind": "integer", "label": "Height (px)", "required": false, "default": null, "minimum": 1, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "mode", "kind": "enum", "label": "Mode", "required": false, "default": "fit", "minimum": null, "maximum": null, "options": ["fit", "exact"], "max_length": null, "help": "fit: within width \u00d7 height, proportions kept. exact: both sizes."}], "available": true, "unavailable_reason": null}, {"type": "crop", "label": "Crop", "category": "transform", "description": "Keeps a rectangle of the image, in pixels from its top-left corner.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "left", "kind": "integer", "label": "Left (px)", "required": false, "default": 0, "minimum": 0, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "top", "kind": "integer", "label": "Top (px)", "required": false, "default": 0, "minimum": 0, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "width", "kind": "integer", "label": "Width (px)", "required": true, "default": null, "minimum": 1, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "height", "kind": "integer", "label": "Height (px)", "required": true, "default": null, "minimum": 1, "maximum": 10000, "options": [], "max_length": null, "help": ""}], "available": true, "unavailable_reason": null}, {"type": "rotate", "label": "Rotate", "category": "transform", "description": "Rotates the image counter-clockwise. Multiples of 90\u00b0 are lossless.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "angle", "kind": "number", "label": "Angle (\u00b0)", "required": false, "default": 90, "minimum": -360, "maximum": 360, "options": [], "max_length": null, "help": ""}, {"name": "expand", "kind": "boolean", "label": "Enlarge to fit", "required": false, "default": true, "minimum": null, "maximum": null, "options": [], "max_length": null, "help": "Other angles: enlarge the canvas so that no corner is cut."}], "available": true, "unavailable_reason": null}, {"type": "convert", "label": "Convert format", "category": "transform", "description": "Encodes the image as JPEG, PNG or WebP (the format of the next steps and outputs).", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "format", "kind": "enum", "label": "Format", "required": true, "default": "jpeg", "minimum": null, "maximum": null, "options": ["jpeg", "png", "webp"], "max_length": null, "help": ""}, {"name": "quality", "kind": "integer", "label": "Quality", "required": false, "default": 90, "minimum": 1, "maximum": 100, "options": [], "max_length": null, "help": "JPEG and WebP only."}], "available": true, "unavailable_reason": null}, {"type": "adjust", "label": "Brightness, contrast, saturation", "category": "adjust", "description": "Simple adjustments; 1 leaves the image unchanged.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "brightness", "kind": "number", "label": "Brightness", "required": false, "default": 1, "minimum": 0, "maximum": 3, "options": [], "max_length": null, "help": ""}, {"name": "contrast", "kind": "number", "label": "Contrast", "required": false, "default": 1, "minimum": 0, "maximum": 3, "options": [], "max_length": null, "help": ""}, {"name": "saturation", "kind": "number", "label": "Saturation", "required": false, "default": 1, "minimum": 0, "maximum": 3, "options": [], "max_length": null, "help": ""}], "available": true, "unavailable_reason": null}, {"type": "watermark", "label": "Text watermark", "category": "adjust", "description": "Writes a text on the image. A connected text input replaces the text parameter.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}, {"name": "text", "type": "text", "label": "Text", "required": false}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "text", "kind": "text", "label": "Text", "required": false, "default": null, "minimum": null, "maximum": null, "options": [], "max_length": 200, "help": ""}, {"name": "position", "kind": "enum", "label": "Position", "required": false, "default": "bottom_right", "minimum": null, "maximum": null, "options": ["top_left", "top_right", "bottom_left", "bottom_right", "center"], "max_length": null, "help": ""}, {"name": "opacity", "kind": "integer", "label": "Opacity (%)", "required": false, "default": 60, "minimum": 0, "maximum": 100, "options": [], "max_length": null, "help": ""}, {"name": "size", "kind": "integer", "label": "Text size (% of the image)", "required": false, "default": 5, "minimum": 1, "maximum": 50, "options": [], "max_length": null, "help": ""}, {"name": "color", "kind": "enum", "label": "Color", "required": false, "default": "white", "minimum": null, "maximum": null, "options": ["white", "black"], "max_length": null, "help": ""}], "available": true, "unavailable_reason": null}, {"type": "ai_generate", "label": "AI generation", "category": "ai", "description": "Generates an image from a prompt (and an optional reference image) with the engine configured on the server. Not available while no engine is configured.", "inputs": [{"name": "prompt", "type": "text", "label": "Prompt", "required": true}, {"name": "image", "type": "image", "label": "Reference", "required": false}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [], "available": false, "unavailable_reason": "No generation engine is configured on this server."}, {"type": "output", "label": "Save to library", "category": "output", "description": "Saves the image as a new media of your library. The original is never changed.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [], "params": [{"name": "filename", "kind": "text", "label": "File name", "required": false, "default": null, "minimum": null, "maximum": null, "options": [], "max_length": 200, "help": "Without extension; the format gives it."}], "available": true, "unavailable_reason": null}]};
+const CATALOG = {"node_types": [{"type": "media_input", "label": "Image from library", "category": "input", "description": "A ready image of your media library (JPEG, PNG, WebP or TIFF). Without a chosen image, it uses the image given to the run (for example the imported media of an automation).", "inputs": [], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "media_id", "kind": "media", "label": "Image", "required": false, "default": null, "minimum": null, "maximum": null, "options": [], "max_length": null, "help": "Leave empty to use the image given to each run."}], "available": true, "unavailable_reason": null}, {"type": "text", "label": "Texte", "category": "input", "description": "A fixed text, for a watermark or a generation prompt.", "inputs": [], "outputs": [{"name": "text", "type": "text", "label": "Texte", "required": true}], "params": [{"name": "text", "kind": "text", "label": "Texte", "required": true, "default": null, "minimum": null, "maximum": null, "options": [], "max_length": 500, "help": ""}], "available": true, "unavailable_reason": null}, {"type": "resize", "label": "Resize", "category": "transform", "description": "Resizes the image. With one dimension, or in fit mode, the proportions are kept.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "width", "kind": "integer", "label": "Largeur (px)", "required": false, "default": null, "minimum": 1, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "height", "kind": "integer", "label": "Hauteur (px)", "required": false, "default": null, "minimum": 1, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "mode", "kind": "enum", "label": "Mode", "required": false, "default": "fit", "minimum": null, "maximum": null, "options": ["fit", "exact"], "max_length": null, "help": "fit: within width \u00d7 height, proportions kept. exact: both sizes."}], "available": true, "unavailable_reason": null}, {"type": "crop", "label": "Recadrer", "category": "transform", "description": "Keeps a rectangle of the image, in pixels from its top-left corner.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "left", "kind": "integer", "label": "Left (px)", "required": false, "default": 0, "minimum": 0, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "top", "kind": "integer", "label": "Top (px)", "required": false, "default": 0, "minimum": 0, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "width", "kind": "integer", "label": "Largeur (px)", "required": true, "default": null, "minimum": 1, "maximum": 10000, "options": [], "max_length": null, "help": ""}, {"name": "height", "kind": "integer", "label": "Hauteur (px)", "required": true, "default": null, "minimum": 1, "maximum": 10000, "options": [], "max_length": null, "help": ""}], "available": true, "unavailable_reason": null}, {"type": "rotate", "label": "Rotation", "category": "transform", "description": "Rotates the image counter-clockwise. Multiples of 90\u00b0 are lossless.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "angle", "kind": "number", "label": "Angle (\u00b0)", "required": false, "default": 90, "minimum": -360, "maximum": 360, "options": [], "max_length": null, "help": ""}, {"name": "expand", "kind": "boolean", "label": "Enlarge to fit", "required": false, "default": true, "minimum": null, "maximum": null, "options": [], "max_length": null, "help": "Other angles: enlarge the canvas so that no corner is cut."}], "available": true, "unavailable_reason": null}, {"type": "convert", "label": "Convert format", "category": "transform", "description": "Encodes the image as JPEG, PNG or WebP (the format of the next steps and outputs).", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "format", "kind": "enum", "label": "Format", "required": true, "default": "jpeg", "minimum": null, "maximum": null, "options": ["jpeg", "png", "webp"], "max_length": null, "help": ""}, {"name": "quality", "kind": "integer", "label": "Qualité", "required": false, "default": 90, "minimum": 1, "maximum": 100, "options": [], "max_length": null, "help": "JPEG and WebP only."}], "available": true, "unavailable_reason": null}, {"type": "adjust", "label": "Brightness, contrast, saturation", "category": "adjust", "description": "Simple adjustments; 1 leaves the image unchanged.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "brightness", "kind": "number", "label": "Luminosité", "required": false, "default": 1, "minimum": 0, "maximum": 3, "options": [], "max_length": null, "help": ""}, {"name": "contrast", "kind": "number", "label": "Contraste", "required": false, "default": 1, "minimum": 0, "maximum": 3, "options": [], "max_length": null, "help": ""}, {"name": "saturation", "kind": "number", "label": "Saturation", "required": false, "default": 1, "minimum": 0, "maximum": 3, "options": [], "max_length": null, "help": ""}], "available": true, "unavailable_reason": null}, {"type": "watermark", "label": "Text watermark", "category": "adjust", "description": "Writes a text on the image. A connected text input replaces the text parameter.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}, {"name": "text", "type": "text", "label": "Texte", "required": false}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [{"name": "text", "kind": "text", "label": "Texte", "required": false, "default": null, "minimum": null, "maximum": null, "options": [], "max_length": 200, "help": ""}, {"name": "position", "kind": "enum", "label": "Position", "required": false, "default": "bottom_right", "minimum": null, "maximum": null, "options": ["top_left", "top_right", "bottom_left", "bottom_right", "center"], "max_length": null, "help": ""}, {"name": "opacity", "kind": "integer", "label": "Opacity (%)", "required": false, "default": 60, "minimum": 0, "maximum": 100, "options": [], "max_length": null, "help": ""}, {"name": "size", "kind": "integer", "label": "Text size (% of the image)", "required": false, "default": 5, "minimum": 1, "maximum": 50, "options": [], "max_length": null, "help": ""}, {"name": "color", "kind": "enum", "label": "Couleur", "required": false, "default": "white", "minimum": null, "maximum": null, "options": ["white", "black"], "max_length": null, "help": ""}], "available": true, "unavailable_reason": null}, {"type": "ai_generate", "label": "AI generation", "category": "ai", "description": "Generates an image from a prompt (and an optional reference image) with the engine configured on the server. Not available while no engine is configured.", "inputs": [{"name": "prompt", "type": "text", "label": "Description", "required": true}, {"name": "image", "type": "image", "label": "Reference", "required": false}], "outputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "params": [], "available": false, "unavailable_reason": "No generation engine is configured on this server."}, {"type": "output", "label": "Enregistrer dans la bibliothèque", "category": "output", "description": "Saves the image as a new media of your library. The original is never changed.", "inputs": [{"name": "image", "type": "image", "label": "Image", "required": true}], "outputs": [], "params": [{"name": "filename", "kind": "text", "label": "File name", "required": false, "default": null, "minimum": null, "maximum": null, "options": [], "max_length": 200, "help": "Without extension; the format gives it."}], "available": true, "unavailable_reason": null}]};
 const frontendOrigin = `http://localhost:${process.env.E2E_FRONTEND_PORT ?? "3000"}`;
 const cors = {
   "Access-Control-Allow-Origin": frontendOrigin,
@@ -101,7 +101,7 @@ async function setup(page: Page, script: RunScript = () => []) {
   const api = await mockWorkflowsApi(page, script);
   await mockMediaApi(page, { items: [IMAGE], fallbackOthers: true });
   await page.goto(route);
-  await expect(page.getByRole("heading", { level: 1, name: "Workflow Studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Automatisations" })).toBeVisible();
   return api;
 }
 
@@ -114,33 +114,33 @@ const done = (workflow: Json, extra: Json = {}): Json =>
 
 test("builds a workflow in the list view, validates it, saves it and follows its run", async ({ page }) => {
   const api = await setup(page, (workflow) => [runBody(workflow, { status: "running", progress: 50 }), done(workflow)]);
-  await expect(page.getByText("No workflows yet.")).toBeVisible();
-  await expect(page.getByText("AI generation is not available on this server")).toBeVisible();
-  await page.getByRole("button", { name: "New workflow" }).first().click();
+  await expect(page.getByText("Aucune automatisation pour l'instant.")).toBeVisible();
+  await expect(page.getByText("La génération par IA n'est pas disponible sur ce serveur")).toBeVisible();
+  await page.getByRole("button", { name: "Nouvelle automatisation" }).first().click();
 
-  await page.getByRole("radio", { name: "List" }).click();
-  const steps = page.getByRole("list", { name: "Workflow steps" });
+  await page.getByRole("radio", { name: "Liste" }).click();
+  const steps = page.getByRole("list", { name: "Étapes de l'automatisation" });
   await expect(steps.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByTestId("workflow-valid")).toBeVisible();
 
   // Add a resize step: the validation says what is missing.
-  await page.getByLabel("Add a step").selectOption("resize");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Ajouter une étape").selectOption("resize");
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   const issues = page.getByTestId("workflow-issues");
-  await expect(issues).toContainText("Give a width, a height or both.");
-  await expect(issues).toContainText("The image input must be connected.");
-  await expect(page.getByRole("button", { name: "Run workflow" })).toBeDisabled();
+  await expect(issues).toContainText("Indique une largeur, une hauteur ou les deux.");
+  await expect(issues).toContainText("L'entrée image doit être reliée.");
+  await expect(page.getByRole("button", { name: "Lancer l'automatisation" })).toBeDisabled();
 
   // Connect it between the image and the output, and set a width (inspector of the selected step).
-  const inspector = page.getByRole("region", { name: /Settings of Resize/ });
+  const inspector = page.getByRole("region", { name: /Réglages de Resize/ });
   await inspector.getByLabel("Image (image)").selectOption({ label: "Image from library (n1)" });
-  await inspector.getByLabel("Width (px)").fill("320");
-  await steps.getByRole("button", { name: /Save to library/ }).click();
-  await page.getByRole("region", { name: /Settings of Save to library/ }).getByLabel("Image (image)").selectOption({ label: "Resize (n3)" });
+  await inspector.getByLabel("Largeur (px)").fill("320");
+  await steps.getByRole("button", { name: /Enregistrer dans la bibliothèque/ }).click();
+  await page.getByRole("region", { name: /Réglages de Enregistrer dans la bibliothèque/ }).getByLabel("Image (image)").selectOption({ label: "Resize (n3)" });
   await expect(page.getByTestId("workflow-valid")).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Small copies");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("textbox", { name: "Nom", exact: true }).fill("Small copies");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
   const saved = api.saved()[0] as Json;
   expect(saved.name).toBe("Small copies");
@@ -152,15 +152,15 @@ test("builds a workflow in the list view, validates it, saves it and follows its
   expect(saved.graph.nodes.find((n: Json) => n.id === "n3").params).toEqual({ width: 320 });
 
   // The run needs an input image: the media input has none of its own.
-  await page.getByRole("button", { name: "Run workflow" }).click();
-  await expect(page.getByText(/Choose the image to process/)).toBeVisible();
-  await page.getByLabel("Image to process").selectOption({ label: "harbour.png (640 × 480)" });
-  await page.getByRole("button", { name: "Run workflow" }).click();
+  await page.getByRole("button", { name: "Lancer l'automatisation" }).click();
+  await expect(page.getByText(/Choisis l'image à traiter : une étape « Image de la bibliothèque » n'a/)).toBeVisible();
+  await page.getByLabel("Image à traiter").selectOption({ label: "harbour.png (640 × 480)" });
+  await page.getByRole("button", { name: "Lancer l'automatisation" }).click();
   const current = page.getByTestId("current-run");
-  await expect(current).toContainText("Queued");
-  await expect(current).toContainText("Running");
-  await expect(current).toContainText("Succeeded", { timeout: 10_000 });
-  await expect(current).toContainText("1 image saved to your media library");
+  await expect(current).toContainText("En file d'attente");
+  await expect(current).toContainText("En cours");
+  await expect(current).toContainText("Réussie", { timeout: 10_000 });
+  await expect(current).toContainText("1 image enregistrée dans ta bibliothèque");
   const start = api.requests.find((c) => c.method === "POST" && c.path.endsWith("/runs"));
   expect(start?.body).toEqual({ input_media_id: IMAGE.id });
 });
@@ -174,33 +174,33 @@ test("a failed run shows the failing step and can be resumed", async ({ page }) 
         error: i === 1 ? { code: "crop_out_of_bounds", message: "The crop rectangle goes beyond the image (64 × 48 px)." } : null })),
     }),
   ]);
-  await page.getByRole("button", { name: "New workflow" }).first().click();
-  await page.getByRole("radio", { name: "List" }).click();
+  await page.getByRole("button", { name: "Nouvelle automatisation" }).first().click();
+  await page.getByRole("radio", { name: "Liste" }).click();
   await page.getByRole("button", { name: /Image from library/ }).click();
-  await page.getByRole("region", { name: /Settings of Image from library/ }).getByLabel("Image (optional)").selectOption({ label: "harbour.png (640 × 480)" });
-  await page.getByRole("button", { name: "Run workflow" }).click();
+  await page.getByRole("region", { name: /Réglages de Image from library/ }).getByLabel("Image (facultatif)").selectOption({ label: "harbour.png (640 × 480)" });
+  await page.getByRole("button", { name: "Lancer l'automatisation" }).click();
   const current = page.getByTestId("current-run");
-  await expect(current).toContainText("Failed", { timeout: 10_000 });
-  await expect(current.getByText("The run failed")).toBeVisible();
+  await expect(current).toContainText("Échec", { timeout: 10_000 });
+  await expect(current.getByText("L'exécution a échoué")).toBeVisible();
   await expect(current).toContainText("The crop rectangle goes beyond the image (64 × 48 px).");
-  await page.getByRole("button", { name: "Resume from the failed step" }).click();
-  await expect(current).toContainText("attempt 2");
-  await expect(current).toContainText("Succeeded", { timeout: 10_000 });
+  await page.getByRole("button", { name: "Reprendre à l'étape en échec" }).click();
+  await expect(current).toContainText("tentative 2");
+  await expect(current).toContainText("Réussie", { timeout: 10_000 });
 });
 
 test("connects nodes by dragging on the canvas (mouse)", async ({ page, isMobile }) => {
   test.skip(isMobile, "the canvas drag is checked with a mouse; touch uses tap-to-connect and the inspector");
   await setup(page);
-  await page.getByRole("button", { name: "New workflow" }).first().click();
-  await page.getByRole("radio", { name: "Canvas" }).click();
-  const canvas = page.getByRole("application", { name: "Workflow canvas" });
+  await page.getByRole("button", { name: "Nouvelle automatisation" }).first().click();
+  await page.getByRole("radio", { name: "Canevas" }).click();
+  const canvas = page.getByRole("application", { name: "Canevas de l'automatisation" });
   await expect(canvas.getByRole("group")).toHaveCount(2);
-  await page.getByRole("button", { name: "Add Rotate" }).click();
+  await page.getByRole("button", { name: "Ajouter Rotation" }).click();
   await expect(canvas.getByRole("group")).toHaveCount(3);
-  await expect(page.getByTestId("workflow-issues")).toContainText("The image input must be connected.");
+  await expect(page.getByTestId("workflow-issues")).toContainText("L'entrée image doit être reliée.");
 
-  const from = canvas.getByRole("button", { name: "Image from library n1: Image output (image), connect from here" });
-  const to = canvas.getByRole("button", { name: /^Rotate n3: Image input/ });
+  const from = canvas.getByRole("button", { name: "Image from library n1: sortie Image (image), relier à partir d'ici" });
+  const to = canvas.getByRole("button", { name: /^Rotation n3: entrée Image/ });
   const a = await from.boundingBox();
   const b = await to.boundingBox();
   if (!a || !b) throw new Error("ports not visible");
@@ -209,12 +209,12 @@ test("connects nodes by dragging on the canvas (mouse)", async ({ page, isMobile
   await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
   await page.mouse.up();
-  await expect(page.getByText("Connected n1 to n3.")).toBeVisible();
+  await expect(page.getByText("n1 relié à n3.")).toBeVisible();
 
   // Keyboard: move the focused node with the arrow keys, remove it with Delete.
-  const rotate = canvas.getByRole("group", { name: /Rotate \(n3\)/ });
+  const rotate = canvas.getByRole("group", { name: /Rotation \(n3\)/ });
   await rotate.focus();
   await page.keyboard.press("Delete");
   await expect(canvas.getByRole("group")).toHaveCount(2);
-  await expect(page.getByText("Node n3 removed.")).toBeVisible();
+  await expect(page.getByText("Étape n3 retirée.")).toBeVisible();
 });

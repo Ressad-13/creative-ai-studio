@@ -30,13 +30,13 @@ export interface FormError {
 /** "45 seconds", "1 minute", "3 minutes", "1 hour 5 minutes". */
 export function formatRetryDelay(seconds: number): string {
   const total = Math.max(1, Math.ceil(seconds));
-  const plural = (value: number, unit: string) => `${value} ${unit}${value === 1 ? "" : "s"}`;
-  if (total < 60) return plural(total, "second");
+  const plural = (value: number, unit: string) => `${value} ${unit}${value < 2 ? "" : "s"}`;
+  if (total < 60) return plural(total, "seconde");
   const minutes = Math.ceil(total / 60);
   if (minutes < 60) return plural(minutes, "minute");
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest === 0 ? plural(hours, "hour") : `${plural(hours, "hour")} ${plural(rest, "minute")}`;
+  return rest === 0 ? plural(hours, "heure") : `${plural(hours, "heure")} ${plural(rest, "minute")}`;
 }
 
 const passwordField: Partial<Record<AccountFormContext, string>> = {
@@ -57,30 +57,30 @@ function detailFieldErrors(details: { location: (string | number)[]; message: st
 
 export function describeAccountError(error: unknown, context: AccountFormContext): FormError {
   if (!isApiError(error)) {
-    return { message: "Something went wrong in the app. Reload the page and try again.", fieldErrors: {} };
+    return { message: "Un problème est survenu dans l'app. Recharge la page et réessaie.", fieldErrors: {} };
   }
   const { code } = error;
   if (error.kind === "network") {
     return {
-      message: "We could not reach the server. Check your connection and try again.",
+      message: "Impossible de joindre le serveur. Vérifie ta connexion et réessaie.",
       fieldErrors: {},
       code: "network_error",
     };
   }
   if (error.kind === "timeout") {
-    return { message: "The server took too long to respond. Try again.", fieldErrors: {}, code: "timeout" };
+    return { message: "Le serveur a mis trop de temps à répondre. Réessaie.", fieldErrors: {}, code: "timeout" };
   }
   if (error.kind === "invalid_response") {
-    return { message: "The server sent an unexpected response. Try again later.", fieldErrors: {} };
+    return { message: "Le serveur a envoyé une réponse inattendue. Réessaie plus tard.", fieldErrors: {} };
   }
 
   if (error.status === 429 || code === "too_many_attempts" || code === "too_many_requests") {
-    const wait = error.retryAfter !== undefined ? `in ${formatRetryDelay(error.retryAfter)}` : "in a few minutes";
+    const wait = error.retryAfter !== undefined ? `dans ${formatRetryDelay(error.retryAfter)}` : "dans quelques minutes";
     return {
       message:
         code === "too_many_attempts"
-          ? `Too many attempts. For your security, try again ${wait}.`
-          : `Too many requests. Try again ${wait}.`,
+          ? `Trop de tentatives. Pour ta sécurité, réessaie ${wait}.`
+          : `Trop de demandes. Réessaie ${wait}.`,
       fieldErrors: {},
       code: code ?? "too_many_requests",
     };
@@ -89,13 +89,13 @@ export function describeAccountError(error: unknown, context: AccountFormContext
   switch (code) {
     case "email_unchanged":
       return {
-        message: "This is already your email address.",
-        fieldErrors: { new_email: "Enter a different email address." },
+        message: "C'est déjà ton adresse e-mail.",
+        fieldErrors: { new_email: "Saisis une autre adresse e-mail." },
         code,
       };
     case "session_not_found":
       return {
-        message: "This session has already ended. The list has been refreshed.",
+        message: "Cette session est déjà terminée. La liste a été actualisée.",
         fieldErrors: {},
         code,
       };
@@ -103,27 +103,27 @@ export function describeAccountError(error: unknown, context: AccountFormContext
       if (context === "verify_email") {
         return {
           message:
-            "Another account now uses this email address, so your address was not changed. Start a new email change from your account page.",
+            "Un autre compte utilise maintenant cette adresse, ton adresse n'a donc pas été changée. Recommence le changement depuis la page de ton compte.",
           fieldErrors: {},
           code,
         };
       }
       return {
-        message: "An account already exists with this email address.",
-        fieldErrors: { email: "This email address is already in use. Sign in or reset your password." },
+        message: "Un compte existe déjà avec cette adresse e-mail.",
+        fieldErrors: { email: "Cette adresse e-mail est déjà utilisée. Connecte-toi ou réinitialise ton mot de passe." },
         code,
       };
     case "invalid_credentials": {
       const field = passwordField[context];
       if (field) {
-        return { message: "The password is incorrect.", fieldErrors: { [field]: "This password is incorrect." }, code };
+        return { message: "Le mot de passe est incorrect.", fieldErrors: { [field]: "Ce mot de passe est incorrect." }, code };
       }
-      return { message: "The email address or password is incorrect.", fieldErrors: {}, code };
+      return { message: "L'adresse e-mail ou le mot de passe est incorrect.", fieldErrors: {}, code };
     }
     case "version_conflict":
       return {
         message:
-          "Your profile was changed somewhere else (another tab or device). The latest version is now shown: review it and save again.",
+          "Ton profil a été modifié ailleurs (un autre onglet ou appareil). La dernière version est affichée : vérifie-la et enregistre à nouveau.",
         fieldErrors: {},
         code,
       };
@@ -131,27 +131,27 @@ export function describeAccountError(error: unknown, context: AccountFormContext
       return {
         message:
           context === "verify_email"
-            ? "This verification link is invalid or has expired. Request a new one from your account page."
-            : "This reset link is invalid or has expired. Request a new link below.",
+            ? "Ce lien de vérification est invalide ou a expiré. Demandes-en un nouveau depuis la page de ton compte."
+            : "Ce lien est invalide ou a expiré. Demande un nouveau lien ci-dessous.",
         fieldErrors: {},
         code,
       };
     case "invalid_refresh_token":
     case "unauthorized":
-      return { message: "Your session has ended. Sign in again.", fieldErrors: {}, code };
+      return { message: "Ta session est terminée. Reconnecte-toi.", fieldErrors: {}, code };
   }
 
-  if (error.status === 401) return { message: "Your session has ended. Sign in again.", fieldErrors: {}, code };
+  if (error.status === 401) return { message: "Ta session est terminée. Reconnecte-toi.", fieldErrors: {}, code };
   if (error.status === 422 || error.status === 400) {
     const fieldErrors = detailFieldErrors(error.details);
     return {
-      message: Object.keys(fieldErrors).length ? "Check the highlighted fields." : error.message,
+      message: Object.keys(fieldErrors).length ? "Vérifie les champs signalés." : error.message,
       fieldErrors,
       code,
     };
   }
   if (error.status !== undefined && error.status >= 500) {
-    return { message: "The server ran into a problem. Try again in a moment.", fieldErrors: {}, code };
+    return { message: "Le serveur a rencontré un problème. Réessaie dans un instant.", fieldErrors: {}, code };
   }
   // Other 4xx: the API message is written for users.
   return { message: error.message, fieldErrors: {}, code };

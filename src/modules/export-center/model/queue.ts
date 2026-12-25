@@ -83,7 +83,7 @@ export class ExportQueue {
 
   add(title: string, presetName: string, runner: JobRunner): string {
     const id = nextId();
-    this.jobs = [...this.jobs, { id, title, presetName, status: "queued", progress: 0, detail: "Waiting", result: null, error: null }];
+    this.jobs = [...this.jobs, { id, title, presetName, status: "queued", progress: 0, detail: "En attente", result: null, error: null }];
     this.runners.set(id, runner);
     this.emit();
     void this.pump();
@@ -95,7 +95,7 @@ export class ExportQueue {
     if (!job) return;
     if (job.status === "queued") {
       this.runners.delete(id);
-      this.patch(id, { status: "cancelled", detail: "Cancelled", progress: null });
+      this.patch(id, { status: "cancelled", detail: "Annulé", progress: null });
     } else if (job.status === "running") {
       this.controllers.get(id)?.abort();
     }
@@ -147,24 +147,24 @@ export class ExportQueue {
         if (!controller.signal.aborted) this.patch(id, { progress: progress === null ? null : Math.min(1, Math.max(0, progress)), detail });
       },
     };
-    this.patch(id, { status: "running", detail: "Starting", progress: 0 });
+    this.patch(id, { status: "running", detail: "Démarrage", progress: 0 });
     try {
       const result = await runner(context);
       if (controller.signal.aborted) throw new CancelledError();
-      this.patch(id, { status: "done", result, progress: 1, detail: "Done" });
+      this.patch(id, { status: "done", result, progress: 1, detail: "Terminé" });
       if (this.after) {
         const job = this.jobs.find((item) => item.id === id)!;
         try {
           const mediaId = await this.after(job, result, context);
           if (mediaId) this.markSaved(id, mediaId);
-          this.patch(id, { detail: mediaId ? "Done, saved to the library" : "Done" });
+          this.patch(id, { detail: mediaId ? "Terminé, enregistré dans la bibliothèque" : "Terminé" });
         } catch (error) {
-          this.patch(id, { detail: `Done, but not saved to the library: ${error instanceof Error ? error.message : "upload failed"}` });
+          this.patch(id, { detail: `Terminé, mais pas enregistré dans la bibliothèque : ${error instanceof Error ? error.message : "l'envoi a échoué"}` });
         }
       }
     } catch (error) {
       const cancelled = controller.signal.aborted || (error instanceof Error && error.name === "AbortError");
-      this.patch(id, cancelled ? { status: "cancelled", detail: "Cancelled", progress: null } : { status: "failed", error: error instanceof Error ? error.message : "The export failed.", detail: "Failed", progress: null });
+      this.patch(id, cancelled ? { status: "cancelled", detail: "Annulé", progress: null } : { status: "failed", error: error instanceof Error ? error.message : "L'export a échoué.", detail: "Échec", progress: null });
     } finally {
       this.controllers.delete(id);
     }

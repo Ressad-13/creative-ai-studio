@@ -23,9 +23,9 @@ export function AudioProjectsView() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Create"
-        title="Audio Studio"
-        description="Non-destructive audio editing: your recording stays untouched, every edit (gain, fades, trim, regions) is saved as a step you can undo."
+        eyebrow="Créer"
+        title="Studio audio"
+        description="Montage audio non destructif : ton enregistrement reste intact, chaque modification (gain, fondus, coupe, régions) est une étape que tu peux annuler."
       />
       <SessionGate returnPath={audioRoutes.list}>{(service) => <AudioProjects service={service} />}</SessionGate>
     </PageContainer>
@@ -77,17 +77,17 @@ function AudioProjects({ service }: { service: ProjectsService }) {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section aria-labelledby="audio-projects-title" className="flex flex-col gap-3">
         <h2 id="audio-projects-title" className="text-sm font-semibold text-fg">
-          Your audio projects
+          Tes projets audio
         </h2>
         {state.status === "loading" ? (
           <div role="status" aria-live="polite" className="flex flex-col gap-2">
-            <span className="sr-only">Loading your audio projects…</span>
+            <span className="sr-only">Chargement de tes projets audio…</span>
             <Skeleton className="h-16" />
             <Skeleton className="h-16" />
           </div>
         ) : state.status === "error" ? (
           <div className="flex flex-col items-start gap-3">
-            <Alert tone="danger" title="Your projects could not be loaded">
+            <Alert tone="danger" title="Tes projets n'ont pas pu être chargés">
               {state.message}
             </Alert>
             <Button
@@ -97,17 +97,17 @@ function AudioProjects({ service }: { service: ProjectsService }) {
                 setAttempt((value) => value + 1);
               }}
             >
-              Try again
+              Réessayer
             </Button>
           </div>
         ) : (
           <>
             {state.items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line-strong p-6 text-sm text-fg-muted">
-                {state.cursor ? "No audio project in this page of your projects." : "No audio projects yet. Create one to start editing."}
+                {state.cursor ? "Aucun projet audio dans cette page de tes projets." : "Aucun projet audio pour l'instant. Crées-en un pour commencer."}
               </p>
             ) : (
-              <ul aria-label="Audio projects" className="flex flex-col gap-2">
+              <ul aria-label="Projets audio" className="flex flex-col gap-2">
                 {state.items.map((project) => (
                   <li key={project.id}>
                     <Link
@@ -117,8 +117,8 @@ function AudioProjects({ service }: { service: ProjectsService }) {
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium text-fg">{project.name}</span>
                         <span className="block text-xs text-fg-muted">
-                          {project.kind === "mixed" ? "Mixed · " : ""}
-                          {project.deleted_at ? "In trash · " : ""}Updated {formatDateTime(project.updated_at)}
+                          {project.kind === "mixed" ? "Mixte · " : ""}
+                          {project.deleted_at ? "Dans la corbeille · " : ""}Updated {formatDateTime(project.updated_at)}
                         </span>
                       </span>
                       <Icon name="arrowRight" size={18} className="shrink-0 text-fg-subtle" />
@@ -128,13 +128,13 @@ function AudioProjects({ service }: { service: ProjectsService }) {
               </ul>
             )}
             {state.moreError && (
-              <Alert tone="danger" title="More projects could not be loaded">
+              <Alert tone="danger" title="La suite des projets n'a pas pu être chargée">
                 {state.moreError}
               </Alert>
             )}
             {state.cursor && (
               <Button variant="secondary" className="self-start" aria-disabled={state.loadingMore || undefined} onClick={() => void loadMore()}>
-                {state.loadingMore ? "Loading…" : "Load more"}
+                {state.loadingMore ? "Chargement…" : "Afficher plus"}
               </Button>
             )}
           </>
@@ -181,10 +181,10 @@ function CreateAudioProject({ service }: { service: ProjectsService }) {
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3 self-start rounded-lg border border-line bg-surface p-4">
       <h2 id={titleId} className="text-sm font-semibold text-fg">
-        New audio project
+        Nouveau projet audio
       </h2>
       <form noValidate onSubmit={submit} className="flex flex-col gap-3">
-        <FormField id="audio-project-name" label="Name" required error={nameError ?? undefined}>
+        <FormField id="audio-project-name" label="Nom" required error={nameError ?? undefined}>
           {(field) => (
             <Input
               {...field}
@@ -198,11 +198,11 @@ function CreateAudioProject({ service }: { service: ProjectsService }) {
           )}
         </FormField>
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm text-fg">Kind</legend>
+          <legend className="mb-1 text-sm text-fg">Type</legend>
           {(
             [
-              ["audio", "Audio", "One recording to edit."],
-              ["mixed", "Mixed", "A project that may also hold photo or video work later."],
+              ["audio", "Audio", "Un enregistrement à monter."],
+              ["mixed", "Mixte", "A project that may also hold photo or video work later."],
             ] as const
           ).map(([value, label, hint]) => (
             <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-surface-hover">
@@ -221,13 +221,13 @@ function CreateAudioProject({ service }: { service: ProjectsService }) {
           ))}
         </fieldset>
         {formError && (
-          <Alert tone="danger" title="The project was not created">
+          <Alert tone="danger" title="Le projet n'a pas été créé">
             {formError}
           </Alert>
         )}
         <Button type="submit" aria-disabled={pending || undefined}>
           <Icon name="plus" size={18} />
-          {pending ? "Creating…" : "Create and open"}
+          {pending ? "Création…" : "Créer et ouvrir"}
         </Button>
       </form>
     </section>

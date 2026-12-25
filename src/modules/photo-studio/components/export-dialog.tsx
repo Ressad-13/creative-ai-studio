@@ -33,13 +33,13 @@ type Status =
   | { kind: "error"; message: string };
 
 const uploadLabels: Partial<Record<UploadSnapshot["phase"], string>> = {
-  queued: "Preparing the upload…",
-  hashing: "Preparing the upload…",
-  creating: "Creating the media…",
-  uploading: "Uploading…",
-  retrying: "Connection lost, retrying…",
-  completing: "Finishing the upload…",
-  processing: "The library is processing the image…",
+  queued: "Préparation de l'envoi…",
+  hashing: "Préparation de l'envoi…",
+  creating: "Création du média…",
+  uploading: "Envoi…",
+  retrying: "Connexion perdue, nouvel essai…",
+  completing: "Fin de l'envoi…",
+  processing: "La bibliothèque traite l'image…",
 };
 
 function formatBytes(bytes: number): string {
@@ -85,7 +85,7 @@ export function ExportDialog({ open, onClose, api, projectId, projectName, decod
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setStatus({ kind: "downloaded", filename, size: blob.size });
     } catch (error) {
-      setStatus({ kind: "error", message: error instanceof Error ? error.message : "The export failed." });
+      setStatus({ kind: "error", message: error instanceof Error ? error.message : "L'export a échoué." });
     }
   };
 
@@ -95,7 +95,7 @@ export function ExportDialog({ open, onClose, api, projectId, projectName, decod
     try {
       blob = await render();
     } catch (error) {
-      setStatus({ kind: "error", message: error instanceof Error ? error.message : "The export failed." });
+      setStatus({ kind: "error", message: error instanceof Error ? error.message : "L'export a échoué." });
       return;
     }
     const file = new File([blob], filename, { type: format });
@@ -104,7 +104,7 @@ export function ExportDialog({ open, onClose, api, projectId, projectName, decod
     const unsubscribe = task.subscribe(() => {
       const snapshot = task.getSnapshot();
       if (snapshot.phase === "done") setStatus({ kind: "saved", filename });
-      else if (snapshot.phase === "failed") setStatus({ kind: "error", message: snapshot.error?.message ?? "The upload failed." });
+      else if (snapshot.phase === "failed") setStatus({ kind: "error", message: snapshot.error?.message ?? "L'envoi a échoué." });
       else if (snapshot.phase !== "cancelled") setStatus({ kind: "uploading", snapshot });
     });
     setStatus({ kind: "uploading", snapshot: task.getSnapshot() });
@@ -122,14 +122,14 @@ export function ExportDialog({ open, onClose, api, projectId, projectName, decod
       onClose={() => {
         if (!busy) onClose();
       }}
-      title="Export photo"
-      description="Rendered at full resolution in your browser. The original photo is kept unchanged."
+      title="Exporter la photo"
+      description="Rendu en pleine résolution dans ton navigateur. La photo d'origine reste intacte."
     >
       <div className="flex flex-col gap-4" data-testid="export-dialog">
         <SegmentedControl label="Format" value={format} onValueChange={setFormat} options={EXPORT_FORMATS.map(({ value, label }) => ({ value, label }))} className="self-start" />
         {format === "image/jpeg" && (
           <Slider
-            label="Quality"
+            label="Qualité"
             value={quality}
             min={QUALITY_RANGE.min}
             max={QUALITY_RANGE.max}
@@ -145,35 +145,35 @@ export function ExportDialog({ open, onClose, api, projectId, projectName, decod
           {size.width} × {size.height} px · {filename}
         </p>
         {size.reduced && (
-          <Alert tone="warning" title="Reduced to fit this browser">
+          <Alert tone="warning" title="Réduite pour ce navigateur">
             The full size exceeds the largest image this browser can render ({Math.round(geometry.width)} × {Math.round(geometry.height)} px), so the export is
             scaled down.
           </Alert>
         )}
         <div role="status" aria-live="polite" className="text-sm" data-testid="export-status">
-          {status.kind === "rendering" && <span className="text-fg-muted">Rendering at full resolution…</span>}
-          {status.kind === "uploading" && <span className="text-fg-muted">{uploadLabels[status.snapshot.phase] ?? "Saving…"}</span>}
+          {status.kind === "rendering" && <span className="text-fg-muted">Rendu en pleine résolution…</span>}
+          {status.kind === "uploading" && <span className="text-fg-muted">{uploadLabels[status.snapshot.phase] ?? "Enregistrement…"}</span>}
           {status.kind === "downloaded" && (
             <span className="text-fg">
               Downloaded {status.filename} ({formatBytes(status.size)}).
             </span>
           )}
-          {status.kind === "saved" && <span className="text-fg">Saved to your media library as {status.filename}. The original is unchanged.</span>}
+          {status.kind === "saved" && <span className="text-fg">Enregistrée dans ta bibliothèque sous {status.filename}. L&apos;original ne change pas.</span>}
         </div>
         {status.kind === "error" && (
-          <Alert tone="danger" title="The export did not complete">
+          <Alert tone="danger" title="L'export n'est pas allé au bout">
             {status.message}
           </Alert>
         )}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" disabled={busy} onClick={onClose}>
-            Close
+            Fermer
           </Button>
           <Button variant="secondary" disabled={busy} onClick={() => void save()}>
-            Save to library
+            Enregistrer dans la bibliothèque
           </Button>
           <Button variant="primary" disabled={busy} onClick={() => void download()}>
-            Download
+            Télécharger
           </Button>
         </div>
       </div>

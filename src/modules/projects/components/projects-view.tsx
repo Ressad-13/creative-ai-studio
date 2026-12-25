@@ -31,8 +31,8 @@ export function ProjectsView() {
 }
 
 const views: { id: ProjectListView; label: string }[] = [
-  { id: "active", label: "Projects" },
-  { id: "trash", label: "Trash" },
+  { id: "active", label: "Projets" },
+  { id: "trash", label: "Corbeille" },
 ];
 
 function ProjectsScreen({ service }: { service: ProjectsService }) {
@@ -43,18 +43,18 @@ function ProjectsScreen({ service }: { service: ProjectsService }) {
   return (
     <>
       <PageHeader
-        eyebrow="Manage"
-        title="Projects"
-        description="Create, rename, duplicate and restore your projects. Everything shown comes from your account on the server."
+        eyebrow="Gérer"
+        title="Projets"
+        description="Crée, renomme, duplique et restaure tes projets. Tout ce qui s'affiche vient de ton compte sur le serveur."
         actions={
           <Button onClick={() => setCreating(true)}>
             <Icon name="plus" size={18} />
-            New project
+            Nouveau projet
           </Button>
         }
       />
       <LibraryTabs current="projects" />
-      <div role="group" aria-label="Show" className="flex gap-2">
+      <div role="group" aria-label="Afficher" className="flex gap-2">
         {views.map((entry) => (
           <button
             key={entry.id}
@@ -163,7 +163,7 @@ function ProjectList({ view, service, onCreate }: { view: ProjectListView; servi
       remove(project.id);
       setNotice({
         tone: "success",
-        text: action === "restore" ? `"${project.name}" was restored to your projects.` : `"${project.name}" was deleted permanently.`,
+        text: action === "restore" ? `« ${project.name} » a été restauré dans tes projets.` : `« ${project.name} » a été supprimé définitivement.`,
       });
     } catch (error) {
       const described = describeProjectError(error, action);
@@ -177,35 +177,35 @@ function ProjectList({ view, service, onCreate }: { view: ProjectListView; servi
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       <h2 id={headingId} className="sr-only">
-        {view === "trash" ? "Trash" : "Your projects"}
+        {view === "trash" ? "Corbeille" : "Tes projets"}
       </h2>
       {notice && (
-        <Alert ref={noticeRef} tone={notice.tone} title={notice.tone === "success" ? "Done" : "The action failed"}>
+        <Alert ref={noticeRef} tone={notice.tone} title={notice.tone === "success" ? "Terminé" : "L'action a échoué"}>
           {notice.text}
         </Alert>
       )}
       {state.status === "loading" ? (
         <div role="status" aria-live="polite" className="flex flex-col gap-3">
-          <span className="sr-only">Loading projects…</span>
+          <span className="sr-only">Chargement des projets…</span>
           <Skeleton className="h-20" />
           <Skeleton className="h-20" />
           <Skeleton className="h-20" />
         </div>
       ) : state.status === "error" ? (
         <div className="flex flex-col items-start gap-3">
-          <Alert tone="danger" title="The projects could not be loaded">
+          <Alert tone="danger" title="Les projets n'ont pas pu être chargés">
             {state.message}
           </Alert>
           <Button variant="secondary" onClick={reload}>
             <Icon name="refresh" size={18} />
-            Try again
+            Réessayer
           </Button>
         </div>
       ) : state.items.length === 0 ? (
         <EmptyState view={view} onCreate={onCreate} />
       ) : (
         <>
-          <ul className="flex flex-col gap-3" aria-label={view === "trash" ? "Projects in the trash" : "Projects"}>
+          <ul className="flex flex-col gap-3" aria-label={view === "trash" ? "Projets dans la corbeille" : "Projets"}>
             {state.items.map((project) => (
               <li key={project.id}>
                 {view === "trash" ? (
@@ -222,13 +222,13 @@ function ProjectList({ view, service, onCreate }: { view: ProjectListView; servi
             ))}
           </ul>
           {moreError && (
-            <Alert tone="danger" title="More projects could not be loaded">
+            <Alert tone="danger" title="La suite des projets n'a pas pu être chargée">
               {moreError}
             </Alert>
           )}
           {state.cursor && (
             <Button variant="secondary" className="self-center" aria-disabled={loadingMore || undefined} onClick={() => void loadMore()}>
-              {loadingMore ? "Loading…" : "Load more"}
+              {loadingMore ? "Chargement…" : "Afficher plus"}
             </Button>
           )}
         </>
@@ -245,16 +245,16 @@ function EmptyState({ view, onCreate }: { view: ProjectListView; onCreate: () =>
       </span>
       {view === "trash" ? (
         <>
-          <p className="text-base font-medium text-fg">The trash is empty</p>
-          <p className="max-w-sm text-sm text-fg-muted">Projects you move to the trash appear here until you restore or delete them.</p>
+          <p className="text-base font-medium text-fg">La corbeille est vide</p>
+          <p className="max-w-sm text-sm text-fg-muted">Les projets mis à la corbeille apparaissent ici jusqu&apos;à ce que tu les restaures ou les supprimes.</p>
         </>
       ) : (
         <>
-          <p className="text-base font-medium text-fg">No projects yet</p>
-          <p className="max-w-sm text-sm text-fg-muted">Create your first project to start editing. Your history and versions are saved on the server.</p>
+          <p className="text-base font-medium text-fg">Aucun projet pour l&apos;instant</p>
+          <p className="max-w-sm text-sm text-fg-muted">Crée ton premier projet pour commencer. Ton historique et tes versions sont enregistrés sur le serveur.</p>
           <Button onClick={onCreate}>
             <Icon name="plus" size={18} />
-            Create a project
+            Créer un projet
           </Button>
         </>
       )}
@@ -298,7 +298,7 @@ function TrashItem({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className="truncate text-sm font-medium text-fg">{project.name}</span>
-          <Pill tone="warning">In trash</Pill>
+          <Pill tone="warning">Dans la corbeille</Pill>
         </span>
         <span className="text-xs text-fg-subtle">
           {kindLabels[project.kind]}
@@ -308,19 +308,19 @@ function TrashItem({
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
-          aria-label={`Restore ${project.name}`}
+          aria-label={`Restaurer ${project.name}`}
           aria-disabled={pending || undefined}
           onClick={() => !pending && onRestore()}
         >
           <Icon name="restore" size={18} />
-          Restore
+          Restaurer
         </Button>
         <ConfirmAction
-          label="Delete permanently"
-          ariaLabel={`Delete ${project.name} permanently`}
-          question={`Delete "${project.name}" and its history for good?`}
-          confirmLabel="Delete permanently"
-          pendingLabel="Deleting…"
+          label="Supprimer définitivement"
+          ariaLabel={`Supprimer définitivement ${project.name}`}
+          question={`Supprimer « ${project.name} » et son historique pour de bon ?`}
+          confirmLabel="Supprimer définitivement"
+          pendingLabel="Suppression…"
           pending={pending}
           onConfirm={onDelete}
         />

@@ -53,16 +53,16 @@ test("a video project is edited through the real API: add, split, mute, undo and
 
   const email = `video-${testInfo.project.name}-${Date.now()}@example.com`;
   await page.goto("/account/sign-up");
-  const signUp = page.getByRole("form", { name: "Create an account" });
-  await signUp.getByLabel("Email", { exact: true }).fill(email);
-  await signUp.getByLabel("Password", { exact: true }).fill(password);
-  await signUp.getByLabel("Confirm password").fill(password);
-  await signUp.getByRole("button", { name: "Create account" }).click();
+  const signUp = page.getByRole("form", { name: "Créer un compte" });
+  await signUp.getByLabel("E-mail", { exact: true }).fill(email);
+  await signUp.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await signUp.getByLabel("Confirme le mot de passe").fill(password);
+  await signUp.getByRole("button", { name: "Créer le compte" }).click();
   await expect(page).toHaveURL(/\/account\/settings$/);
 
   await page.goto("/video-studio");
-  await page.getByLabel("Name").fill("Live video");
-  await page.getByRole("button", { name: "Create and open" }).click();
+  await page.getByLabel("Nom").fill("Live video");
+  await page.getByRole("button", { name: "Créer et ouvrir" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Live video" })).toBeVisible();
   const projectId = new URL(page.url()).pathname.split("/").at(-1)!;
 
@@ -78,7 +78,7 @@ test("a video project is edited through the real API: add, split, mute, undo and
   };
 
   const file = readFileSync(path.join(__dirname, "fixtures", "clip-red-2s.webm"));
-  await page.getByLabel("Upload a video").setInputFiles({ name: "live.webm", mimeType: "video/webm", buffer: file });
+  await page.getByLabel("Importer une vidéo").setInputFiles({ name: "live.webm", mimeType: "video/webm", buffer: file });
   const clips = page.getByTestId("timeline-clip");
   await expect
     .poll(
@@ -89,7 +89,7 @@ test("a video project is edited through the real API: add, split, mute, undo and
       { timeout: 60_000, intervals: [500, 1000, 2000] },
     )
     .toBe(1);
-  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await expect(page.getByTestId("save-status")).toHaveText("Tout est enregistré");
   // The server stores no length for video; the browser read it from the metadata.
   await expect(page.getByTestId("clip-length")).toContainText("0:02.0");
   const added = await videoState();
@@ -98,20 +98,20 @@ test("a video project is edited through the real API: add, split, mute, undo and
 
   await page.getByTestId("timeline-ruler").click({ position: { x: 40, y: 10 } });
   await clips.first().click();
-  await page.getByRole("button", { name: "Split", exact: true }).click();
+  await page.getByRole("button", { name: "Couper", exact: true }).click();
   await expect(clips).toHaveCount(2);
-  await page.getByRole("button", { name: "Mute", exact: true }).click();
-  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await page.getByRole("button", { name: "Couper le son", exact: true }).click();
+  await expect(page.getByTestId("save-status")).toHaveText("Tout est enregistré");
   await expect.poll(async () => (await videoState()).clips.map((clip: { in_ms: number; muted: boolean }) => [clip.in_ms, clip.muted])).toEqual([
     [0, false],
     [1000, true],
   ]);
-  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Clip split at source 0:01.0");
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Clip split at source 0:01.0");
 
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByText("Undone", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByText("Annulé", { exact: true })).toBeVisible();
   await expect.poll(async () => (await videoState()).clips[1]?.muted).toBe(false);
-  await page.getByRole("button", { name: "Redo" }).click();
-  await expect(page.getByText("Redone", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Rétablir" }).click();
+  await expect(page.getByText("Rétabli", { exact: true })).toBeVisible();
   await expect.poll(async () => (await videoState()).clips[1]?.muted).toBe(true);
 });

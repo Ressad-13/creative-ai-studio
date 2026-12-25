@@ -43,19 +43,19 @@ export interface ProjectError {
 }
 
 const notFoundMessages: Partial<Record<ProjectAction, string>> = {
-  delete_version: "This version no longer exists. The list has been refreshed.",
-  restore_version: "This version no longer exists. The list has been refreshed.",
+  delete_version: "Cette version n'existe plus. La liste a été actualisée.",
+  restore_version: "Cette version n'existe plus. La liste a été actualisée.",
 };
 
 /** Messages of the audio studio codes (backend/app/services/projects_audio.py); they take precedence for audio actions. */
 const audioMessages: Record<string, string> = {
-  not_an_audio_project: "This project is not an audio project. Open it from Projects, or create an audio project.",
-  media_not_found: "This recording is no longer in your media library. Choose another one.",
-  media_not_audio: "This file is not an audio file. Choose a recording.",
-  media_not_ready: "This recording is still being processed. Try again in a moment.",
-  time_outside_media: "This time is outside the recording. Nothing was changed.",
-  region_not_found: "This region no longer exists (it may have been removed on another device). The latest state has been loaded.",
-  too_many_regions: "An audio project holds at most 500 regions. Remove a region first.",
+  not_an_audio_project: "Ce projet n'est pas un projet audio. Ouvre-le depuis Projets, ou crée un projet audio.",
+  media_not_found: "Cet enregistrement n'est plus dans ta bibliothèque. Choisis-en un autre.",
+  media_not_audio: "Ce fichier n'est pas un son. Choisis un enregistrement.",
+  media_not_ready: "Cet enregistrement est encore en traitement. Réessaie dans un instant.",
+  time_outside_media: "Ce moment est en dehors de l'enregistrement. Rien n'a été modifié.",
+  region_not_found: "Cette région n'existe plus (elle a peut-être été retirée sur un autre appareil). Le dernier état a été chargé.",
+  too_many_regions: "Un projet audio contient au maximum 500 régions. Retire d'abord une région.",
 };
 
 function detailFieldErrors(details: { location: (string | number)[]; message: string }[]): Record<string, string> {
@@ -76,19 +76,19 @@ export function describeProjectError(error: unknown, action: ProjectAction): Pro
     ...extra,
   });
 
-  if (!isApiError(error)) return result("Something went wrong in the app. Reload the page and try again.");
+  if (!isApiError(error)) return result("Un problème est survenu dans l'app. Recharge la page et réessaie.");
   if (error.kind === "network") {
-    return result("We could not reach the server. Check your connection and try again.", { code: "network_error" });
+    return result("Impossible de joindre le serveur. Vérifie ta connexion et réessaie.", { code: "network_error" });
   }
-  if (error.kind === "timeout") return result("The server took too long to respond. Try again.", { code: "timeout" });
-  if (error.kind === "invalid_response") return result("The server sent an unexpected response. Try again later.");
+  if (error.kind === "timeout") return result("Le serveur a mis trop de temps à répondre. Réessaie.", { code: "timeout" });
+  if (error.kind === "invalid_response") return result("Le serveur a envoyé une réponse inattendue. Réessaie plus tard.");
 
   const { code } = error;
   if (isTokenRejection(error)) {
-    return result("Your session has ended. Sign in again.", { code: "unauthorized", sessionEnded: true });
+    return result("Ta session est terminée. Reconnecte-toi.", { code: "unauthorized", sessionEnded: true });
   }
   if (error.status === 404) {
-    return result(notFoundMessages[action] ?? "This project does not exist or is no longer available.", {
+    return result(notFoundMessages[action] ?? "Ce projet n'existe pas ou n'est plus disponible.", {
       code: code ?? "not_found",
       notFound: true,
     });
@@ -100,77 +100,77 @@ export function describeProjectError(error: unknown, action: ProjectAction): Pro
   switch (code) {
     case "version_conflict":
       return result(
-        "This project was changed in another tab or on another device. The latest version has been loaded: check it and try again.",
+        "Ce projet a été modifié dans un autre onglet ou sur un autre appareil. La dernière version a été chargée : vérifie-la et réessaie.",
         { code },
       );
     case "sequence_conflict":
-      return result("The history changed in another tab or on another device. It has been reloaded: try again.", { code });
+      return result("L'historique a changé dans un autre onglet ou sur un autre appareil. Il a été rechargé : réessaie.", { code });
     case "project_in_trash":
-      return result("This project is in the trash. Restore it to make changes.", { code });
+      return result("Ce projet est dans la corbeille. Restaure-le pour le modifier.", { code });
     case "project_not_in_trash":
-      return result("Only a project in the trash can be deleted permanently.", { code });
+      return result("Seul un projet dans la corbeille peut être supprimé définitivement.", { code });
     case "nothing_to_undo":
-      return result("There is nothing to undo.", { code });
+      return result("Il n'y a rien à annuler.", { code });
     case "nothing_to_redo":
-      return result("There is nothing to redo.", { code });
+      return result("Il n'y a rien à rétablir.", { code });
     case "not_a_photo_project":
-      return result("This project is not a photo project. Open it from Projects, or create a photo project.", { code });
+      return result("Ce projet n'est pas un projet photo. Ouvre-le depuis Projets, ou crée un projet photo.", { code });
     case "media_not_found":
-      if (action === "video_edit") return result("This video is no longer in your media library. Choose another one.", { code });
-      return result("This image is no longer in your media library. Choose another one.", { code });
+      if (action === "video_edit") return result("Cette vidéo n'est plus dans ta bibliothèque. Choisis-en une autre.", { code });
+      return result("Cette image n'est plus dans ta bibliothèque. Choisis-en une autre.", { code });
     case "media_not_an_image":
-      return result("This file is not an image. Choose a photo.", { code });
+      return result("Ce fichier n'est pas une image. Choisis une photo.", { code });
     case "media_not_ready":
-      if (action === "video_edit") return result("This video is still being processed. Try again in a moment.", { code });
-      return result("This image is still being processed. Try again in a moment.", { code });
+      if (action === "video_edit") return result("Cette vidéo est encore en traitement. Réessaie dans un instant.", { code });
+      return result("Cette image est encore en traitement. Réessaie dans un instant.", { code });
     case "not_a_video_project":
-      return result("This project is not a video project. Open it from Projects, or create a video project.", { code });
+      return result("Ce projet n'est pas un projet vidéo. Ouvre-le depuis Projets, ou crée un projet vidéo.", { code });
     case "media_not_a_video":
-      return result("This file is not a video. Choose a video.", { code });
+      return result("Ce fichier n'est pas une vidéo. Choisis une vidéo.", { code });
     case "time_outside_media":
-      return result("This point is outside the video. Nothing was changed.", { code });
+      return result("Ce point est en dehors de la vidéo. Rien n'a été modifié.", { code });
     case "time_outside_clip":
-      return result("The cut must fall inside the clip. Move the playhead into the clip and try again.", { code });
+      return result("La coupe doit tomber dans le clip. Place la tête de lecture dans le clip et réessaie.", { code });
     case "clip_not_found":
-      return result("This clip is no longer on the timeline (it may have been changed elsewhere). The timeline has been reloaded.", { code });
+      return result("Ce clip n'est plus sur la timeline (il a peut-être été modifié ailleurs). La timeline a été rechargée.", { code });
     case "clip_already_exists":
-      return result("This clip was already added. The timeline has been reloaded.", { code });
+      return result("Ce clip a déjà été ajouté. La timeline a été rechargée.", { code });
     case "too_many_clips":
-      return result("A timeline holds at most 500 clips. Remove a clip before adding another.", { code });
+      return result("Une timeline contient au maximum 500 clips. Retire un clip avant d'en ajouter un autre.", { code });
     case "audio_on_video_track":
-      return result("A sound file goes on an audio track (A1 to A8). Nothing was changed.", { code });
+      return result("Un son va sur une piste audio (A1 à A8). Rien n'a été modifié.", { code });
     case "text_not_found":
-      return result("This text is no longer on the timeline (it may have been changed elsewhere). The timeline has been reloaded.", { code });
+      return result("Ce texte n'est plus sur la timeline (il a peut-être été modifié ailleurs). La timeline a été rechargée.", { code });
     case "text_already_exists":
-      return result("This text was already added. The timeline has been reloaded.", { code });
+      return result("Ce texte a déjà été ajouté. La timeline a été rechargée.", { code });
     case "too_many_texts":
-      return result("A timeline holds at most 2000 texts and subtitles. Remove some before adding more.", { code });
+      return result("Une timeline contient au maximum 2000 textes et sous-titres. Retires-en avant d'en ajouter.", { code });
     case "invalid_operation_parameters":
     case "unknown_operation_type":
-      return result("The edit was refused by the server. Nothing was changed.", { code });
+      return result("La modification a été refusée par le serveur. Rien n'a été modifié.", { code });
     case "invalid_cursor":
-      return result("The list changed. Reload it to continue.", { code });
+      return result("La liste a changé. Recharge-la pour continuer.", { code });
   }
   if (error.status === 422) {
     const fieldErrors = detailFieldErrors(error.details);
     return result(
-      Object.keys(fieldErrors).length > 0 ? "Check the highlighted field." : "The request was not accepted. Check the values and try again.",
+      Object.keys(fieldErrors).length > 0 ? "Vérifie le champ signalé." : "La demande n'a pas été acceptée. Vérifie les valeurs et réessaie.",
       { code: code ?? "validation_error", fieldErrors },
     );
   }
   if (error.status === 429) {
-    return result(`Too many requests. ${waitAdvice(error)}`, { code: code ?? "too_many_requests", retryAfter: error.retryAfter });
+    return result(`Trop de demandes. ${waitAdvice(error)}`, { code: code ?? "too_many_requests", retryAfter: error.retryAfter });
   }
   if (error.status === 413) {
     return result(
       action === "create" || action === "rename" || action === "create_version"
-        ? "This request is too large for the server. Use a shorter name and try again."
-        : "This request is too large for the server. Nothing was changed.",
+        ? "Cette demande est trop grosse pour le serveur. Utilise un nom plus court et réessaie."
+        : "Cette demande est trop grosse pour le serveur. Rien n'a été modifié.",
       { code: code ?? "request_too_large" },
     );
   }
   if (error.status !== undefined && error.status >= 500) {
-    return result("The server ran into a problem. Try again in a moment.", { code });
+    return result("Le serveur a rencontré un problème. Réessaie dans un instant.", { code });
   }
-  return result("The request could not be completed. Try again.", { code });
+  return result("La demande n'a pas pu aboutir. Réessaie.", { code });
 }

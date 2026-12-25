@@ -74,14 +74,14 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
         current.status === "ready" ? { ...current, items: [version, ...current.items] } : current,
       );
       setName("");
-      setNotice({ tone: "success", title: "Version saved", text: `"${version.name}" points to state #${version.sequence}.` });
+      setNotice({ tone: "success", title: "Version enregistrée", text: `« ${version.name} » renvoie à l'état n° ${version.sequence}.` });
     } catch (cause) {
       const described = describeProjectError(cause, "create_version");
       if (described.fieldErrors.name) {
         setNameError(described.fieldErrors.name);
         nameRef.current?.focus();
       } else {
-        setNotice({ tone: "danger", title: "The version was not saved", text: described.message });
+        setNotice({ tone: "danger", title: "La version n'a pas été enregistrée", text: described.message });
       }
     } finally {
       setCreating(false);
@@ -97,21 +97,21 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
       if (outcome.status === "applied") {
         setNotice({
           tone: "success",
-          title: "Version restored",
-          text: `"${version.name}" was restored as operation #${outcome.operation.sequence}. You can undo it.`,
+          title: "Version restaurée",
+          text: `« ${version.name} » a été restaurée comme opération n° ${outcome.operation.sequence}. Tu peux l'annuler.`,
         });
       } else {
         setNotice({
           tone: "warning",
-          title: "The history changed",
-          text: "New operations were saved in another tab or on another device. The project has been reloaded: try again.",
+          title: "L'historique a changé",
+          text: "De nouvelles opérations ont été enregistrées dans un autre onglet ou sur un autre appareil. Le projet a été rechargé : réessaie.",
         });
       }
       await reloadProject();
     } catch (error) {
       const described = describeProjectError(error, "restore_version");
       if (described.notFound) removeVersion(version.id);
-      setNotice({ tone: "danger", title: "The version was not restored", text: described.message });
+      setNotice({ tone: "danger", title: "La version n'a pas été restaurée", text: described.message });
     } finally {
       setPendingId(null);
     }
@@ -124,11 +124,11 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
     try {
       await service.deleteVersion(project.id, version.id);
       removeVersion(version.id);
-      setNotice({ tone: "success", title: "Version deleted", text: `"${version.name}" was deleted. The history is unchanged.` });
+      setNotice({ tone: "success", title: "Version supprimée", text: `« ${version.name} » a été supprimée. L'historique ne change pas.` });
     } catch (error) {
       const described = describeProjectError(error, "delete_version");
       if (described.notFound) removeVersion(version.id);
-      setNotice({ tone: "danger", title: "The version was not deleted", text: described.message });
+      setNotice({ tone: "danger", title: "La version n'a pas été supprimée", text: described.message });
     } finally {
       setPendingId(null);
     }
@@ -145,7 +145,7 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
           : current,
       );
     } catch (error) {
-      setNotice({ tone: "danger", title: "More versions could not be loaded", text: describeProjectError(error, "versions").message });
+      setNotice({ tone: "danger", title: "La suite des versions n'a pas pu être chargée", text: describeProjectError(error, "versions").message });
     } finally {
       setLoadingMore(false);
     }
@@ -159,15 +159,15 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
             <CardTitle id="versions-title" className="text-base">
               Versions
             </CardTitle>
-            <p className="text-xs text-fg-subtle">Name the current state to come back to it later.</p>
+            <p className="text-xs text-fg-subtle">Nomme l&apos;état actuel pour y revenir plus tard.</p>
           </div>
         </CardHeader>
         <CardBody className="flex flex-col gap-4">
           {readOnly ? (
-            <p className="text-sm text-fg-muted">Restore the project from the trash to save or restore versions.</p>
+            <p className="text-sm text-fg-muted">Restaure le projet depuis la corbeille pour enregistrer ou restaurer des versions.</p>
           ) : (
-            <form noValidate aria-label="New version" onSubmit={handleCreate} className="flex flex-col gap-3 sm:flex-row sm:items-start">
-              <FormField id="version-name" label="Version name" required error={nameError} className="flex-1">
+            <form noValidate aria-label="Nouvelle version" onSubmit={handleCreate} className="flex flex-col gap-3 sm:flex-row sm:items-start">
+              <FormField id="version-name" label="Nom de la version" required error={nameError} className="flex-1">
                 {(control) => (
                   <Input
                     {...control}
@@ -185,7 +185,7 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
               </FormField>
               <Button type="submit" className="sm:mt-7" aria-disabled={creating || undefined}>
                 <Icon name="bookmark" size={18} />
-                {creating ? "Saving…" : "Save version"}
+                {creating ? "Enregistrement…" : "Enregistrer la version"}
               </Button>
             </form>
           )}
@@ -193,23 +193,23 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
 
           {state.status === "loading" ? (
             <div role="status" aria-live="polite" className="flex flex-col gap-2">
-              <span className="sr-only">Loading the versions…</span>
+              <span className="sr-only">Chargement des versions…</span>
               <Skeleton className="h-14" />
             </div>
           ) : state.status === "error" ? (
             <div className="flex flex-col items-start gap-3">
-              <Alert tone="danger" title="The versions could not be loaded">
+              <Alert tone="danger" title="Les versions n'ont pas pu être chargées">
                 {state.message}
               </Alert>
               <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
-                Try again
+                Réessayer
               </Button>
             </div>
           ) : state.items.length === 0 ? (
-            <p className="text-sm text-fg-muted">No saved versions yet.</p>
+            <p className="text-sm text-fg-muted">Aucune version enregistrée pour l&apos;instant.</p>
           ) : (
             <>
-              <ul aria-label="Saved versions, newest first" className="flex flex-col divide-y divide-line rounded-md border border-line">
+              <ul aria-label="Versions enregistrées, les plus récentes d'abord" className="flex flex-col divide-y divide-line rounded-md border border-line">
                 {state.items.map((version) => (
                   <li key={version.id} className="flex flex-col gap-3 px-3 py-3">
                     <div className="flex min-w-0 flex-col gap-0.5">
@@ -222,19 +222,19 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
                       <div className="flex flex-wrap gap-2">
                         <Button
                           variant="secondary"
-                          aria-label={`Restore version ${version.name}`}
+                          aria-label={`Restaurer la version ${version.name}`}
                           aria-disabled={pendingId === version.id || undefined}
                           onClick={() => void restore(version)}
                         >
                           <Icon name="restore" size={18} />
-                          {pendingId === version.id ? "Working…" : "Restore"}
+                          {pendingId === version.id ? "En cours…" : "Restaurer"}
                         </Button>
                         <ConfirmAction
-                          label="Delete"
-                          ariaLabel={`Delete version ${version.name}`}
-                          question={`Delete the version "${version.name}"? The history is kept.`}
-                          confirmLabel="Delete version"
-                          pendingLabel="Deleting…"
+                          label="Supprimer"
+                          ariaLabel={`Supprimer la version ${version.name}`}
+                          question={`Supprimer la version « ${version.name} » ? L'historique est conservé.`}
+                          confirmLabel="Supprimer la version"
+                          pendingLabel="Suppression…"
                           pending={pendingId === version.id}
                           onConfirm={() => void remove(version)}
                         />
@@ -245,7 +245,7 @@ export function VersionsPanel({ project, service, reloadProject }: VersionsPanel
               </ul>
               {state.cursor && (
                 <Button variant="secondary" className="self-center" aria-disabled={loadingMore || undefined} onClick={() => void loadMore()}>
-                  {loadingMore ? "Loading…" : "Load more versions"}
+                  {loadingMore ? "Chargement…" : "Afficher plus de versions"}
                 </Button>
               )}
             </>

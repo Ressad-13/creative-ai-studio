@@ -34,8 +34,8 @@ export function useSaveAudio(api: MediaApi, projectId: string) {
     pending.current.delete(item.id);
     const { snapshot } = item;
     if (snapshot.phase === "done" && snapshot.media?.status === "ready") waiter.resolve(snapshot.media);
-    else if (snapshot.phase === "done") waiter.reject(new SaveError("The file was uploaded and is still being processed. It will appear in your library in a moment.", item));
-    else waiter.reject(new SaveError(snapshot.error?.message ?? "The file could not be uploaded.", item));
+    else if (snapshot.phase === "done") waiter.reject(new SaveError("Le fichier est envoyé et encore en traitement. Il apparaîtra dans ta bibliothèque dans un instant.", item));
+    else waiter.reject(new SaveError(snapshot.error?.message ?? "Le fichier n'a pas pu être envoyé.", item));
   }, []);
   const { queue, items } = useUploadQueue(api, onFinished);
 

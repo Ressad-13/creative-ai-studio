@@ -11,7 +11,7 @@ export const appConfig = {
   name: process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Creative AI Studio",
   shortName: "CAS",
   description:
-    "Professional AI-powered photo editing, video creation, generation and post-production platform.",
+    "Retouche photo, montage vidéo, son et génération d'images, sur ton téléphone.",
   version: "0.1.0",
   /** Current roadmap phase (ROADMAP.md). */
   roadmapPhase: 1,

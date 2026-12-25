@@ -6,9 +6,9 @@ import { clipping, histogram, vectorscope, waveform } from "@/lib/color/scopes";
 type ScopeKind = "histogram" | "waveform" | "vectorscope";
 
 const KINDS: readonly { id: ScopeKind; label: string }[] = [
-  { id: "histogram", label: "Histogram" },
-  { id: "waveform", label: "Waveform" },
-  { id: "vectorscope", label: "Vectorscope" },
+  { id: "histogram", label: "Histogramme" },
+  { id: "waveform", label: "Forme d'onde" },
+  { id: "vectorscope", label: "Vecteurscope" },
 ];
 
 const SAMPLE_EDGE = 320;
@@ -86,7 +86,7 @@ export function ColorScopes({ source, watch }: { source: () => CanvasImageSource
         }
       }
       context.putImageData(image, 0, 0);
-      setSummary("Luma from left to right of the picture: bottom is black, top is white.");
+      setSummary("Luminance de gauche à droite de l'image : en bas le noir, en haut le blanc.");
     } else {
       const size = HEIGHT;
       const counts = vectorscope(pixels, size);
@@ -108,7 +108,7 @@ export function ColorScopes({ source, watch }: { source: () => CanvasImageSource
       context.moveTo(WIDTH / 2, HEIGHT / 2);
       context.lineTo(WIDTH / 2 - Math.cos((33 * Math.PI) / 180) * (size / 2), HEIGHT / 2 - Math.sin((33 * Math.PI) / 180) * (size / 2));
       context.stroke();
-      setSummary("Colour spread: the centre is grey, the distance is saturation; the line marks skin tones.");
+      setSummary("Répartition des couleurs : le centre est gris, la distance indique la saturation ; la ligne marque les tons de peau.");
     }
   }, [kind, source]);
 
@@ -124,7 +124,7 @@ export function ColorScopes({ source, watch }: { source: () => CanvasImageSource
           Scopes
         </h3>
         <button type="button" className="min-h-11 rounded-md px-2 text-xs text-fg-muted hover:text-fg" onClick={draw}>
-          Refresh
+          Actualiser
         </button>
       </div>
       <div role="radiogroup" aria-label="Scope" className="grid grid-cols-3 gap-1">
@@ -143,7 +143,7 @@ export function ColorScopes({ source, watch }: { source: () => CanvasImageSource
       </div>
       <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className="h-auto w-full rounded-md border border-line" role="img" aria-label={`${kind} of the picture`} data-testid="scope-canvas" />
       <p className="text-xs text-fg-muted" data-testid="scope-summary" aria-live="polite">
-        {unavailable ? "The scopes cannot read this picture." : summary}
+        {unavailable ? "Les scopes ne peuvent pas lire cette image." : summary}
       </p>
     </section>
   );

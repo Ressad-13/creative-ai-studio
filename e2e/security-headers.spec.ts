@@ -28,11 +28,11 @@ test("the CSP allows the app and its backend, and nothing is blocked", async ({ 
   await page.goto("/tools");
   expect((await health).status()).toBe(200);
   await page.getByTestId("technical-details").locator("summary").click();
-  await expect(page.getByRole("region", { name: "Backend API" }).getByText(/^(Connected|Degraded)$/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "API du serveur" }).getByText(/^(Connecté|Dégradé)$/)).toBeVisible();
 
   // Navigation (client-side, RSC requests) must not be blocked either.
   await page.goto("/photo-studio");
-  await expect(page.getByRole("heading", { level: 1, name: "Photo Studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Studio photo" })).toBeVisible();
   expect(violations).toEqual([]);
 });
 

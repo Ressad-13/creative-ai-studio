@@ -24,7 +24,7 @@ import { useProjectCover } from "../use-project-cover";
 export const RECENT_PROJECTS_COUNT = 6;
 
 /**
- * "Recent projects" card of the dashboard (DSH). Signed in: the latest
+ * "Projets récents" card of the dashboard (DSH). Signed in: the latest
  * updated projects with a cover thumbnail when the project has a ready image,
  * loaded only when the row becomes visible. Signed out: an invitation to sign in.
  */
@@ -35,7 +35,7 @@ export function RecentProjects() {
     return (
       <ProjectsCard>
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
-          <span className="sr-only">Loading your projects…</span>
+          <span className="sr-only">Chargement de tes projets…</span>
           <Skeleton className="h-14" />
           <Skeleton className="h-14" />
           <Skeleton className="h-14" />
@@ -46,7 +46,7 @@ export function RecentProjects() {
   return <SignedOutProjects />;
 }
 
-function ProjectsCard({ title = "Projects", action, children }: { title?: string; action?: React.ReactNode; children: React.ReactNode }) {
+function ProjectsCard({ title = "Projets", action, children }: { title?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card className="lg:col-span-2 lg:self-start">
       <CardHeader>
@@ -63,11 +63,11 @@ function SignedOutProjects() {
     <ProjectsCard>
       <EmptyState
         icon="projects"
-        title="Sign in to see your projects"
-        description="Projects keep your edits, history and versions together. They are private to your account."
+        title="Connecte-toi pour voir tes projets"
+        description="Un projet garde ensemble tes modifications, ton historique et tes versions. Ils sont privés, liés à ton compte."
         actions={
           <ButtonLink href={accountRoutes.signIn} variant="primary">
-            Sign in
+            Se connecter
           </ButtonLink>
         }
       />
@@ -116,37 +116,37 @@ function SignedInRecentProjects({ manager }: { manager: SessionManager }) {
       href={projectRoutes.list}
       className="-my-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent-fg underline-offset-4 hover:underline"
     >
-      All projects
+      Tous les projets
       <Icon name="arrowRight" size={16} />
     </Link>
   );
 
   return (
-    <ProjectsCard title="Recent projects" action={allLink}>
+    <ProjectsCard title="Projets récents" action={allLink}>
       {state.status === "loading" ? (
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
-          <span className="sr-only">Loading your projects…</span>
+          <span className="sr-only">Chargement de tes projets…</span>
           <Skeleton className="h-14" />
           <Skeleton className="h-14" />
           <Skeleton className="h-14" />
         </div>
       ) : state.status === "error" ? (
-        <Alert tone="danger" title="Your projects could not be loaded.">
+        <Alert tone="danger" title="Tes projets n'ont pas pu être chargés.">
           <p>{state.message}</p>
           <Button ref={retryRef} className="mt-3" variant="secondary" onClick={retry}>
             <Icon name="retry" size={16} />
-            Try again
+            Réessayer
           </Button>
         </Alert>
       ) : state.items.length === 0 ? (
         <EmptyState
           icon="projects"
-          title="No projects yet"
-          description="Create a project to keep your edits, history and versions in one place."
+          title="Aucun projet pour l'instant"
+          description="Crée un projet pour garder tes modifications, ton historique et tes versions au même endroit."
           actions={
             <ButtonLink href={projectRoutes.list} variant="primary">
               <Icon name="plus" size={18} />
-              Create a project
+              Créer un projet
             </ButtonLink>
           }
         />

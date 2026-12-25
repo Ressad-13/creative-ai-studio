@@ -74,6 +74,6 @@ describe("assistant service", () => {
     await service.start("photo").catch((error) => (failure = error));
     const view = assistant.describeAssistantError(failure);
     assert.equal(view.unavailable, true);
-    assert.match(view.message, /not configured/);
+    assert.match(view.message, /pas configuré/);
   });
 });

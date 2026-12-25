@@ -23,7 +23,7 @@ export function audioContext(): AudioContext {
   if (sharedContext) return sharedContext;
   const scope = window as unknown as { AudioContext?: AudioContextConstructor; webkitAudioContext?: AudioContextConstructor };
   const Constructor = scope.AudioContext ?? scope.webkitAudioContext;
-  if (!Constructor) throw new Error("Web Audio is not available in this browser.");
+  if (!Constructor) throw new Error("Web Audio n'est pas disponible dans ce navigateur.");
   sharedContext = new Constructor();
   return sharedContext;
 }

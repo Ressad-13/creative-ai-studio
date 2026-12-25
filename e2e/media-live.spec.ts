@@ -68,36 +68,36 @@ test("a real image is uploaded, gets a thumbnail from the worker, is downloaded 
 
   const email = `media-${testInfo.project.name}-${Date.now()}@example.com`;
   await page.goto("/account/sign-up");
-  const signUp = page.getByRole("form", { name: "Create an account" });
-  await signUp.getByLabel("Email", { exact: true }).fill(email);
-  await signUp.getByLabel("Password", { exact: true }).fill(password);
-  await signUp.getByLabel("Confirm password").fill(password);
-  await signUp.getByRole("button", { name: "Create account" }).click();
+  const signUp = page.getByRole("form", { name: "Créer un compte" });
+  await signUp.getByLabel("E-mail", { exact: true }).fill(email);
+  await signUp.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await signUp.getByLabel("Confirme le mot de passe").fill(password);
+  await signUp.getByRole("button", { name: "Créer le compte" }).click();
   await expect(page).toHaveURL(/\/account\/settings$/);
 
   await page.goto("/media-library");
-  await expect(page.getByText("No files yet.")).toBeVisible();
+  await expect(page.getByText("Aucun fichier pour l'instant. Importe une photo, une vidéo ou un son pour commencer ta bibliothèque.")).toBeVisible();
 
   const filename = `gradient-${testInfo.project.name}.png`;
   const png = gradientPng(96, 64);
-  await page.getByLabel("Choose files").setInputFiles({ name: filename, mimeType: "image/png", buffer: png });
+  await page.getByLabel("Choisir des fichiers").setInputFiles({ name: filename, mimeType: "image/png", buffer: png });
 
-  const row = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name: filename });
+  const row = page.getByRole("list", { name: "Envois" }).getByRole("listitem", { name: filename });
   // Uploaded and verified by the server: the thumbnail job is queued.
-  await expect(row.getByText("Making thumbnail", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(row.getByText("Création de la miniature", { exact: true })).toBeVisible({ timeout: 30_000 });
 
   // The real worker makes the thumbnail (other tests' jobs may run too).
   await expect
     .poll(
       async () => {
         runWorker();
-        return row.getByText("Uploaded with thumbnail.").isVisible();
+        return row.getByText("Envoyé avec miniature.").isVisible();
       },
       { timeout: 60_000, intervals: [500, 1000, 2000] },
     )
     .toBe(true);
 
-  const card = page.getByRole("list", { name: "Files" }).getByRole("button", { name: new RegExp(`^${filename.replace(".", "\\.")}, Ready`) });
+  const card = page.getByRole("list", { name: "Fichiers" }).getByRole("button", { name: new RegExp(`^${filename.replace(".", "\\.")}, Ready`) });
   await expect(card).toBeVisible();
   await expect(card.locator("img")).toHaveAttribute("src", /^blob:/);
   // The thumbnail really decoded (a JPEG made by the worker from the PNG).
@@ -111,7 +111,7 @@ test("a real image is uploaded, gets a thumbnail from the worker, is downloaded 
     // content after the click (a real iPhone is a manual check). The signed link the app
     // received is fetched instead, checking the bytes and the attachment header.
     const linkResponse = page.waitForResponse((r) => /\/api\/v1\/media\/[^/]+\/download$/.test(new URL(r.url()).pathname));
-    await dialog.getByRole("button", { name: "Download" }).click();
+    await dialog.getByRole("button", { name: "Télécharger" }).click();
     const { url } = (await (await linkResponse).json()) as { url: string };
     const file = await request.get(url);
     expect(file.status()).toBe(200);
@@ -122,17 +122,17 @@ test("a real image is uploaded, gets a thumbnail from the worker, is downloaded 
     await expect(dialog).toBeVisible();
   } else {
     const downloadEvent = page.waitForEvent("download");
-    await dialog.getByRole("button", { name: "Download" }).click();
+    await dialog.getByRole("button", { name: "Télécharger" }).click();
     const download = await downloadEvent;
     expect(download.suggestedFilename()).toBe(filename);
     expect(readFileSync((await download.path())!).equals(png)).toBe(true);
   }
 
-  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
-  await dialog.getByRole("button", { name: "Delete permanently" }).click();
+  await dialog.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await dialog.getByRole("button", { name: "Supprimer définitivement" }).click();
   await expect(dialog).toBeHidden();
   await expect(card).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByText("No files yet.")).toBeVisible();
+  await expect(page.getByText("Aucun fichier pour l'instant. Importe une photo, une vidéo ou un son pour commencer ta bibliothèque.")).toBeVisible();
 });

@@ -169,15 +169,15 @@ describe("SessionManager: sessions, email change, export", () => {
 
 describe("settings validation and messages", () => {
   it("validates a new email address", () => {
-    assert.match(validation.validateNewEmail("", "ada@example.com"), /Enter the new email address/);
-    assert.match(validation.validateNewEmail("nope", "ada@example.com"), /valid email address/);
-    assert.match(validation.validateNewEmail(" ADA@example.com ", "ada@example.com"), /different/);
+    assert.match(validation.validateNewEmail("", "ada@example.com"), /Saisis la nouvelle adresse e-mail\./);
+    assert.match(validation.validateNewEmail("nope", "ada@example.com"), /Saisis une adresse e-mail valide, comme nom@exemple\.com\./);
+    assert.match(validation.validateNewEmail(" ADA@example.com ", "ada@example.com"), /autre adresse/);
     assert.equal(validation.validateNewEmail("new@example.org", "ada@example.com"), null);
   });
 
   it("requires the exact deletion phrase", () => {
-    assert.match(validation.validateDeleteConfirmation(""), /Type DELETE/);
-    assert.match(validation.validateDeleteConfirmation("delete"), /capital letters/);
+    assert.match(validation.validateDeleteConfirmation(""), /Tape DELETE/);
+    assert.match(validation.validateDeleteConfirmation("delete"), /en majuscules, exactement comme affiché\./);
     assert.equal(validation.validateDeleteConfirmation(" DELETE "), null);
   });
 
@@ -187,21 +187,21 @@ describe("settings validation and messages", () => {
     const wrong = describeAccountError(new ApiError("http", "x", { status: 401, code: "invalid_credentials" }), "email_change");
     assert.ok(wrong.fieldErrors.current_password);
     const ended = describeAccountError(new ApiError("http", "x", { status: 404, code: "session_not_found" }), "sessions");
-    assert.match(ended.message, /already ended/);
+    assert.match(ended.message, /Cette session est déjà terminée\. La liste a été actualisée\./);
     const taken = describeAccountError(new ApiError("http", "x", { status: 409, code: "email_taken" }), "verify_email");
-    assert.match(taken.message, /Another account now uses/);
+    assert.match(taken.message, /Un autre compte utilise maintenant cette adresse, ton adress/);
   });
 
   it("formats relative times and revocation counts", () => {
     const now = Date.parse("2026-12-08T10:00:00Z");
-    assert.equal(format.formatRelativeTime("2026-12-08T09:59:30Z", now), "just now");
-    assert.equal(format.formatRelativeTime("2026-12-08T09:55:00Z", now), "5 minutes ago");
-    assert.equal(format.formatRelativeTime("2026-12-08T09:00:00Z", now), "1 hour ago");
-    assert.equal(format.formatRelativeTime("2026-12-05T10:00:00Z", now), "3 days ago");
+    assert.equal(format.formatRelativeTime("2026-12-08T09:59:30Z", now), "à l'instant");
+    assert.equal(format.formatRelativeTime("2026-12-08T09:55:00Z", now), "il y a 5 minutes");
+    assert.equal(format.formatRelativeTime("2026-12-08T09:00:00Z", now), "il y a 1 heure");
+    assert.equal(format.formatRelativeTime("2026-12-05T10:00:00Z", now), "il y a 3 jours");
     assert.match(format.formatRelativeTime("2026-01-01T10:00:00Z", now), /2026/);
-    assert.equal(format.formatRelativeTime("bad", now), "unknown");
-    assert.equal(format.describeRevoked(0), "No other session was signed in.");
-    assert.equal(format.describeRevoked(1), "1 other session was signed out.");
-    assert.equal(format.describeRevoked(4), "4 other sessions were signed out.");
+    assert.equal(format.formatRelativeTime("bad", now), "inconnue");
+    assert.equal(format.describeRevoked(0), "Aucune autre session n'était connectée.");
+    assert.equal(format.describeRevoked(1), "1 autre session a été déconnectée.");
+    assert.equal(format.describeRevoked(4), "4 autres sessions ont été déconnectées.");
   });
 });

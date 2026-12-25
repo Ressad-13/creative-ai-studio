@@ -99,7 +99,7 @@ describe("3D LUTs", () => {
   it("refuses 1D tables, a missing size and a wrong number of lines", () => {
     assert.throws(() => grading.parseCubeLut("LUT_1D_SIZE 4\n0 0 0"), grading.LutFormatError);
     assert.throws(() => grading.parseCubeLut("0 0 0\n1 1 1"), /LUT_3D_SIZE/);
-    assert.throws(() => grading.parseCubeLut("LUT_3D_SIZE 2\n0 0 0"), /hold 8 colours/);
+    assert.throws(() => grading.parseCubeLut("LUT_3D_SIZE 2\n0 0 0"), /contenir 8 couleurs/);
   });
 
   it("base64 round trip, and built-in looks are real tables", () => {

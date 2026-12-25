@@ -64,7 +64,7 @@ function ColorWheel({
       ref={ref}
       role="slider"
       tabIndex={disabled ? -1 : 0}
-      aria-label={`${label} wheel`}
+      aria-label={`Roue ${label}`}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(amount)}
@@ -134,16 +134,16 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
     if (!file) return;
     setLutError(null);
     if (file.size > 20 * 1024 * 1024) {
-      setLutError("This file is larger than 20 MB; a .cube LUT is usually a few MB at most.");
+      setLutError("Ce fichier dépasse 20 Mo ; une LUT .cube fait d'habitude quelques Mo au plus.");
       return;
     }
     setLoadingLut(true);
     try {
       const { title, lut } = parseCubeLut(await file.text(), LUT_MAX_SIZE);
-      const name = (title ?? file.name.replace(/\.cube$/i, "")).slice(0, 80).trim() || "Imported LUT";
+      const name = (title ?? file.name.replace(/\.cube$/i, "")).slice(0, 80).trim() || "LUT importée";
       commit(withLut({ name, size: lut.size, data: lutToBase64(lut), intensity: 100 }));
     } catch (error) {
-      setLutError(error instanceof LutFormatError ? error.message : "This file could not be read as a .cube LUT.");
+      setLutError(error instanceof LutFormatError ? error.message : "Ce fichier n'a pas pu être lu comme une LUT .cube.");
     } finally {
       setLoadingLut(false);
     }
@@ -156,10 +156,10 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
       <section aria-labelledby="grade-wheels-title" className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h3 id="grade-wheels-title" className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">
-            Color wheels
+            Roues de couleur
           </h3>
           <Button variant="ghost" size="sm" className="h-11" disabled={disabled || isNeutralGrade(state.grade)} onClick={() => commit({ ...state, grade: neutralGrade() })}>
-            Reset wheels
+            Réinitialiser les roues
           </Button>
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -191,7 +191,7 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
           <legend className="sr-only">{GRADE_WHEEL_LABELS[wheel]}</legend>
           <Slider
             key={`${wheel}-hue`}
-            label={`${GRADE_WHEEL_LABELS[wheel]} hue`}
+            label={`Teinte ${GRADE_WHEEL_LABELS[wheel]}`}
             value={current.hue}
             min={0}
             max={360}
@@ -203,7 +203,7 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
           />
           <Slider
             key={`${wheel}-amount`}
-            label={`${GRADE_WHEEL_LABELS[wheel]} amount`}
+            label={`Intensité ${GRADE_WHEEL_LABELS[wheel]}`}
             value={current.amount}
             min={0}
             max={100}
@@ -215,7 +215,7 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
           />
           <Slider
             key={`${wheel}-luminance`}
-            label={`${GRADE_WHEEL_LABELS[wheel]} luminance`}
+            label={`Luminance ${GRADE_WHEEL_LABELS[wheel]}`}
             value={current.luminance}
             min={-100}
             max={100}
@@ -244,7 +244,7 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
           Look (LUT)
         </h3>
         <p className="text-sm text-fg-muted" data-testid="lut-current">
-          {state.lut.data ? `Applied: ${state.lut.name ?? "LUT"}` : "No LUT applied."}
+          {state.lut.data ? `Appliquée : ${state.lut.name ?? "LUT"}` : "Aucune LUT appliquée."}
         </p>
         <div className="grid grid-cols-2 gap-2">
           {BUILT_IN_LOOKS.map((look) => (
@@ -254,7 +254,7 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
           ))}
         </div>
         <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-dashed border-line-strong px-3 text-sm text-fg hover:bg-surface-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
-          {loadingLut ? "Reading the LUT…" : "Import a .cube file"}
+          {loadingLut ? "Lecture de la LUT…" : "Importer un fichier .cube"}
           <input type="file" accept=".cube,text/plain" className="sr-only" disabled={disabled || loadingLut} onChange={(event) => void importCube(event)} />
         </label>
         {lutError && (
@@ -265,7 +265,7 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
         {state.lut.data && (
           <>
             <Slider
-              label="LUT intensity"
+              label="Intensité de la LUT"
               value={state.lut.intensity}
               min={0}
               max={100}
@@ -277,7 +277,7 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
               onCommit={() => commit()}
             />
             <Button variant="ghost" size="sm" className="h-11 self-start" disabled={disabled} onClick={() => commit(withLut({ ...NO_LUT, intensity: state.lut.intensity }))}>
-              Remove the LUT
+              Retirer la LUT
             </Button>
           </>
         )}
@@ -288,4 +288,4 @@ function GradePanel({ state, disabled, preview, commit }: PhotoToolProps) {
   );
 }
 
-export const gradeTool: PhotoTool = { id: "grade", label: "Grade", icon: "grade", viewer: "result", Panel: GradePanel };
+export const gradeTool: PhotoTool = { id: "grade", label: "Étalonner", icon: "grade", viewer: "result", Panel: GradePanel };

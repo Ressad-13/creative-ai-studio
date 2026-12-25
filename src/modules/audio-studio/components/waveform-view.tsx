@@ -364,13 +364,13 @@ export function WaveformView(props: WaveformViewProps) {
     selectedRegion ? withRegion(state, { ...selectedRegion, endMs: Math.max(Math.min(durationMs, value), selectedRegion.startMs + MIN_LENGTH_MS) }) : state;
 
   const handles: HandleSpec[] = [
-    { id: "trim-in", label: "Trim start", valueMs: state.trim.inMs, min: 0, max: outMs - MIN_LENGTH_MS, tone: "trim", update: setTrimIn },
-    { id: "trim-out", label: "Trim end", valueMs: outMs, min: state.trim.inMs + MIN_LENGTH_MS, max: durationMs, tone: "trim", update: setTrimOut },
+    { id: "trim-in", label: "Couper le début", valueMs: state.trim.inMs, min: 0, max: outMs - MIN_LENGTH_MS, tone: "trim", update: setTrimIn },
+    { id: "trim-out", label: "Couper la fin", valueMs: outMs, min: state.trim.inMs + MIN_LENGTH_MS, max: durationMs, tone: "trim", update: setTrimOut },
     ...(selectedRegion
       ? ([
           {
             id: "region-start",
-            label: `Start of region ${selectedRegion.label ?? ""}`.trim(),
+            label: `Début de la région ${selectedRegion.label ?? ""}`.trim(),
             valueMs: selectedRegion.startMs,
             min: 0,
             max: selectedRegion.endMs - MIN_LENGTH_MS,
@@ -379,7 +379,7 @@ export function WaveformView(props: WaveformViewProps) {
           },
           {
             id: "region-end",
-            label: `End of region ${selectedRegion.label ?? ""}`.trim(),
+            label: `Fin de la région ${selectedRegion.label ?? ""}`.trim(),
             valueMs: selectedRegion.endMs,
             min: selectedRegion.startMs + MIN_LENGTH_MS,
             max: durationMs,
@@ -398,7 +398,7 @@ export function WaveformView(props: WaveformViewProps) {
         ref={surfaceRef}
         role="group"
         tabIndex={0}
-        aria-label={`Waveform, ${spokenTime(durationMs)} long. Playhead at ${spokenTime(playheadMs)}. Arrows move the playhead, Space plays or pauses, plus and minus zoom. Drag to select a range.`}
+        aria-label={`Forme d'onde, durée ${spokenTime(durationMs)}. Tête de lecture à ${spokenTime(playheadMs)}. Les flèches déplacent la tête de lecture, Espace lit ou met en pause, plus et moins zooment. Fais glisser pour sélectionner un passage.`}
         aria-describedby="waveform-help"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -425,23 +425,23 @@ export function WaveformView(props: WaveformViewProps) {
           ))}
       </div>
       <p id="waveform-help" className="sr-only">
-        Trim and region handles are sliders: use the arrow keys, Shift for larger steps, Home and End.
+        Les poignées de coupe et de région sont des curseurs : utilise les flèches, Maj pour de grands pas, Début et Fin.
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" size="icon" aria-label="Zoom out" disabled={!zoomed} onClick={() => zoom(1 / ZOOM_FACTOR)}>
+        <Button variant="secondary" size="icon" aria-label="Dézoomer" disabled={!zoomed} onClick={() => zoom(1 / ZOOM_FACTOR)}>
           <AudioIcon name="zoomOut" size={18} />
         </Button>
         <Button
           variant="secondary"
           size="icon"
-          aria-label="Zoom in"
+          aria-label="Zoomer"
           disabled={viewport.msPerPx <= minMsPerPx + 1e-9}
           onClick={() => zoom(ZOOM_FACTOR)}
         >
           <AudioIcon name="zoomIn" size={18} />
         </Button>
         <Button variant="secondary" disabled={!zoomed} onClick={() => setUserViewport(null)}>
-          Fit
+          Ajuster
         </Button>
         <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm text-fg-muted">
           <span className="shrink-0">Position</span>

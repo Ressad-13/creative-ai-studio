@@ -71,9 +71,9 @@ function parseDecimal(text: string): number | null {
 
 function sizeError(label: string, value: number | null): string | null {
   const { min, max, multipleOf } = IMAGE_SIZE_RANGE;
-  if (value === null) return `${label} must be a whole number of pixels.`;
-  if (value < min || value > max) return `${label} must be between ${min} and ${max} pixels.`;
-  if (value % multipleOf !== 0) return `${label} must be a multiple of ${multipleOf}.`;
+  if (value === null) return `${label} doit être un nombre entier de pixels.`;
+  if (value < min || value > max) return `${label} doit être entre ${min} et ${max} pixels.`;
+  if (value % multipleOf !== 0) return `${label} doit être un multiple de ${multipleOf}.`;
   return null;
 }
 
@@ -89,30 +89,30 @@ export function promptLength(text: string): number {
  */
 export function buildImageRequest(form: ImageForm, availableKinds: readonly GenerationKind[], projectId?: string | null): BuildResult {
   const errors: Partial<Record<ImageFormField, string>> = {};
-  if (form.kind !== "image") errors.kind = "This page generates images only.";
-  else if (!availableKinds.includes("image")) errors.kind = "Image generation is not available on this server.";
+  if (form.kind !== "image") errors.kind = "Cette page ne génère que des images.";
+  else if (!availableKinds.includes("image")) errors.kind = "La génération d'images n'est pas disponible sur ce serveur.";
 
   const prompt = stripped(form.prompt);
   const promptChars = [...prompt].length;
-  if (promptChars === 0) errors.prompt = "Describe the image to generate.";
-  else if (promptChars > PROMPT_MAX_LENGTH) errors.prompt = `The prompt can be at most ${PROMPT_MAX_LENGTH} characters (now ${promptChars}).`;
+  if (promptChars === 0) errors.prompt = "Décris l'image à générer.";
+  else if (promptChars > PROMPT_MAX_LENGTH) errors.prompt = `La description fait au maximum ${PROMPT_MAX_LENGTH} caractères (actuellement ${promptChars}).`;
 
   const parameters: ImageParameters = {};
   const negative = stripped(form.negativePrompt);
   if (negative) {
     const chars = [...negative].length;
-    if (chars > NEGATIVE_PROMPT_MAX_LENGTH) errors.negative_prompt = `The negative prompt can be at most ${NEGATIVE_PROMPT_MAX_LENGTH} characters (now ${chars}).`;
+    if (chars > NEGATIVE_PROMPT_MAX_LENGTH) errors.negative_prompt = `Le texte « À éviter » fait au maximum ${NEGATIVE_PROMPT_MAX_LENGTH} caractères (actuellement ${chars}).`;
     else parameters.negative_prompt = negative;
   }
 
   if (form.sizeMode === "aspect_ratio") {
-    if (!(ASPECT_RATIOS as readonly string[]).includes(form.aspectRatio)) errors.aspect_ratio = "Choose one of the listed aspect ratios.";
+    if (!(ASPECT_RATIOS as readonly string[]).includes(form.aspectRatio)) errors.aspect_ratio = "Choisis un des formats proposés.";
     else parameters.aspect_ratio = form.aspectRatio;
   } else if (form.sizeMode === "custom") {
     const width = parseInteger(form.width);
     const height = parseInteger(form.height);
-    const widthError = sizeError("Width", width);
-    const heightError = sizeError("Height", height);
+    const widthError = sizeError("Largeur", width);
+    const heightError = sizeError("Hauteur", height);
     if (widthError) errors.width = widthError;
     if (heightError) errors.height = heightError;
     if (!widthError && !heightError) {
@@ -124,19 +124,19 @@ export function buildImageRequest(form: ImageForm, availableKinds: readonly Gene
   if (form.steps.trim() !== "") {
     const steps = parseInteger(form.steps);
     if (steps === null || steps < STEPS_RANGE.min || steps > STEPS_RANGE.max) {
-      errors.steps = `Steps must be a whole number from ${STEPS_RANGE.min} to ${STEPS_RANGE.max}.`;
+      errors.steps = `Les étapes doivent être un nombre entier de ${STEPS_RANGE.min} à ${STEPS_RANGE.max}.`;
     } else parameters.steps = steps;
   }
   if (form.seed.trim() !== "") {
     const seed = parseInteger(form.seed);
     if (seed === null || seed < SEED_RANGE.min || seed > SEED_RANGE.max) {
-      errors.seed = `The seed must be a whole number from ${SEED_RANGE.min} to ${SEED_RANGE.max}.`;
+      errors.seed = `La graine doit être un nombre entier de ${SEED_RANGE.min} à ${SEED_RANGE.max}.`;
     } else parameters.seed = seed;
   }
   if (form.guidance.trim() !== "") {
     const guidance = parseDecimal(form.guidance);
     if (guidance === null || guidance < GUIDANCE_RANGE.min || guidance > GUIDANCE_RANGE.max) {
-      errors.guidance_scale = `Guidance must be a number from ${GUIDANCE_RANGE.min} to ${GUIDANCE_RANGE.max}.`;
+      errors.guidance_scale = `Le guidage doit être un nombre de ${GUIDANCE_RANGE.min} à ${GUIDANCE_RANGE.max}.`;
     } else parameters.guidance_scale = guidance;
   }
 
@@ -185,13 +185,13 @@ export type StudioOptionsResult = { ok: true; request: ImageGenerationCreate } |
 export function applyStudioOptions(request: ImageGenerationCreate, options: StudioOptions): StudioOptionsResult {
   const references = [...new Set(options.referenceIds)];
   const styles = [...new Set(options.styleIds)].filter((id) => !references.includes(id));
-  if (styles.length > MAX_STYLE_REFERENCES) return { ok: false, error: `At most ${MAX_STYLE_REFERENCES} style references.` };
-  if (references.length + styles.length > MAX_INPUT_IMAGES) return { ok: false, error: `At most ${MAX_INPUT_IMAGES} images in total.` };
+  if (styles.length > MAX_STYLE_REFERENCES) return { ok: false, error: `${MAX_STYLE_REFERENCES} références de style au maximum.` };
+  if (references.length + styles.length > MAX_INPUT_IMAGES) return { ok: false, error: `${MAX_INPUT_IMAGES} images au total au maximum.` };
   const parameters: ImageParameters = { ...(request.parameters ?? {}) };
   if (options.strength.trim() !== "") {
     const strength = parseDecimal(options.strength);
     if (strength === null || strength < STRENGTH_RANGE.min || strength > STRENGTH_RANGE.max) {
-      return { ok: false, error: `Strength must be a number from ${STRENGTH_RANGE.min} to ${STRENGTH_RANGE.max}.` };
+      return { ok: false, error: `La force doit être un nombre de ${STRENGTH_RANGE.min} à ${STRENGTH_RANGE.max}.` };
     }
     if (references.length > 0) parameters.strength = strength;
   }

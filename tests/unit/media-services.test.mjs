@@ -84,7 +84,7 @@ describe("describeMediaError", () => {
   it("explains network, timeout, 401, 429 and 5xx without showing server text", () => {
     assert.equal(describeMediaError(new ApiError("network", "x")).code, "network");
     assert.equal(describeMediaError(new ApiError("timeout", "x")).retryable, true);
-    assert.equal(describeMediaError(http(401, "unauthorized")).message, "Your session has ended. Sign in again.");
+    assert.equal(describeMediaError(http(401, "unauthorized")).message, "Ta session est terminée. Reconnecte-toi.");
     assert.match(describeMediaError(new ApiError("http", "x", { status: 429, retryAfter: 12 })).message, /12 s/);
     const server = describeMediaError(http(500, "internal_error"));
     assert.equal(server.code, "server_error");

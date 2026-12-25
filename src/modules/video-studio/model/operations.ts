@@ -202,59 +202,59 @@ export function describeVideoOperation(operation: Pick<VideoOperationInput, "typ
   const time = (value: unknown) => (typeof value === "number" ? formatTimecode(value) : "?");
   switch (operation.type) {
     case "video.clip_add":
-      return `Clip added at ${time(p.start_ms)} on track ${Number(p.track) + 1}`;
+      return `Clip ajouté à ${time(p.start_ms)} sur la piste ${Number(p.track) + 1}`;
     case "video.clip_move": {
       const parts = [];
-      if (typeof p.start_ms === "number") parts.push(`to ${time(p.start_ms)}`);
-      if (typeof p.track === "number") parts.push(`on track ${p.track + 1}`);
-      return `Clip moved ${parts.join(" ")}`.trim();
+      if (typeof p.start_ms === "number") parts.push(`à ${time(p.start_ms)}`);
+      if (typeof p.track === "number") parts.push(`sur la piste ${p.track + 1}`);
+      return `Clip déplacé ${parts.join(" ")}`.trim();
     }
     case "video.clip_trim":
-      return `Clip trimmed (source ${time(p.in_ms)} to ${p.out_ms === null || p.out_ms === undefined ? "end" : time(p.out_ms)})`;
+      return `Clip coupé (source ${time(p.in_ms)} à ${p.out_ms === null || p.out_ms === undefined ? "fin" : time(p.out_ms)})`;
     case "video.clip_split":
-      return `Clip split at source ${time(p.at_ms)}`;
+      return `Clip coupé à ${time(p.at_ms)} de la source`;
     case "video.clip_remove":
-      return "Clip removed";
+      return "Clip retiré";
     case "video.clip_volume": {
       const parts = [];
       if (typeof p.gain_db === "number") parts.push(`Volume ${formatDb(p.gain_db)}`);
-      if (typeof p.muted === "boolean") parts.push(p.muted ? "Muted" : "Unmuted");
-      return parts.join(", ") || "Volume changed";
+      if (typeof p.muted === "boolean") parts.push(p.muted ? "Son coupé" : "Son rétabli");
+      return parts.join(", ") || "Volume modifié";
     }
     case "video.track_set": {
       const parts = [];
       if (typeof p.gain_db === "number") parts.push(`volume ${formatDb(p.gain_db)}`);
-      if (typeof p.muted === "boolean") parts.push(p.muted ? "muted" : "unmuted");
-      if (typeof p.hidden === "boolean") parts.push(p.hidden ? "hidden" : "shown");
-      const name = typeof p.track === "number" ? trackName(p.track) : "track";
-      return `${name.charAt(0).toUpperCase()}${name.slice(1)}: ${parts.join(", ")}`;
+      if (typeof p.muted === "boolean") parts.push(p.muted ? "son coupé" : "son rétabli");
+      if (typeof p.hidden === "boolean") parts.push(p.hidden ? "masquée" : "affichée");
+      const name = typeof p.track === "number" ? trackName(p.track) : "piste";
+      return `${name.charAt(0).toUpperCase()}${name.slice(1)} : ${parts.join(", ")}`;
     }
     case "video.clip_transition":
       return p.kind === "none"
-        ? `Transition removed (${p.edge === "in" ? "start" : "end"})`
-        : `${p.kind === "crossfade" ? "Crossfade" : "Fade"} ${p.edge === "in" ? "in" : "out"} (${(Number(p.duration_ms) / 1000).toFixed(1)} s)`;
+        ? `Transition retirée (${p.edge === "in" ? "début" : "fin"})`
+        : `${p.kind === "crossfade" ? "Fondu enchaîné" : "Fondu"} ${p.edge === "in" ? "d'entrée" : "de sortie"} (${(Number(p.duration_ms) / 1000).toFixed(1)} s)`;
     case "video.clip_effects":
-      return "Colour adjusted";
+      return "Couleur ajustée";
     case "video.clip_look": {
       const parts: string[] = [];
-      if (p.lut === null) parts.push("Look removed");
-      else if (p.lut && typeof p.lut === "object") parts.push(`Look “${String((p.lut as { name?: unknown }).name)}”`);
-      if (typeof p.intensity === "number") parts.push(`look intensity ${p.intensity} %`);
-      return parts.join(", ") || "Look changed";
+      if (p.lut === null) parts.push("Look retiré");
+      else if (p.lut && typeof p.lut === "object") parts.push(`Look « ${String((p.lut as { name?: unknown }).name)} »`);
+      if (typeof p.intensity === "number") parts.push(`intensité du look ${p.intensity} %`);
+      return parts.join(", ") || "Look modifié";
     }
     case "video.clip_keyframes": {
       const count = Array.isArray(p.keyframes) ? p.keyframes.length : 0;
-      return count ? `${String(p.property)} animated (${count} keyframe${count === 1 ? "" : "s"})` : `${String(p.property)} keyframes cleared`;
+      return count ? `${String(p.property)} animé (${count} image${count === 1 ? "" : "s"} clé${count === 1 ? "" : "s"})` : `Images clés ${String(p.property)} effacées`;
     }
     case "video.text_add":
-      return `${p.kind === "subtitle" ? "Subtitle" : "Title"} added at ${time(p.start_ms)}`;
+      return `${p.kind === "subtitle" ? "Sous-titre" : "Titre"} ajouté à ${time(p.start_ms)}`;
     case "video.text_update":
-      return "Text changed";
+      return "Texte modifié";
     case "video.text_remove":
-      return "Text removed";
+      return "Texte retiré";
     case "video.subtitles_import": {
       const count = Array.isArray(p.items) ? p.items.length : 0;
-      return `${count} subtitle${count === 1 ? "" : "s"} imported${p.replace ? " (replacing)" : ""}`;
+      return `${count} sous-titre${count === 1 ? "" : "s"} importé${count === 1 ? "" : "s"}${p.replace ? " (en remplacement)" : ""}`;
     }
   }
   return operation.type;

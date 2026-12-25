@@ -70,7 +70,7 @@ export function ExportPanel({ projectName, mix, buffers, ready, disabled, saveFi
         setResult({ ...summary, saved: media });
       }
     } catch (problem) {
-      setError(problem instanceof Error && problem.message ? problem.message : "The mix could not be exported in this browser.");
+      setError(problem instanceof Error && problem.message ? problem.message : "Le mix n'a pas pu être exporté dans ce navigateur.");
     } finally {
       setBusy(null);
     }
@@ -79,37 +79,37 @@ export function ExportPanel({ projectName, mix, buffers, ready, disabled, saveFi
   return (
     <section aria-labelledby="mix-export-title" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
       <h2 id="mix-export-title" className="text-sm font-semibold text-fg">
-        Export
+        Exporter
       </h2>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm text-fg">
-          Bit depth
+          Profondeur
           <Select value={String(bitDepth)} onChange={(event) => setBitDepth(Number(event.target.value) as WavBitDepth)}>
-            <option value="16">16-bit PCM</option>
-            <option value="24">24-bit PCM</option>
+            <option value="16">PCM 16 bits</option>
+            <option value="24">PCM 24 bits</option>
           </Select>
         </label>
         <label className="flex flex-col gap-1 text-sm text-fg">
-          Sample rate
+          Fréquence d&apos;échantillonnage
           <Select value={String(sampleRate)} onChange={(event) => setSampleRate(Number(event.target.value))}>
             <option value="44100">44.1 kHz</option>
             <option value="48000">48 kHz</option>
           </Select>
         </label>
       </div>
-      <Switch label="Also save it to the media library" checked={save} onCheckedChange={setSave} />
+      <Switch label="L'enregistrer aussi dans la bibliothèque" checked={save} onCheckedChange={setSave} />
       <Button variant="primary" className="self-start" disabled={disabled || !ready || !supported || mix.clips.length === 0 || busy !== null} loading={busy !== null} onClick={() => void run()}>
-        {busy === "render" ? "Rendering…" : busy === "save" ? "Saving to the library…" : "Export WAV"}
+        {busy === "render" ? "Rendu…" : busy === "save" ? "Enregistrement dans la bibliothèque…" : "Exporter en WAV"}
       </Button>
-      {!supported && <p className="text-xs text-fg-subtle">This browser cannot render audio offline, so the mix cannot be exported here.</p>}
+      {!supported && <p className="text-xs text-fg-subtle">Ce navigateur ne sait pas calculer le son hors temps réel : le mix ne peut pas être exporté ici.</p>}
       {result && (
         <p className="text-sm text-fg" data-testid="export-result" aria-live="polite">
-          {result.filename}: {formatTime(result.durationMs, 2)}, {formatBytes(result.bytes)}, sample peak{" "}
-          {Number.isFinite(result.peakDb) ? `${result.peakDb.toFixed(1)} dBFS` : "silent"}.{result.saved ? " Saved to your media library." : ""}
+          {result.filename}: {formatTime(result.durationMs, 2)}, {formatBytes(result.bytes)}, crête{" "}
+          {Number.isFinite(result.peakDb) ? `${result.peakDb.toFixed(1)} dBFS` : "silencieux"}.{result.saved ? " Enregistré dans ta bibliothèque." : ""}
         </p>
       )}
       {error && (
-        <Alert tone="warning" title="Export">
+        <Alert tone="warning" title="Exporter">
           {error}
         </Alert>
       )}

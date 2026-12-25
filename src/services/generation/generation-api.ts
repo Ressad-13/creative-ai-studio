@@ -94,32 +94,32 @@ export function describeGenerationError(error: unknown, action: GenerationAction
     sessionEnded: false,
     ...extra,
   });
-  if (!isApiError(error)) return view("Something went wrong in the app. Reload the page and try again.");
-  if (error.kind === "network") return view("We could not reach the server. Check your connection and try again.", { code: "network_error" });
-  if (error.kind === "timeout") return view("The server took too long to respond. Try again.", { code: "timeout" });
-  if (error.kind === "invalid_response") return view("The server sent an unexpected response. Try again later.");
-  if (isTokenRejection(error)) return view("Your session has ended. Sign in again.", { code: "unauthorized", sessionEnded: true });
+  if (!isApiError(error)) return view("Un problème est survenu dans l'app. Recharge la page et réessaie.");
+  if (error.kind === "network") return view("Impossible de joindre le serveur. Vérifie ta connexion et réessaie.", { code: "network_error" });
+  if (error.kind === "timeout") return view("Le serveur a mis trop de temps à répondre. Réessaie.", { code: "timeout" });
+  if (error.kind === "invalid_response") return view("Le serveur a envoyé une réponse inattendue. Réessaie plus tard.");
+  if (isTokenRejection(error)) return view("Ta session est terminée. Reconnecte-toi.", { code: "unauthorized", sessionEnded: true });
   const { code } = error;
   switch (code) {
     case "generation_engine_unavailable":
-      return view("Image generation is not available on this server. Nothing was created.", { code, engineUnavailable: true });
+      return view("La génération d'images n'est pas disponible sur ce serveur. Rien n'a été créé.", { code, engineUnavailable: true });
     case "generation_quota_exceeded":
-      return view("You have reached your generation quota on this server for the last 24 hours. Nothing was created.", { code });
+      return view("Tu as atteint ton quota de générations sur ce serveur pour les dernières 24 heures. Rien n'a été créé.", { code });
     case "generation_not_cancellable":
-      return view("This generation has already finished: it can no longer be cancelled.", { code });
+      return view("Cette génération est déjà terminée : elle ne peut plus être annulée.", { code });
     case "media_not_found":
-      return view("A reference image is no longer in your media library.", { code });
+      return view("Une image de référence n'est plus dans ta bibliothèque.", { code });
     case "media_not_ready":
-      return view("A reference image is still being processed. Try again in a moment.", { code });
+      return view("Une image de référence est encore en traitement. Réessaie dans un instant.", { code });
     case "input_media_unsupported":
-      return view("A reference file cannot be used for image generation.", { code });
+      return view("Un fichier de référence ne peut pas servir à la génération d'images.", { code });
     case "project_not_found":
-      return view("The project no longer exists.", { code });
+      return view("Le projet n'existe plus.", { code });
     case "invalid_cursor":
-      return view("The list changed. Reload it to continue.", { code });
+      return view("La liste a changé. Recharge-la pour continuer.", { code });
   }
   if (error.status === 404) {
-    return view(action === "cancel" || action === "refresh" ? "This generation no longer exists." : "Not found.", { code: code ?? "not_found" });
+    return view(action === "cancel" || action === "refresh" ? "Cette génération n'existe plus." : "Introuvable.", { code: code ?? "not_found" });
   }
   if (error.status === 422) {
     const fieldErrors: Partial<Record<ImageFormField, string>> = {};
@@ -128,12 +128,12 @@ export function describeGenerationError(error: unknown, action: GenerationAction
       if (field && !fieldErrors[field]) fieldErrors[field] = detail.message;
     }
     return view(
-      Object.keys(fieldErrors).length > 0 ? "The server refused some values: check the highlighted fields." : "The request was not accepted. Check the values and try again.",
+      Object.keys(fieldErrors).length > 0 ? "Le serveur a refusé certaines valeurs : vérifie les champs signalés." : "La demande n'a pas été acceptée. Vérifie les valeurs et réessaie.",
       { code: code ?? "validation_error", fieldErrors },
     );
   }
-  if (error.status === 429) return view(`Too many requests. ${waitAdvice(error)}`, { code: code ?? "too_many_requests" });
-  if (error.status === 503) return view("The service is unavailable right now. Try again later.", { code });
-  if (error.status !== undefined && error.status >= 500) return view("The server ran into a problem. Try again in a moment.", { code });
-  return view("The request could not be completed. Try again.", { code });
+  if (error.status === 429) return view(`Trop de demandes. ${waitAdvice(error)}`, { code: code ?? "too_many_requests" });
+  if (error.status === 503) return view("Le service est indisponible pour le moment. Réessaie plus tard.", { code });
+  if (error.status !== undefined && error.status >= 500) return view("Le serveur a rencontré un problème. Réessaie dans un instant.", { code });
+  return view("La demande n'a pas pu aboutir. Réessaie.", { code });
 }

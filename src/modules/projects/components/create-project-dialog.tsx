@@ -18,10 +18,10 @@ interface CreateProjectDialogProps {
   onCreated: (project: Project) => void;
 }
 
-/** "New project" dialog: name and kind, sent to POST /api/v1/projects. */
+/** "Nouveau projet" dialog: name and kind, sent to POST /api/v1/projects. */
 export function CreateProjectDialog({ open, onClose, service, onCreated }: CreateProjectDialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} title="New project" description="Give your project a name and choose its kind.">
+    <Dialog open={open} onClose={onClose} title="Nouveau projet" description="Donne un nom à ton projet et choisis son type.">
       {open && <CreateProjectForm service={service} onCreated={onCreated} onCancel={onClose} />}
     </Dialog>
   );
@@ -77,13 +77,13 @@ function CreateProjectForm({
   }
 
   return (
-    <form noValidate aria-label="New project" onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form noValidate aria-label="Nouveau projet" onSubmit={handleSubmit} className="flex flex-col gap-4">
       {formError && (
-        <Alert ref={alertRef} tone="danger" title="The project was not created">
+        <Alert ref={alertRef} tone="danger" title="Le projet n'a pas été créé">
           {formError}
         </Alert>
       )}
-      <FormField id="new-project-name" label="Name" required error={nameError} hint={`Up to ${PROJECT_NAME_MAX_LENGTH} characters.`}>
+      <FormField id="new-project-name" label="Nom" required error={nameError} hint={`Jusqu'à ${PROJECT_NAME_MAX_LENGTH} caractères.`}>
         {(control) => (
           <Input
             {...control}
@@ -100,7 +100,7 @@ function CreateProjectForm({
           />
         )}
       </FormField>
-      <FormField id="new-project-kind" label="Kind" required>
+      <FormField id="new-project-kind" label="Type" required>
         {(control) => (
           <select
             {...control}
@@ -119,10 +119,10 @@ function CreateProjectForm({
       </FormField>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onCancel}>
-          Cancel
+          Annuler
         </Button>
         <Button type="submit" aria-disabled={pending || undefined}>
-          {pending ? "Creating…" : "Create project"}
+          {pending ? "Création…" : "Créer le projet"}
         </Button>
       </div>
     </form>

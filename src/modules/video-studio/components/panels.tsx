@@ -54,8 +54,8 @@ const formatDb = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(1)} 
 
 // --- Clip: transitions, colour, animation ----------------------------------
 
-const GRADE_LABELS: Record<keyof Grade, string> = { brightness: "Brightness", contrast: "Contrast", saturation: "Saturation", temperature: "Temperature" };
-const PROPERTY_LABELS: Record<KeyframeProperty, string> = { opacity: "Opacity", scale: "Scale", x: "Position X", y: "Position Y" };
+const GRADE_LABELS: Record<keyof Grade, string> = { brightness: "Luminosité", contrast: "Contraste", saturation: "Saturation", temperature: "Température" };
+const PROPERTY_LABELS: Record<KeyframeProperty, string> = { opacity: "Opacité", scale: "Échelle", x: "Position X", y: "Position Y" };
 
 export function ClipFxPanel({
   clip,
@@ -90,7 +90,7 @@ export function ClipFxPanel({
           const duration = transition?.durationMs ?? 500;
           return (
             <div key={edge} className="grid grid-cols-[1fr_auto] items-end gap-2">
-              <Field id={`transition-${edge}-${clip.clipId}`} label={edge === "in" ? "At the start" : "At the end"}>
+              <Field id={`transition-${edge}-${clip.clipId}`} label={edge === "in" ? "Au début" : "À la fin"}>
                 <Select
                   id={`transition-${edge}-${clip.clipId}`}
                   value={kind}
@@ -98,12 +98,12 @@ export function ClipFxPanel({
                   data-testid={`transition-${edge}`}
                   onChange={(event) => onTransition(edge, event.currentTarget.value as "none" | "fade" | "crossfade", duration)}
                 >
-                  <option value="none">None</option>
-                  <option value="fade">{picture ? "Fade from / to black" : "Fade"}</option>
+                  <option value="none">Aucun</option>
+                  <option value="fade">{picture ? "Fondu depuis / vers le noir" : "Fondu"}</option>
                   {picture && <option value="crossfade">Crossfade (dissolve)</option>}
                 </Select>
               </Field>
-              <Field id={`transition-${edge}-ms-${clip.clipId}`} label="Seconds">
+              <Field id={`transition-${edge}-ms-${clip.clipId}`} label="Secondes">
                 <Select
                   id={`transition-${edge}-ms-${clip.clipId}`}
                   value={String(duration)}
@@ -123,15 +123,14 @@ export function ClipFxPanel({
         })}
         {picture && (
           <p className="text-xs text-fg-subtle">
-            A crossfade dissolves the clip over what lies under it: overlap it with the previous clip (same track, or the track below) by the length of the
-            transition.
+            Un fondu enchaîné fait apparaître le clip sur ce qu&apos;il y a dessous : fais-le chevaucher le clip précédent (même piste, ou piste du dessous) de la durée de la transition.
           </p>
         )}
       </fieldset>
 
       {picture && (
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-semibold text-fg">Colour</legend>
+          <legend className="mb-1 text-sm font-semibold text-fg">Couleur</legend>
           {GRADE_FIELDS.map((field) => (
             <Slider
               key={field}
@@ -147,7 +146,7 @@ export function ClipFxPanel({
             />
           ))}
           <Button variant="ghost" size="sm" className="self-start" disabled={disabled || isNeutralGrade(clip.effects)} onClick={() => onEffects({ brightness: 0, contrast: 0, saturation: 0, temperature: 0 })}>
-            Reset colour
+            Réinitialiser la couleur
           </Button>
         </fieldset>
       )}
@@ -158,8 +157,8 @@ export function ClipFxPanel({
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold text-fg">Animation (keyframes)</legend>
           <p className="text-xs text-fg-subtle">
-            Set a value at the playhead to add a keyframe there; values are interpolated between keyframes.
-            {!playheadInside && " Move the playhead inside the clip to add keyframes."}
+            Règle une valeur à la tête de lecture pour y ajouter une image clé ; les valeurs sont interpolées entre les images clés.
+            {!playheadInside && " Place la tête de lecture dans le clip pour ajouter des images clés."}
           </p>
           {KEYFRAME_PROPERTIES.map((property) => (
             <KeyframeRow
@@ -189,16 +188,16 @@ function ClipLookControls({ clip, disabled, onLook }: { clip: TimelineClip; disa
     if (!file) return;
     setError(null);
     if (file.size > 20 * 1024 * 1024) {
-      setError("This file is larger than 20 MB; a .cube LUT is usually a few MB at most.");
+      setError("Ce fichier dépasse 20 Mo ; une LUT .cube fait d'habitude quelques Mo au plus.");
       return;
     }
     setReading(true);
     try {
       const { title, lut } = parseCubeLut(await file.text(), LOOK_MAX_SIZE);
-      const name = (title ?? file.name.replace(/\.cube$/i, "")).slice(0, 80).trim() || "Imported LUT";
+      const name = (title ?? file.name.replace(/\.cube$/i, "")).slice(0, 80).trim() || "LUT importée";
       onLook({ lut: { name, size: lut.size, data: lutToBase64(lut) } });
     } catch (failure) {
-      setError(failure instanceof LutFormatError ? failure.message : "This file could not be read as a .cube LUT.");
+      setError(failure instanceof LutFormatError ? failure.message : "Ce fichier n'a pas pu être lu comme une LUT .cube.");
     } finally {
       setReading(false);
     }
@@ -208,7 +207,7 @@ function ClipLookControls({ clip, disabled, onLook }: { clip: TimelineClip; disa
     <fieldset className="flex flex-col gap-2" data-testid="clip-look">
       <legend className="mb-1 text-sm font-semibold text-fg">Look (LUT)</legend>
       <p className="text-xs text-fg-muted" data-testid="clip-look-current">
-        {look.data ? `Applied: ${look.name ?? "LUT"}` : "No LUT on this clip."}
+        {look.data ? `Appliquée : ${look.name ?? "LUT"}` : "Aucune LUT sur ce clip."}
       </p>
       <div className="grid grid-cols-2 gap-2">
         {BUILT_IN_LOOKS.map((entry) => (
@@ -230,7 +229,7 @@ function ClipLookControls({ clip, disabled, onLook }: { clip: TimelineClip; disa
         ))}
       </div>
       <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-dashed border-line-strong px-3 text-sm text-fg hover:bg-surface-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
-        {reading ? "Reading the LUT…" : "Import a .cube file for this clip"}
+        {reading ? "Lecture de la LUT…" : "Importer un fichier .cube pour ce clip"}
         <input type="file" accept=".cube,text/plain" className="sr-only" disabled={disabled || reading} onChange={(event) => void importCube(event)} />
       </label>
       {error && (
@@ -240,9 +239,9 @@ function ClipLookControls({ clip, disabled, onLook }: { clip: TimelineClip; disa
       )}
       {look.data && (
         <>
-          <Slider label="Look intensity" min={0} max={100} step={1} value={look.intensity} disabled={disabled} format={(value) => `${value} %`} onValueChange={(value) => onLook({ intensity: value })} />
+          <Slider label="Intensité du look" min={0} max={100} step={1} value={look.intensity} disabled={disabled} format={(value) => `${value} %`} onValueChange={(value) => onLook({ intensity: value })} />
           <Button variant="ghost" size="sm" className="h-11 self-start" disabled={disabled} onClick={() => onLook({ lut: null })}>
-            Remove the look
+            Retirer le look
           </Button>
         </>
       )}
@@ -284,13 +283,13 @@ function KeyframeRow({
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" disabled={disabled || onKey} onClick={() => onChange(setKeyframe(keyframes, at, value))}>
           <Icon name="plus" size={16} />
-          Keyframe here
+          Image clé ici
         </Button>
         <Button variant="ghost" size="sm" disabled={disabled || !onKey} onClick={() => onChange(removeKeyframe(keyframes, at))}>
-          Remove this one
+          Retirer celle-ci
         </Button>
         <Button variant="ghost" size="sm" disabled={keyframes.length === 0} onClick={() => onChange([])}>
-          Clear
+          Effacer
         </Button>
       </div>
     </div>
@@ -322,9 +321,9 @@ export function TextInspector({
   return (
     <div className="flex flex-col gap-3" data-testid="text-inspector">
       <p className="text-xs text-fg-muted tabular-nums">
-        {text.kind === "subtitle" ? "Subtitle" : "Title"} · {formatTimecode(text.startMs)} – {formatTimecode(text.startMs + text.durationMs)} ({describeDuration(text.durationMs)})
+        {text.kind === "subtitle" ? "Sous-titre" : "Titre"} · {formatTimecode(text.startMs)} – {formatTimecode(text.startMs + text.durationMs)} ({describeDuration(text.durationMs)})
       </p>
-      <Field id={id} label="Text" hint="Saved when you leave the field.">
+      <Field id={id} label="Texte" hint="Enregistré quand tu quittes le champ.">
         <Textarea
           id={id}
           value={value}
@@ -337,18 +336,18 @@ export function TextInspector({
       </Field>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" disabled={disabled} onClick={() => onUpdate({ startMs: Math.round(playheadMs) })}>
-          Start at playhead
+          Début à la tête de lecture
         </Button>
         <Button variant="secondary" disabled={disabled || playheadMs <= text.startMs} onClick={() => onUpdate({ durationMs: Math.max(1, Math.round(playheadMs - text.startMs)) })}>
-          End at playhead
+          Fin à la tête de lecture
         </Button>
       </div>
-      <Slider label="Duration" min={0.5} max={30} step={0.1} value={Math.min(30, text.durationMs / 1000)} disabled={disabled} format={(v) => `${v.toFixed(1)} s`} onValueChange={(v) => onUpdate({ durationMs: Math.round(v * 1000) })} />
-      <Slider label="Horizontal position" min={0} max={1} step={0.01} value={text.x} disabled={disabled} format={(v) => `${Math.round(v * 100)} %`} onValueChange={(x) => onUpdate({ x })} />
-      <Slider label="Vertical position" min={0} max={1} step={0.01} value={text.y} disabled={disabled} format={(v) => `${Math.round(v * 100)} %`} onValueChange={(y) => onUpdate({ y })} />
-      <Slider label="Size" min={12} max={200} step={1} value={text.size} disabled={disabled} format={(v) => `${v} px`} onValueChange={(size) => onUpdate({ size })} />
+      <Slider label="Durée" min={0.5} max={30} step={0.1} value={Math.min(30, text.durationMs / 1000)} disabled={disabled} format={(v) => `${v.toFixed(1)} s`} onValueChange={(v) => onUpdate({ durationMs: Math.round(v * 1000) })} />
+      <Slider label="Position horizontale" min={0} max={1} step={0.01} value={text.x} disabled={disabled} format={(v) => `${Math.round(v * 100)} %`} onValueChange={(x) => onUpdate({ x })} />
+      <Slider label="Position verticale" min={0} max={1} step={0.01} value={text.y} disabled={disabled} format={(v) => `${Math.round(v * 100)} %`} onValueChange={(y) => onUpdate({ y })} />
+      <Slider label="Taille" min={12} max={200} step={1} value={text.size} disabled={disabled} format={(v) => `${v} px`} onValueChange={(size) => onUpdate({ size })} />
       <div className="grid grid-cols-2 gap-2">
-        <Field id={`${id}-color`} label="Colour">
+        <Field id={`${id}-color`} label="Couleur">
           <input
             id={`${id}-color`}
             type="color"
@@ -358,20 +357,20 @@ export function TextInspector({
             onChange={(event) => onUpdate({ color: event.currentTarget.value.toUpperCase() })}
           />
         </Field>
-        <Field id={`${id}-align`} label="Alignment">
+        <Field id={`${id}-align`} label="Alignement">
           <Select id={`${id}-align`} value={text.align} disabled={disabled} onChange={(event) => onUpdate({ align: event.currentTarget.value as TextStyle["align"] })}>
-            <option value="left">Left</option>
+            <option value="left">Gauche</option>
             <option value="center">Centre</option>
-            <option value="right">Right</option>
+            <option value="right">Droite</option>
           </Select>
         </Field>
       </div>
-      <Switch label="Box behind the text" checked={text.background !== null} disabled={disabled} onCheckedChange={(on) => onUpdate({ background: on ? "#000000A6" : null })} />
-      <Switch label="Bold" checked={text.bold} disabled={disabled} onCheckedChange={(bold) => onUpdate({ bold })} />
-      <Switch label="Italic" checked={text.italic} disabled={disabled} onCheckedChange={(italic) => onUpdate({ italic })} />
+      <Switch label="Fond derrière le texte" checked={text.background !== null} disabled={disabled} onCheckedChange={(on) => onUpdate({ background: on ? "#000000A6" : null })} />
+      <Switch label="Gras" checked={text.bold} disabled={disabled} onCheckedChange={(bold) => onUpdate({ bold })} />
+      <Switch label="Italique" checked={text.italic} disabled={disabled} onCheckedChange={(italic) => onUpdate({ italic })} />
       <Button variant="dangerOutline" disabled={disabled} aria-keyshortcuts="Delete" onClick={onRemove}>
         <Icon name="trash" size={18} />
-        Remove text
+        Retirer le texte
       </Button>
     </div>
   );
@@ -396,7 +395,7 @@ export function TrackInspector({
         {trackName(track.track).replace(/^./, (c) => c.toUpperCase())} · {clipCount} clip{clipCount === 1 ? "" : "s"}
       </p>
       <Slider
-        label="Track volume"
+        label="Volume de la piste"
         min={GAIN_DB_MIN}
         max={GAIN_DB_MAX}
         step={0.5}
@@ -406,12 +405,12 @@ export function TrackInspector({
         data-testid="track-gain"
         onValueChange={(gainDb) => onChange({ gainDb })}
       />
-      <Switch label="Mute the track" checked={track.muted} disabled={disabled} onCheckedChange={(muted) => onChange({ muted })} />
-      {!isAudioTrack(track.track) && <Switch label="Hide the picture" checked={track.hidden} disabled={disabled} onCheckedChange={(hidden) => onChange({ hidden })} />}
+      <Switch label="Couper le son de la piste" checked={track.muted} disabled={disabled} onCheckedChange={(muted) => onChange({ muted })} />
+      {!isAudioTrack(track.track) && <Switch label="Masquer l'image" checked={track.hidden} disabled={disabled} onCheckedChange={(hidden) => onChange({ hidden })} />}
       <p className="text-xs text-fg-subtle">
         {isAudioTrack(track.track)
-          ? "Audio tracks play sound files, and the sound of videos placed on them."
-          : "Video track 1 is on top of the picture. The preview plays volumes above 0 dB at the original level; the export applies them."}
+          ? "Les pistes audio lisent les sons, et le son des vidéos posées dessus."
+          : "La piste vidéo 1 est au-dessus de l'image. L'aperçu lit les volumes au-dessus de 0 dB au niveau d'origine ; l'export les applique."}
       </p>
     </div>
   );
@@ -422,12 +421,12 @@ export function TrackInspector({
 /** Honest status of the AI editing tools: what runs on the device, and what is not available. */
 export function AiToolsNote() {
   return (
-    <Alert tone="info" title="AI tools for video">
-      Automatic subtitles run on this device with a free open model: make them in the{" "}
+    <Alert tone="info" title="Outils IA pour la vidéo">
+      Les sous-titres automatiques se font sur cet appareil avec un modèle ouvert gratuit : crée-les dans{" "}
       <Link href="/model-manager" className="font-medium underline">
-        AI Model Manager
+        Outils sur l&apos;appareil
       </Link>
-      , then import the SRT here (Subtitles). Automatic cuts, scene detection and smart reframing are not available, and nothing is simulated.
+      , puis importe le SRT ici (Sous-titres). Les coupes automatiques, la détection de scènes et le recadrage intelligent ne sont pas disponibles, et rien n&apos;est simulé.
     </Alert>
   );
 }

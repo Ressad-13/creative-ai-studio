@@ -14,8 +14,8 @@ interface ErrorStateProps {
  * traces, which may contain sensitive details (SECURITY.md §4).
  */
 export function ErrorState({
-  title = "Something went wrong",
-  message = "An unexpected error interrupted this view. Your files have not been modified.",
+  title = "Un problème est survenu",
+  message = "Une erreur inattendue a interrompu cet écran. Tes fichiers n'ont pas été modifiés.",
   digest,
   onRetry,
 }: ErrorStateProps) {
@@ -31,9 +31,9 @@ export function ErrorState({
       <p className="text-sm text-fg-muted">{message}</p>
       {digest && <p className="font-mono text-xs text-fg-subtle">Reference: {digest}</p>}
       <div className="flex flex-wrap justify-center gap-2">
-        {onRetry && <Button onClick={onRetry}>Try again</Button>}
+        {onRetry && <Button onClick={onRetry}>Réessayer</Button>}
         <ButtonLink href="/" variant="secondary">
-          Dashboard
+          Accueil
         </ButtonLink>
       </div>
     </div>

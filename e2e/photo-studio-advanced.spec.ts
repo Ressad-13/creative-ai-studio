@@ -21,9 +21,9 @@ async function open(page: Page) {
     fileBody: () => IMAGE,
   });
   await page.goto(photoRoutes.editor(project.id));
-  await page.getByRole("button", { name: "Edit tram.png" }).click();
+  await page.getByRole("button", { name: "Retoucher tram.png" }).click();
   await expect.poll(async () => (await canvasStats(page)).width).toBe(320);
-  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await expect(page.getByTestId("save-status")).toHaveText("Tout est enregistré");
   return { photo, media };
 }
 
@@ -53,7 +53,7 @@ const lastOf = async (photo: Awaited<ReturnType<typeof open>>["photo"], type: st
 test("curves: tap and drag adds a point, the keyboard moves it, the preview brightens", async ({ page, browserName }) => {
   const { photo } = await open(page);
   const before = await canvasStats(page);
-  await page.getByRole("tab", { name: "Curves" }).click();
+  await page.getByRole("tab", { name: "Courbes" }).click();
   const editor = page.getByTestId("curve-editor");
   // On phones the graph sits below the tool tabs: bring it on screen before dragging.
   await editor.scrollIntoViewIfNeeded();
@@ -88,7 +88,7 @@ test("curves: tap and drag adds a point, the keyboard moves it, the preview brig
   expect(rgb[1][1]).toBeGreaterThan(175);
   await expect.poll(async () => (await canvasStats(page)).mean).toBeGreaterThan(before.mean + 10);
 
-  const point = page.getByRole("button", { name: /^Point 2 of 3/ });
+  const point = page.getByRole("button", { name: /^Point 2 sur 3/ });
   await point.focus();
   const y = rgb[1][1];
   await page.keyboard.press("Shift+ArrowUp");
@@ -100,74 +100,74 @@ test("curves: tap and drag adds a point, the keyboard moves it, the preview brig
   ]);
 
   // A channel curve is sent for its channel only.
-  await page.getByRole("radio", { name: "Blue" }).click();
-  await page.getByRole("button", { name: "Add point" }).click();
-  await page.getByRole("button", { name: /^Point 2 of 3/ }).focus();
+  await page.getByRole("radio", { name: "Bleu" }).click();
+  await page.getByRole("button", { name: "Ajouter un point" }).click();
+  await page.getByRole("button", { name: /^Point 2 sur 3/ }).focus();
   await page.keyboard.press("Shift+ArrowDown");
   await expect.poll(() => (photo.stateOf(project.id).curves as { blue: number[][] }).blue.length).toBe(3);
   await expect.poll(async () => (await canvasStats(page)).blue).toBeLessThan(before.blue - 2);
-  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Curves (Blue)");
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Courbes (Bleu)");
 });
 
 test("levels: input black and gamma are sent as photo.levels and the preview darkens", async ({ page }) => {
   const { photo } = await open(page);
   const before = await canvasStats(page);
-  await page.getByRole("tab", { name: "Curves" }).click();
-  await page.getByLabel("Input black").fill("80");
+  await page.getByRole("tab", { name: "Courbes" }).click();
+  await page.getByLabel("Noir d'entrée").fill("80");
   const levels = await lastOf(photo, "photo.levels");
   expect(levels.parameters).toMatchObject({ black: 80, white: 255, gamma: 1 });
   await expect.poll(async () => (await canvasStats(page)).mean).toBeLessThan(before.mean - 10);
-  await page.getByRole("button", { name: "Reset levels" }).click();
+  await page.getByRole("button", { name: "Réinitialiser les niveaux" }).click();
   await expect.poll(() => photo.stateOf(project.id).levels).toMatchObject({ black: 0, white: 255, gamma: 1 });
 });
 
 test("color mixer: blue saturation -100 is sent per range and removes the blue cast", async ({ page }) => {
   const { photo } = await open(page);
-  await page.getByRole("tab", { name: "Mixer" }).click();
-  await page.getByRole("radio", { name: "Blue" }).click();
-  await expect(page.getByRole("radio", { name: "Blue" })).toHaveAttribute("aria-checked", "true");
-  await page.getByLabel("Blue saturation").fill("-100");
+  await page.getByRole("tab", { name: "Mélangeur" }).click();
+  await page.getByRole("radio", { name: "Bleu" }).click();
+  await expect(page.getByRole("radio", { name: "Bleu" })).toHaveAttribute("aria-checked", "true");
+  await page.getByLabel("Bleu saturation").fill("-100");
   const hsl = await lastOf(photo, "photo.hsl");
   expect(hsl.parameters).toEqual({ blue: { saturation: -100 } });
-  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Blue saturation -100");
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Bleu saturation -100");
   // Keyboard: arrows move between the colour ranges.
-  await page.getByRole("radio", { name: "Blue" }).focus();
+  await page.getByRole("radio", { name: "Bleu" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("radio", { name: "Purple" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: "Violet" })).toHaveAttribute("aria-checked", "true");
 });
 
 test("detail and vignette: a dark vignette darkens the corners, not the centre", async ({ page }) => {
   const { photo } = await open(page);
   const before = await canvasStats(page);
-  await page.getByLabel("Vignette amount").fill("-100");
+  await page.getByLabel("Vignette intensité").fill("-100");
   const vignette = await lastOf(photo, "photo.vignette");
   expect(vignette.parameters).toEqual({ amount: -100 });
   await expect.poll(async () => (await canvasStats(page)).corner[2]).toBeLessThan(before.corner[2] - 60);
   const after = await canvasStats(page);
   expect(Math.abs(after.centre[2] - before.centre[2])).toBeLessThanOrEqual(2);
 
-  await page.getByLabel("Clarity").fill("50");
+  await page.getByLabel("Clarté").fill("50");
   const detail = await lastOf(photo, "photo.detail");
   expect(detail.parameters).toEqual({ clarity: 50 });
   // Double-click restores the default (the midpoint's is 50, not 0).
-  await page.getByLabel("Vignette midpoint").fill("20");
+  await page.getByLabel("Vignette point médian").fill("20");
   await expect.poll(() => photo.stateOf(project.id).vignette.midpoint).toBe(20);
-  await page.getByLabel("Vignette midpoint").dblclick();
+  await page.getByLabel("Vignette point médian").dblclick();
   await expect.poll(() => photo.stateOf(project.id).vignette.midpoint).toBe(50);
 });
 
 test("advanced tool controls are at least 44 px", async ({ page }) => {
   await open(page);
-  await page.getByRole("tab", { name: "Curves" }).click();
-  for (const name of ["Add point", "Reset levels"]) {
+  await page.getByRole("tab", { name: "Courbes" }).click();
+  for (const name of ["Ajouter un point", "Réinitialiser les niveaux"]) {
     const box = (await page.getByRole("button", { name }).boundingBox())!;
     expect(box.height, name).toBeGreaterThanOrEqual(44);
   }
-  for (const radio of await page.getByRole("radiogroup", { name: "Curve channel" }).getByRole("radio").all()) {
+  for (const radio of await page.getByRole("radiogroup", { name: "Canal de la courbe" }).getByRole("radio").all()) {
     expect((await radio.boundingBox())!.height).toBeGreaterThanOrEqual(40);
   }
-  await page.getByRole("tab", { name: "Mixer" }).click();
-  for (const radio of await page.getByRole("radiogroup", { name: "Color range" }).getByRole("radio").all()) {
+  await page.getByRole("tab", { name: "Mélangeur" }).click();
+  for (const radio of await page.getByRole("radiogroup", { name: "Plage de couleur" }).getByRole("radio").all()) {
     expect((await radio.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -182,18 +182,18 @@ function pngSize(bytes: Buffer) {
 
 test("export: downloads a full-resolution PNG of the edits and saves a JPEG as a new media", async ({ page }) => {
   const { photo, media } = await open(page);
-  await page.getByRole("tab", { name: "Crop" }).click();
+  await page.getByRole("tab", { name: "Recadrer" }).click();
   await page.getByRole("button", { name: "1:1", exact: true }).click();
   await expect.poll(() => photo.stateOf(project.id).crop.aspect_ratio).toBe("1:1");
 
-  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("button", { name: "Exporter" }).click();
   const dialog = page.getByTestId("export-dialog");
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId("export-size")).toContainText("240 × 240 px");
   await dialog.getByRole("radio", { name: "PNG" }).click();
-  await expect(dialog.getByLabel("Quality")).toHaveCount(0);
+  await expect(dialog.getByLabel("Qualité")).toHaveCount(0);
   const downloadEvent = page.waitForEvent("download");
-  await dialog.getByRole("button", { name: "Download" }).click();
+  await dialog.getByRole("button", { name: "Télécharger" }).click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toBe("lisbon-edited.png");
   const chunks: Buffer[] = [];
@@ -202,16 +202,16 @@ test("export: downloads a full-resolution PNG of the edits and saves a JPEG as a
   await expect(page.getByTestId("export-status")).toContainText("Downloaded lisbon-edited.png");
 
   await dialog.getByRole("radio", { name: "JPEG" }).click();
-  await dialog.getByLabel("Quality").fill("0.8");
-  await dialog.getByRole("button", { name: "Save to library" }).click();
-  await expect(page.getByTestId("export-status")).toContainText("Saved to your media library as lisbon-edited.jpg", { timeout: 15_000 });
+  await dialog.getByLabel("Qualité").fill("0.8");
+  await dialog.getByRole("button", { name: "Enregistrer dans la bibliothèque" }).click();
+  await expect(page.getByTestId("export-status")).toContainText("Enregistrée dans ta bibliothèque sous lisbon-edited.jpg", { timeout: 15_000 });
   const created = [...media.media.values()].find((item) => item.filename === "lisbon-edited.jpg")!;
   expect(created).toMatchObject({ content_type: "image/jpeg", project_id: project.id });
   expect(created.size_bytes).toBeGreaterThan(500);
   // The original is untouched and still the source of the edits.
   expect(media.media.get(mediaItem(1).id)).toMatchObject({ filename: "tram.png", status: "ready" });
   expect(photo.stateOf(project.id).source_media_id).toBe(mediaItem(1).id);
-  await dialog.getByRole("button", { name: "Close" }).click();
+  await dialog.getByRole("button", { name: "Fermer" }).click();
   await expect(dialog).toBeHidden();
 });
 
@@ -222,14 +222,14 @@ test("layers: a layer with a radial mask, then a brush mask painted on the photo
   const { photo } = await open(page);
   const corner = await pixelAt(page, 5, 5);
   const centre = await pixelAt(page, 160, 120);
-  await page.getByRole("tab", { name: "Layers" }).click();
-  await page.getByRole("button", { name: "Add layer" }).click();
+  await page.getByRole("tab", { name: "Calques" }).click();
+  await page.getByRole("button", { name: "Ajouter un calque" }).click();
   const add = await lastOf(photo, "photo.layer_add");
-  expect(add.parameters).toMatchObject({ name: "Layer 1" });
+  expect(add.parameters).toMatchObject({ name: "Calque 1" });
   const layerId = String((add.parameters as { layer_id: string }).layer_id);
   expect(layerId).toMatch(/^[0-9a-f-]{36}$/);
 
-  await page.getByLabel("Layer exposure").fill("2");
+  await page.getByLabel("Calque, exposition").fill("2");
   const update = await lastOf(photo, "photo.layer_update");
   expect(update.parameters).toEqual({ layer_id: layerId, adjust: { exposure: 2 } });
   await expect.poll(async () => (await pixelAt(page, 5, 5))[1]).toBeGreaterThan(corner[1] + 5);
@@ -258,7 +258,7 @@ test("layers: a layer with a radial mask, then a brush mask painted on the photo
   await expect.poll(() => photo.stateOf(project.id).layers[0].mask.radial!.cy).toBeCloseTo(before + 0.01, 3);
 
   // Brush: paint a horizontal stroke across the top.
-  await page.getByRole("radio", { name: "Brush" }).click();
+  await page.getByRole("radio", { name: "Pinceau" }).click();
   await expect.poll(() => photo.stateOf(project.id).layers[0].mask.kind).toBe("brush");
   await page.getByTestId("photo-viewer").scrollIntoViewIfNeeded();
   const surface = (await page.getByTestId("brush-surface").boundingBox())!;
@@ -279,37 +279,37 @@ test("layers: a layer with a radial mask, then a brush mask painted on the photo
   expect(original[2]).toBeLessThanOrEqual(161);
 
   // Show mask tints the painted area red (an editing aid only).
-  await page.getByRole("button", { name: "Show mask" }).click();
+  await page.getByRole("button", { name: "Afficher le masque" }).click();
   await expect.poll(async () => (await pixelAt(page, 160, Math.round(stats.height * 0.2)))[1]).toBeLessThan(painted[1] - 30);
 
   // Hide, then delete the layer.
-  await page.getByRole("button", { name: "Hide Layer 1" }).click();
+  await page.getByRole("button", { name: "Masquer Calque 1" }).click();
   await expect.poll(() => photo.stateOf(project.id).layers[0].visible).toBe(false);
-  await page.getByRole("button", { name: "Delete Layer 1" }).click();
+  await page.getByRole("button", { name: "Supprimer Calque 1" }).click();
   await expect.poll(() => photo.stateOf(project.id).layers.length).toBe(0);
-  await expect(page.getByRole("list", { name: "Recent edits" })).toContainText("Layer removed");
+  await expect(page.getByRole("list", { name: "Dernières retouches" })).toContainText("Calque supprimé");
 });
 
 test("layers: order buttons and the undo of a stroke", async ({ page }) => {
   const { photo } = await open(page);
-  await page.getByRole("tab", { name: "Layers" }).click();
-  await page.getByRole("button", { name: "Add layer" }).click();
+  await page.getByRole("tab", { name: "Calques" }).click();
+  await page.getByRole("button", { name: "Ajouter un calque" }).click();
   await expect.poll(() => photo.stateOf(project.id).layers.length).toBe(1);
-  await page.getByRole("button", { name: "Add layer" }).click();
+  await page.getByRole("button", { name: "Ajouter un calque" }).click();
   await expect.poll(() => photo.stateOf(project.id).layers.length).toBe(2);
-  await page.getByRole("button", { name: "Move Layer 2 down" }).click();
-  await expect.poll(() => photo.stateOf(project.id).layers.map((layer) => layer.name)).toEqual(["Layer 2", "Layer 1"]);
-  for (const name of ["Add layer", "Move Layer 1 down", "Hide Layer 1", "Delete Layer 1", "Edit Layer 1"]) {
+  await page.getByRole("button", { name: "Descendre Calque 2" }).click();
+  await expect.poll(() => photo.stateOf(project.id).layers.map((layer) => layer.name)).toEqual(["Calque 2", "Calque 1"]);
+  for (const name of ["Ajouter un calque", "Descendre Calque 1", "Masquer Calque 1", "Supprimer Calque 1", "Modifier Calque 1"]) {
     expect((await page.getByRole("button", { name }).boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
   }
-  await page.getByRole("button", { name: "Edit Layer 2" }).click();
-  await page.getByRole("radio", { name: "Brush" }).click();
+  await page.getByRole("button", { name: "Modifier Calque 2" }).click();
+  await page.getByRole("radio", { name: "Pinceau" }).click();
   await expect.poll(() => photo.stateOf(project.id).layers[0].mask.kind).toBe("brush");
   await page.getByTestId("photo-viewer").scrollIntoViewIfNeeded();
   const surface = (await page.getByTestId("brush-surface").boundingBox())!;
   await page.mouse.click(surface.x + surface.width / 2, surface.y + surface.height / 2);
   await expect.poll(() => photo.stateOf(project.id).layers[0].mask.strokes.length).toBe(1);
-  await expect(page.getByTestId("save-status")).toHaveText("All changes saved");
+  await expect(page.getByTestId("save-status")).toHaveText("Tout est enregistré");
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(() => photo.stateOf(project.id).layers[0].mask.strokes.length).toBe(0);
 });

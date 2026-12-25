@@ -196,7 +196,7 @@ describe("photo edit session: loading and preview", () => {
     await session.load();
     assert.equal(session.getSnapshot().status, "error");
     assert.equal(session.getSnapshot().error.error, failure);
-    assert.match(describeProjectError(failure, "photo_state").message, /not a photo project/);
+    assert.match(describeProjectError(failure, "photo_state").message, /Ce projet n'est pas un projet photo\. Ouvre-le depuis Projets/);
   });
 
   it("previews locally without sending anything, and can cancel the preview", async () => {
@@ -308,7 +308,7 @@ describe("photo edit session: commit", () => {
     assert.equal(snapshot.pending.length, 0);
     assert.equal(snapshot.state.sourceMediaId, MEDIA_ID);
     assert.equal(snapshot.state.adjust.exposure, 0);
-    assert.match(describeProjectError(refused, "photo_edit").message, /still being processed/);
+    assert.match(describeProjectError(refused, "photo_edit").message, /encore en traitement/);
   });
 
   it("sends the queue when disposed (page left)", async () => {
@@ -408,7 +408,7 @@ describe("projects service: photo state and edits", () => {
     const { fake, service } = await setup();
     fake.on("GET", projectPaths.photoState(PROJECT_ID), errorResponse(409, "not_a_photo_project"));
     await assert.rejects(service.getPhotoState(PROJECT_ID), (error) => {
-      assert.match(describeProjectError(error, "photo_state").message, /not a photo project/);
+      assert.match(describeProjectError(error, "photo_state").message, /Ce projet n'est pas un projet photo\. Ouvre-le depuis Projets/);
       return true;
     });
   });

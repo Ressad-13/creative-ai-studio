@@ -27,23 +27,23 @@ export function MediaLibraryView() {
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Manage"
-        title="Media Library"
-        description="Upload photos, videos and audio, then find, download or delete them."
+        eyebrow="Gérer"
+        title="Bibliothèque"
+        description="Importe tes photos, vidéos et sons, puis retrouve-les, télécharge-les ou supprime-les."
       />
       <LibraryTabs current="files" />
       {session.status === "signed_in" && session.manager && session.account ? (
         <MediaLibrary manager={session.manager} />
       ) : session.status === "signed_out" && session.restoreError && session.manager ? (
-        <Alert tone="warning" title="We could not check your session.">
+        <Alert tone="warning" title="Impossible de vérifier ta session.">
           <p>{describeAccountError(session.restoreError, "sign_in").message}</p>
           <Button className="mt-3" variant="secondary" onClick={() => void session.manager?.restore()}>
-            Try again
+            Réessayer
           </Button>
         </Alert>
       ) : (
         <div role="status" aria-live="polite" className="flex flex-col gap-4">
-          <span className="sr-only">{signedOut ? "Redirecting to sign-in…" : "Checking your session…"}</span>
+          <span className="sr-only">{signedOut ? "Redirection vers la connexion…" : "Vérification de ta session…"}</span>
           <Skeleton className="h-36" />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 8 }, (_, index) => (

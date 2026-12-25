@@ -24,7 +24,7 @@ interface MediaGridProps {
 
 export function MediaGrid({ api, items, onOpen }: MediaGridProps) {
   return (
-    <ul aria-label="Files" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <ul aria-label="Fichiers" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {items.map((media) => (
         <li key={media.id}>
           <MediaCard api={api} media={media} onOpen={onOpen} />
@@ -44,7 +44,7 @@ export function MediaThumbnail({ api, media, className }: { api: MediaApi; media
   return (
     <span className={`flex h-full w-full flex-col items-center justify-center gap-1 text-fg-subtle ${className ?? ""}`} data-testid="thumbnail-placeholder">
       <Icon name={kindIcons[mediaKind(media.content_type)]} size={32} />
-      {media.preview.status === "unavailable" ? <span className="text-xs">No preview</span> : null}
+      {media.preview.status === "unavailable" ? <span className="text-xs">Pas d&apos;aperçu</span> : null}
     </span>
   );
 }

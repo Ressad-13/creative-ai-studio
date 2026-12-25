@@ -76,7 +76,7 @@ export function whiteBalanceGains(temperature: number, tint: number): [number, n
 
 export const exposureWhiteBalanceStep: RenderStep = {
   id: "exposure-white-balance",
-  label: "Exposure and white balance",
+  label: "Exposition et balance des blancs",
   isIdentity: ({ adjust }) => adjust.exposure === 0 && adjust.temperature === 0 && adjust.tint === 0,
   prepare: ({ adjust }) => {
     const exposure = 2 ** adjust.exposure;
@@ -100,7 +100,7 @@ export function toneCurve(value: number, { contrast, whites, blacks }: { contras
 
 export const toneStep: RenderStep = {
   id: "tone",
-  label: "Contrast, highlights, shadows, whites and blacks",
+  label: "Contraste, hautes lumières, ombres, blancs et noirs",
   isIdentity: ({ adjust }) =>
     adjust.contrast === 0 && adjust.highlights === 0 && adjust.shadows === 0 && adjust.whites === 0 && adjust.blacks === 0,
   prepare: ({ adjust }) => {
@@ -125,7 +125,7 @@ export const toneStep: RenderStep = {
 
 export const colorStep: RenderStep = {
   id: "color",
-  label: "Vibrance and saturation",
+  label: "Vibrance et saturation",
   isIdentity: ({ adjust }) => adjust.vibrance === 0 && adjust.saturation === 0,
   prepare: ({ adjust }) => {
     const saturation = adjust.saturation / 100;

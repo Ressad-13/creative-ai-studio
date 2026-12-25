@@ -30,9 +30,9 @@ interface PhotoProjectsViewProps {
 
 /** /photo-studio (and /color-grading, opening on the Grade tool): open a photo project or create one. */
 export function PhotoProjectsView({
-  eyebrow = "Create",
-  title = "Photo Studio",
-  description = "Non-destructive photo editing: your original stays untouched, every edit is saved as a step you can undo.",
+  eyebrow = "Créer",
+  title = "Studio photo",
+  description = "Retouche non destructive : ta photo d'origine reste intacte, chaque retouche est une étape que tu peux annuler.",
   returnPath = photoRoutes.list,
   tool,
 }: PhotoProjectsViewProps = {}) {
@@ -91,17 +91,17 @@ function PhotoProjects({ service, tool }: { service: ProjectsService; tool?: str
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section aria-labelledby="photo-projects-title" className="flex flex-col gap-3">
         <h2 id="photo-projects-title" className="text-sm font-semibold text-fg">
-          Your photo projects
+          Tes projets photo
         </h2>
         {state.status === "loading" ? (
           <div role="status" aria-live="polite" className="flex flex-col gap-2">
-            <span className="sr-only">Loading your photo projects…</span>
+            <span className="sr-only">Chargement de tes projets photo…</span>
             <Skeleton className="h-16" />
             <Skeleton className="h-16" />
           </div>
         ) : state.status === "error" ? (
           <div className="flex flex-col items-start gap-3">
-            <Alert tone="danger" title="Your projects could not be loaded">
+            <Alert tone="danger" title="Tes projets n'ont pas pu être chargés">
               {state.message}
             </Alert>
             <Button
@@ -111,17 +111,17 @@ function PhotoProjects({ service, tool }: { service: ProjectsService; tool?: str
                 setAttempt((value) => value + 1);
               }}
             >
-              Try again
+              Réessayer
             </Button>
           </div>
         ) : (
           <>
             {state.items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line-strong p-6 text-sm text-fg-muted">
-                {state.cursor ? "No photo project in this page of your projects." : "No photo projects yet. Create one to start editing."}
+                {state.cursor ? "Aucun projet photo dans cette page de tes projets." : "Aucun projet photo pour l'instant. Crées-en un pour commencer."}
               </p>
             ) : (
-              <ul aria-label="Photo projects" className="flex flex-col gap-2">
+              <ul aria-label="Projets photo" className="flex flex-col gap-2">
                 {state.items.map((project) => (
                   <li key={project.id}>
                     <Link
@@ -131,7 +131,7 @@ function PhotoProjects({ service, tool }: { service: ProjectsService; tool?: str
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium text-fg">{project.name}</span>
                         <span className="block text-xs text-fg-muted">
-                          {project.deleted_at ? "In trash · " : ""}Updated {formatDateTime(project.updated_at)}
+                          {project.deleted_at ? "Dans la corbeille · " : ""}Updated {formatDateTime(project.updated_at)}
                         </span>
                       </span>
                       <Icon name="arrowRight" size={18} className="shrink-0 text-fg-subtle" />
@@ -141,13 +141,13 @@ function PhotoProjects({ service, tool }: { service: ProjectsService; tool?: str
               </ul>
             )}
             {state.moreError && (
-              <Alert tone="danger" title="More projects could not be loaded">
+              <Alert tone="danger" title="La suite des projets n'a pas pu être chargée">
                 {state.moreError}
               </Alert>
             )}
             {state.cursor && (
               <Button variant="secondary" className="self-start" aria-disabled={state.loadingMore || undefined} onClick={() => void loadMore()}>
-                {state.loadingMore ? "Loading…" : "Load more"}
+                {state.loadingMore ? "Chargement…" : "Afficher plus"}
               </Button>
             )}
           </>
@@ -193,10 +193,10 @@ function CreatePhotoProject({ service, tool }: { service: ProjectsService; tool?
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3 self-start rounded-lg border border-line bg-surface p-4">
       <h2 id={titleId} className="text-sm font-semibold text-fg">
-        New photo project
+        Nouveau projet photo
       </h2>
       <form noValidate onSubmit={submit} className="flex flex-col gap-3">
-        <FormField id="photo-project-name" label="Name" required error={nameError ?? undefined}>
+        <FormField id="photo-project-name" label="Nom" required error={nameError ?? undefined}>
           {(field) => (
             <Input
               {...field}
@@ -210,13 +210,13 @@ function CreatePhotoProject({ service, tool }: { service: ProjectsService; tool?
           )}
         </FormField>
         {formError && (
-          <Alert tone="danger" title="The project was not created">
+          <Alert tone="danger" title="Le projet n'a pas été créé">
             {formError}
           </Alert>
         )}
         <Button type="submit" aria-disabled={pending || undefined}>
           <Icon name="plus" size={18} />
-          {pending ? "Creating…" : "Create and open"}
+          {pending ? "Création…" : "Créer et ouvrir"}
         </Button>
       </form>
     </section>

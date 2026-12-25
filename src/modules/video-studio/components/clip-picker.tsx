@@ -77,7 +77,7 @@ export function ClipPicker({ api, projectId, disabled, onChoose, onCancel }: Cli
       setUploadNotice(null);
       chooseRef.current(snapshot.media);
     } else {
-      setUploadNotice("The video was uploaded and is still being processed. Choose it from the list in a moment.");
+      setUploadNotice("La vidéo est envoyée et encore en traitement. Choisis-la dans la liste dans un instant.");
       setAttempt((value) => value + 1);
     }
   }, []);
@@ -88,15 +88,15 @@ export function ClipPicker({ api, projectId, disabled, onChoose, onCancel }: Cli
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="clip-picker-title" className="text-base font-semibold text-fg">
-            Add a clip
+            Ajouter un clip
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
-            Pick a video or a sound file from your media library, or upload one. Sound files go on the audio tracks. Your edits never change the original file.
+            Choisis une vidéo ou un son dans ta bibliothèque, ou importe-le. Les sons vont sur les pistes audio. Ton montage ne modifie jamais le fichier d&apos;origine.
           </p>
         </div>
         {onCancel && (
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            Annuler
           </Button>
         )}
       </div>
@@ -104,7 +104,7 @@ export function ClipPicker({ api, projectId, disabled, onChoose, onCancel }: Cli
       <div className="flex flex-col gap-2">
         <label className={buttonClasses({ variant: "primary" }, "cursor-pointer self-start focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]")}>
           <Icon name="upload" size={18} />
-          Upload a video
+          Importer une vidéo
           <input
             type="file"
             accept={VIDEO_ACCEPT}
@@ -117,7 +117,7 @@ export function ClipPicker({ api, projectId, disabled, onChoose, onCancel }: Cli
             }}
           />
         </label>
-        <p className="text-xs text-fg-subtle">Video: MP4, MOV or WebM. Sound: MP3, M4A, WAV, OGG or FLAC. The preview plays in your browser: HEVC (H.265) videos, common on iPhone, play in Safari but not in every browser.</p>
+        <p className="text-xs text-fg-subtle">Vidéo : MP4, MOV ou WebM. Son : MP3, M4A, WAV, OGG ou FLAC. L&apos;aperçu se lit dans ton navigateur : les vidéos HEVC (H.265), courantes sur iPhone, se lisent dans Safari mais pas dans tous les navigateurs.</p>
         {uploads.length > 0 && (
           <UploadQueueList
             items={uploads}
@@ -128,41 +128,41 @@ export function ClipPicker({ api, projectId, disabled, onChoose, onCancel }: Cli
           />
         )}
         {uploadNotice && (
-          <Alert tone="info" title="Still processing">
+          <Alert tone="info" title="Encore en traitement">
             {uploadNotice}
           </Alert>
         )}
       </div>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">From your media library</h3>
+        <h3 className="text-xs font-medium tracking-[0.08em] text-fg-muted uppercase">Depuis ta bibliothèque</h3>
         {list.status === "loading" ? (
           <div role="status" aria-live="polite" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            <span className="sr-only">Loading your videos…</span>
+            <span className="sr-only">Chargement de tes vidéos…</span>
             {Array.from({ length: 4 }, (_, index) => (
               <Skeleton key={index} className="aspect-square" />
             ))}
           </div>
         ) : list.status === "error" ? (
           <div className="flex flex-col items-start gap-2">
-            <Alert tone="danger" title="Your videos could not be loaded">
+            <Alert tone="danger" title="Tes vidéos n'ont pas pu être chargées">
               {describeMediaError(list.error).message}
             </Alert>
             <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
-              Try again
+              Réessayer
             </Button>
           </div>
         ) : list.items.length === 0 ? (
-          <p className="text-sm text-fg-muted">No ready videos in your library yet. Upload a video to start.</p>
+          <p className="text-sm text-fg-muted">Aucune vidéo prête dans ta bibliothèque pour l&apos;instant. Importe une vidéo pour commencer.</p>
         ) : (
           <>
-            <ul aria-label="Videos" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            <ul aria-label="Vidéos" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {list.items.map((media) => (
                 <li key={media.id}>
                   <button
                     type="button"
                     disabled={disabled}
-                    aria-label={`Add ${media.filename}`}
+                    aria-label={`Ajouter ${media.filename}`}
                     onClick={() => onChoose(media)}
                     className="group flex w-full flex-col overflow-hidden rounded-md border border-line bg-surface-raised text-left hover:border-line-strong disabled:opacity-60"
                   >
@@ -176,7 +176,7 @@ export function ClipPicker({ api, projectId, disabled, onChoose, onCancel }: Cli
             </ul>
             {list.nextCursor && (
               <Button variant="secondary" className="self-start" aria-disabled={list.loadingMore || undefined} onClick={() => void loadMore()}>
-                {list.loadingMore ? "Loading…" : "Load more"}
+                {list.loadingMore ? "Chargement…" : "Afficher plus"}
               </Button>
             )}
           </>

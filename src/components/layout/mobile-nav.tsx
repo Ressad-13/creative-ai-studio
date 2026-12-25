@@ -30,7 +30,7 @@ export function MobileNav() {
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Open navigation"
+        aria-label="Ouvrir la navigation"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
@@ -51,7 +51,7 @@ export function MobileNav() {
         <div className="flex h-full flex-col">
           <div className="flex h-topbar items-center justify-between border-b border-line px-3">
             <Brand />
-            <Button variant="ghost" size="icon" aria-label="Close navigation" onClick={close}>
+            <Button variant="ghost" size="icon" aria-label="Fermer la navigation" onClick={close}>
               <Icon name="close" />
             </Button>
           </div>
@@ -67,7 +67,7 @@ export function MobileNav() {
               className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               <Icon name="swatch" size={18} />
-              Design system
+              Système de design
             </Link>
           </div>
         </div>

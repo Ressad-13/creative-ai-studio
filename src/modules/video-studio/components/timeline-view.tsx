@@ -256,8 +256,8 @@ export function TimelineView(props: TimelineViewProps) {
   return (
     <div className="relative min-w-0 rounded-lg border border-line bg-surface">
       <p id="timeline-help" className="sr-only">
-        Arrow keys move the selected clip by 0.1 second (with Shift, 1 second); up and down change its track. On a trim handle, left and right trim
-        the clip. S splits at the playhead, Delete removes the clip.
+        Les flèches déplacent le clip sélectionné de 0,1 seconde (avec Maj, 1 seconde) ; haut et bas changent sa piste. Sur une poignée de coupe, gauche et droite coupent
+        le clip. S coupe à la tête de lecture, Suppr retire le clip.
       </p>
       <div ref={scroller} className="overflow-x-auto overscroll-x-contain" data-testid="timeline">
         <div className="relative" style={{ width: contentWidth + LABEL_WIDTH }}>
@@ -266,7 +266,7 @@ export function TimelineView(props: TimelineViewProps) {
             <div
               role="slider"
               tabIndex={0}
-              aria-label="Playhead"
+              aria-label="Tête de lecture"
               aria-valuemin={0}
               aria-valuemax={Math.round(Math.max(endMs, playheadMs))}
               aria-valuenow={Math.round(playheadMs)}
@@ -291,7 +291,7 @@ export function TimelineView(props: TimelineViewProps) {
           </div>
 
           {timeline.texts.length > 0 && (
-            <div role="group" aria-label="Text layers" className="flex border-b border-line" style={{ height: TEXT_LANE_HEIGHT }}>
+            <div role="group" aria-label="Textes" className="flex border-b border-line" style={{ height: TEXT_LANE_HEIGHT }}>
               <div className="sticky left-0 z-10 flex shrink-0 items-center justify-center border-r border-line bg-surface text-xs font-medium text-fg-muted" style={{ width: LABEL_WIDTH }} aria-hidden>
                 T
               </div>
@@ -299,7 +299,7 @@ export function TimelineView(props: TimelineViewProps) {
                 {timeline.texts.map((text) => {
                   const preview = textDrag?.textId === text.textId && textDrag.moved ? textDrag.startMs : text.startMs;
                   const selected = text.textId === selectedTextId;
-                  const label = `${text.kind === "subtitle" ? "Subtitle" : "Title"} “${text.text.slice(0, 40)}”, from ${formatTimecode(text.startMs)}, ${describeDuration(text.durationMs)}`;
+                  const label = `${text.kind === "subtitle" ? "Sous-titre" : "Titre"} “${text.text.slice(0, 40)}”, from ${formatTimecode(text.startMs)}, ${describeDuration(text.durationMs)}`;
                   return (
                     <button
                       key={text.textId}
@@ -400,7 +400,7 @@ export function TimelineView(props: TimelineViewProps) {
                     const dragging = drag?.clipId === clip.clipId && drag.moved;
                     const name = nameOf(clip.mediaId);
                     const problem = hasProblem(clip.mediaId);
-                    const label = `${name}, ${trackName(clip.track)}, from ${formatTimecode(clip.startMs)}, ${span.known ? describeDuration(span.end - span.start) : "length unknown"}${clip.muted ? ", muted" : ""}${problem ? ", cannot be played in this browser" : ""}`;
+                    const label = `${name}, ${trackName(clip.track)}, à partir de ${formatTimecode(clip.startMs)}, ${span.known ? describeDuration(span.end - span.start) : "durée inconnue"}${clip.muted ? ", son coupé" : ""}${problem ? ", illisible dans ce navigateur" : ""}`;
                     return (
                       <div key={clip.clipId} className={cn("absolute top-1 bottom-1", selected ? "z-10" : "z-0")} style={{ left, width }}>
                         <button
@@ -435,14 +435,14 @@ export function TimelineView(props: TimelineViewProps) {
                           onKeyDown={(event) => onClipKey(event, clip)}
                         >
                           <span className="truncate font-medium">{name}</span>
-                          <span className="truncate text-fg-muted tabular-nums">{span.known ? formatTimecode(span.end - span.start) : "Length unknown"}</span>
+                          <span className="truncate text-fg-muted tabular-nums">{span.known ? formatTimecode(span.end - span.start) : "Durée inconnue"}</span>
                         </button>
                         {selected && !disabled && (
                           <>
                             <TrimHandle
                               id={`${clipElementId(clip.clipId)}-start`}
                               side="start"
-                              label={`Trim the start of ${name}`}
+                              label={`Couper le début de ${name}`}
                               onPointerDown={(event) => startDrag(event, clip, "start")}
                               onPointerMove={moveDrag}
                               onPointerUp={(event) => endDrag(event)}
@@ -453,7 +453,7 @@ export function TimelineView(props: TimelineViewProps) {
                               <TrimHandle
                                 id={`${clipElementId(clip.clipId)}-end`}
                                 side="end"
-                                label={`Trim the end of ${name}`}
+                                label={`Couper la fin de ${name}`}
                                 onPointerDown={(event) => startDrag(event, clip, "end")}
                                 onPointerMove={moveDrag}
                                 onPointerUp={(event) => endDrag(event)}

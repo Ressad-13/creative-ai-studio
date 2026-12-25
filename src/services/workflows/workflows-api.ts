@@ -75,41 +75,41 @@ export function describeWorkflowError(error: unknown): WorkflowErrorView {
     conflict: false,
     ...extra,
   });
-  if (!isApiError(error)) return view("Something went wrong in the app. Reload the page and try again.");
-  if (error.kind === "network") return view("We could not reach the server. Check your connection and try again.", { code: "network_error" });
-  if (error.kind === "timeout") return view("The server took too long to respond. Try again.", { code: "timeout" });
-  if (error.kind === "invalid_response") return view("The server sent an unexpected response. Try again later.");
-  if (isTokenRejection(error)) return view("Your session has ended. Sign in again.", { code: "unauthorized", sessionEnded: true });
+  if (!isApiError(error)) return view("Un problème est survenu dans l'app. Recharge la page et réessaie.");
+  if (error.kind === "network") return view("Impossible de joindre le serveur. Vérifie ta connexion et réessaie.", { code: "network_error" });
+  if (error.kind === "timeout") return view("Le serveur a mis trop de temps à répondre. Réessaie.", { code: "timeout" });
+  if (error.kind === "invalid_response") return view("Le serveur a envoyé une réponse inattendue. Réessaie plus tard.");
+  if (isTokenRejection(error)) return view("Ta session est terminée. Reconnecte-toi.", { code: "unauthorized", sessionEnded: true });
   const { code } = error;
   switch (code) {
     case "workflow_invalid":
-      return view("The workflow has errors: fix the highlighted nodes before running it.", { code, invalidGraph: true });
+      return view("L'automatisation contient des erreurs : corrige les étapes signalées avant de la lancer.", { code, invalidGraph: true });
     case "run_input_required":
-      return view("Choose the image to process: an “Image from library” node has no image of its own.", { code });
+      return view("Choisis l'image à traiter : une étape « Image de la bibliothèque » n'a pas d'image à elle.", { code });
     case "media_not_found":
-      return view("An image is no longer in your media library.", { code });
+      return view("Une image n'est plus dans ta bibliothèque.", { code });
     case "media_not_ready":
-      return view("An image is still being processed. Try again in a moment.", { code });
+      return view("Une image est encore en traitement. Réessaie dans un instant.", { code });
     case "unsupported_input":
-      return view("Only JPEG, PNG, WebP and TIFF images can be processed on the server (HEIC, RAW, video and audio are decoded on your device only).", { code });
+      return view("Seules les images JPEG, PNG, WebP et TIFF peuvent être traitées sur le serveur (HEIC, RAW, vidéo et son ne sont décodés que sur ton appareil).", { code });
     case "version_conflict":
-      return view("This workflow was changed elsewhere. Reload it, then make your changes again.", { code, conflict: true });
+      return view("Cette automatisation a été modifiée ailleurs. Recharge-la, puis refais tes modifications.", { code, conflict: true });
     case "too_many_automations":
     case "too_many_workflows":
     case "too_many_active_runs":
       return view(error.message, { code });
     case "run_not_cancellable":
-      return view("This run has already finished: it can no longer be cancelled.", { code });
+      return view("Cette exécution est déjà terminée : elle ne peut plus être annulée.", { code });
     case "run_not_resumable":
-      return view("Only a failed or cancelled run can be resumed.", { code });
+      return view("Seule une exécution en échec ou annulée peut être reprise.", { code });
     case "run_active":
-      return view("Cancel the run or wait until it ends before deleting it.", { code });
+      return view("Annule l'exécution ou attends qu'elle finisse avant de la supprimer.", { code });
     case "project_not_found":
-      return view("The project no longer exists.", { code });
+      return view("Le projet n'existe plus.", { code });
   }
-  if (error.status === 404) return view("This workflow or run no longer exists.", { code: code ?? "not_found" });
-  if (error.status === 422) return view("The server refused some values. Check the workflow and try again.", { code: code ?? "validation_error" });
-  if (error.status === 429) return view(`Too many requests. ${waitAdvice(error)}`, { code: code ?? "too_many_requests" });
-  if (error.status !== undefined && error.status >= 500) return view("The server ran into a problem. Try again in a moment.", { code });
-  return view("The request could not be completed. Try again.", { code });
+  if (error.status === 404) return view("Cette automatisation ou exécution n'existe plus.", { code: code ?? "not_found" });
+  if (error.status === 422) return view("Le serveur a refusé certaines valeurs. Vérifie l'automatisation et réessaie.", { code: code ?? "validation_error" });
+  if (error.status === 429) return view(`Trop de demandes. ${waitAdvice(error)}`, { code: code ?? "too_many_requests" });
+  if (error.status !== undefined && error.status >= 500) return view("Le serveur a rencontré un problème. Réessaie dans un instant.", { code });
+  return view("La demande n'a pas pu aboutir. Réessaie.", { code });
 }

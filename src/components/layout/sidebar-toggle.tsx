@@ -21,9 +21,9 @@ export function SidebarToggle() {
   return (
     <button
       type="button"
-      aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      aria-label={collapsed ? "Déplier la barre latérale" : "Réduire la barre latérale"}
       aria-pressed={collapsed}
-      title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      title={collapsed ? "Déplier la barre latérale" : "Réduire la barre latérale"}
       onClick={() => {
         let storage: Storage | null = null;
         try {

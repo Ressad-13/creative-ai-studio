@@ -182,7 +182,7 @@ describe("audio edit session", () => {
     const session = new AudioEditSession({ projectId: PROJECT_ID, backend });
     await session.load();
     assert.equal(session.getSnapshot().status, "error");
-    assert.match(describeProjectError(failure, "audio_state").message, /not an audio project/);
+    assert.match(describeProjectError(failure, "audio_state").message, /Ce projet n'est pas un projet audio\. Ouvre-le depuis Projets/);
   });
 
   it("previews a gain locally and sends audio.gain with absolute values after the debounce", async () => {
@@ -258,7 +258,7 @@ describe("audio edit session", () => {
     const snapshot = session.getSnapshot();
     assert.equal(snapshot.pending.length, 0);
     assert.equal(snapshot.error.action, "edit");
-    assert.match(describeProjectError(snapshot.error.error, "audio_edit").message, /region no longer exists/);
+    assert.match(describeProjectError(snapshot.error.error, "audio_edit").message, /Cette région n'existe plus \(elle a peut-être été retirée sur/);
     assert.equal(snapshot.headSequence, 1, "reloaded from the backend");
   });
 
@@ -316,11 +316,11 @@ describe("projects service: audio state", () => {
 
   it("describes the audio refusals for audio actions only", () => {
     const tooMany = new ApiError("http", "x", { status: 422, code: "too_many_regions" });
-    assert.match(describeProjectError(tooMany, "audio_edit").message, /at most 500 regions/);
+    assert.match(describeProjectError(tooMany, "audio_edit").message, /Un projet audio contient au maximum 500 régions\. Retire d'ab/);
     const outside = new ApiError("http", "x", { status: 422, code: "time_outside_media" });
-    assert.match(describeProjectError(outside, "audio_edit").message, /outside the recording/);
+    assert.match(describeProjectError(outside, "audio_edit").message, /Ce moment est en dehors de l'enregistrement\. Rien n'a été mo/);
     const missing = new ApiError("http", "x", { status: 422, code: "media_not_found" });
-    assert.match(describeProjectError(missing, "audio_edit").message, /recording/);
+    assert.match(describeProjectError(missing, "audio_edit").message, /enregistrement/);
     assert.match(describeProjectError(missing, "photo_edit").message, /image/);
   });
 });

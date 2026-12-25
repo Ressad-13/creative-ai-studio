@@ -88,9 +88,9 @@ describe("withRateLimitRetry", () => {
   });
 
   it("states the wait in seconds or minutes", () => {
-    assert.equal(waitAdvice(http(429, "x", { retryAfter: 12 })), "Wait 12 s and try again.");
-    assert.equal(waitAdvice(http(429, "x", { retryAfter: 600 })), "Wait about 10 min and try again.");
-    assert.equal(waitAdvice(http(429, "x")), "Wait a moment and try again.");
+    assert.equal(waitAdvice(http(429, "x", { retryAfter: 12 })), "Attends 12 s et réessaie.");
+    assert.equal(waitAdvice(http(429, "x", { retryAfter: 600 })), "Attends environ 10 min et réessaie.");
+    assert.equal(waitAdvice(http(429, "x")), "Attends un instant et réessaie.");
     assert.equal(isRequestTooLarge(http(413, "request_too_large")), true);
     assert.equal(isRequestTooLarge(http(413, "file_too_large")), false);
     assert.equal(isRateLimited(http(429, "x")), true);
@@ -140,11 +140,11 @@ describe("projects client and API limits", () => {
 
   it("describes 413 and 429 clearly, never with the server's text", () => {
     const tooLarge = describeProjectError(http(413, "request_too_large"), "rename");
-    assert.match(tooLarge.message, /too large.*shorter name/);
+    assert.match(tooLarge.message, /Cette demande est trop grosse pour le serveur\. Utilise un no/);
     assert.equal(tooLarge.code, "request_too_large");
-    assert.match(describeProjectError(http(413, "request_too_large"), "trash").message, /too large.*Nothing was changed/);
+    assert.match(describeProjectError(http(413, "request_too_large"), "trash").message, /trop grosse.*Rien n'a été modifié/);
     const limited = describeProjectError(http(429, "too_many_requests", { retryAfter: 30 }), "list");
-    assert.equal(limited.message, "Too many requests. Wait 30 s and try again.");
+    assert.equal(limited.message, "Trop de demandes. Attends 30 s et réessaie.");
     assert.equal(limited.retryAfter, 30);
     for (const info of [tooLarge, limited]) assert.doesNotMatch(info.message, /raw server text/);
   });
@@ -173,12 +173,12 @@ describe("media client and API limits", () => {
     const tooLarge = describeMediaError(http(413, "request_too_large"));
     assert.equal(tooLarge.code, "request_too_large");
     assert.equal(tooLarge.retryable, false);
-    assert.match(tooLarge.message, /too large/);
+    assert.match(tooLarge.message, /trop grosse/);
     // A 413 without a known code is the body limit too.
     assert.equal(describeMediaError(http(413, undefined)).code, "request_too_large");
-    assert.match(describeMediaError(http(413, "file_too_large")).message, /larger than the maximum upload size/);
+    assert.match(describeMediaError(http(413, "file_too_large")).message, /Ce fichier dépasse la taille maximale d'envoi\./);
     const limited = describeMediaError(http(429, "too_many_requests", { retryAfter: 4 }));
-    assert.equal(limited.message, "Too many requests. Wait 4 s and try again.");
+    assert.equal(limited.message, "Trop de demandes. Attends 4 s et réessaie.");
     assert.equal(limited.retryable, true);
     for (const info of [tooLarge, limited]) assert.doesNotMatch(info.message, /raw server text/);
   });

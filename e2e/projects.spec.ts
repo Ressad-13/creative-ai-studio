@@ -69,20 +69,20 @@ test.describe("projects list", () => {
       [`GET ${projectPath}/versions`]: pageOf([]),
     });
     await page.goto(projectRoutes.list);
-    await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
-    await expect(page.getByText("No projects yet")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Projets" })).toBeVisible();
+    await expect(page.getByText("Aucun projet pour l'instant")).toBeVisible();
 
-    await page.getByRole("button", { name: "New project" }).click();
-    const dialog = page.getByRole("dialog", { name: "New project" });
-    const name = dialog.getByLabel("Name");
+    await page.getByRole("button", { name: "Nouveau projet" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nouveau projet" });
+    const name = dialog.getByLabel("Nom");
     await expect(name).toBeFocused();
-    await dialog.getByRole("button", { name: "Create project" }).click();
+    await dialog.getByRole("button", { name: "Créer le projet" }).click();
     await expect(name).toHaveAccessibleDescription(/Enter a project name/);
     expect(api.callsTo("POST", "/api/v1/projects")).toHaveLength(0);
 
     await name.fill("  Holiday ");
-    await dialog.getByLabel("Kind").selectOption("video");
-    await dialog.getByRole("button", { name: "Create project" }).click();
+    await dialog.getByLabel("Type").selectOption("video");
+    await dialog.getByRole("button", { name: "Créer le projet" }).click();
     await expect(page).toHaveURL(projectRoutes.detail(PROJECT_ID));
     await expect(page.getByRole("heading", { level: 1, name: "Holiday" })).toBeVisible();
     expect(api.callsTo("POST", "/api/v1/projects")[0].body).toEqual({ name: "Holiday", kind: "video" });
@@ -92,9 +92,9 @@ test.describe("projects list", () => {
   test("closes the dialog with Escape and returns the focus", async ({ page }) => {
     await signedIn(page, { "GET /api/v1/projects": pageOf([]) });
     await page.goto(projectRoutes.list);
-    const opener = page.getByRole("button", { name: "New project" });
+    const opener = page.getByRole("button", { name: "Nouveau projet" });
     await opener.click();
-    await expect(page.getByRole("dialog", { name: "New project" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Nouveau projet" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(opener).toBeFocused();
@@ -108,11 +108,11 @@ test.describe("projects list", () => {
           : pageOf([project({ id: "p-1", name: "First" }), project({ id: "p-2", name: "Second" })], "next-1"),
     });
     await page.goto(projectRoutes.list);
-    const list = page.getByRole("list", { name: "Projects" });
+    const list = page.getByRole("list", { name: "Projets" });
     await expect(list.getByRole("listitem")).toHaveCount(2);
-    await page.getByRole("button", { name: "Load more" }).click();
+    await page.getByRole("button", { name: "Afficher plus" }).click();
     await expect(list.getByRole("listitem")).toHaveCount(3);
-    await expect(page.getByRole("button", { name: "Load more" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Afficher plus" })).toBeHidden();
     await expect(list.getByRole("link", { name: /Third/ })).toHaveAttribute("href", projectRoutes.detail("p-3"));
     expect(api.callsTo("GET", "/api/v1/projects")).toHaveLength(2);
   });
@@ -122,10 +122,10 @@ test.describe("projects list", () => {
       "GET /api/v1/projects": [apiError(500, "internal_error", "Traceback secret"), pageOf([project()])],
     });
     await page.goto(projectRoutes.list);
-    const alert = page.getByRole("alert").filter({ hasText: "The projects could not be loaded" });
-    await expect(alert).toContainText("The server ran into a problem");
+    const alert = page.getByRole("alert").filter({ hasText: "Les projets n'ont pas pu être chargés" });
+    await expect(alert).toContainText("Le serveur a rencontré un problème. Réessaie dans un instant.");
     await expect(alert).not.toContainText("Traceback");
-    await page.getByRole("button", { name: "Try again" }).click();
+    await page.getByRole("button", { name: "Réessayer" }).click();
     await expect(page.getByRole("link", { name: /Holiday/ })).toBeVisible();
   });
 
@@ -138,22 +138,22 @@ test.describe("projects list", () => {
       "DELETE /api/v1/projects/t-2": { status: 204 },
     });
     await page.goto(projectRoutes.list);
-    await page.getByRole("button", { name: "Trash" }).click();
-    await expect(page.getByRole("button", { name: "Trash" })).toHaveAttribute("aria-pressed", "true");
-    const list = page.getByRole("list", { name: "Projects in the trash" });
+    await page.getByRole("button", { name: "Corbeille" }).click();
+    await expect(page.getByRole("button", { name: "Corbeille" })).toHaveAttribute("aria-pressed", "true");
+    const list = page.getByRole("list", { name: "Projets dans la corbeille" });
     await expect(list.getByRole("listitem")).toHaveCount(2);
 
-    await page.getByRole("button", { name: "Restore Old", exact: true }).click();
-    await expect(page.getByText('"Old" was restored to your projects.')).toBeVisible();
+    await page.getByRole("button", { name: "Restaurer Old", exact: true }).click();
+    await expect(page.getByText("« Old » a été restauré dans tes projets.")).toBeVisible();
     await expect(list.getByRole("listitem")).toHaveCount(1);
 
-    await page.getByRole("button", { name: "Delete Older permanently" }).click();
-    const cancel = page.getByRole("button", { name: "Cancel" });
+    await page.getByRole("button", { name: "Supprimer définitivement Older" }).click();
+    const cancel = page.getByRole("button", { name: "Annuler" });
     await expect(cancel).toBeFocused();
     expect(api.callsTo("DELETE", "/api/v1/projects/t-2")).toHaveLength(0);
-    await page.getByRole("button", { name: "Delete permanently" }).click();
-    await expect(page.getByText('"Older" was deleted permanently.')).toBeVisible();
-    await expect(page.getByText("The trash is empty")).toBeVisible();
+    await page.getByRole("button", { name: "Supprimer définitivement" }).click();
+    await expect(page.getByText("« Older » a été supprimé définitivement.")).toBeVisible();
+    await expect(page.getByText("La corbeille est vide")).toBeVisible();
     const deletion = api.callsTo("DELETE", "/api/v1/projects/t-2")[0];
     expect(deletion).toBeTruthy();
     expect(api.calls.find((call) => call.method === "DELETE")).toBeTruthy();
@@ -180,21 +180,21 @@ test.describe("project detail", () => {
       [`GET ${projectPath}/versions`]: pageOf([]),
     });
     await page.goto(projectRoutes.detail(PROJECT_ID));
-    const form = page.getByRole("form", { name: "Rename project" });
-    const name = form.getByLabel("Project name");
+    const form = page.getByRole("form", { name: "Renommer le projet" });
+    const name = form.getByLabel("Nom du projet");
     await expect(name).toHaveValue("Holiday");
 
     await name.fill("Summer");
-    await form.getByRole("button", { name: "Save name" }).click();
-    const warning = form.getByRole("status").filter({ hasText: "The project was not renamed" });
-    await expect(warning).toContainText("changed in another tab or on another device");
+    await form.getByRole("button", { name: "Enregistrer le nom" }).click();
+    const warning = form.getByRole("status").filter({ hasText: "Le projet n'a pas été renommé" });
+    await expect(warning).toContainText("modifié dans un autre onglet ou sur un autre appareil");
     await expect(warning).toBeFocused();
     await expect(name).toHaveValue("Renamed elsewhere");
     await expect(page.getByRole("heading", { level: 1, name: "Renamed elsewhere" })).toBeVisible();
 
     await name.fill("Summer");
-    await form.getByRole("button", { name: "Save name" }).click();
-    await expect(form.getByText("Name saved.")).toBeVisible();
+    await form.getByRole("button", { name: "Enregistrer le nom" }).click();
+    await expect(form.getByText("Nom enregistré.")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "Summer" })).toBeVisible();
     const patches = api.callsTo("PATCH", projectPath);
     expect(patches.map((call) => call.headers["if-match"])).toEqual(['"3"', '"4"']);
@@ -232,32 +232,32 @@ test.describe("project detail", () => {
       ],
     });
     await page.goto(projectRoutes.detail(PROJECT_ID));
-    const history = page.getByRole("region", { name: "History" });
-    const operations = history.getByRole("list", { name: "Operations, newest first" });
+    const history = page.getByRole("region", { name: "Historique" });
+    const operations = history.getByRole("list", { name: "Opérations, les plus récentes d'abord" });
     await expect(operations.getByRole("listitem")).toHaveCount(2);
     await expect(operations.getByRole("listitem").first()).toContainText("#2");
     await expect(operations.getByRole("listitem").first()).toContainText("photo.adjust_exposure");
     await expect(operations.getByRole("listitem").first()).toContainText("iPhone");
-    await expect(operations.getByRole("listitem").last()).toContainText("Unknown device");
-    const undo = history.getByRole("button", { name: "Undo" });
-    const redo = history.getByRole("button", { name: "Redo" });
+    await expect(operations.getByRole("listitem").last()).toContainText("Appareil inconnu");
+    const undo = history.getByRole("button", { name: "Annuler" });
+    const redo = history.getByRole("button", { name: "Rétablir" });
     await expect(redo).toBeDisabled();
 
     await undo.click();
-    await expect(history.getByText("The history changed")).toBeVisible();
+    await expect(history.getByText("L'historique a changé")).toBeVisible();
     await expect(operations.getByRole("listitem")).toHaveCount(3);
     await expect(history.getByText("Current state: #3.")).toBeVisible();
 
     await undo.click();
-    await expect(history.getByText("Undone")).toBeVisible();
-    await expect(operations.getByRole("listitem").first()).toContainText("History: back to state #2");
+    await expect(history.getByText("Annulé")).toBeVisible();
+    await expect(operations.getByRole("listitem").first()).toContainText("Historique : retour à l'état n° 2");
     await expect(redo).toBeEnabled();
 
     await redo.click();
-    await expect(history.getByText("Redone")).toBeVisible();
+    await expect(history.getByText("Rétabli", { exact: true })).toBeVisible();
     await expect(history.getByText("Current state: #5.")).toBeVisible();
     await redo.click();
-    await expect(history.getByText("There is nothing to redo.")).toBeVisible();
+    await expect(history.getByText("Il n'y a rien à rétablir.")).toBeVisible();
     await expect(redo).toBeDisabled();
 
     const undos = api.callsTo("POST", `${projectPath}/operations/undo`);
@@ -277,9 +277,9 @@ test.describe("project detail", () => {
       [`POST ${projectPath}/operations/undo`]: apiError(409, "nothing_to_undo"),
     });
     await page.goto(projectRoutes.detail(PROJECT_ID));
-    const undo = page.getByRole("button", { name: "Undo" });
+    const undo = page.getByRole("button", { name: "Annuler" });
     await undo.click();
-    await expect(page.getByText("There is nothing to undo.")).toBeVisible();
+    await expect(page.getByText("Il n'y a rien à annuler.")).toBeVisible();
     await expect(undo).toBeDisabled();
   });
 
@@ -299,23 +299,23 @@ test.describe("project detail", () => {
     });
     await page.goto(projectRoutes.detail(PROJECT_ID));
     const versions = page.getByRole("region", { name: "Versions" });
-    await expect(versions.getByText("No saved versions yet.")).toBeVisible();
-    const form = versions.getByRole("form", { name: "New version" });
-    await form.getByRole("button", { name: "Save version" }).click();
-    await expect(form.getByLabel("Version name")).toBeFocused();
-    await form.getByLabel("Version name").fill("Draft");
-    await form.getByRole("button", { name: "Save version" }).click();
-    await expect(versions.getByText('"Draft" points to state #2.')).toBeVisible();
+    await expect(versions.getByText("Aucune version enregistrée pour l'instant.")).toBeVisible();
+    const form = versions.getByRole("form", { name: "Nouvelle version" });
+    await form.getByRole("button", { name: "Enregistrer la version" }).click();
+    await expect(form.getByLabel("Nom de la version")).toBeFocused();
+    await form.getByLabel("Nom de la version").fill("Draft");
+    await form.getByRole("button", { name: "Enregistrer la version" }).click();
+    await expect(versions.getByText("« Draft » renvoie à l'état n° 2.")).toBeVisible();
 
-    await versions.getByRole("button", { name: "Restore version Draft" }).click();
-    await expect(versions.getByText("Version restored")).toBeVisible();
+    await versions.getByRole("button", { name: "Restaurer la version Draft" }).click();
+    await expect(versions.getByText("Version restaurée")).toBeVisible();
     await expect(page.getByText("Current state: #3.")).toBeVisible();
     expect(api.callsTo("POST", `${projectPath}/versions/v-1/restore`)[0].body).toMatchObject({ base_sequence: 2 });
 
-    await versions.getByRole("button", { name: "Delete version Draft" }).click();
-    await versions.getByRole("button", { name: "Delete version" }).click();
-    await expect(versions.getByText("Version deleted")).toBeVisible();
-    await expect(versions.getByText("No saved versions yet.")).toBeVisible();
+    await versions.getByRole("button", { name: "Supprimer la version Draft" }).click();
+    await versions.getByRole("button", { name: "Supprimer la version" }).click();
+    await expect(versions.getByText("Version supprimée")).toBeVisible();
+    await expect(versions.getByText("Aucune version enregistrée pour l'instant.")).toBeVisible();
   });
 
   test("duplicates, moves to the trash and restores", async ({ page }) => {
@@ -335,26 +335,26 @@ test.describe("project detail", () => {
       },
     });
     await page.goto(projectRoutes.detail(PROJECT_ID));
-    await page.getByRole("button", { name: "Duplicate" }).click();
-    await expect(page.getByRole("link", { name: "Open the copy" })).toHaveAttribute("href", projectRoutes.detail("copy-1"));
+    await page.getByRole("button", { name: "Dupliquer" }).click();
+    await expect(page.getByRole("link", { name: "Ouvrir la copie" })).toHaveAttribute("href", projectRoutes.detail("copy-1"));
 
-    await page.getByRole("button", { name: "Move to trash" }).click();
-    await page.getByRole("group", { name: /Move this project to the trash/ }).getByRole("button", { name: "Move to trash" }).click();
-    const banner = page.getByRole("status").filter({ hasText: "This project is in the trash" });
+    await page.getByRole("button", { name: "Mettre à la corbeille" }).click();
+    await page.getByRole("group", { name: /Mettre ce projet à la corbeille \? Tu pourras le restaurer plus tard\./ }).getByRole("button", { name: "Mettre à la corbeille" }).click();
+    const banner = page.getByRole("status").filter({ hasText: "Ce projet est dans la corbeille" });
     await expect(banner).toBeFocused();
-    await expect(page.getByRole("form", { name: "Rename project" })).toBeHidden();
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(page.getByRole("form", { name: "Renommer le projet" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Annuler" })).toBeDisabled();
 
-    await page.getByRole("button", { name: "Restore project" }).click();
-    await expect(page.getByRole("form", { name: "Rename project" })).toBeVisible();
-    await expect(page.getByText("This project is in the trash")).toBeHidden();
+    await page.getByRole("button", { name: "Restaurer le projet" }).click();
+    await expect(page.getByRole("form", { name: "Renommer le projet" })).toBeVisible();
+    await expect(page.getByText("Ce projet est dans la corbeille")).toBeHidden();
   });
 
   test("an unknown project shows a not-found state", async ({ page }) => {
     await signedIn(page, { [`GET ${projectPath}`]: apiError(404, "not_found") });
     await page.goto(projectRoutes.detail(PROJECT_ID));
-    await expect(page.getByRole("heading", { level: 1, name: "Project not found" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Back to your projects" })).toHaveAttribute("href", projectRoutes.list);
+    await expect(page.getByRole("heading", { level: 1, name: "Projet introuvable" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Retour à tes projets" })).toHaveAttribute("href", projectRoutes.list);
   });
 
   test("controls are at least 44 px and the page fits the viewport", async ({ page }) => {
@@ -364,8 +364,8 @@ test.describe("project detail", () => {
       [`GET ${projectPath}/versions`]: pageOf([]),
     });
     await page.goto(projectRoutes.detail(PROJECT_ID));
-    await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
-    for (const name of ["Undo", "Redo", "Duplicate", "Move to trash", "Save name", "Save version", "Refresh the history"]) {
+    await expect(page.getByRole("button", { name: "Annuler" })).toBeVisible();
+    for (const name of ["Annuler", "Rétablir", "Dupliquer", "Mettre à la corbeille", "Enregistrer le nom", "Enregistrer la version", "Actualiser l'historique"]) {
       // Poll: under load the dev server can apply the stylesheet after first paint.
       const button = page.getByRole("button", { name, exact: true });
       await expect.poll(async () => (await button.boundingBox())?.height ?? 0, { message: name }).toBeGreaterThanOrEqual(44);

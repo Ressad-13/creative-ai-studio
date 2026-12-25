@@ -15,11 +15,11 @@ test("sessions, email change request and export work through the real API", asyn
 
   const email = `e2e-settings-${testInfo.project.name}-${Date.now()}@example.com`;
   await page.goto("/account/sign-up");
-  const signUp = page.getByRole("form", { name: "Create an account" });
-  await signUp.getByLabel("Email", { exact: true }).fill(email);
-  await signUp.getByLabel("Password", { exact: true }).fill(password);
-  await signUp.getByLabel("Confirm password").fill(password);
-  await signUp.getByRole("button", { name: "Create account" }).click();
+  const signUp = page.getByRole("form", { name: "Créer un compte" });
+  await signUp.getByLabel("E-mail", { exact: true }).fill(email);
+  await signUp.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await signUp.getByLabel("Confirme le mot de passe").fill(password);
+  await signUp.getByRole("button", { name: "Créer le compte" }).click();
   await expect(page).toHaveURL(/\/account\/settings$/);
 
   // Two other devices sign in through the API.
@@ -33,32 +33,32 @@ test("sessions, email change request and export work through the real API", asyn
 
   await page.reload();
   const sessions = page.getByRole("region", { name: "Sessions" });
-  const list = sessions.getByRole("list", { name: "Signed-in devices" });
+  const list = sessions.getByRole("list", { name: "Appareils connectés" });
   await expect(list.getByRole("listitem")).toHaveCount(3);
-  await expect(list.getByRole("listitem").first()).toContainText("This device");
+  await expect(list.getByRole("listitem").first()).toContainText("Cet appareil");
 
   await sessions.getByRole("button", { name: "Sign out Safari on iPhone" }).click();
-  await expect(sessions.getByText("Safari on iPhone was signed out.")).toBeVisible();
+  await expect(sessions.getByText("Safari on iPhone a été déconnecté.")).toBeVisible();
   await expect(list.getByRole("listitem")).toHaveCount(2);
   const me = await request.get(`${apiUrl}/api/v1/accounts/me`, { headers: { Authorization: `Bearer ${phoneToken}` } });
   expect(me.status()).toBe(401);
 
-  await sessions.getByRole("button", { name: "Sign out everywhere else" }).click();
-  await expect(sessions.getByText("1 other session was signed out.")).toBeVisible();
+  await sessions.getByRole("button", { name: "Déconnecter partout ailleurs" }).click();
+  await expect(sessions.getByText("1 autre session a été déconnectée.")).toBeVisible();
   await expect(list.getByRole("listitem")).toHaveCount(1);
 
   // Email change request: the link goes to the new address (logged by the backend).
-  const emailSection = page.getByRole("region", { name: "Email" });
-  await emailSection.getByRole("button", { name: "Change email address…" }).click();
-  await emailSection.getByLabel("New email address").fill(`new-${email}`);
-  await emailSection.getByLabel("Current password", { exact: true }).fill(password);
-  await emailSection.getByRole("button", { name: "Send the confirmation link" }).click();
-  await expect(emailSection.getByText("Check the new mailbox.")).toBeVisible();
+  const emailSection = page.getByRole("region", { name: "E-mail" });
+  await emailSection.getByRole("button", { name: "Changer d'adresse e-mail…" }).click();
+  await emailSection.getByLabel("Nouvelle adresse e-mail").fill(`new-${email}`);
+  await emailSection.getByLabel("Mot de passe actuel", { exact: true }).fill(password);
+  await emailSection.getByRole("button", { name: "Envoyer le lien de confirmation" }).click();
+  await expect(emailSection.getByText("Regarde dans la nouvelle boîte mail.")).toBeVisible();
   await expect(emailSection.getByText(email, { exact: true })).toBeVisible();
 
   // Data export.
   const download = page.waitForEvent("download");
-  await page.getByRole("region", { name: "Your data" }).getByRole("button", { name: "Download my data" }).click();
+  await page.getByRole("region", { name: "Tes données" }).getByRole("button", { name: "Télécharger mes données" }).click();
   const file = await download;
   const content = JSON.parse(await readFile((await file.path())!, "utf8"));
   expect(content.format).toBe("creative-ai-studio.account-export");

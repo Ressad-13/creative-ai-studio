@@ -6,8 +6,8 @@ import { modules, moduleWorks } from "@/config/modules";
 const tools = modules.filter(moduleWorks);
 
 const BIG: readonly { href: string; label: string; hint: string; icon: IconName }[] = [
-  { href: "/video-studio", label: "New video", hint: "Cut, titles, export", icon: "video" },
-  { href: "/photo-studio", label: "Edit a photo", hint: "Light, colour, curves", icon: "photo" },
+  { href: "/video-studio", label: "Nouvelle vidéo", hint: "Coupe, titres, export", icon: "video" },
+  { href: "/photo-studio", label: "Retoucher une photo", hint: "Lumière, couleur, courbes", icon: "photo" },
 ];
 
 /**
@@ -18,7 +18,7 @@ export function QuickCreate() {
   return (
     <section aria-labelledby="quick-create-title" className="flex flex-col gap-4" data-testid="quick-create">
       <h2 id="quick-create-title" className="sr-only">
-        Create
+        Créer
       </h2>
       <div className="grid grid-cols-2 gap-3">
         {BIG.map((item) => (
@@ -37,7 +37,7 @@ export function QuickCreate() {
           </Link>
         ))}
       </div>
-      <ul className="grid grid-cols-4 gap-x-2 gap-y-4" aria-label="Studios and tools">
+      <ul className="grid grid-cols-4 gap-x-2 gap-y-4" aria-label="Studios et outils">
         {tools.map((module) => (
           <li key={module.id}>
             <Link

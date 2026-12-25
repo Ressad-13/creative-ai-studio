@@ -111,15 +111,15 @@ export function connect(
 ): ConnectResult {
   const sourceNode = graph.nodes.find((node) => node.id === source);
   const targetNode = graph.nodes.find((node) => node.id === target);
-  if (!sourceNode || !targetNode) return { ok: false, reason: "This node no longer exists." };
-  if (source === target) return { ok: false, reason: "A node cannot be connected to itself." };
+  if (!sourceNode || !targetNode) return { ok: false, reason: "Cette étape n'existe plus." };
+  if (source === target) return { ok: false, reason: "Une étape ne peut pas être reliée à elle-même." };
   const out = catalog.get(sourceNode.type)?.outputs.find((port) => port.name === sourcePort);
   const input = catalog.get(targetNode.type)?.inputs.find((port) => port.name === targetPort);
-  if (!out || !input) return { ok: false, reason: "This port does not exist." };
-  if (out.type !== input.type) return { ok: false, reason: `A ${out.type} output cannot be connected to a ${input.type} input.` };
-  if (reaches(graph, target, source)) return { ok: false, reason: "This connection would create a loop." };
+  if (!out || !input) return { ok: false, reason: "Ce point de connexion n'existe pas." };
+  if (out.type !== input.type) return { ok: false, reason: `Une sortie ${out.type} ne peut pas être reliée à une entrée ${input.type}.` };
+  if (reaches(graph, target, source)) return { ok: false, reason: "Ce lien créerait une boucle." };
   const kept = graph.edges.filter((edge) => !(edge.target === target && edge.target_port === targetPort));
-  if (kept.length >= MAX_EDGES) return { ok: false, reason: `A workflow has at most ${MAX_EDGES} connections.` };
+  if (kept.length >= MAX_EDGES) return { ok: false, reason: `Une automatisation a au maximum ${MAX_EDGES} liens.` };
   const edge: GraphEdge = {
     id: nextId("e", graph.edges.map((e) => e.id)),
     source,
@@ -207,21 +207,21 @@ function issue(code: string, message: string, where: Partial<Pick<ValidationIssu
 /** Every problem of the graph, like the server reports them. */
 export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: WorkflowTrigger = "manual"): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
-  if (graph.nodes.length > MAX_NODES) issues.push(issue("too_many_nodes", `A workflow has at most ${MAX_NODES} nodes.`));
-  if (graph.edges.length > MAX_EDGES) issues.push(issue("too_many_edges", `A workflow has at most ${MAX_EDGES} connections.`));
+  if (graph.nodes.length > MAX_NODES) issues.push(issue("too_many_nodes", `Une automatisation a au maximum ${MAX_NODES} étapes.`));
+  if (graph.edges.length > MAX_EDGES) issues.push(issue("too_many_edges", `Une automatisation a au maximum ${MAX_EDGES} liens.`));
   const byId = new Map<string, GraphNode>();
   for (const node of graph.nodes) {
     if (byId.has(node.id)) {
-      issues.push(issue("duplicate_node_id", "Two nodes have the same id.", { node_id: node.id }));
+      issues.push(issue("duplicate_node_id", "Deux étapes ont le même identifiant.", { node_id: node.id }));
       continue;
     }
     byId.set(node.id, node);
     const type = catalog.get(node.type);
     if (!type) {
-      issues.push(issue("unknown_node_type", "Unknown node type.", { node_id: node.id }));
+      issues.push(issue("unknown_node_type", "Type d'étape inconnu.", { node_id: node.id }));
       continue;
     }
-    if (!type.available) issues.push(issue("node_unavailable", `${type.label} is not available: ${type.unavailable_reason ?? "not configured on this server."}`, { node_id: node.id }));
+    if (!type.available) issues.push(issue("node_unavailable", `${type.label} n'est pas disponible : ${type.unavailable_reason ?? "non configuré sur ce serveur."}`, { node_id: node.id }));
     for (const [name, value] of Object.entries(node.params)) {
       const param = type.params.find((p) => p.name === name);
       if (!param) issues.push(issue("unknown_param", `Unknown parameter "${name}".`, { node_id: node.id, param: name }));
@@ -237,9 +237,9 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
     }
     if (node.type === "resize") {
       const { width, height, mode } = node.params;
-      if (isBlank(width) && isBlank(height)) issues.push(issue("missing_param", "Give a width, a height or both.", { node_id: node.id, param: "width" }));
+      if (isBlank(width) && isBlank(height)) issues.push(issue("missing_param", "Indique une largeur, une hauteur ou les deux.", { node_id: node.id, param: "width" }));
       else if (mode === "exact" && (isBlank(width) || isBlank(height)))
-        issues.push(issue("missing_param", "Exact mode needs both a width and a height.", { node_id: node.id, param: isBlank(height) ? "height" : "width" }));
+        issues.push(issue("missing_param", "Le mode exact demande une largeur et une hauteur.", { node_id: node.id, param: isBlank(height) ? "height" : "width" }));
     }
   }
 
@@ -253,7 +253,7 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
       continue;
     }
     if (edge.source === edge.target) {
-      issues.push(issue("cycle", "A node cannot be connected to itself.", { edge_id: edge.id, node_id: edge.source }));
+      issues.push(issue("cycle", "Une étape ne peut pas être reliée à elle-même.", { edge_id: edge.id, node_id: edge.source }));
       continue;
     }
     const sourceType = catalog.get(source.type);
@@ -266,12 +266,12 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
       continue;
     }
     if (out.type !== input.type) {
-      issues.push(issue("incompatible_ports", `A ${out.type} output cannot be connected to a ${input.type} input.`, { edge_id: edge.id, node_id: edge.target }));
+      issues.push(issue("incompatible_ports", `Une sortie ${out.type} ne peut pas être reliée à une entrée ${input.type}.`, { edge_id: edge.id, node_id: edge.target }));
       continue;
     }
     const key = `${edge.target}\u0000${edge.target_port}`;
     if (connected.has(key)) {
-      issues.push(issue("input_already_connected", `The ${input.label.toLowerCase()} input already has a connection.`, { edge_id: edge.id, node_id: edge.target }));
+      issues.push(issue("input_already_connected", `L'entrée ${input.label.toLowerCase()} a déjà un lien.`, { edge_id: edge.id, node_id: edge.target }));
       continue;
     }
     connected.add(key);
@@ -283,11 +283,11 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
     if (!type) continue;
     for (const port of type.inputs) {
       if (port.required && !connected.has(`${node.id}\u0000${port.name}`)) {
-        issues.push(issue("missing_input", `The ${port.label.toLowerCase()} input must be connected.`, { node_id: node.id }));
+        issues.push(issue("missing_input", `L'entrée ${port.label.toLowerCase()} doit être reliée.`, { node_id: node.id }));
       }
     }
     if (node.type === "watermark" && !connected.has(`${node.id}\u0000text`) && isBlank(node.params.text)) {
-      issues.push(issue("missing_param", "Write a text or connect a text input.", { node_id: node.id, param: "text" }));
+      issues.push(issue("missing_param", "Écris un texte ou relie une entrée de texte.", { node_id: node.id, param: "text" }));
     }
   }
 
@@ -295,12 +295,12 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
   const order = topologicalOrder(cleanGraph);
   if (order === null) {
     const inCycle = cleanGraph.nodes.filter((node) => valid.some((e) => e.source === node.id && reaches(cleanGraph, e.target, node.id)));
-    for (const node of inCycle) issues.push(issue("cycle", "This node is part of a cycle: connections must not loop.", { node_id: node.id }));
+    for (const node of inCycle) issues.push(issue("cycle", "Cette étape fait partie d'une boucle : les liens ne doivent pas boucler.", { node_id: node.id }));
   }
   const outputs = cleanGraph.nodes.filter((node) => node.type === OUTPUT_NODE);
-  if (outputs.length === 0) issues.push(issue("no_output", "Add a “Save to library” node: nothing would be saved."));
+  if (outputs.length === 0) issues.push(issue("no_output", "Ajoute une étape « Save to library » : sinon rien ne serait enregistré."));
   if (trigger === "media_import" && !cleanGraph.nodes.some((node) => node.type === MEDIA_INPUT_NODE && isBlank(node.params.media_id))) {
-    issues.push(issue("trigger_input_missing", "An automation on import needs an “Image from library” node without a chosen image: it receives the imported image."));
+    issues.push(issue("trigger_input_missing", "Une automatisation à l'import demande une étape « Image from library » sans image choisie : elle reçoit l'image importée."));
   }
   if (order !== null && outputs.length > 0) {
     const useful = new Set<string>();
@@ -312,7 +312,7 @@ export function validateGraph(graph: WorkflowGraph, catalog: Catalog, trigger: W
       for (const edge of valid) if (edge.target === current) stack.push(edge.source);
     }
     for (const node of cleanGraph.nodes) {
-      if (!useful.has(node.id)) issues.push(issue("unused_node", "This node leads to no “Save to library” node: it will be skipped.", { node_id: node.id, severity: "warning" }));
+      if (!useful.has(node.id)) issues.push(issue("unused_node", "Cette étape ne mène à aucune étape « Save to library » : elle sera ignorée.", { node_id: node.id, severity: "warning" }));
     }
   }
   return issues;

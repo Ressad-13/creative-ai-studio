@@ -6,8 +6,8 @@ import { MediaLibraryView } from "@/modules/media/components/media-library-view"
  * media library, which now has a working screen (MED-016, MED-025).
  */
 export const metadata: Metadata = {
-  title: "Media Library",
-  description: "Upload, find, download and delete your photos, videos and audio files.",
+  title: "Bibliothèque",
+  description: "Importe, retrouve, télécharge et supprime tes photos, vidéos et sons.",
 };
 
 export default function MediaLibraryPage() {

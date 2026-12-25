@@ -25,8 +25,8 @@ function pending(overrides: Parameters<typeof mediaItem>[1] = {}) {
   });
 }
 
-const unfinished = (page: Page) => page.getByRole("list", { name: "Unfinished uploads" });
-const resumeInput = (page: Page, name: string) => page.getByLabel(`Resume upload of ${name}: pick the same file`);
+const unfinished = (page: Page) => page.getByRole("list", { name: "Envois inachevés" });
+const resumeInput = (page: Page, name: string) => page.getByLabel(`Reprendre l'envoi de ${name} : choisis le même fichier`);
 
 test("lists an unfinished upload, refuses other files and resumes the right one from received_bytes", async ({ page }) => {
   const api = await mockMediaApi(page, { items: [pending(), mediaItem(2)], chunkSize: 1024 });
@@ -41,17 +41,17 @@ test("lists an unfinished upload, refuses other files and resumes the right one 
 
   // Another name, another size, then the same name and size with another content.
   await resumeInput(page, "sunset.png").setInputFiles({ name: "beach.png", mimeType: "image/png", buffer: CONTENT });
-  await expect(row.getByRole("alert")).toContainText('you picked "beach.png", the unfinished upload is "sunset.png"');
+  await expect(row.getByRole("alert")).toContainText("tu as choisi « beach.png », l'envoi inachevé est « sunset.png »");
   await resumeInput(page, "sunset.png").setInputFiles({ name: "sunset.png", mimeType: "image/png", buffer: Buffer.alloc(2000, 7) });
-  await expect(row.getByRole("alert")).toContainText("2000 bytes");
+  await expect(row.getByRole("alert")).toContainText("2000 octets");
   await resumeInput(page, "sunset.png").setInputFiles({ name: "sunset.png", mimeType: "image/png", buffer: Buffer.alloc(3000, 8) });
-  await expect(row.getByRole("alert")).toContainText("different content");
+  await expect(row.getByRole("alert")).toContainText("Ce fichier a le même nom et la même taille mais un contenu différent (sa somme SHA-256 ne correspond pas). Rien n'a été envoyé : choisis le fichier d'origine.");
   expect(api.callsTo("PUT", /\/content$/)).toHaveLength(0);
 
   await resumeInput(page, "sunset.png").setInputFiles({ name: "sunset.png", mimeType: "image/png", buffer: CONTENT });
   await expect(unfinished(page)).toHaveCount(0);
-  const upload = page.getByRole("list", { name: "Uploads" }).getByRole("listitem", { name: "sunset.png" });
-  await expect(upload.getByText("Uploaded with thumbnail.")).toBeVisible();
+  const upload = page.getByRole("list", { name: "Envois" }).getByRole("listitem", { name: "sunset.png" });
+  await expect(upload.getByText("Envoyé avec miniature.")).toBeVisible();
 
   expect(api.callsTo("POST", /^\/api\/v1\/media$/)).toHaveLength(0);
   expect(api.callsTo("GET", /\/upload-status$/).length).toBeGreaterThan(0);
@@ -59,7 +59,7 @@ test("lists an unfinished upload, refuses other files and resumes the right one 
     "bytes 1024-2047/3000",
     "bytes 2048-2999/3000",
   ]);
-  await expect(page.getByRole("list", { name: "Files" }).getByRole("button", { name: /^sunset\.png, Ready/ })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Fichiers" }).getByRole("button", { name: /^sunset\.png, Prêt/ })).toBeVisible();
 });
 
 test("finds unfinished uploads when the backend ignores ?status=", async ({ page }) => {
@@ -75,22 +75,22 @@ test("finds unfinished uploads when the backend ignores ?status=", async ({ page
 test("discarding asks first, deletes with If-Match and keeps the focus in place", async ({ page }) => {
   const api = await mockMediaApi(page, { items: [pending({ version: 4 }), pending({ id: mediaItem(9).id, filename: "other.png" })] });
   await page.goto("/media-library");
-  const discard = page.getByRole("button", { name: "Discard upload of sunset.png" });
+  const discard = page.getByRole("button", { name: "Abandonner l'envoi de sunset.png" });
   await discard.click();
-  const keep = page.getByRole("group", { name: "Discard sunset.png?" }).getByRole("button", { name: "Keep" });
+  const keep = page.getByRole("group", { name: "Abandonner sunset.png ?" }).getByRole("button", { name: "Garder" });
   await expect(keep).toBeFocused();
   await keep.click();
   await expect(discard).toBeFocused();
   expect(api.callsTo("DELETE", /\/media\//)).toHaveLength(0);
 
   await discard.click();
-  await page.getByRole("button", { name: "Discard upload", exact: true }).click();
+  await page.getByRole("button", { name: "Abandonner l'envoi", exact: true }).click();
   await expect(unfinished(page).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Unfinished uploads (1)" })).toBeFocused();
   const deletion = api.callsTo("DELETE", /\/media\//);
   expect(deletion).toHaveLength(1);
   expect(deletion[0].headers["if-match"]).toBe("4");
-  await expect(page.getByRole("list", { name: "Files" }).getByRole("button", { name: /^sunset\.png/ })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Fichiers" }).getByRole("button", { name: /^sunset\.png/ })).toHaveCount(0);
 });
 
 test("a 429 on the library shows the wait; a short Retry-After is retried automatically", async ({ page }) => {
@@ -107,20 +107,20 @@ test("a 429 on the library shows the wait; a short Retry-After is retried automa
     },
   });
   await page.goto("/media-library");
-  const alert = page.getByRole("alert").filter({ hasText: "Your files could not be loaded." });
-  await expect(alert).toContainText("Too many requests. Wait 30 s and try again.");
+  const alert = page.getByRole("alert").filter({ hasText: "Tes fichiers n'ont pas pu être chargés." });
+  await expect(alert).toContainText("Trop de demandes. Attends 30 s et réessaie.");
   await expect(alert).not.toContainText("raw server text");
   // The unfinished-uploads check got 429 with Retry-After: 1 twice (one automatic retry), then reports it.
-  await expect(page.getByRole("status").filter({ hasText: "Unfinished uploads could not be checked." })).toContainText("Wait 1 s");
-  await alert.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("list", { name: "Files" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("status").filter({ hasText: "Les envois inachevés n'ont pas pu être vérifiés." })).toContainText("Attends 1 s");
+  await alert.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByRole("list", { name: "Fichiers" }).getByRole("listitem")).toHaveCount(1);
 });
 
 test("resume controls are at least 44 px and the page does not overflow", async ({ page }) => {
   await mockMediaApi(page, { items: [pending()] });
   await page.goto("/media-library");
   const row = unfinished(page).getByRole("listitem", { name: "sunset.png" });
-  for (const control of [row.locator("label").filter({ hasText: "Resume" }), row.getByRole("button", { name: /Discard/ })]) {
+  for (const control of [row.locator("label").filter({ hasText: "Reprendre" }), row.getByRole("button", { name: /Abandonner/ })]) {
     const box = await control.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }

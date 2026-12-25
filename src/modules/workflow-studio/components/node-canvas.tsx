@@ -158,7 +158,7 @@ export function NodeCanvas({ graph, catalog, issues, selected, nodeStatuses, onS
       <div
         ref={surface}
         role="application"
-        aria-label="Workflow canvas"
+        aria-label="Canevas de l'automatisation"
         aria-roledescription="node editor"
         className="relative"
         style={{
@@ -269,7 +269,7 @@ export function NodeCanvas({ graph, catalog, issues, selected, nodeStatuses, onS
                   type="button"
                   data-input-port={port.name}
                   data-node={node.id}
-                  aria-label={`${label} ${node.id}: ${port.label} input (${port.type})${pending ? ", connect here" : ""}`}
+                  aria-label={`${label} ${node.id}: entrée ${port.label} (${port.type})${pending ? ", relier ici" : ""}`}
                   className={cn(
                     "absolute -left-[22px] flex h-11 w-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                     pending && pending.type !== port.type && "opacity-30",
@@ -287,7 +287,7 @@ export function NodeCanvas({ graph, catalog, issues, selected, nodeStatuses, onS
                   <span className={cn("h-3.5 w-3.5 rounded-full border-2 bg-surface", port.type === "text" ? "border-info" : "border-accent")} />
                   <span className="pointer-events-none absolute left-11 text-2xs whitespace-nowrap text-fg-muted">
                     {port.label}
-                    {!port.required && " (optional)"}
+                    {!port.required && " (facultatif)"}
                   </span>
                 </button>
               ))}
@@ -296,7 +296,7 @@ export function NodeCanvas({ graph, catalog, issues, selected, nodeStatuses, onS
                   key={`out-${port.name}`}
                   type="button"
                   aria-pressed={pending?.source === node.id && pending.port === port.name}
-                  aria-label={`${label} ${node.id}: ${port.label} output (${port.type}), connect from here`}
+                  aria-label={`${label} ${node.id}: sortie ${port.label} (${port.type}), relier à partir d'ici`}
                   className="absolute -right-[22px] flex h-11 w-11 touch-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus-ring aria-pressed:bg-accent-soft"
                   style={{ top: HEADER + index * PORT_SPACING }}
                   onPointerDown={(event) => startLink(event, node, port)}

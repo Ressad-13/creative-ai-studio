@@ -8,7 +8,7 @@ export function PageSkeleton() {
       aria-live="polite"
       className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10"
     >
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">Chargement…</span>
       <div className="flex flex-col gap-3">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-8 w-64" />

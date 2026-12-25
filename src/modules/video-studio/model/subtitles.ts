@@ -63,7 +63,7 @@ function parseBlocks(text: string, format: "srt" | "vtt"): ParseResult {
   const warnings: ParseResult["warnings"] = [];
   let index = 0;
   if (format === "vtt") {
-    if (!/^WEBVTT/.test(lines[0] ?? "")) warnings.push({ line: 1, message: "Missing WEBVTT header" });
+    if (!/^WEBVTT/.test(lines[0] ?? "")) warnings.push({ line: 1, message: "En-tête WEBVTT manquant" });
     // The header block ends at the first blank line.
     while (index < lines.length && lines[index].trim() !== "") index += 1;
   }
@@ -76,23 +76,23 @@ function parseBlocks(text: string, format: "srt" | "vtt"): ParseResult {
     if (format === "vtt" && /^(NOTE|STYLE|REGION)(\s|$)/.test(block[0])) continue;
     const timingAt = block.findIndex((line) => line.includes("-->"));
     if (timingAt === -1 || timingAt > 1) {
-      warnings.push({ line: blockStart + 1, message: "No cue timing found; block skipped" });
+      warnings.push({ line: blockStart + 1, message: "Aucun minutage trouvé ; bloc ignoré" });
       continue;
     }
     const match = TIMING.exec(block[timingAt]);
     const start = match ? parseTimestamp(match[1]) : null;
     const end = match ? parseTimestamp(match[2]) : null;
     if (start === null || end === null) {
-      warnings.push({ line: blockStart + timingAt + 1, message: "Invalid cue timing; block skipped" });
+      warnings.push({ line: blockStart + timingAt + 1, message: "Minutage invalide ; bloc ignoré" });
       continue;
     }
     if (end <= start) {
-      warnings.push({ line: blockStart + timingAt + 1, message: "Cue ends before it starts; block skipped" });
+      warnings.push({ line: blockStart + timingAt + 1, message: "Le sous-titre finit avant de commencer ; bloc ignoré" });
       continue;
     }
     const body = cleanCueText(block.slice(timingAt + 1).join("\n"));
     if (!body) {
-      warnings.push({ line: blockStart + 1, message: "Empty cue; skipped" });
+      warnings.push({ line: blockStart + 1, message: "Sous-titre vide ; ignoré" });
       continue;
     }
     cues.push({ startMs: start, endMs: end, text: body });

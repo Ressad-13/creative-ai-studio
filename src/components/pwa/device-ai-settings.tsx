@@ -19,8 +19,8 @@ export const deviceRuntime = process.env.NEXT_PUBLIC_LOCAL_RUNTIME === "1";
 const SERVICES = [
   { id: "gemini", label: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai", keys: "https://aistudio.google.com/apikey" },
   { id: "groq", label: "Groq", url: "https://api.groq.com/openai/v1", keys: "https://console.groq.com/keys" },
-  { id: "openrouter", label: "OpenRouter (models ending in :free)", url: "https://openrouter.ai/api/v1", keys: "https://openrouter.ai/keys" },
-  { id: "other", label: "Other OpenAI-compatible service", url: "", keys: "" },
+  { id: "openrouter", label: "OpenRouter (modèles finissant par :free)", url: "https://openrouter.ai/api/v1", keys: "https://openrouter.ai/keys" },
+  { id: "other", label: "Autre service compatible OpenAI", url: "", keys: "" },
 ] as const;
 
 type ServiceId = (typeof SERVICES)[number]["id"];
@@ -98,7 +98,7 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
     try {
       const data = await call<{ models: string[] }>("/models", { method: "POST", body: JSON.stringify({ base_url: baseUrl, api_key: key }) });
       setModels(data.models);
-      if (data.models.length === 0) setNotice("The service lists no model for this key.");
+      if (data.models.length === 0) setNotice("Le service ne propose aucun modèle pour cette clé.");
     } catch (reason) {
       setError((reason as Error).message);
     } finally {
@@ -117,7 +117,7 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
       });
       setSaved(data);
       setKey("");
-      setNotice("Saved on this device.");
+      setNotice("Enregistré sur cet appareil.");
       onChange?.();
     } catch (reason) {
       setError((reason as Error).message);
@@ -154,11 +154,10 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
     <section aria-labelledby="device-ai-title" className="flex w-full flex-col gap-3 rounded-lg border border-line bg-surface p-4" data-testid="device-ai-settings">
       <div>
         <h3 id="device-ai-title" className="text-sm font-semibold text-fg">
-          Use AI with your own free key
+          Utiliser l&apos;IA avec ta propre clé gratuite
         </h3>
         <p className="mt-1 text-sm text-fg-muted">
-          Create a key on the service&apos;s site (free plans need no card), paste it here and choose a model. The key is saved only in this app on this
-          phone. Your prompts go directly to that service, under its own limits and terms; nothing is simulated.
+          Crée une clé sur le site du service (les offres gratuites ne demandent pas de carte), colle-la ici et choisis un modèle. La clé est enregistrée uniquement dans cette app, sur ce téléphone. Tes demandes vont directement à ce service, selon ses limites et ses conditions ; rien n&apos;est simulé.
         </p>
       </div>
       {saved?.configured && (
@@ -180,16 +179,16 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
         )}
       </FormField>
       {service === "other" && (
-        <FormField id="device-ai-url" label="API address" hint="The OpenAI-compatible base address, for example https://…/v1">
+        <FormField id="device-ai-url" label="Adresse de l'API" hint="L'adresse de base compatible OpenAI, par exemple https://…/v1">
           {(control) => <Input {...control} type="url" inputMode="url" autoComplete="off" value={customUrl} onChange={(event) => setCustomUrl(event.target.value)} />}
         </FormField>
       )}
       <FormField
         id="device-ai-key"
-        label="API key"
+        label="Clé API"
         hint={
           <>
-            {keepsKey ? "Leave empty to keep the saved key. " : ""}
+            {keepsKey ? "Laisse vide pour garder la clé enregistrée. " : ""}
             {chosen.keys && (
               <a className="inline-flex min-h-11 items-center underline" href={chosen.keys} target="_blank" rel="noreferrer">
                 Get a key for {chosen.label}
@@ -201,14 +200,14 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
         {(control) => <PasswordInput {...control} autoComplete="new-password" value={key} onChange={(event) => setKey(event.target.value)} />}
       </FormField>
       <Button variant="secondary" onClick={loadModels} loading={busy === "models"} disabled={!baseUrl || (!key && !keepsKey) || busy !== null}>
-        Show the models of this key
+        Voir les modèles de cette clé
       </Button>
       {(models || chatModel || imageModel) && (
         <>
-          <FormField id="device-ai-chat" label="Model for the assistant">
+          <FormField id="device-ai-chat" label="Modèle pour l'assistant">
             {(control) => (
               <Select {...control} value={chatModel} onChange={(event) => setChatModel(event.target.value)}>
-                <option value="">None</option>
+                <option value="">Aucun</option>
                 {modelChoices(chatModel).map((id) => (
                   <option key={id} value={id}>
                     {id}
@@ -217,10 +216,10 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
               </Select>
             )}
           </FormField>
-          <FormField id="device-ai-image" label="Model for images" hint="Only if the service makes images through this API; many free plans do not.">
+          <FormField id="device-ai-image" label="Modèle pour les images" hint="Seulement si le service crée des images avec cette API ; beaucoup d'offres gratuites ne le font pas.">
             {(control) => (
               <Select {...control} value={imageModel} onChange={(event) => setImageModel(event.target.value)}>
-                <option value="">None</option>
+                <option value="">Aucun</option>
                 {modelChoices(imageModel).map((id) => (
                   <option key={id} value={id}>
                     {id}
@@ -232,7 +231,7 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
         </>
       )}
       {error && (
-        <Alert tone="danger" title="Not saved">
+        <Alert tone="danger" title="Non enregistré">
           {error}
         </Alert>
       )}
@@ -243,11 +242,11 @@ export function DeviceAiSettings({ onChange }: { onChange?: () => void }) {
       )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={save} loading={busy === "save"} disabled={!baseUrl || (!key && !keepsKey) || (!chatModel && !imageModel) || busy !== null}>
-          Save on this device
+          Enregistrer sur cet appareil
         </Button>
         {saved?.configured && (
           <Button variant="dangerOutline" onClick={remove} loading={busy === "remove"} disabled={busy !== null}>
-            Remove the key
+            Supprimer la clé
           </Button>
         )}
       </div>

@@ -2,12 +2,12 @@ import { HISTORY_REVERT_TYPE, PROJECT_NAME_MAX_LENGTH, type ProjectKind, type Pr
 
 export const kindLabels: Record<ProjectKind, string> = {
   photo: "Photo",
-  video: "Video",
+  video: "Vidéo",
   audio: "Audio",
-  mixed: "Mixed media",
+  mixed: "Médias mixtes",
 };
 
-const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+const dateFormat = new Intl.DateTimeFormat("fr", { dateStyle: "medium", timeStyle: "short" });
 
 /** Date and time in the user's time zone, e.g. "Dec 6, 2026, 10:30 AM". */
 export function formatDateTime(value: string): string {
@@ -19,7 +19,7 @@ export function formatDateTime(value: string): string {
 export function describeOperation(operation: Pick<ProjectOperation, "type" | "parameters">): string {
   if (operation.type === HISTORY_REVERT_TYPE) {
     const target = operation.parameters.to_sequence;
-    return typeof target === "number" ? `History: back to state #${target}` : "History: revert";
+    return typeof target === "number" ? `Historique : retour à l'état n° ${target}` : "History: revert";
   }
   return operation.type;
 }
@@ -28,6 +28,6 @@ export function describeOperation(operation: Pick<ProjectOperation, "type" | "pa
 export function validateProjectName(value: string, label = "a project name"): string | null {
   const trimmed = value.trim();
   if (trimmed === "") return `Enter ${label}.`;
-  if ([...trimmed].length > PROJECT_NAME_MAX_LENGTH) return `Use at most ${PROJECT_NAME_MAX_LENGTH} characters.`;
+  if ([...trimmed].length > PROJECT_NAME_MAX_LENGTH) return `Utilise au maximum ${PROJECT_NAME_MAX_LENGTH} caractères.`;
   return null;
 }

@@ -5,7 +5,7 @@ import { RouteIdGate } from "@/components/feedback/route-id-gate";
 import { PLACEHOLDER_ID } from "@/lib/route-placeholder";
 import { VideoEditorView } from "@/modules/video-studio/components/video-editor-view";
 
-export const metadata: Metadata = { title: "Video editor" };
+export const metadata: Metadata = { title: "Éditeur vidéo" };
 
 /** One prerendered page serves every project on the static build (src/lib/route-id.ts). */
 export function generateStaticParams() {

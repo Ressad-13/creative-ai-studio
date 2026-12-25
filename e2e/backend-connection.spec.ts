@@ -22,8 +22,8 @@ test.describe("frontend ↔ backend communication", () => {
     expect(response.headers()["access-control-allow-origin"]).toBe(`http://localhost:${process.env.E2E_FRONTEND_PORT ?? "3000"}`);
     const body = await response.json();
 
-    const card = page.getByRole("region", { name: "Backend API" });
-    const expectedLabel = body.status === "ok" ? "Connected" : "Degraded";
+    const card = page.getByRole("region", { name: "API du serveur" });
+    const expectedLabel = body.status === "ok" ? "Connecté" : "Dégradé";
     await expect(card.getByText(expectedLabel, { exact: true })).toBeVisible();
     await expect(card.getByText(body.version, { exact: true })).toBeVisible();
     await expect(card.getByText(body.environment, { exact: true })).toBeVisible();
@@ -33,7 +33,7 @@ test.describe("frontend ↔ backend communication", () => {
     await page.goto("/tools");
     await page.waitForResponse(healthUrl);
     await openDetails(page);
-    const button = page.getByRole("button", { name: "Check again" });
+    const button = page.getByRole("button", { name: "Vérifier à nouveau" });
     await expect(button).toBeEnabled();
 
     const second = page.waitForResponse(healthUrl);
@@ -48,16 +48,16 @@ test.describe("frontend ↔ backend communication", () => {
     await page.goto("/tools");
     await openDetails(page);
 
-    const card = page.getByRole("region", { name: "Backend API" });
-    await expect(card.getByText("Unreachable", { exact: true })).toBeVisible();
-    await expect(card.getByRole("alert")).toContainText("The backend could not be reached.");
+    const card = page.getByRole("region", { name: "API du serveur" });
+    await expect(card.getByText("Injoignable", { exact: true })).toBeVisible();
+    await expect(card.getByRole("alert")).toContainText("Impossible de joindre le serveur.");
 
     // Recovery: once the connection works again, a retry succeeds.
     await page.unroute(healthUrl);
     const retry = page.waitForResponse(healthUrl);
-    await page.getByRole("button", { name: "Check again" }).click();
+    await page.getByRole("button", { name: "Vérifier à nouveau" }).click();
     expect((await retry).status()).toBe(200);
-    await expect(card.getByText("Unreachable", { exact: true })).toBeHidden();
+    await expect(card.getByText("Injoignable", { exact: true })).toBeHidden();
   });
 });
 
@@ -78,10 +78,10 @@ test("an HTML error page from a gateway is reported as an HTTP error", async ({ 
     await page.goto("/tools");
     await openDetails(page);
 
-    const card = page.getByRole("region", { name: "Backend API" });
+    const card = page.getByRole("region", { name: "API du serveur" });
     const alert = card.getByRole("alert");
     // Before the fix this was classified as "non-JSON response".
-    await expect(alert).toContainText("The backend responded with HTTP 502.");
+    await expect(alert).toContainText("Le serveur a répondu avec l'erreur HTTP 502.");
     await expect(alert).toContainText("HTTP 502.");
     await expect(alert).not.toContainText("non-JSON");
   } finally {
@@ -94,16 +94,16 @@ test("an unknown page returns a real 404 on the first request", async ({ page })
   const response = await page.goto(path);
 
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Page introuvable" })).toBeVisible();
 });
 
 test("module pages are reachable from the navigation", async ({ page, isMobile }) => {
   await page.goto(isMobile ? "/tools" : "/");
   const container = isMobile ? page.getByRole("main") : page.locator("aside");
   // A module that cannot be built yet (the others have their own pages).
-  await container.getByRole("link", { name: isMobile ? /Vidéo IA/ : /Video Generation/ }).click();
+  await container.getByRole("link", { name: isMobile ? /Vidéo IA/ : /Vidéo IA/ }).click();
   await expect(page).toHaveURL(/\/video-generation$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Video Generation" })).toBeVisible();
-  await expect(page.getByText("Not available", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("module-blocker")).toContainText("stays closed rather than showing fake results");
+  await expect(page.getByRole("heading", { level: 1, name: "Vidéo IA" })).toBeVisible();
+  await expect(page.getByText("Indisponible", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("module-blocker")).toContainText("reste fermé plutôt que d'afficher de faux résultats");
 });
